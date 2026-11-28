@@ -432,6 +432,11 @@
     <div class="banner warn" id="mp-conn-banner" style="display:none; margin-top:10px;">📡 接続が切れています。再接続中…</div>
 
     <div class="panel" id="mp-home">
+      <div class="banner" id="mp-rejoin-choice" style="display:none; background:#fff3d6; border:2px solid var(--gold); margin-bottom:12px;">
+        <div id="mp-rejoin-text" style="font-weight:800;">前の部屋があるよ。</div>
+        <button class="btn-play" id="mp-rejoin-yes" style="width:100%; margin-top:8px;">▶️ 対局にもどる</button>
+        <button class="btn-danger" id="mp-rejoin-no" style="width:100%; margin-top:8px;">🚪 部屋を出る（破棄）</button>
+      </div>
       <div class="field-label">あなたの名前</div>
       <input class="mp-input" id="mp-name" type="text" maxlength="10" placeholder="名前を入れてね">
       <button class="btn-play" id="mp-create" style="width:100%; margin-top:10px;">🏠 部屋を作る</button>
@@ -442,6 +447,7 @@
     </div>
 
     <div class="panel" id="mp-lobby" style="display:none;">
+      <button class="again-btn" id="mp-leave-top-lobby" style="display:block; margin-top:0; margin-bottom:12px;">🚪 部屋を出る</button>
       <div class="field-label">部屋の番号（家族に伝えてね）</div>
       <div class="mp-code" id="mp-lobby-code">----</div>
       <div class="field-label">参加者</div>
@@ -455,10 +461,11 @@
       </div>
       <div id="mp-lobby-msg" style="font-size:14px; margin-top:8px;"></div>
       <button class="btn-play" id="mp-start" style="width:100%; margin-top:10px;">▶️ ゲーム開始</button>
-      <button class="again-btn" id="mp-leave">🚪 部屋を出る</button>
+      <button class="again-btn" id="mp-leave" style="display:block;">🚪 部屋を出る</button>
     </div>
 
     <div id="mp-game" style="display:none;">
+      <button class="again-btn" id="mp-leave-top" style="display:block; margin-top:0; margin-bottom:10px;">🚪 部屋を出る</button>
       <div class="banner warn" id="mp-host-banner" style="display:none;">📡 ホストと通信できていません…ホストの画面が開いているか確認してね。</div>
       <div class="banner warn" id="mp-cpu-banner" style="display:none;"></div>
       <div class="banner" id="mp-send-status" style="display:none; background:#e8f4ff; border:2px solid #7db8e8;">
@@ -490,7 +497,7 @@
       </div>
       <div class="panel result-panel" id="mp-result" style="display:none; margin-top:12px;"></div>
       <button class="again-btn" id="mp-again" style="display:none;">🔄 もう1回（ホスト）</button>
-      <button class="again-btn" id="mp-leave2">🚪 部屋を出る</button>
+      <button class="again-btn" id="mp-leave2" style="display:block;">🚪 部屋を出る</button>
     </div>
   </section>
 
@@ -555,6 +562,16 @@
     <div class="row">
       <button class="btn-cancel" id="mp-pass-no">やっぱり出す</button>
       <button class="btn-danger" id="mp-pass-yes">パスする</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="mp-leave-modal">
+  <div class="modal">
+    <p id="mp-leave-text"><b>部屋を出る？</b></p>
+    <div class="row">
+      <button class="btn-cancel" id="mp-leave-no">やめる</button>
+      <button class="btn-danger" id="mp-leave-yes">部屋を出る</button>
     </div>
   </div>
 </div>
@@ -2225,6 +2242,7 @@ function mpCreateRoom(){
   return attempt(0).catch(function(e){ mpCommError(e); return false; });
 }
 function mpEnterRoom(code, room, pid, note){
+  mpSavedRoom = null;
   var pl = room.players[pid];
   mp = { role: room.hostId === pid ? "host" : "guest", code: code, playerId: pid,
          name: pl.name, seat: pl.seat, settings: room.settings, state: null, room: room,
@@ -2528,6 +2546,72 @@ function mpLeave(){
   return fbDel("rooms/" + code + "/players/" + pid).then(clear, clear);
 }
 
+/* ---------- 部屋を出る（確認モーダル）／保存済み部屋の選択バナー ---------- */
+var mpSavedRoom = null;       /* 対人トップで検出した保存済み部屋 {code, isHost, status} */
+var mpLeaveFromSaved = false; /* モーダルが「保存済み部屋の破棄」用かどうか */
+function mpUpdateRejoinBanner(){
+  var box = $("mp-rejoin-choice"); if(!box) return;
+  if(!mp && mpSavedRoom){
+    $("mp-rejoin-text").textContent = "前の部屋（番号 " + mpSavedRoom.code + "）があるよ。";
+    box.style.display = "block";
+  } else box.style.display = "none";
+}
+/* 対人トップを開いたとき：保存済み部屋があれば自動復帰せず、まず選択バナーを出す */
+function mpCheckSavedRoom(){
+  var s = save.cards.mp;
+  mpSavedRoom = null; mpUpdateRejoinBanner();
+  if(!s || !s.roomCode || !s.playerId) return Promise.resolve(false);
+  return fbGet("rooms/" + s.roomCode).then(function(room){
+    if(!room || !room.players || !room.players[s.playerId]){
+      $("mp-rejoin-note").textContent = "前の部屋は もう 閉じられていたよ。";
+      return false;
+    }
+    mpSavedRoom = { code: s.roomCode, isHost: room.hostId === s.playerId, status: room.status };
+    mpUpdateRejoinBanner();
+    return true;
+  }).catch(function(){ return false; });
+}
+function mpAskLeave(fromSaved){
+  mpLeaveFromSaved = !!fromSaved && !mp;
+  var txt;
+  if(mp){
+    txt = mp.role === "host"
+      ? "部屋を出る？ あなたはホストだよ。ホストが出ると 部屋は閉じられて、みんなの対局も 終わるよ。"
+      : "部屋を出る？ 出ると この対局からは 抜けるよ。";
+  } else if(mpSavedRoom && mpSavedRoom.isHost){
+    txt = "前の部屋を 破棄する？ あなたは その部屋のホストだよ。破棄すると 部屋は閉じられるよ。";
+  } else {
+    txt = "前の部屋を 破棄する？ 破棄すると その部屋の あなたの席は なくなるよ。";
+  }
+  $("mp-leave-text").textContent = txt;
+  $("mp-leave-modal").classList.add("show");
+}
+/* 保存済み部屋を破棄する（ホストなら部屋ごと、ゲストなら自分の席だけ）＋セーブの対人情報をクリア */
+function mpDiscardSavedRoom(){
+  var s = save.cards.mp;
+  if(!s || !s.roomCode || !s.playerId){ mpSavedRoom = null; mpUpdateRejoinBanner(); return Promise.resolve(false); }
+  var code = s.roomCode, pid = s.playerId;
+  var clear = function(){
+    if(save.cards.mp){ save.cards.mp.roomCode = ""; save.cards.mp.playerId = ""; persist(); }
+    mpSavedRoom = null; mpUpdateRejoinBanner();
+    return true;
+  };
+  if(mpSavedRoom && mpSavedRoom.code === code){
+    var del = mpSavedRoom.isHost ? fbDel("rooms/" + code) : fbDel("rooms/" + code + "/players/" + pid);
+    return del.then(clear, clear);
+  }
+  return fbGet("rooms/" + code).then(function(room){
+    if(!room) return true;
+    var d = room.hostId === pid ? fbDel("rooms/" + code) : fbDel("rooms/" + code + "/players/" + pid);
+    return d.then(function(){ return true; }, function(){ return true; });
+  }).then(clear, clear);
+}
+function mpConfirmLeave(){
+  $("mp-leave-modal").classList.remove("show");
+  if(mp) return mpLeave();
+  return mpDiscardSavedRoom().then(function(){ mpShowPanel("home"); });
+}
+
 /* 画面がバックグラウンドから戻ったら、即座に再ポーリング＋ハートビートして復帰する */
 document.addEventListener("visibilitychange", function(){
   if(document.hidden || !mp || mp.left) return;
@@ -2779,8 +2863,17 @@ $("mp-skip").addEventListener("click", function(){
 $("mp-again").addEventListener("click", function(){
   if(mp && mp.role === "host" && mp.state && mp.state.over){ mp.seriesRanks = mp.state.ranks.slice(); mpHostStart(true); }
 });
-$("mp-leave").addEventListener("click", mpLeave);
-$("mp-leave2").addEventListener("click", mpLeave);
+$("mp-leave").addEventListener("click", function(){ mpAskLeave(false); });
+$("mp-leave2").addEventListener("click", function(){ mpAskLeave(false); });
+$("mp-leave-top").addEventListener("click", function(){ mpAskLeave(false); });
+$("mp-leave-top-lobby").addEventListener("click", function(){ mpAskLeave(false); });
+$("mp-leave-no").addEventListener("click", function(){ $("mp-leave-modal").classList.remove("show"); });
+$("mp-leave-yes").addEventListener("click", function(){ mpConfirmLeave(); });
+$("mp-rejoin-yes").addEventListener("click", function(){
+  mpSavedRoom = null; mpUpdateRejoinBanner();
+  mpTryRejoin();
+});
+$("mp-rejoin-no").addEventListener("click", function(){ mpAskLeave(true); });
 $("mp-start").addEventListener("click", function(){ mpHostStart(false); });
 $("mp-create").addEventListener("click", mpCreateRoom);
 $("mp-join").addEventListener("click", function(){ mpJoinRoom($("mp-code-input").value); });
@@ -2802,10 +2895,8 @@ $("df-mode-mp").addEventListener("click", function(){
     return;
   }
   mpShowPanel("home");
-  mpTryRejoin().then(function(ok){
-    if(!ok && save.cards.mp && save.cards.mp.roomCode)
-      $("mp-rejoin-note").textContent = "前の部屋は もう 閉じられていたよ。";
-  });
+  /* 保存済み部屋がある場合は自動復帰せず、まず選択バナー（対局にもどる／部屋を出る）を出す */
+  mpCheckSavedRoom();
 });
 $("df-mode-solo").addEventListener("click", function(){ /* 1人用画面にいるので何もしない */ });
 
