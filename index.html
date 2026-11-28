@@ -205,6 +205,14 @@
   .hand-row.last-self{box-shadow:0 0 0 3px #ffe082,0 0 14px var(--gold); border-radius:14px;}
   .my-low{text-align:center; font-weight:900; font-size:16px; color:#e53935; min-height:22px; margin-top:8px;}
   .my-low.critical{font-size:21px; background:#fdecea; border-radius:10px; padding:4px;}
+  /* 脱落・反則離脱プレイヤーのグレーアウト（通常あがりでは付けない） */
+  .cpu-box.out{filter:grayscale(1); opacity:.55;}
+  .cpu-box .cpu-out{display:block; color:#555; font-weight:900; font-size:13px;}
+  .hand-row.out{filter:grayscale(1); opacity:.55;}
+  /* 大富豪の連勝表示 */
+  .my-streak{text-align:center; font-weight:900; font-size:17px; color:#e65100; min-height:22px; margin-top:8px;}
+  .streak-big{display:block; font-size:23px; font-weight:900; color:#e65100; margin:2px 0 6px;}
+  .streak-badge{color:#e65100; font-weight:900;}
   .sticky-bar{position:sticky; bottom:8px; z-index:30; background:#fff8e6; border:2px solid var(--gold); border-radius:14px; padding:10px; margin-top:10px; text-align:center; box-shadow:0 4px 14px rgba(0,0,0,.18);}
   .sticky-bar button{width:100%; font-size:17px; font-weight:800; padding:12px;}
   .miyako-banner{display:none; background:#fdecea; border:2px solid #e53935; color:#b71c1c; font-weight:900; text-align:center; border-radius:14px; padding:10px; margin-top:10px; font-size:17px;}
@@ -401,13 +409,26 @@
         </ul>
         <h4>✋ 資源を あつめる</h4>
         <ul>
-          <li>ボタンを タップすると 木・石・食料が ふえるよ。</li>
+          <li>ボタンを タップすると 木・石・食料が ふえるよ。⛏️道具を 強化すると、タップで 集まる量が ふえるよ。</li>
           <li>資源は 倉庫の 上限までしか 持てないよ。</li>
         </ul>
-        <h4>🤖 ロボットと 建物</h4>
+        <h4>🤖 ロボットと おなか</h4>
         <ul>
-          <li>ロボットを 雇うと、自動で 資源を 集めてくれるよ。</li>
-          <li>建物を 建てると 効率が 上がったり、倉庫の 上限が ふえたりするよ。</li>
+          <li>ロボットを 雇うと、係に つけた ロボットが 自動で 資源を 集めてくれるよ。</li>
+          <li>働いている ロボットは 食料を 少しずつ 食べるよ（1台 0.05/秒）。</li>
+          <li>食料が 0に なると「おなかすき」で、働きが 30%に 落ちちゃう。食料係を つけるか、🌾畑を 建てよう（畑は 放っておいても 食料が +0.3/秒 ふえるよ）。</li>
+        </ul>
+        <h4>🏗️ 建物と 板</h4>
+        <ul>
+          <li>🪚製材所：木から 板が 作れるよ。レベルを 上げると 製材係を たくさん（レベル×2台まで）置けるよ。</li>
+          <li>板は 🏠小屋の 材料と、⚡速さ強化に 必要な 大事な 資源だよ。</li>
+          <li>🏠小屋：ロボットを あと6台 雇えるように なるよ。</li>
+          <li>🏚️倉庫：資源の 上限が 2倍に なるよ。</li>
+        </ul>
+        <h4>⚡ 強化</h4>
+        <ul>
+          <li>⛏️道具を よくする：タップで 集まる量が +1 ふえるよ。</li>
+          <li>⚡ロボットを 速くする：ロボット全体の 速さが 1レベルごとに ×0.5倍 ふえるよ（材料に 板が いるよ）。</li>
         </ul>
         <h4>🎯 ミッション</h4>
         <ul>
@@ -460,6 +481,9 @@
 
     <h2>🏗️ 建物</h2>
     <div class="panel" id="building-list"></div>
+
+    <h2>⚡ 強化</h2>
+    <div class="panel" id="upgrade-list"></div>
 
     <h2>🎯 ミッション</h2>
     <div class="panel" id="mission-list"></div>
@@ -551,6 +575,7 @@
 
     <div class="coach" id="df-coach"></div>
     <div class="my-low" id="df-my-low" style="display:none;"></div>
+    <div class="my-streak" id="df-streak" style="display:none;"></div>
     <div class="hand-row" id="df-hand"></div>
 
     <div class="card-btns">
@@ -660,6 +685,7 @@
       </div>
       <div class="coach" id="mp-coach"></div>
       <div class="my-low" id="mp-my-low" style="display:none;"></div>
+      <div class="my-streak" id="mp-streak" style="display:none;"></div>
       <div class="hand-row" id="mp-hand"></div>
       <div class="card-btns">
         <button class="btn-play" id="mp-play">カードを出す</button>
@@ -865,7 +891,7 @@ function defaultSave(){
   return {
     sort: { cleared: {}, best: {} },
     village: null,
-    cards: { daifugo: {wins:0, games:0, series:{games:0, firsts:[0,0,0,0], lastRanks:null}}, sevens: {wins:0, games:0},
+    cards: { daifugo: {wins:0, games:0, streak:0, series:{games:0, firsts:[0,0,0,0], lastRanks:null}}, sevens: {wins:0, games:0},
              settings: { df:{revolution:false, supe3:false, stairs:true, lock:false}, sv:{joker:1, tunnel:false}, audio:{sfx:true, bgm:false} },
              mp: { name: "", roomCode: "", playerId: "" } },
     savedAt: Date.now()
@@ -887,6 +913,7 @@ save = loadSave();
 if(!save.cards) save.cards = { daifugo:{wins:0, games:0}, sevens:{wins:0, games:0} };
 if(!save.cards.daifugo) save.cards.daifugo = {wins:0, games:0};
 if(!save.cards.sevens) save.cards.sevens = {wins:0, games:0};
+if(save.cards.daifugo.streak === undefined) save.cards.daifugo.streak = 0; /* 連勝数（旧セーブは0で補完） */
 if(!save.cards.daifugo.series) save.cards.daifugo.series = {games:0, firsts:[0,0,0,0], lastRanks:null};
 if(!save.cards.daifugo.series.firsts) save.cards.daifugo.series.firsts = [0,0,0,0];
 if(!save.cards.settings) save.cards.settings = { df:{revolution:false, supe3:false, stairs:true, lock:false}, sv:{joker:1, tunnel:false} };
@@ -1408,21 +1435,54 @@ function defaultVillage(){
     totWood:0, totStone:0, totFood:0, totPlank:0,
     robots:0, assign:{wood:0, stone:0, food:0, plank:0},
     bld:{sawmill:0, hut:0, warehouse:0, farm:0},
+    toolLevel:0, speedLevel:0,
     missionsClaimed:{},
     cleared:false, seenLevel:1
   };
 }
 var V = save.village || defaultVillage();
 if(!save.village){ save.village = V; }
+/* 旧セーブ互換：新フィールド（強化レベル）の補完と不整合の修復（v5 sanitize 相当）。
+   既存セーブの bld.sawmill は「製材所レベル」としてそのまま読み替える（1棟＝Lv.1）。 */
+(function sanitizeVillage(){
+  if(typeof V.toolLevel !== "number" || !(V.toolLevel>=0)) V.toolLevel = 0;
+  if(typeof V.speedLevel !== "number" || !(V.speedLevel>=0)) V.speedLevel = 0;
+  V.toolLevel = Math.floor(V.toolLevel); V.speedLevel = Math.floor(V.speedLevel);
+  if(!V.bld) V.bld = {sawmill:0, hut:0, warehouse:0, farm:0};
+  if(!V.assign) V.assign = {wood:0, stone:0, food:0, plank:0};
+  ["wood","stone","food","plank"].forEach(function(k){
+    if(typeof V.assign[k] !== "number" || !(V.assign[k]>=0)) V.assign[k] = 0;
+    V.assign[k] = Math.floor(V.assign[k]);
+  });
+  /* 製材係は製材所レベル×2台まで */
+  var pwc = (V.bld.sawmill||0) * 2;
+  if(V.assign.plank > pwc) V.assign.plank = pwc;
+  /* 割り当て合計がロボット総数を超えていたら減らす */
+  var excess = (V.assign.wood+V.assign.stone+V.assign.food+V.assign.plank) - (V.robots||0);
+  var order = ["plank","stone","food","wood"];
+  for(var oi=0; oi<order.length && excess>0; oi++){
+    var cut = Math.min(V.assign[order[oi]], excess);
+    V.assign[order[oi]] -= cut; excess -= cut;
+  }
+})();
 var lastTick = Date.now();
 var lastSceneStage = -1;
 
 function storageCap(){ return 300 * Math.pow(2, V.bld.warehouse); }
-function robotCap(){ return 6 + V.bld.hut*6; }
+function robotCap(){ return 2 + V.bld.hut*6; }
 function robotCost(){
   var k = Math.pow(1.28, V.robots);
-  return { wood: Math.round(40*k), food: Math.round(25*k) };
+  return { wood: Math.ceil(15*k), food: Math.ceil(10*k) };
 }
+function assignedCount(){ return V.assign.wood + V.assign.stone + V.assign.food + V.assign.plank; }
+/* ---- v5 復元：強化・おなか ---- */
+function tapPower(){ return 1 + V.toolLevel; }
+function speedMultiplier(){ return 1 + V.speedLevel * 0.5; }
+function plankWorkerCap(){ return V.bld.sawmill * 2; }
+/* おなかすき：食料がほぼ0で、係についているロボットがいる時 */
+function isHungry(){ return V.food <= 0.01 && assignedCount() > 0; }
+function toolCost(){ var L = V.toolLevel; return { stone: 10 + 15*L, wood: 10 + 10*L }; }
+function speedCost(){ var L = V.speedLevel; return { plank: 8 + 8*L, stone: 20 + 20*L }; }
 function totalBuildings(){ return V.bld.sawmill + V.bld.hut + V.bld.warehouse + V.bld.farm; }
 function villageScore(){
   return Math.floor((V.totWood + V.totStone + V.totFood)/12 + V.totPlank*2 + V.robots*8 + totalBuildings()*12);
@@ -1446,16 +1506,23 @@ function addRes(key, amt){
   V[key] = Math.min(cap, V[key] + amt);
   return V[key] - before;
 }
-/* 生産レート（1秒あたり） */
+/* 生産レート（1秒あたり）。基本レートはHTML版の値のまま、
+   その上に 速さ強化（speedMultiplier）と おなか効率（×0.3）を掛ける（v5方式）。
+   食料消費は「働いているロボット1台あたり 0.05/秒」、おなかすき中は消費も×0.3。
+   畑は係の速さではなく、放っておいても食料 +0.3/秒（1軒ごと）の自動生産。 */
 function rates(){
-  var slow = (V.food <= 0 && V.robots > 0) ? 0.3 : 1;
+  var hungry = isHungry();
+  var eff = (hungry ? 0.3 : 1) * speedMultiplier();
   return {
-    wood: V.assign.wood * 0.5 * slow,
-    stone: V.assign.stone * 0.4 * slow,
-    food: V.assign.food * 0.55 * (1 + 0.4*V.bld.farm) * slow,
-    plankWoodUse: V.assign.plank * 0.5,
-    plank: V.assign.plank * 0.3 * slow,
-    foodUse: V.robots * 0.06
+    wood: V.assign.wood * 0.5 * eff,
+    stone: V.assign.stone * 0.4 * eff,
+    food: V.assign.food * 0.55 * eff,
+    farmFood: V.bld.farm * 0.3,
+    plankWoodUse: V.assign.plank * 0.5 * eff,
+    plank: V.assign.plank * 0.3 * eff,
+    foodUse: assignedCount() * 0.05 * (hungry ? 0.3 : 1),
+    hungry: hungry,
+    eff: eff
   };
 }
 function simulate(dtSec){
@@ -1476,7 +1543,7 @@ function simulate(dtSec){
     gains.wood += addRes("wood", r.wood*step); V.totWood += r.wood*step;
     gains.stone += addRes("stone", r.stone*step); V.totStone += r.stone*step;
     gains.plank += addRes("plank", plankActive*step); V.totPlank += plankActive*step;
-    var foodProd = r.food*step;
+    var foodProd = (r.food + r.farmFood)*step;
     V.food += foodProd; V.totFood += foodProd;
     /* 食料消費（マイナスにはしない） */
     V.food = Math.max(0, V.food - r.foodUse*step);
@@ -1505,24 +1572,39 @@ var MISSIONS = [
   {name:"👑 村レベル 9 になる", stat:function(){return villageLevel();}, target:9, reward:{wood:500}}
 ];
 var BUILDINGS = [
-  {key:"sawmill", ico:"🪚", name:"製材所", max:1,
-   eff:function(){ return V.bld.sawmill ? "たてたよ！「製材」係が 使える" : "「製材」係が 使えるように なる（木→板）"; },
-   cost:function(){ return {wood:80, stone:40}; }},
+  {key:"sawmill", ico:"🪚", name:"製材所",
+   countText:function(){ return "Lv." + V.bld.sawmill; },
+   verb:function(){ return V.bld.sawmill>0 ? "レベルアップ" : "建てる"; },
+   eff:function(){ return V.bld.sawmill ? "製材係は " + plankWorkerCap() + "台まで おける（製材所 Lv." + V.bld.sawmill + "）" : "「製材」係が 使えるように なる（木→板）"; },
+   cost:function(){ var L=V.bld.sawmill; return {wood:40+60*L, stone:20+30*L}; }},
   {key:"hut", ico:"🏠", name:"小屋",
    eff:function(){ return "ロボットの 雇用上限 +6（今 " + robotCap() + "台まで）"; },
-   cost:function(){ var k=Math.pow(1.5,V.bld.hut); return {wood:Math.round(50*k), stone:Math.round(20*k)}; }},
+   cost:function(){ var n=V.bld.hut; return {wood:30+25*n, plank:5+5*n}; }},
   {key:"warehouse", ico:"🏚️", name:"倉庫",
    eff:function(){ return "資源の 上限が 2倍： " + fmtFull(storageCap()) + " → " + fmtFull(storageCap()*2); },
-   cost:function(){ var k=Math.pow(1.6,V.bld.warehouse); return {wood:Math.round(30*k), stone:Math.round(30*k)}; }},
+   cost:function(){ var n=V.bld.warehouse; return {wood:25+20*n, stone:15+15*n}; }},
   {key:"farm", ico:"🌾", name:"畑",
-   eff:function(){ return "食料係の 速さ +40%（今 " + Math.round((1+0.4*V.bld.farm)*100) + "%）"; },
-   cost:function(){ var k=Math.pow(1.5,V.bld.farm); return {wood:Math.round(40*k), stone:Math.round(15*k)}; }}
+   eff:function(){ return "放っておいても 食料が ふえる（今 +" + (0.3*V.bld.farm).toFixed(1) + "/秒）"; },
+   cost:function(){ var n=V.bld.farm; return {wood:20+15*n, food:15+10*n}; }}
+];
+/* ---- 強化（v5復元） ---- */
+var UPGRADES = [
+  {key:"toolLevel", ico:"⛏️", name:"道具を よくする",
+   countText:function(){ return "Lv." + V.toolLevel; },
+   eff:function(){ return "タップで 集まる量が +1 ふえる（今は +" + tapPower() + "）"; },
+   cost:function(){ return toolCost(); },
+   apply:function(){ V.toolLevel++; }},
+  {key:"speedLevel", ico:"⚡", name:"ロボットを 速くする",
+   countText:function(){ return "Lv." + V.speedLevel; },
+   eff:function(){ return "ロボットの 速さが ×" + speedMultiplier().toFixed(1) + "倍 → ×" + (speedMultiplier()+0.5).toFixed(1) + "倍に なる（材料に 板が いるよ）"; },
+   cost:function(){ return speedCost(); },
+   apply:function(){ V.speedLevel++; }}
 ];
 var ASSIGN_DEFS = [
-  {key:"wood", name:"🪵 木こり", rate:function(){ return "1台 " + fmt(rates().wood && V.assign.wood ? rates().wood/V.assign.wood : 0.5) + "/秒"; }},
-  {key:"stone", name:"🪨 石ひろい", rate:function(){ return "1台 0.4/秒"; }},
-  {key:"food", name:"🍎 食料", rate:function(){ return "1台 " + (0.55*(1+0.4*V.bld.farm)).toFixed(2) + "/秒"; }},
-  {key:"plank", name:"🪚 製材（木→板）", rate:function(){ return V.bld.sawmill ? "1台 板0.3/秒・木0.5/秒 消費" : "製材所が 必要"; }}
+  {key:"wood", name:"🪵 木こり", rate:function(){ return "1台 " + (0.5*rates().eff).toFixed(2) + "/秒"; }},
+  {key:"stone", name:"🪨 石ひろい", rate:function(){ return "1台 " + (0.4*rates().eff).toFixed(2) + "/秒"; }},
+  {key:"food", name:"🍎 食料", rate:function(){ return "1台 " + (0.55*rates().eff).toFixed(2) + "/秒"; }},
+  {key:"plank", name:"🪚 製材（木→板）", rate:function(){ return V.bld.sawmill ? "1台 板" + (0.3*rates().eff).toFixed(2) + "/秒・木" + (0.5*rates().eff).toFixed(2) + "/秒 消費（" + plankWorkerCap() + "台まで）" : "製材所が 必要"; }}
 ];
 var SCENES = [
   {cls:"s1", sky:"☀️　　　　☁️", ground:"🌲 🏠 🌲", name:"ちいさな村"},
@@ -1572,8 +1654,14 @@ function renderVillage(){
   var capTxt = "/ " + fmtFull(cap);
   $("cap-wood").textContent = capTxt; $("cap-stone").textContent = capTxt;
   $("cap-food").textContent = capTxt; $("cap-plank").textContent = capTxt;
-  /* slow note */
-  $("slow-note").textContent = (V.food<=0 && V.robots>0) ? "⚠️ 食料が 0！ ロボットが ゆっくりに なってるよ。食料係を 増やそう。" :
+  /* tap buttons（道具強化で +N が変わる） */
+  var tbs = document.querySelectorAll("[data-tap]");
+  for(var tbi=0; tbi<tbs.length; tbi++){
+    var tk = tbs[tbi].getAttribute("data-tap");
+    tbs[tbi].textContent = (tk==="wood" ? "🪵 木 +" : tk==="stone" ? "🪨 石 +" : "🍎 食料 +") + tapPower();
+  }
+  /* slow note（おなかすき警告） */
+  $("slow-note").textContent = isHungry() ? "🍎 食料が 0で おなかすき！ ロボットが ゆっくりに なってるよ。食料係を 増やすか、畑を 建てよう。" :
     (V.assign.plank>0 && V.wood<=0 ? "⚠️ 木が 0！ 製材が 止まってるよ。木こりを 増やそう。" : "");
   /* hire */
   var cost = robotCost();
@@ -1594,9 +1682,10 @@ function renderVillage(){
     minus.addEventListener("click", function(){ if(V.assign[def.key]>0){ V.assign[def.key]--; persist(); renderVillage(); } });
     var num = document.createElement("span"); num.className = "assign-num"; num.textContent = V.assign[def.key];
     var plus = document.createElement("button"); plus.className = "pm-btn plus"; plus.textContent = "+";
-    plus.disabled = locked || assigned>=V.robots;
+    plus.disabled = locked || assigned>=V.robots || (def.key==="plank" && V.assign.plank>=plankWorkerCap());
     plus.addEventListener("click", function(){
       var tot = V.assign.wood+V.assign.stone+V.assign.food+V.assign.plank;
+      if(def.key==="plank" && V.assign.plank>=plankWorkerCap()) return;
       if(tot<V.robots){ V.assign[def.key]++; persist(); renderVillage(); }
     });
     row.appendChild(minus); row.appendChild(num); row.appendChild(plus);
@@ -1610,12 +1699,12 @@ function renderVillage(){
     var count = V.bld[b.key];
     var maxed = b.max && count>=b.max;
     row.innerHTML = '<span class="bld-ico">' + b.ico + '</span><div class="bld-info"><div class="bld-name">' +
-      b.name + "（" + count + '棟）</div><div class="bld-eff">' + b.eff() + "</div></div>";
+      b.name + "（" + (b.countText ? b.countText() : count + "棟") + '）</div><div class="bld-eff">' + b.eff() + "</div></div>";
     var btn = document.createElement("button"); btn.className = "bld-btn";
     if(maxed){ btn.textContent = "完成！"; btn.disabled = true; }
     else {
       var c = b.cost();
-      btn.innerHTML = "建てる<span class='cost'>" + costText(c) + "</span>";
+      btn.innerHTML = (b.verb ? b.verb() : "建てる") + "<span class='cost'>" + costText(c) + "</span>";
       btn.disabled = !canAfford(c);
       btn.addEventListener("click", function(){
         var cc = b.cost();
@@ -1624,6 +1713,23 @@ function renderVillage(){
     }
     row.appendChild(btn);
     bl.appendChild(row);
+  });
+  /* upgrades */
+  var ul = $("upgrade-list"); ul.innerHTML = "";
+  UPGRADES.forEach(function(u){
+    var row = document.createElement("div"); row.className = "bld-row";
+    row.innerHTML = '<span class="bld-ico">' + u.ico + '</span><div class="bld-info"><div class="bld-name">' +
+      u.name + "（" + u.countText() + '）</div><div class="bld-eff">' + u.eff() + "</div></div>";
+    var btn = document.createElement("button"); btn.className = "bld-btn";
+    var c = u.cost();
+    btn.innerHTML = "強化<span class='cost'>" + costText(c) + "</span>";
+    btn.disabled = !canAfford(c);
+    btn.addEventListener("click", function(){
+      var cc = u.cost();
+      if(canAfford(cc)){ payCost(cc); u.apply(); persist(); renderVillage(); }
+    });
+    row.appendChild(btn);
+    ul.appendChild(row);
   });
   /* missions */
   var ml = $("mission-list"); ml.innerHTML = "";
@@ -1666,7 +1772,7 @@ var tapBtns = document.querySelectorAll("[data-tap]");
 for(var ti=0; ti<tapBtns.length; ti++){
   tapBtns[ti].addEventListener("click", function(){
     var key = this.getAttribute("data-tap");
-    var gained = addRes(key, 1);
+    var gained = addRes(key, tapPower());
     if(key==="wood") V.totWood += gained;
     if(key==="stone") V.totStone += gained;
     if(key==="food") V.totFood += gained;
@@ -2056,7 +2162,8 @@ function dfNewGame(settings, prevRanks, opts){
     tributePending: null, tributePendings: [], tributeLog: [], miyakoOchi: false, miyakoPlayer: -1,
     miyakoResolved: false, lockSuits: [], gifted: [{},{},{},{}], giftGlowUntil: 0, lowWarn: true,
     passEvent: null, passSeq: 0, foulOut: [], foulSeat: -1,
-    boomEvent: null, boomSeq: 0
+    boomEvent: null, boomSeq: 0,
+    winStreaks: [0, 0, 0, 0], streakDone: false /* 対人の連戦シリーズ用：席ごとの連勝数（ホストが結果確定時に更新） */
   };
   if(st.prevRanks){
     var dai = st.prevRanks[0], fu = st.prevRanks[1], bin = st.prevRanks[2], daiBin = st.prevRanks[3];
@@ -2557,7 +2664,8 @@ function cpuBoxesHtml(st, p, subText){
   var lowBadge = "";
   if(st.lowWarn && !st.finished[p] && !(st.dropped && st.dropped[p]) && st.hands[p].length >= 1 && st.hands[p].length <= 5)
     lowBadge = '<span class="cpu-low">あと' + st.hands[p].length + '枚！</span>';
-  return '<span class="cpu-name">🤖 ' + dfName(st, p) + '</span>' + rankTxt + lowBadge +
+  var outBadge = (st.foulOut && st.foulOut.indexOf(p) >= 0) ? '<span class="cpu-out">🚫 反則で脱落</span>' : "";
+  return '<span class="cpu-name">🤖 ' + dfName(st, p) + '</span>' + rankTxt + lowBadge + outBadge +
     (subText ? '<span class="cpu-sub">' + subText + '</span>' : "") +
     (st.turn === p && !st.over ? '<span class="cpu-think">考え中…</span>' : "");
 }
@@ -2572,7 +2680,8 @@ function dfRecordIfOver(){
   if(st && st.over && !st.recorded){
     st.recorded = true;
     save.cards.daifugo.games++;
-    if(st.ranks[0] === 0) save.cards.daifugo.wins++;
+    if(st.ranks[0] === 0){ save.cards.daifugo.wins++; save.cards.daifugo.streak = (save.cards.daifugo.streak || 0) + 1; }
+    else save.cards.daifugo.streak = 0; /* 1位以外で連勝はリセット */
     var S = save.cards.daifugo.series;
     S.games++;
     S.firsts[st.ranks[0]]++;
@@ -2751,7 +2860,8 @@ function renderDaifugo(){
     var d = document.createElement("div");
     d.className = "cpu-box" + (st.turn === p && !st.over ? " turn" : "") +
       (st.field && st.fieldPlayer === p ? " last" : "") +
-      (st.lowWarn && !st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5 ? " low" : "");
+      (st.lowWarn && !st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5 ? " low" : "") +
+      (st.foulOut && st.foulOut.indexOf(p) >= 0 ? " out" : ""); /* 反則離脱だけグレーアウト（通常あがりは付けない） */
     d.innerHTML = cpuBoxesHtml(st, p, "");
     box.appendChild(d);
   }
@@ -2807,6 +2917,12 @@ function renderDaifugo(){
     hb.appendChild(b);
   });
   hb.classList.toggle("last-self", !!(st.field && st.fieldPlayer === 0));
+  hb.classList.toggle("out", !!(st.foulOut && st.foulOut.indexOf(0) >= 0)); /* 自分が反則離脱したら手札エリアもグレーアウト */
+  var myStreak = $("df-streak");
+  if(!st.over && (save.cards.daifugo.streak || 0) >= 2){
+    myStreak.textContent = "🔥 " + save.cards.daifugo.streak + "連勝中！";
+    myStreak.style.display = "block";
+  } else myStreak.style.display = "none";
   var myLow = $("df-my-low");
   if(!st.over && !st.finished[0] && st.hands[0].length >= 1 && st.hands[0].length <= 5){
     myLow.textContent = st.hands[0].length === 1 ? "🔥 あなたの手札 あと1枚！！" : "⚠️ あなたの手札 あと" + st.hands[0].length + "枚！";
@@ -2849,6 +2965,7 @@ function renderDaifugo(){
   var res = $("df-result");
   if(st.over){
     var html = "<b>🏁 結果</b><br>";
+    if((save.cards.daifugo.streak || 0) >= 2) html += '<span class="streak-big">🔥 ' + save.cards.daifugo.streak + "連勝中！</span>";
     if(st.miyakoOchi) html += '<span style="color:var(--red);font-weight:800;">🏯 都落ち！ ' + PLAYER_NAMES[st.miyakoPlayer] + " は 前の 大富豪だったけど 1位に なれなかったので 4位（大貧民）に なったよ</span><br>";
     st.ranks.forEach(function(pp, i){ html += (i+1) + "位：" + PLAYER_NAMES[pp] + (pp === 0 ? " 🎉" : "") + (st.foulOut && st.foulOut.indexOf(pp) >= 0 ? "（🚫反則あがり）" : "") + "<br>"; });
     html += "通算 " + save.cards.daifugo.wins + "勝 ／ " + save.cards.daifugo.games + "ゲーム<br>";
@@ -3180,6 +3297,9 @@ function mpNormalizeState(st){
   st.ranks = mpAsArr(st.ranks);
   st.lockSuits = mpAsArr(st.lockSuits);
   st.foulOut = mpAsArr(st.foulOut);
+  st.winStreaks = mpAsArr(st.winStreaks);
+  for(var w = 0; w < 4; w++){ if(typeof st.winStreaks[w] !== "number") st.winStreaks[w] = 0; }
+  if(st.streakDone === undefined) st.streakDone = false;
   if(st.foulSeat === undefined) st.foulSeat = -1;
   if(st.passEvent === undefined) st.passEvent = null;
   if(st.passSeq === undefined) st.passSeq = st.passEvent ? (st.passEvent.id || 0) : 0;
@@ -3244,7 +3364,7 @@ function mpCreateRoom(){
       var sdf = save.cards.settings.df;
       mp = { role: "host", code: code, playerId: pid, name: name, seat: 0,
              settings: { revolution: !!sdf.revolution, supe3: !!sdf.supe3, stairs: sdf.stairs !== false, lock: !!sdf.lock },
-             state: null, room: null, selected: {}, sentActionId: "", seriesRanks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
+             state: null, room: null, selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
       var room = { createdAt: Date.now(), status: "lobby", hostId: pid, settings: mp.settings, state: null, action: null, players: {} };
       room.players[pid] = { name: name, seat: 0, host: true, hb: Date.now() };
       mp.room = room;
@@ -3261,8 +3381,8 @@ function mpEnterRoom(code, room, pid, note){
   var pl = room.players[pid];
   mp = { role: room.hostId === pid ? "host" : "guest", code: code, playerId: pid,
          name: pl.name, seat: pl.seat, settings: room.settings, state: null, room: room,
-         selected: {}, sentActionId: "", seriesRanks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
-  if(room.state){ mp.state = mpNormalizeState(room.state); if(room.state.ranks && room.state.over) mp.seriesRanks = room.state.ranks; }
+         selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
+  if(room.state){ mp.state = mpNormalizeState(room.state); if(room.state.ranks && room.state.over){ mp.seriesRanks = room.state.ranks; if(mp.state.winStreaks) mp.seriesStreaks = mp.state.winStreaks.slice(); } }
   mpPassFxId = (mp.state && mp.state.passEvent) ? mp.state.passEvent.id : 0; mpPassFxSeat = -1; mpPassFxUntil = 0;
   mpSaveSession();
   if(room.status === "lobby"){ mpShowPanel("lobby"); mpRenderLobby(room); }
@@ -3301,7 +3421,7 @@ function mpJoinRoom(code){
     var seat = 0; arr.forEach(function(pl){ if(pl.seat >= seat) seat = pl.seat + 1; });
     var pid = mpNewId();
     mp = { role: "guest", code: code, playerId: pid, name: name, seat: seat,
-           settings: room.settings, state: null, room: room, selected: {}, sentActionId: "", seriesRanks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
+           settings: room.settings, state: null, room: room, selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
     return fbPatch("rooms/" + code + "/players/" + pid, { name: name, seat: seat, host: false, hb: Date.now() }).then(function(){
       mpSaveSession(); mpShowPanel("lobby"); mpRenderLobby(room); mpStartLoops();
       return true;
@@ -3461,7 +3581,7 @@ function mpStateSig(st, room){
   if(!st) return "";
   var cpu = [0, 1, 2, 3].map(function(s){ return mpSeatIsCpu(room, s) ? 1 : 0; }).join("");
   return JSON.stringify([st.turn, st.field, st.hands.map(function(h){ return h ? h.length : -1; }),
-    st.finished, st.ranks, dfPendings(st), st.over, st.appliedActionId, st.dbActionId, st.actionResult, cpu, st.passEvent, st.foulOut]);
+    st.finished, st.ranks, dfPendings(st), st.over, st.appliedActionId, st.dbActionId, st.actionResult, cpu, st.passEvent, st.foulOut, st.winStreaks]);
 }
 function mpHostTick(){
   /* ホスト自身の席が上がった後も、対局が over になるまでこのループは止めない。
@@ -3493,6 +3613,15 @@ function mpHostTick(){
     if(!st.over) mpCpuStep(st, room);
     if(st.over && room.status !== "over"){
       mp.seriesRanks = st.ranks.slice();
+      /* 連勝数の更新はホストが結果確定時に1回だけ行う（streakDone で二重更新を防ぐ）。
+         更新後の winStreaks を state に残すので、結果画面は全端末で同じ表示になる。 */
+      if(!st.streakDone){
+        st.streakDone = true;
+        var ws = [0, 0, 0, 0];
+        for(var sp = 0; sp < 4; sp++) ws[sp] = (st.ranks[0] === sp) ? ((st.winStreaks && st.winStreaks[sp]) || 0) + 1 : 0;
+        st.winStreaks = ws;
+      }
+      mp.seriesStreaks = (st.winStreaks || [0, 0, 0, 0]).slice();
       fbPatch(mpRoomPath(), { status: "over" }).catch(function(){});
     }
     /* 変化があったときだけ書き込む（毎秒の無変化な書き込みは、ゲスト側の手札再描画を
@@ -3514,6 +3643,7 @@ function mpHostStart(again){
   }
   var prev = (again && mp.seriesRanks) ? mp.seriesRanks : null;
   var st = dfNewGame(mp.settings, prev, { names: names, pendingSeats: humanSeats });
+  if(again && mp.seriesStreaks) st.winStreaks = mp.seriesStreaks.slice(); /* 連戦では連勝数を引き継ぐ（部屋を出れば破棄される） */
   st.appliedActionId = room.action ? room.action.id : "";
   st.dbActionId = st.appliedActionId;
   st.lastAction = st.tributeLog.length ? st.tributeLog.join("／") : "♦3を 持っている人から スタート！";
@@ -3537,7 +3667,7 @@ function mpGuestSig(st){
   if(!st) return "";
   return JSON.stringify([st.turn, st.field, st.fieldPlayer, st.revolution, st.lockSuits,
     st.hands.map(function(h){ return h ? h.map(function(c){ return c.id; }).join(",") : "-"; }).join("|"),
-    st.finished, st.ranks, st.over, dfPendings(st), st.tributeLog.length, st.lastAction, st.seatCpu, st.miyakoOchi, st.appliedActionId, st.passEvent, st.foulOut]);
+    st.finished, st.ranks, st.over, dfPendings(st), st.tributeLog.length, st.lastAction, st.seatCpu, st.miyakoOchi, st.appliedActionId, st.passEvent, st.foulOut, st.winStreaks]);
 }
 function mpGuestPoll(){
   if(!mp || mp.role !== "guest" || mp.left) return Promise.resolve();
@@ -3794,7 +3924,8 @@ function mpCpuHtml(st, p){
   if(!st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5)
     lowBadge = '<span class="cpu-low">あと' + st.hands[p].length + '枚！</span>';
   var sub = pl && st.seatCpu && st.seatCpu[p] ? '<span class="cpu-sub">CPU代行中</span>' : "";
-  return '<span class="cpu-name">' + (isCpu ? "🤖 " : "👤 ") + dfName(st, p) + '</span>' + rankTxt + lowBadge + sub +
+  var outBadge = (st.foulOut && st.foulOut.indexOf(p) >= 0) ? '<span class="cpu-out">🚫 反則で脱落</span>' : "";
+  return '<span class="cpu-name">' + (isCpu ? "🤖 " : "👤 ") + dfName(st, p) + '</span>' + rankTxt + lowBadge + outBadge + sub +
     (st.turn === p && !st.over ? '<span class="cpu-think">考え中…</span>' : "");
 }
 var mpPassFxId = 0, mpPassFxSeat = -1, mpPassFxUntil = 0, mpPassFxStart = 0, mpPassFxTarget = null;
@@ -3892,7 +4023,8 @@ function mpRenderGame(){
     var d = document.createElement("div");
     d.className = "cpu-box" + (st.turn === p && !st.over ? " turn" : "") +
       (st.field && st.fieldPlayer === p ? " last" : "") +
-      (!st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5 ? " low" : "");
+      (!st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5 ? " low" : "") +
+      (st.foulOut && st.foulOut.indexOf(p) >= 0 ? " out" : ""); /* 反則離脱だけグレーアウト（state の foulOut から全端末で同じ表示） */
     d.innerHTML = mpCpuHtml(st, p);
     box.appendChild(d);
   }
@@ -3953,6 +4085,12 @@ function mpRenderGame(){
     hb.appendChild(b);
   });
   hb.classList.toggle("last-self", !!(st.field && st.fieldPlayer === seat));
+  hb.classList.toggle("out", !!(st.foulOut && st.foulOut.indexOf(seat) >= 0)); /* 自分が反則離脱したら手札エリアもグレーアウト */
+  var mpStreakEl = $("mp-streak");
+  if(!st.over && st.winStreaks && (st.winStreaks[seat] || 0) >= 2){
+    mpStreakEl.textContent = "🔥 " + st.winStreaks[seat] + "連勝中！";
+    mpStreakEl.style.display = "block";
+  } else mpStreakEl.style.display = "none";
   var myLow = $("mp-my-low");
   if(!st.over && !st.finished[seat] && st.hands[seat].length >= 1 && st.hands[seat].length <= 5){
     myLow.textContent = st.hands[seat].length === 1 ? "🔥 あなたの手札 あと1枚！！" : "⚠️ あなたの手札 あと" + st.hands[seat].length + "枚！";
@@ -3999,8 +4137,15 @@ function mpRenderGame(){
   if(st.over){
     if(!mpOverSfxDone){ mpOverSfxDone = true; if(st.ranks[0] === seat) gsSfx("win"); }
     var html = "<b>🏁 結果</b><br>";
+    if(st.winStreaks && (st.winStreaks[seat] || 0) >= 2) html += '<span class="streak-big">🔥 ' + st.winStreaks[seat] + "連勝中！</span>";
     if(st.miyakoOchi) html += '<span style="color:var(--red);font-weight:800;">🏯 都落ち！ ' + dfName(st, st.miyakoPlayer) + " は 前の 大富豪だったけど 1位に なれなかったので 4位（大貧民）に なったよ</span><br>";
-    st.ranks.forEach(function(pp, i){ html += (i + 1) + "位：" + dfName(st, pp) + (pp === seat ? " 🎉" : "") + (st.foulOut && st.foulOut.indexOf(pp) >= 0 ? "（🚫反則あがり）" : "") + "<br>"; });
+    st.ranks.forEach(function(pp, i){
+      var streakBadge = "";
+      /* 連勝表示は人間席のみ（CPU代行席・CPU席には付けない） */
+      if(st.winStreaks && (st.winStreaks[pp] || 0) >= 2 && !(st.seatCpu && st.seatCpu[pp]))
+        streakBadge = ' <span class="streak-badge">🔥 ' + st.winStreaks[pp] + "連勝</span>";
+      html += (i + 1) + "位：" + dfName(st, pp) + (pp === seat ? " 🎉" : "") + (st.foulOut && st.foulOut.indexOf(pp) >= 0 ? "（🚫反則あがり）" : "") + streakBadge + "<br>";
+    });
     res.innerHTML = html;
     res.style.display = "block";
     $("mp-again").style.display = mp.role === "host" ? "block" : "none";
@@ -4111,7 +4256,7 @@ $("mp-skip").addEventListener("click", function(){
   else mpSendAction("skip", []);
 });
 $("mp-again").addEventListener("click", function(){
-  if(mp && mp.role === "host" && mp.state && mp.state.over){ mp.seriesRanks = mp.state.ranks.slice(); mpHostStart(true); }
+  if(mp && mp.role === "host" && mp.state && mp.state.over){ mp.seriesRanks = mp.state.ranks.slice(); if(mp.state.winStreaks) mp.seriesStreaks = mp.state.winStreaks.slice(); mpHostStart(true); }
 });
 $("mp-leave").addEventListener("click", function(){ mpAskLeave(false); });
 $("mp-leave2").addEventListener("click", function(){ mpAskLeave(false); });
@@ -4232,9 +4377,11 @@ function renderSevens(){
   var box = $("sv-cpus"); box.innerHTML = "";
   for(var p=1;p<4;p++){
     var d = document.createElement("div");
-    d.className = "cpu-box" + (st.turn === p && !st.over ? " turn" : "");
+    d.className = "cpu-box" + (st.turn === p && !st.over ? " turn" : "") +
+      (st.dropped[p] ? " out" : ""); /* 脱落したプレイヤーは対局の間グレーアウト */
     var sub = st.dropped[p] ? "脱落" : "パス あと" + (3 - st.passUsed[p]) + "回";
-    d.innerHTML = cpuBoxesHtml(st, p, st.finished[p] && st.hands[p].length === 0 ? "" : sub);
+    d.innerHTML = cpuBoxesHtml(st, p, st.finished[p] && st.hands[p].length === 0 ? "" : sub) +
+      (st.dropped[p] ? '<span class="cpu-out">💥 脱落</span>' : "");
     box.appendChild(d);
   }
   /* 演出イベントの検出（トンネル発動／ジョーカー使用） */
@@ -4357,6 +4504,7 @@ function renderSevens(){
     });
     hb.appendChild(b);
   });
+  hb.classList.toggle("out", !!st.dropped[0]); /* 自分が脱落したら手札エリアもグレーアウト（観戦は続けられる） */
   /* セット出しの確定バー */
   var setBar = $("sv-setbar");
   if(myTurn && svSetOpt){
