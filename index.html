@@ -83,6 +83,17 @@
   .btn-restart{background:#fde68a; color:#7a5200;}
   .btn-new{background:#d9f2e2; color:#14632f;}
   .howto{font-size:14px; color:var(--sub); margin:8px 2px 0;}
+  /* 遊び方・ルールのアコーディオン（初期は閉。開閉は .open クラスで切り替え、状態はJS変数で保持） */
+  .howto-acc{margin:10px 0 4px; border:2px solid var(--line); border-radius:14px; background:#fffdf4; overflow:hidden;}
+  .howto-head{width:100%; background:#efe7d6; font-size:16px; font-weight:800; padding:12px 14px; text-align:left; display:flex; justify-content:space-between; align-items:center; color:var(--ink); cursor:pointer;}
+  .howto-head .howto-arrow{font-size:13px; color:var(--sub); font-weight:700; white-space:nowrap; margin-left:8px;}
+  .howto-body{display:none; padding:4px 14px 12px; font-size:14px; color:var(--ink); line-height:1.65;}
+  .howto-acc.open .howto-body{display:block;}
+  .howto-body h4{font-size:15px; margin:12px 0 4px; color:#7a5200;}
+  .howto-body h4:first-child{margin-top:6px;}
+  .howto-body ul{margin:0 0 4px; padding-left:20px;}
+  .howto-body li{margin:2px 0;}
+  .howto-body p{margin:4px 0;}
   /* ---- village ---- */
   .scene{
     border-radius:18px; padding:14px 10px 10px; text-align:center; margin-bottom:12px;
@@ -242,6 +253,14 @@
   @keyframes svRowGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,193,7,0); background:transparent;}50%{box-shadow:0 0 0 3px var(--gold),0 0 16px var(--gold); background:#fff8dc;}}
   .sv-cell.joker-fx{animation:svCellSparkle 1.1s ease 2;}
   @keyframes svCellSparkle{0%{transform:scale(1);}30%{transform:scale(1.4) rotate(-5deg); background:#fff3b0; box-shadow:0 0 14px #ffd54f;}60%{transform:scale(1.18) rotate(4deg); background:#ffe082; box-shadow:0 0 10px #ffd54f;}100%{transform:scale(1);}}
+  /* 脱落・反則の爆発演出：バースト（💥）／画面シェイク／赤いバナー／脱落で置かれたマスの発光 */
+  .fx-banner.boom{border-color:#e53935; background:#fdecea; color:#b71c1c;}
+  .boom-burst{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:56px; line-height:1; z-index:8; pointer-events:none; animation:boomPop 1.5s ease forwards;}
+  @keyframes boomPop{0%{opacity:0; transform:translate(-50%,-50%) scale(.2) rotate(-18deg);}22%{opacity:1; transform:translate(-50%,-50%) scale(1.55) rotate(7deg);}42%{transform:translate(-50%,-50%) scale(1.12) rotate(0deg);}74%{opacity:1;}100%{opacity:0; transform:translate(-50%,-64%) scale(1.3);}}
+  .gs-shake{animation:gsShake .5s ease;}
+  @keyframes gsShake{0%,100%{transform:translateX(0);}18%{transform:translateX(-7px);}38%{transform:translateX(6px);}58%{transform:translateX(-4px);}78%{transform:translateX(3px);}}
+  .sv-cell.boom-fx{animation:svCellBoom 1.1s ease 2;}
+  @keyframes svCellBoom{0%{transform:scale(1);}30%{transform:scale(1.35); background:#ffc9b0; box-shadow:0 0 14px #e4572e;}60%{transform:scale(1.15); background:#ffe0d1; box-shadow:0 0 10px #e4572e;}100%{transform:scale(1);}}
   /* levelup overlay banner */
   .lvup{
     display:none; position:fixed; left:50%; top:38%; transform:translate(-50%,-50%);
@@ -345,13 +364,58 @@
       <button class="btn-restart" id="sort-restart">🔄 はじめから</button>
       <button class="btn-new" id="sort-new">🎲 別の問題</button>
     </div>
-    <p class="howto">しっぱいは ないよ。詰まっても「1手もどす」で いつでも やり直せるよ。</p>
+    <div class="howto-acc" data-howto="sort">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 目的</h4>
+        <ul>
+          <li>同じ色を 1本のチューブに そろえたら クリア！</li>
+          <li>ステージは 全8つあるよ。</li>
+        </ul>
+        <h4>👆 注ぎ方</h4>
+        <ul>
+          <li>チューブを タップ → もう1本を タップで 注げるよ。</li>
+          <li>注げるのは、同じ色の 上か、空のチューブだけだよ。</li>
+        </ul>
+        <h4>↩️ こまったら</h4>
+        <ul>
+          <li>しっぱいは ないよ。詰まっても「1手もどす」で いつでも やり直せるよ。</li>
+          <li>「はじめから」や「別の問題」も 使えるよ。</li>
+        </ul>
+      </div>
+    </div>
   </section>
 
   <!-- ============ VILLAGE ============ -->
   <section id="scr-village" class="screen">
     <button class="back-btn" data-back>← ゲーム選択</button>
     <h1 style="font-size:26px;">🌲 森の村オートメーション</h1>
+
+    <div class="howto-acc" data-howto="village">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 目的</h4>
+        <ul>
+          <li>村レベル9「でんせつの村」に なったら クリア！</li>
+          <li>クリア後も 自由に 村づくりを 続けられるよ。</li>
+        </ul>
+        <h4>✋ 資源を あつめる</h4>
+        <ul>
+          <li>ボタンを タップすると 木・石・食料が ふえるよ。</li>
+          <li>資源は 倉庫の 上限までしか 持てないよ。</li>
+        </ul>
+        <h4>🤖 ロボットと 建物</h4>
+        <ul>
+          <li>ロボットを 雇うと、自動で 資源を 集めてくれるよ。</li>
+          <li>建物を 建てると 効率が 上がったり、倉庫の 上限が ふえたりするよ。</li>
+        </ul>
+        <h4>🎯 ミッション</h4>
+        <ul>
+          <li>数字が 目標に 届くと「達成待ち」に なるよ。</li>
+          <li>「うけとる」を 押すと ご褒美が もらえて 完了だよ（ご褒美は 倉庫の 上限で 頭打ちに なるよ）。</li>
+        </ul>
+      </div>
+    </div>
 
     <div class="toast" id="offline-toast"></div>
     <div class="banner clear" id="village-clear-banner">🏆 ゲームクリア！ でんせつの村に なったよ！ このまま 自由に 村づくりを 続けられるよ。</div>
@@ -398,7 +462,6 @@
     <div class="panel" id="building-list"></div>
 
     <h2>🎯 ミッション</h2>
-    <p style="font-size:14px;color:var(--sub);margin:0 0 6px;">数字が 目標に 届くと「達成待ち」に なるよ。「うけとる」を 押すと ご褒美が もらえて 完了だよ（ご褒美は 倉庫の 上限で 頭打ちに なるよ）。</p>
     <div class="panel" id="mission-list"></div>
   </section>
 
@@ -421,7 +484,52 @@
     <div class="toggle-row">
       <button class="toggle-btn on" id="df-opt-assist">🤖 おまかせアシスト：オン</button>
     </div>
-    <p class="howto">革命＝4枚以上 出すと 強さが 逆になる。スペ3＝♠3だけで ジョーカーに 勝てる。スペ3返しが 成立すると、その手で 場が すぐ 流れて、♠3を 出した人が 次の リードに なるよ。階段＝同じマークの 連番3枚以上でも 出せる（ジョーカーは 欠けた数字の 代わりにも なる）。🔒 スート縛り＝前の手と マークが 全部おなじ手を 出すと 縛りが 発生して、場が 流れるまで 縛られた マークを 全部 1枚ずつ 入れないと 出せなくなるよ（ペアや 階段も 同じ。ジョーカーだけの 手は 縛りを 回避できるよ）。設定を 変えると、その設定で 新しいゲームが 始まるよ。「もう1回」で 連戦すると、前の 勝負の 順位で 献上（強いカードの 受け渡し）が 起きるよ。都落ち＝連戦で 前の 大富豪 以外が 1位に なった その瞬間、前の 大富豪は 4位（大貧民）確定で 抜けるよ。反則あがり＝最強の数字カード（通常は 2）・ジョーカー・8が 入ったカードで あがると、反則負けで 最下位に なるよ（出す前に 確認が 出るよ）。革命中は 最強の数字が 3に なるので、反則の対象も 3に 移って、2は 普通に あがれるよ。🤖 おまかせアシスト＝オンにすると、おすすめの手に ⭐ が付いて、危ない出し方には 警告が 出るよ（対戦では 自分の画面だけに 出るよ）。</p>
+    <div class="howto-acc" data-howto="daifugo">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🔄 革命</h4>
+        <ul>
+          <li>4枚以上 出すと、カードの 強さが 逆に なるよ。</li>
+        </ul>
+        <h4>♠ スペ3</h4>
+        <ul>
+          <li>♠3だけで ジョーカーに 勝てるよ。</li>
+          <li>スペ3返しが 成立すると、その手で 場が すぐ 流れて、♠3を 出した人が 次の リードに なるよ。</li>
+        </ul>
+        <h4>🪜 階段</h4>
+        <ul>
+          <li>同じマークの 連番3枚以上でも 出せるよ。</li>
+          <li>ジョーカーは 欠けた数字の 代わりに なるよ。</li>
+        </ul>
+        <h4>🔒 スート縛り</h4>
+        <ul>
+          <li>前の手と マークが 全部おなじ手を 出すと、縛りが 発生するよ。</li>
+          <li>場が 流れるまで、縛られた マークを 全部 1枚ずつ 入れないと 出せないよ（ペアや 階段も 同じ）。</li>
+          <li>ジョーカーだけの 手は 縛りを 回避できるよ。</li>
+        </ul>
+        <h4>🎁 献上（連戦）</h4>
+        <ul>
+          <li>「もう1回」で 連戦すると、前の 勝負の 順位で 献上（強いカードの 受け渡し）が 起きるよ。</li>
+        </ul>
+        <h4>🏯 都落ち</h4>
+        <ul>
+          <li>連戦で 前の 大富豪 以外が 1位に なった その瞬間、前の 大富豪は 4位（大貧民）確定で 抜けるよ。</li>
+        </ul>
+        <h4>🚫 反則あがり</h4>
+        <ul>
+          <li>最強の数字カード（通常は 2）・ジョーカー・8が 入ったカードで あがると、反則負けで 最下位に なるよ（出す前に 確認が 出るよ）。</li>
+          <li>革命中は 最強の数字が 3に なるので、反則の対象も 3に 移って、2は 普通に あがれるよ。</li>
+        </ul>
+        <h4>🤖 おまかせアシスト</h4>
+        <ul>
+          <li>オンにすると、おすすめの手に ⭐ が付いて、危ない出し方には 警告が 出るよ（対戦では 自分の画面だけに 出るよ）。</li>
+        </ul>
+        <h4>⚙️ 設定</h4>
+        <ul>
+          <li>設定を 変えると、その設定で 新しいゲームが 始まるよ。</li>
+        </ul>
+      </div>
+    </div>
 
     <div class="panel" id="df-tribute" style="display:none; border-color:var(--gold); background:#fff8e6;">
       <div id="df-tribute-text" style="font-size:15px;"></div>
@@ -439,6 +547,7 @@
     </div>
     <div class="miyako-banner" id="df-miyako-banner"></div>
     <div class="miyako-banner" id="df-foul-banner"></div>
+    <div class="fx-banner boom" id="df-fx-banner"></div>
 
     <div class="coach" id="df-coach"></div>
     <div class="my-low" id="df-my-low" style="display:none;"></div>
@@ -467,6 +576,29 @@
     <p class="lead">家族で遊ぶ用だよ。部屋の番号（4桁）を伝えて、みんなで入ってね。</p>
     <div class="note-box">
       <p style="margin:0;">⚠️ 家族で遊ぶ用の作りだよ：対戦の通信には全員の手札が含まれます。部屋の番号を知っている人だけが入れるので、番号は家族の外に教えないでね。</p>
+    </div>
+    <div class="howto-acc" data-howto="mp">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🏠 部屋を 作る</h4>
+        <ul>
+          <li>名前を 入れて「部屋を作る」を 押してね。</li>
+          <li>出てきた 4桁の番号を 家族に 伝えてね。</li>
+        </ul>
+        <h4>🚪 部屋に 入る</h4>
+        <ul>
+          <li>番号を 教えてもらったら、番号を 入れて「部屋に入る」を 押してね。</li>
+        </ul>
+        <h4>▶️ ゲーム開始</h4>
+        <ul>
+          <li>2人以上 集まったら、ホストが「ゲーム開始」を 押せるよ。</li>
+          <li>足りない席は CPUが 入るよ。</li>
+        </ul>
+        <h4>⚙️ ルール設定</h4>
+        <ul>
+          <li>革命・スペ3・階段・スート縛りは、ホストだけが ロビーで 変えられるよ。</li>
+        </ul>
+      </div>
     </div>
     <div class="banner warn" id="mp-error" style="display:none; margin-top:10px;"></div>
     <div class="banner warn" id="mp-conn-banner" style="display:none; margin-top:10px;">📡 接続が切れています。再接続中…</div>
@@ -522,6 +654,7 @@
       </div>
       <div class="miyako-banner" id="mp-miyako-banner"></div>
       <div class="miyako-banner" id="mp-foul-banner"></div>
+      <div class="fx-banner boom" id="mp-fx-banner"></div>
       <div class="panel" id="mp-tribute" style="display:none; border-color:var(--gold); background:#fff8e6;">
         <div id="mp-tribute-text" style="font-size:15px;"></div>
       </div>
@@ -578,7 +711,42 @@
 
     <div class="coach" id="sv-coach"></div>
 
-    <p class="howto">🃏 ジョーカー（ハンゲーム方式）＝枚数は 設定で 0枚／1枚／2枚から 選べるよ。出し方（セット出し）：ふつうの出し方では 出せる札が 自分に ないときだけ 使える。場の列の 端から 連続する 空き場所を ジョーカーで 埋めて、その先の 自分の札と セットで 出すよ（例：♠の列が 7までで ♠9を 持っていれば、8の場所に ジョーカー、9の場所に ♠9を 出す 2枚セット。ジョーカー2枚なら、♠10に 対して 8・9に ジョーカー＋♠10の 3枚セットも できる）。制限：ジョーカー1枚だけでは 出せない。自分が 本物の札を 持っている場所には 置けない。ふつうに 出せる札が ある番では ジョーカーは 使えない。回収と破棄：ジョーカーが 置かれた場所の 本物の札を 持つ人が、自分の番に その札を 出すとき、「ジョーカーを 手札に もらう」か「場から 捨てる（ゲームから なくなる）」かを 選べるよ。もらったジョーカーは また セット出しに 使える。ジョーカーだけが 手札に 残ると 出せなくて、パスしか できず 負けに つながるよ。トンネル＝列が 端（Aか K）まで 届くと、反対側の 端から 順にしか 出せなくなる（トンネル中の列では、禁止されている側には ジョーカーの セット出しも できない）。設定を 変えると、その設定で 新しいゲームが 始まるよ。パスは 置けるカードが あっても 使えるよ（止め）。パスを 使い切ったら、置けるカードは 必ず 出してね。</p>
+    <div class="howto-acc" data-howto="sevens">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 基本と パス</h4>
+        <ul>
+          <li>場の列の 両端に つながるカードを 置いていくよ。置けるカードが 光るよ。</li>
+          <li>パスは 置けるカードが あっても 使えるよ（止め）。</li>
+          <li>パスは 3回まで。4回目は 脱落で、手札は 場に 置かれるよ。</li>
+          <li>パスを 使い切ったら、置けるカードは 必ず 出してね。</li>
+        </ul>
+        <h4>🃏 ジョーカー（ハンゲーム方式）</h4>
+        <ul>
+          <li>枚数は 設定で 0枚／1枚／2枚から 選べるよ。</li>
+          <li>出し方（セット出し）：ふつうの出し方では 出せる札が 自分に ないときだけ 使えるよ。</li>
+          <li>場の列の 端から 連続する 空き場所を ジョーカーで 埋めて、その先の 自分の札と セットで 出すよ（例：♠の列が 7までで ♠9を 持っていれば、8の場所に ジョーカー、9の場所に ♠9を 出す 2枚セット。ジョーカー2枚なら、♠10に 対して 8・9に ジョーカー＋♠10の 3枚セットも できる）。</li>
+          <li>ジョーカー1枚だけでは 出せないよ。</li>
+          <li>自分が 本物の札を 持っている場所には 置けないよ。</li>
+          <li>ふつうに 出せる札が ある番では ジョーカーは 使えないよ。</li>
+        </ul>
+        <h4>🔁 ジョーカーの 回収と破棄</h4>
+        <ul>
+          <li>ジョーカーが 置かれた場所の 本物の札を 持つ人が、自分の番に その札を 出すとき、「ジョーカーを 手札に もらう」か「場から 捨てる（ゲームから なくなる）」かを 選べるよ。</li>
+          <li>もらったジョーカーは また セット出しに 使えるよ。</li>
+          <li>ジョーカーだけが 手札に 残ると 出せなくて、パスしか できず 負けに つながるよ。</li>
+        </ul>
+        <h4>🌀 トンネル</h4>
+        <ul>
+          <li>列が 端（Aか K）まで 届くと、反対側の 端から 順にしか 出せなくなるよ。</li>
+          <li>トンネル中の列では、禁止されている側には ジョーカーの セット出しも できないよ。</li>
+        </ul>
+        <h4>⚙️ 設定</h4>
+        <ul>
+          <li>設定を 変えると、その設定で 新しいゲームが 始まるよ。</li>
+        </ul>
+      </div>
+    </div>
 
     <div class="panel result-panel" id="sv-result" style="display:none; margin-top:12px;"></div>
     <button class="again-btn" id="sv-again">🔄 もう1回</button>
@@ -835,6 +1003,36 @@ function gsConfirmBeep(){
   gsTone(880, 0, 0.09, "sine", 0.24);
   gsTone(1319, 0.09, 0.13, "sine", 0.20);
 }
+var gsNoiseBuf = null;
+/* ノイズ（爆発音用）：ホワイトノイズをローパスで「ドンッ」という衝撃音にする */
+function gsNoiseBurst(delay, dur, vol){
+  var ac = gsAC; if(!ac) return;
+  try{
+    if(!ac.createBuffer || !ac.createBufferSource) return;
+    gsTryResume();
+    if(!gsNoiseBuf){
+      var len = Math.max(1, Math.floor(ac.sampleRate * 0.5));
+      gsNoiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      var d = gsNoiseBuf.getChannelData(0);
+      for(var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    var t = ac.currentTime + (delay || 0);
+    var src = ac.createBufferSource(); src.buffer = gsNoiseBuf;
+    var g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if(ac.createBiquadFilter){
+      var f = ac.createBiquadFilter();
+      f.type = "lowpass";
+      f.frequency.setValueAtTime(900, t);
+      f.frequency.exponentialRampToValueAtTime(110, t + dur);
+      src.connect(f); f.connect(g);
+    } else src.connect(g);
+    g.connect(ac.destination);
+    src.start(t); src.stop(t + dur + 0.05);
+  }catch(e){}
+}
 var gsMuteDepth = 0; /* 結果までスキップ等の高速シミュレーション中は効果音を鳴らさない */
 function gsSfx(name){
   if(gsMuteDepth > 0) return;
@@ -853,6 +1051,8 @@ function gsSfx(name){
       gsTone(1319, 0.46, 0.36, "triangle", 0.16); break;
     case "foul":   /* 反則：ブザー */
       gsTone(150, 0, 0.22, "sawtooth", 0.16); gsTone(150, 0.28, 0.34, "sawtooth", 0.16); break;
+    case "boom":   /* 脱落・反則の爆発：ドンッという低音＋ノイズ */
+      gsTone(84, 0, 0.5, "sine", 0.5, 33); gsNoiseBurst(0, 0.42, 0.38); break;
     case "joker":  /* ジョーカー：キラキラ */
       [1319, 1760, 2217].forEach(function(f, i){ gsTone(f, i * 0.06, 0.12, "sine", 0.15); }); break;
     case "tunnel": /* トンネル発動：シュイッと上がる音 */
@@ -920,6 +1120,36 @@ $("set-bgm").addEventListener("click", function(){
   else gsBgmStop(); /* オフで即停止 */
 });
 syncAudioToggles();
+
+/* 遊び方・ルールのアコーディオン：初期状態は閉じておき、見出しバーのタップでだけ開く。
+   開閉状態は gsHowtoOpen（キー＝data-howto）に保持する。対象DOMは静的で再描画で
+   作り直されないため、ゲームの進行や render では勝手に開閉しない。 */
+var gsHowtoOpen = {};
+function gsHowtoApply(acc){
+  if(!acc) return;
+  var key = acc.getAttribute("data-howto");
+  var open = !!gsHowtoOpen[key];
+  acc.classList.toggle("open", open);
+  var arrow = acc.querySelector ? acc.querySelector(".howto-arrow") : null;
+  if(arrow) arrow.textContent = open ? "△ とじる" : "▽ ひらく";
+}
+function gsHowtoInit(list){
+  if(!list) return;
+  for(var i = 0; i < list.length; i++){
+    (function(acc){
+      var head = acc.querySelector ? acc.querySelector(".howto-head") : null;
+      if(!head || head.getAttribute("data-howto-bound")) return;
+      head.setAttribute("data-howto-bound", "1");
+      head.addEventListener("click", function(){
+        var key = acc.getAttribute("data-howto");
+        gsHowtoOpen[key] = !gsHowtoOpen[key];
+        gsHowtoApply(acc);
+      });
+      gsHowtoApply(acc);
+    })(list[i]);
+  }
+}
+gsHowtoInit(document.querySelectorAll(".howto-acc"));
 
 /* ================= SORT GAME ================= */
 var CAP = 4;
@@ -1825,7 +2055,8 @@ function dfNewGame(settings, prevRanks, opts){
     prevRanks: (prevRanks && prevRanks.length === 4) ? prevRanks.slice() : null,
     tributePending: null, tributePendings: [], tributeLog: [], miyakoOchi: false, miyakoPlayer: -1,
     miyakoResolved: false, lockSuits: [], gifted: [{},{},{},{}], giftGlowUntil: 0, lowWarn: true,
-    passEvent: null, passSeq: 0, foulOut: [], foulSeat: -1
+    passEvent: null, passSeq: 0, foulOut: [], foulSeat: -1,
+    boomEvent: null, boomSeq: 0
   };
   if(st.prevRanks){
     var dai = st.prevRanks[0], fu = st.prevRanks[1], bin = st.prevRanks[2], daiBin = st.prevRanks[3];
@@ -1903,6 +2134,9 @@ function dfFinishCheck(st, p){
    順位は foulOut に積んでおき、対局終了時に ranks の最後へ付ける（都落ちの人より後＝最下位）。 */
 function dfFoulFinish(st, p){
   if(typeof gsSfx === "function") gsSfx("foul");
+  if(typeof gsSfx === "function") gsSfx("boom"); /* ブザーに爆発音を重ねる */
+  st.boomSeq = (st.boomSeq || 0) + 1;
+  st.boomEvent = { seat: p, id: st.boomSeq, ts: Date.now() }; /* 💥演出用イベント（全端末で共有） */
   st.finished[p] = true;
   if(!st.foulOut) st.foulOut = [];
   if(st.foulOut.indexOf(p) < 0) st.foulOut.push(p);
@@ -2072,7 +2306,7 @@ function svNewGame(settings){
     finished: [false,false,false,false], ranks: [], dropOrder: [], over: false, recorded: false,
     /* 盤面に置かれたジョーカーの位置。"s-r" → {s, r}。本札が出されたときに回収/破棄される。 */
     jokerCells: {}, jokerSeq: 200, /* 回収したジョーカーに振る連番id（既存idと衝突させない） */
-    fxSeq: 0, fxTunnel: null, fxJoker: null /* 演出用イベント（トンネル発動／ジョーカー使用） */
+    fxSeq: 0, fxTunnel: null, fxJoker: null, fxBoom: null /* 演出用イベント（トンネル発動／ジョーカー使用／脱落の爆発） */
   };
 }
 function svLoHi(st, s){
@@ -2277,6 +2511,12 @@ function svApplyPass(st, p){
     st.hands[p] = [];
     st.dropped[p] = true;
     st.dropOrder.push(p);
+    /* 脱落の爆発演出：イベントを state に記録し、爆発音を鳴らす。
+       cells は脱落で盤面に置かれた本札の位置（描画側で光らせる）。 */
+    st.fxSeq = (st.fxSeq || 0) + 1;
+    st.fxBoom = { seat: p, id: st.fxSeq,
+      cells: droppedHand.filter(function(c){ return !c.joker; }).map(function(c){ return { s: c.s, r: c.r }; }) };
+    if(typeof gsSfx === "function") gsSfx("boom");
     for(var s=0;s<4;s++) svUpdateWrap(st, s);
     svEndCheck(st);
     if(!st.over) st.turn = svNextActive(st, p);
@@ -2414,6 +2654,37 @@ function clearPassBadge(target){
   if(old){ if(old.remove) old.remove(); else target.removeChild(old); }
   target.classList.remove("fx-host");
 }
+/* 爆発バースト（💥）：パスバッジと同じ方式でパネル（position:relative）内に absolute 配置し、
+   再描画で作り直されても経過時間ぶん animation-delay を負にして再生を続ける。 */
+function spawnBoomBurst(target, fxId, startedAt){
+  if(!target) return;
+  var old = target.querySelector ? target.querySelector(".boom-burst") : null;
+  if(old){
+    if(old.getAttribute("data-fx") === String(fxId)) return; /* 同じイベント：アニメ継続中なので触らない */
+    if(old.remove) old.remove(); else target.removeChild(old);
+  }
+  var b = document.createElement("span");
+  b.className = "boom-burst";
+  b.setAttribute("data-fx", String(fxId));
+  b.textContent = "💥";
+  var elapsed = startedAt ? (Date.now() - startedAt) : 0;
+  if(elapsed > 0 && elapsed < 1500) b.style.animationDelay = "-" + elapsed + "ms";
+  target.appendChild(b);
+  target.classList.add("fx-host");
+}
+function clearBoomBurst(target){
+  if(!target) return;
+  var old = target.querySelector ? target.querySelector(".boom-burst") : null;
+  if(old){ if(old.remove) old.remove(); else target.removeChild(old); }
+}
+/* 画面シェイク：対象スクリーンにクラスを付けて短時間だけ軽く揺らす */
+function gsShakeScreen(el){
+  if(!el) return;
+  el.classList.remove("gs-shake");
+  void el.offsetWidth; /* アニメーションを最初から再生させる */
+  el.classList.add("gs-shake");
+  setTimeout(function(){ el.classList.remove("gs-shake"); }, 560);
+}
 var dfPassFxId = 0, dfPassFxSeat = -1, dfPassFxUntil = 0, dfPassFxStart = 0, dfPassFxTarget = null;
 function dfPassTarget(seat){
   if(seat === 0) return $("df-hand");
@@ -2436,6 +2707,41 @@ function dfPassFx(st){
   if(dfPassFxTarget && dfPassFxTarget !== target) clearPassBadge(dfPassFxTarget);
   dfPassFxTarget = target;
   spawnPassBadge(target, dfPassFxId, dfPassFxStart);
+}
+/* 反則あがりの爆発演出：state.boomEvent の新しい id を検出したら、対象パネルに💥バースト、
+   バナー表示、画面シェイクを約2.4秒出す（音はエンジン側 dfFoulFinish で鳴らす）。 */
+var dfBoomFxId = 0, dfBoomFxSeat = -1, dfBoomFxUntil = 0, dfBoomFxStart = 0, dfBoomFxTarget = null;
+function dfBoomFx(st){
+  var banner = $("df-fx-banner");
+  if(st.boomEvent && st.boomEvent.id !== dfBoomFxId){
+    dfBoomFxId = st.boomEvent.id;
+    /* 古いイベント（再表示時など）は演出しない */
+    if(!st.boomEvent.ts || (Date.now() - st.boomEvent.ts) <= 5000){
+      dfBoomFxSeat = st.boomEvent.seat;
+      dfBoomFxStart = Date.now(); dfBoomFxUntil = dfBoomFxStart + 2400;
+      gsShakeScreen($("scr-daifugo"));
+      setTimeout(function(){ renderDaifugo(); }, 2460);
+    }
+  }
+  if(dfBoomFxSeat < 0){
+    if(banner){ banner.textContent = ""; banner.className = "fx-banner boom"; }
+    return;
+  }
+  var target = dfPassTarget(dfBoomFxSeat);
+  if(Date.now() > dfBoomFxUntil){
+    clearBoomBurst(target);
+    if(dfBoomFxTarget && dfBoomFxTarget !== target) clearBoomBurst(dfBoomFxTarget);
+    dfBoomFxTarget = null;
+    if(banner){ banner.textContent = ""; banner.className = "fx-banner boom"; }
+    return;
+  }
+  if(dfBoomFxTarget && dfBoomFxTarget !== target) clearBoomBurst(dfBoomFxTarget);
+  dfBoomFxTarget = target;
+  spawnBoomBurst(target, dfBoomFxId, dfBoomFxStart);
+  if(banner){
+    banner.textContent = "💥 " + PLAYER_NAMES[dfBoomFxSeat] + " 反則あがりで 脱落！";
+    banner.className = "fx-banner boom show";
+  }
 }
 function renderDaifugo(){
   var st = dfGame;
@@ -2556,6 +2862,7 @@ function renderDaifugo(){
     $("df-again-top").style.display = "none";
   }
   dfPassFx(st);
+  dfBoomFx(st);
 }
 function driveDaifugo(){
   clearTimeout(dfTimer);
@@ -2595,6 +2902,7 @@ function startDaifugo(again){
   $("df-foul-modal").classList.remove("show");
   $("df-trap-modal").classList.remove("show");
   dfPassFxId = 0; dfPassFxSeat = -1; dfPassFxUntil = 0; dfPassFxStart = 0; dfPassFxTarget = null;
+  dfBoomFxId = 0; dfBoomFxSeat = -1; dfBoomFxUntil = 0; dfBoomFxStart = 0; dfBoomFxTarget = null;
   dfLastAction = dfGame.tributeLog.length ? dfGame.tributeLog.join("／")
                                           : "♦3を 持っている人から スタート！";
   renderDaifugo();
@@ -2875,6 +3183,8 @@ function mpNormalizeState(st){
   if(st.foulSeat === undefined) st.foulSeat = -1;
   if(st.passEvent === undefined) st.passEvent = null;
   if(st.passSeq === undefined) st.passSeq = st.passEvent ? (st.passEvent.id || 0) : 0;
+  if(st.boomEvent === undefined) st.boomEvent = null;
+  if(st.boomSeq === undefined) st.boomSeq = st.boomEvent ? (st.boomEvent.id || 0) : 0;
   st.tributePendings = mpAsArr(st.tributePendings);
   st.tributeLog = mpAsArr(st.tributeLog);
   if(st.field && st.field.cards) st.field.cards = mpAsArr(st.field.cards);
@@ -3211,6 +3521,7 @@ function mpHostStart(again){
   st.updatedAt = Date.now();
   mp.state = st; mp.selected = {};
   mpPassFxId = 0; mpPassFxSeat = -1; mpPassFxUntil = 0;
+  mpBoomFxId = 0; mpBoomFxSeat = -1; mpBoomFxUntil = 0; mpBoomFxStart = 0; mpBoomFxTarget = null;
   return fbPut(mpRoomPath() + "/state", st).then(function(){
     return fbPatch(mpRoomPath(), { status: "playing" });
   }).then(function(){
@@ -3519,6 +3830,42 @@ function mpPassFx(st){
   mpPassFxTarget = target;
   spawnPassBadge(target, mpPassFxId, mpPassFxStart);
 }
+/* 反則あがりの爆発演出（対人）：state.boomEvent の新しい id を検出して全端末で出す。
+   音はホストはエンジン側で鳴るため、ゲストだけ検出時に鳴らす。 */
+var mpBoomFxId = 0, mpBoomFxSeat = -1, mpBoomFxUntil = 0, mpBoomFxStart = 0, mpBoomFxTarget = null;
+function mpBoomFx(st){
+  var banner = $("mp-fx-banner");
+  if(st.boomEvent && st.boomEvent.id !== mpBoomFxId){
+    mpBoomFxId = st.boomEvent.id;
+    /* 古いイベント（入室直後の再表示など）は演出しない */
+    if(!st.boomEvent.ts || (Date.now() - st.boomEvent.ts) <= 6000){
+      mpBoomFxSeat = st.boomEvent.seat;
+      mpBoomFxStart = Date.now(); mpBoomFxUntil = mpBoomFxStart + 2400;
+      gsShakeScreen($("scr-mp"));
+      if(mp && mp.role === "guest") gsSfx("boom"); /* ゲスト端末では検出時に爆発音を鳴らす（ホストはエンジン側で鳴る） */
+      setTimeout(function(){ if(mp && mp.state) mpRenderGame(); }, 2460);
+    }
+  }
+  if(mpBoomFxSeat < 0 || !mp){
+    if(banner){ banner.textContent = ""; banner.className = "fx-banner boom"; }
+    return;
+  }
+  var target = mpPassTarget(mpBoomFxSeat);
+  if(Date.now() > mpBoomFxUntil){
+    clearBoomBurst(target);
+    if(mpBoomFxTarget && mpBoomFxTarget !== target) clearBoomBurst(mpBoomFxTarget);
+    mpBoomFxTarget = null;
+    if(banner){ banner.textContent = ""; banner.className = "fx-banner boom"; }
+    return;
+  }
+  if(mpBoomFxTarget && mpBoomFxTarget !== target) clearBoomBurst(mpBoomFxTarget);
+  mpBoomFxTarget = target;
+  spawnBoomBurst(target, mpBoomFxId, mpBoomFxStart);
+  if(banner){
+    banner.textContent = "💥 " + dfName(st, mpBoomFxSeat) + " 反則あがりで 脱落！";
+    banner.className = "fx-banner boom show";
+  }
+}
 function mpRenderGame(){
   var st = mp && mpNormalizeState(mp.state);
   if(!st) return;
@@ -3664,6 +4011,7 @@ function mpRenderGame(){
   }
   mpUpdateSendStatus();
   mpPassFx(st);
+  mpBoomFx(st);
   if(mp) mp.renderedSig = mpGuestSig(st);
 }
 
@@ -3812,6 +4160,7 @@ var svSetSel = -1, svSetOpt = null;
 var svExchangeCard = null;
 /* 七並べ演出の表示管理：state の fxTunnel/fxJoker の新しい id を検出して一定時間だけ出す */
 var svFxTunnelId = 0, svFxTunnelUntil = 0, svFxJokerId = 0, svFxJokerUntil = 0, svFxTimer = null;
+var svFxBoomId = 0, svFxBoomStart = 0, svFxBoomUntil = 0, svFxBoomTarget = null;
 function svFxScheduleClear(ms){
   clearTimeout(svFxTimer);
   svFxTimer = setTimeout(function(){ renderSevens(); }, ms + 60);
@@ -3898,10 +4247,19 @@ function renderSevens(){
     svFxJokerId = st.fxJoker.id; svFxJokerUntil = nowFx + 2000;
     svFxScheduleClear(2000);
   }
+  if(st.fxBoom && st.fxBoom.id !== svFxBoomId){
+    svFxBoomId = st.fxBoom.id; svFxBoomStart = nowFx; svFxBoomUntil = nowFx + 2600;
+    svFxScheduleClear(2600);
+    gsShakeScreen($("scr-sevens"));
+  }
   var tunnelFxOn = !!(st.fxTunnel && nowFx < svFxTunnelUntil);
   var jokerFxOn = !!(st.fxJoker && nowFx < svFxJokerUntil);
+  var boomFxOn = !!(st.fxBoom && nowFx < svFxBoomUntil);
   var fxBanner = $("sv-fx-banner");
-  if(tunnelFxOn){
+  if(boomFxOn){
+    fxBanner.textContent = "💥 " + PLAYER_NAMES[st.fxBoom.seat] + " 脱落！ 手札は 場に 置かれたよ";
+    fxBanner.className = "fx-banner boom show";
+  } else if(tunnelFxOn){
     fxBanner.textContent = "🔄 トンネル発動！ " + SUITS[st.fxTunnel.s] + " の列は " +
       (st.fxTunnel.dir === 1 ? "Aまで 届いたから、これからは K側から 順に出すよ" : "Kまで 届いたから、これからは A側から 順に出すよ");
     fxBanner.className = "fx-banner show";
@@ -3923,6 +4281,8 @@ function renderSevens(){
   if(svSetOpt) svSetOpt.gaps.forEach(function(gr){ ghostCells[svSetOpt.s + "-" + gr] = 1; });
   var fxCells = {};
   if(jokerFxOn && st.fxJoker.cells) st.fxJoker.cells.forEach(function(cl){ fxCells[cl.s + "-" + cl.r] = 1; });
+  var boomCells = {};
+  if(boomFxOn && st.fxBoom.cells) st.fxBoom.cells.forEach(function(cl){ boomCells[cl.s + "-" + cl.r] = 1; });
   for(var s=0;s<4;s++){
     var row = document.createElement("div");
     row.className = "sv-row" + (tunnelFxOn && st.fxTunnel.s === s ? " tunnel-fx" : "");
@@ -3943,7 +4303,8 @@ function renderSevens(){
         (isJokerCell ? " joker-cell" : "") +
         (isGhost ? " ghost" : "") +
         (isSetCard ? " set-card" : "") +
-        (fxCells[s + "-" + r] ? " joker-fx" : "");
+        (fxCells[s + "-" + r] ? " joker-fx" : "") +
+        (boomCells[s + "-" + r] ? " boom-fx" : "");
       cell.textContent = isGhost ? "🃏" : (isJokerCell ? "🃏" : (st.placed[s][r] ? rankLabel(r) : "・"));
       grid.appendChild(cell);
     }
@@ -4036,6 +4397,16 @@ function renderSevens(){
     res.style.display = "none";
     $("sv-again").style.display = "none";
   }
+  /* 脱落の爆発バースト：脱落したプレイヤーのパネル（自分は手札エリア）に💥を出す */
+  if(boomFxOn && st.fxBoom){
+    var boomTarget = st.fxBoom.seat === 0 ? $("sv-hand") : box.children[st.fxBoom.seat - 1];
+    if(svFxBoomTarget && svFxBoomTarget !== boomTarget) clearBoomBurst(svFxBoomTarget);
+    svFxBoomTarget = boomTarget;
+    spawnBoomBurst(boomTarget, svFxBoomId, svFxBoomStart);
+  } else if(svFxBoomTarget){
+    clearBoomBurst(svFxBoomTarget);
+    svFxBoomTarget = null;
+  }
 }
 function driveSevens(){
   clearTimeout(svTimer);
@@ -4071,6 +4442,7 @@ function startSevens(){
   clearTimeout(svTimer);
   clearTimeout(svFxTimer);
   svFxTunnelId = 0; svFxTunnelUntil = 0; svFxJokerId = 0; svFxJokerUntil = 0;
+  svFxBoomId = 0; svFxBoomStart = 0; svFxBoomUntil = 0; svFxBoomTarget = null;
   svGame = svNewGame(svSettings);
   svSetSel = -1; svSetOpt = null; svExchangeCard = null;
   $("sv-exchange-modal").classList.remove("show");
