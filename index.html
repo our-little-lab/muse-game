@@ -464,6 +464,16 @@
   </div>
 </div>
 
+<div class="modal-bg" id="settings-modal">
+  <div class="modal">
+    <p><b>設定を 変えると、今のゲームは 終わって 新しいゲームが 始まるよ。</b><br>いい？</p>
+    <div class="row">
+      <button class="btn-cancel" id="settings-no">やめる</button>
+      <button class="btn-danger" id="settings-yes">新しいゲームを始める</button>
+    </div>
+  </div>
+</div>
+
 <script>
 "use strict";
 /* ================= SAVE ================= */
@@ -1885,15 +1895,47 @@ function syncDfToggles(){
     el.textContent = DF_TOGGLE_LABELS[key] + (dfSettings[key] ? "オン" : "オフ");
   });
 }
+function applyDfToggle(key){
+  dfSettings[key] = !dfSettings[key];
+  save.cards.settings.df[key] = dfSettings[key];
+  persist();
+  syncDfToggles();
+  startDaifugo(false);
+  dfLastAction = "⚙️ 設定を 変えたので、その設定で 新しいゲームを 始めたよ";
+  renderDaifugo();
+}
+/* 設定変更の確認モーダル（大富豪・七並べ共通）：対局中は再スタート前に確認する */
+var settingsPending = null;
+function openSettingsConfirm(game, key){
+  settingsPending = { game: game, key: key };
+  clearTimeout(dfTimer);
+  clearTimeout(svTimer);
+  $("settings-modal").classList.add("show");
+}
+function closeSettingsConfirm(resume){
+  $("settings-modal").classList.remove("show");
+  settingsPending = null;
+  if(resume){
+    if(dfGame && !dfGame.over) driveDaifugo();
+    if(svGame && !svGame.over) driveSevens();
+  }
+}
+$("settings-yes").addEventListener("click", function(){
+  var p = settingsPending;
+  closeSettingsConfirm(false);
+  if(!p) return;
+  if(p.game === "df") applyDfToggle(p.key); else applySvToggle(p.key);
+});
+$("settings-no").addEventListener("click", function(){
+  syncDfToggles();
+  syncSvToggles();
+  closeSettingsConfirm(true);
+});
 function bindDfToggle(id, key){
   $(id).addEventListener("click", function(){
-    dfSettings[key] = !dfSettings[key];
-    save.cards.settings.df[key] = dfSettings[key];
-    persist();
-    syncDfToggles();
-    startDaifugo(false);
-    dfLastAction = "⚙️ 設定を 変えたので、その設定で 新しいゲームを 始めたよ";
-    renderDaifugo();
+    if(settingsPending) return;
+    if(dfGame && !dfGame.over){ openSettingsConfirm("df", key); return; }
+    applyDfToggle(key);
   });
 }
 bindDfToggle("df-opt-rev", "revolution");
@@ -2107,15 +2149,20 @@ function syncSvToggles(){
     el.textContent = SV_TOGGLE_LABELS[key] + (svSettings[key] ? "オン" : "オフ");
   });
 }
+function applySvToggle(key){
+  svSettings[key] = !svSettings[key];
+  save.cards.settings.sv[key] = svSettings[key];
+  persist();
+  syncSvToggles();
+  startSevens();
+  svLastAction = "⚙️ 設定を 変えたので、その設定で 新しいゲームを 始めたよ";
+  renderSevens();
+}
 function bindSvToggle(id, key){
   $(id).addEventListener("click", function(){
-    svSettings[key] = !svSettings[key];
-    save.cards.settings.sv[key] = svSettings[key];
-    persist();
-    syncSvToggles();
-    startSevens();
-    svLastAction = "⚙️ 設定を 変えたので、その設定で 新しいゲームを 始めたよ";
-    renderSevens();
+    if(settingsPending) return;
+    if(svGame && !svGame.over){ openSettingsConfirm("sv", key); return; }
+    applySvToggle(key);
   });
 }
 bindSvToggle("sv-opt-joker", "joker");
