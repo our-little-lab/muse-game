@@ -199,6 +199,8 @@
   .sv-cell.placed{background:#fff; border:1.5px solid #cbbfa5; color:var(--ink);}
   .sv-cell.red{color:#d33;}
   .sv-cell.placed.red{color:#d33;}
+  .sv-cell.target{background:#fff3c4; border:1.5px dashed var(--gold); color:#8a6d1a; font-weight:700;}
+  .sv-cell.pickable{cursor:pointer; border:2.5px solid var(--accent2); background:#ffe9d6; color:#8a4a12; font-weight:800;}
   /* levelup overlay banner */
   .lvup{
     display:none; position:fixed; left:50%; top:38%; transform:translate(-50%,-50%);
@@ -358,8 +360,16 @@
     <div class="toggle-row">
       <button class="toggle-btn" id="df-opt-rev">🔄 革命：オフ</button>
       <button class="toggle-btn" id="df-opt-supe3">♠ スペ3：オフ</button>
+      <button class="toggle-btn on" id="df-opt-stairs">🪜 階段：オン</button>
     </div>
-    <p class="howto">革命＝4枚以上 出すと 強さが 逆になる。スペ3＝♠3だけで ジョーカーに 勝てる。設定は つぎの ゲームから 効くよ。</p>
+    <p class="howto">革命＝4枚以上 出すと 強さが 逆になる。スペ3＝♠3だけで ジョーカーに 勝てる。階段＝同じマークの 連番3枚以上でも 出せる（ジョーカーは 欠けた数字の 代わりにも なる）。設定は つぎの ゲームから 効くよ。「もう1回」で 連戦すると、前の 勝負の 順位で 献上（強いカードの 受け渡し）が 起きて、前の 大富豪が 1位に なれないと 都落ち（強制4位）に なるよ。</p>
+
+    <div class="panel" id="df-tribute" style="display:none; border-color:var(--gold); background:#fff8e6;">
+      <div id="df-tribute-text" style="font-size:15px;"></div>
+      <div class="card-btns" style="margin-top:10px;">
+        <button class="btn-play" id="df-return">選んだカードを返す</button>
+      </div>
+    </div>
 
     <div class="cpu-row" id="df-cpus"></div>
 
@@ -387,6 +397,12 @@
     <button class="back-btn" data-back>← ゲーム選択</button>
     <h1 style="font-size:26px;">🌈 七並べ</h1>
     <p class="lead">場の列の 両端に つながるカードを 置こう。置けるカードが 光るよ。パスは 3回まで。4回目は 脱落だよ。</p>
+
+    <div class="toggle-row">
+      <button class="toggle-btn" id="sv-opt-joker">🃏 ジョーカー：オフ</button>
+      <button class="toggle-btn" id="sv-opt-tunnel">🌀 トンネル：オフ</button>
+    </div>
+    <p class="howto">ジョーカー＝置ける場所の どれかに 本物のカードの 代わりに 置ける。置くと、本物を 持っている人が すぐ そのカードを 出して、代わりに ジョーカーを もらうよ。ジョーカーだけでは あがれない。トンネル＝列が 端（Aか K）まで 届くと、反対側の 端から 順にしか 出せなくなる。設定は つぎの ゲームから 効くよ。</p>
 
     <div class="cpu-row" id="sv-cpus"></div>
 
@@ -429,7 +445,7 @@ function defaultSave(){
   return {
     sort: { cleared: {}, best: {} },
     village: null,
-    cards: { daifugo: {wins:0, games:0}, sevens: {wins:0, games:0} },
+    cards: { daifugo: {wins:0, games:0, series:{games:0, firsts:[0,0,0,0], lastRanks:null}}, sevens: {wins:0, games:0} },
     savedAt: Date.now()
   };
 }
@@ -449,6 +465,8 @@ save = loadSave();
 if(!save.cards) save.cards = { daifugo:{wins:0, games:0}, sevens:{wins:0, games:0} };
 if(!save.cards.daifugo) save.cards.daifugo = {wins:0, games:0};
 if(!save.cards.sevens) save.cards.sevens = {wins:0, games:0};
+if(!save.cards.daifugo.series) save.cards.daifugo.series = {games:0, firsts:[0,0,0,0], lastRanks:null};
+if(!save.cards.daifugo.series.firsts) save.cards.daifugo.series.firsts = [0,0,0,0];
 
 /* ================= HELPERS ================= */
 function $(id){ return document.getElementById(id); }
@@ -1080,31 +1098,64 @@ function comboStrength(combo){
   var r = comboRank(combo);
   return r === 0 ? 99 : dfStrength(r);
 }
-function dfComboShapeOk(combo){
-  if(!combo.length) return false;
+function dfCardPower(c){ return c.joker ? 99 : dfStrength(c.r); }
+function dfAnalyzeCombo(st, combo){
+  if(!combo || !combo.length) return null;
   var r = comboRank(combo);
-  if(r === 0) return combo.length === 1; /* ジョーカー単体のみ */
-  return combo.every(function(c){ return c.joker || c.r === r; });
+  if(r !== 0 && combo.every(function(c){ return c.joker || c.r === r; })) return {kind:"normal", rank:r};
+  if(combo.length === 1 && combo[0].joker) return {kind:"normal", rank:0};
+  if(!st || !st.settings || !st.settings.stairs) return null;
+  if(combo.length < 3) return null;
+  var reals = combo.filter(function(c){ return !c.joker; });
+  var jokers = combo.length - reals.length;
+  if(reals.length < 2 || jokers > 1) return null;
+  var suit = reals[0].s, i;
+  if(!reals.every(function(c){ return c.s === suit; })) return null;
+  var poss = reals.map(function(c){ return dfStrength(c.r); }).sort(function(a,b){ return a-b; });
+  for(i=1;i<poss.length;i++) if(poss[i] === poss[i-1]) return null;
+  var span = poss[poss.length-1] - poss[0] + 1;
+  var missing = span - reals.length, topPos;
+  if(jokers === 0){
+    if(missing !== 0) return null;
+    topPos = poss[poss.length-1];
+  } else {
+    if(missing === 1) topPos = poss[poss.length-1];
+    else if(missing === 0){
+      if(poss[poss.length-1] < 12) topPos = poss[poss.length-1] + 1;
+      else if(poss[0] > 0) topPos = poss[poss.length-1];
+      else return null;
+    } else return null;
+  }
+  return {kind:"stairs", topPos:topPos, suit:suit};
+}
+function dfComboShapeOk(st, combo){ return !!dfAnalyzeCombo(st, combo); }
+function dfComboPower(st, combo){
+  var a = dfAnalyzeCombo(st, combo);
+  if(!a) return 999;
+  return a.kind === "stairs" ? a.topPos : comboStrength(combo);
 }
 function dfIsForbiddenFinish(combo){
   return combo.some(function(c){ return c.joker || c.r === 2 || c.r === 8; });
 }
 function dfBeatsField(st, combo){
+  var a = dfAnalyzeCombo(st, combo);
+  if(!a) return false;
   if(!st.field) return true;
   if(combo.length !== st.field.cards.length) return false;
-  if(st.settings.supe3 && st.field.jokerSingle && combo.length === 1 &&
+  if(a.kind !== st.field.kind) return false;
+  if(a.kind === "normal" && st.settings.supe3 && st.field.jokerSingle && combo.length === 1 &&
      !combo[0].joker && combo[0].s === 0 && combo[0].r === 3) return true;
-  var cs = comboStrength(combo), fs = st.field.strength;
+  var cs = a.kind === "stairs" ? a.topPos : comboStrength(combo), fs = st.field.strength;
   if(cs === 99) return fs !== 99;
   if(fs === 99) return false;
   return st.revolution ? cs < fs : cs > fs;
 }
 function dfComboLegal(st, hand, combo){
-  if(!dfComboShapeOk(combo)) return false;
+  if(!dfAnalyzeCombo(st, combo)) return false;
   if(hand.length === combo.length && dfIsForbiddenFinish(combo)) return false;
   return dfBeatsField(st, combo);
 }
-function dfAllCombos(hand){
+function dfAllCombos(hand, st){
   var byRank = {}, joker = null, out = [], seen = {};
   hand.forEach(function(c){
     if(c.joker) joker = c;
@@ -1124,11 +1175,26 @@ function dfAllCombos(hand){
     }
   });
   if(joker) push([joker]);
+  if(st && st.settings && st.settings.stairs){
+    var bySuit = {};
+    hand.forEach(function(c){ if(!c.joker){ (bySuit[c.s] = bySuit[c.s] || []).push(c); } });
+    Object.keys(bySuit).forEach(function(sk){
+      var g = bySuit[sk].slice().sort(function(a,b){ return dfStrength(a.r) - dfStrength(b.r); });
+      var n = g.length, mask, i;
+      for(mask=1; mask<(1<<n); mask++){
+        var sub = [];
+        for(i=0;i<n;i++) if((mask>>i)&1) sub.push(g[i]);
+        if(sub.length < 2) continue;
+        if(sub.length >= 3 && dfAnalyzeCombo(st, sub)) push(sub.slice());
+        if(joker){ var w = sub.slice(); w.push(joker); if(dfAnalyzeCombo(st, w)) push(w); }
+      }
+    });
+  }
   return out;
 }
 function dfLegalCombos(st, p){
   var hand = st.hands[p];
-  return dfAllCombos(hand).filter(function(cb){ return dfComboLegal(st, hand, cb); });
+  return dfAllCombos(hand, st).filter(function(cb){ return dfComboLegal(st, hand, cb); });
 }
 function dfPlayableIds(st, p){
   var ids = {};
@@ -1137,25 +1203,78 @@ function dfPlayableIds(st, p){
 }
 function dfEvaluateSelection(st, hand, sel){
   if(!sel.length) return {ok:false, reason:"empty"};
-  if(!dfComboShapeOk(sel)) return {ok:false, reason:"shape"};
+  var a = dfAnalyzeCombo(st, sel);
+  if(!a) return {ok:false, reason:"shape"};
+  if(st.field && a.kind !== st.field.kind) return {ok:false, reason:"kind"};
   if(st.field && sel.length !== st.field.cards.length) return {ok:false, reason:"count"};
   if(hand.length === sel.length && dfIsForbiddenFinish(sel)) return {ok:false, reason:"finish"};
   if(!dfBeatsField(st, sel)) return {ok:false, reason:"weak"};
   return {ok:true, reason:""};
 }
-function dfNewGame(settings){
+/* ---- 献上ヘルパー ---- */
+function dfStrongestCards(hand, n){
+  return hand.slice().sort(function(a,b){ return dfCardPower(b) - dfCardPower(a); }).slice(0, n);
+}
+function dfWeakestCards(hand, n){
+  return hand.slice().sort(function(a,b){ return dfCardPower(a) - dfCardPower(b); }).slice(0, n);
+}
+function dfMoveCards(st, from, to, cards){
+  var ids = {};
+  cards.forEach(function(c){ ids[c.id] = 1; });
+  st.hands[from] = st.hands[from].filter(function(c){ return !ids[c.id]; });
+  cards.forEach(function(c){ st.hands[to].push(c); });
+  dfSortHand(st.hands[from]);
+  dfSortHand(st.hands[to]);
+}
+function dfCompleteReturn(st, cards){
+  if(!st.tributePending) return false;
+  if(cards.length !== st.tributePending.count) return false;
+  dfMoveCards(st, 0, st.tributePending.to, cards);
+  st.tributeLog.push("あなたは " + cards.map(cardLabel).join(" ") + " を " + PLAYER_NAMES[st.tributePending.to] + " に 返したよ");
+  st.tributePending = null;
+  return true;
+}
+function dfNewGame(settings, prevRanks){
   var deck = shuffledDeck(true);
   var hands = [[],[],[],[]];
   deck.forEach(function(c,i){ hands[i%4].push(c); });
   hands.forEach(dfSortHand);
-  var start = 0;
-  hands.forEach(function(h,p){ h.forEach(function(c){ if(!c.joker && c.s === 2 && c.r === 3) start = p; }); });
-  return {
-    settings: { revolution: !!(settings && settings.revolution), supe3: !!(settings && settings.supe3) },
+  var st = {
+    settings: { revolution: !!(settings && settings.revolution), supe3: !!(settings && settings.supe3),
+                stairs: !settings || settings.stairs !== false },
     hands: hands, field: null, fieldPlayer: -1, passCount: 0, emptyPasses: 0,
-    turn: start, revolution: false,
-    ranks: [], finished: [false,false,false,false], over: false, recorded: false
+    turn: 0, revolution: false,
+    ranks: [], finished: [false,false,false,false], over: false, recorded: false,
+    prevRanks: (prevRanks && prevRanks.length === 4) ? prevRanks.slice() : null,
+    tributePending: null, tributeLog: [], miyakoOchi: false, miyakoPlayer: -1
   };
+  if(st.prevRanks){
+    var dai = st.prevRanks[0], fu = st.prevRanks[1], bin = st.prevRanks[2], daiBin = st.prevRanks[3];
+    var give2 = dfStrongestCards(st.hands[daiBin], 2);
+    dfMoveCards(st, daiBin, dai, give2);
+    st.tributeLog.push("🎁 献上：" + PLAYER_NAMES[daiBin] + "（大貧民）は " + PLAYER_NAMES[dai] + "（大富豪）に 最強の " + give2.map(cardLabel).join(" ") + " を 渡したよ");
+    var give1 = dfStrongestCards(st.hands[bin], 1);
+    dfMoveCards(st, bin, fu, give1);
+    st.tributeLog.push("🎁 献上：" + PLAYER_NAMES[bin] + "（貧民）は " + PLAYER_NAMES[fu] + "（富豪）に 最強の " + give1.map(cardLabel).join(" ") + " を 渡したよ");
+    if(dai === 0){
+      st.tributePending = {count: 2, to: daiBin};
+    } else {
+      var back2 = dfWeakestCards(st.hands[dai], 2);
+      dfMoveCards(st, dai, daiBin, back2);
+      st.tributeLog.push(PLAYER_NAMES[dai] + " は " + back2.map(cardLabel).join(" ") + " を " + PLAYER_NAMES[daiBin] + " に 返したよ");
+    }
+    if(fu === 0){
+      st.tributePending = {count: 1, to: bin};
+    } else {
+      var back1 = dfWeakestCards(st.hands[fu], 1);
+      dfMoveCards(st, fu, bin, back1);
+      st.tributeLog.push(PLAYER_NAMES[fu] + " は " + back1.map(cardLabel).join(" ") + " を " + PLAYER_NAMES[bin] + " に 返したよ");
+    }
+  }
+  var start = 0;
+  st.hands.forEach(function(h,p){ h.forEach(function(c){ if(!c.joker && c.s === 2 && c.r === 3) start = p; }); });
+  st.turn = start;
+  return st;
 }
 function dfActiveCount(st){
   var n = 0;
@@ -1182,12 +1301,14 @@ function dfApplyPlay(st, p, combo){
   combo.forEach(function(c){ ids[c.id] = 1; });
   st.hands[p] = st.hands[p].filter(function(c){ return !ids[c.id]; });
   dfSortHand(st.hands[p]);
-  st.field = { cards: combo.slice(), strength: comboStrength(combo),
+  var ca = dfAnalyzeCombo(st, combo);
+  st.field = { cards: combo.slice(), kind: ca ? ca.kind : "normal",
+               strength: (ca && ca.kind === "stairs") ? ca.topPos : comboStrength(combo),
                jokerSingle: combo.length === 1 && combo[0].joker };
   st.fieldPlayer = p;
   st.passCount = 0;
   st.emptyPasses = 0;
-  var eight = comboRank(combo) === 8;
+  var eight = combo.some(function(c){ return !c.joker && c.r === 8; });
   if(st.settings.revolution && combo.length >= 4) st.revolution = !st.revolution;
   dfFinishCheck(st, p);
   if(st.over) return {eightCut: eight};
@@ -1227,7 +1348,7 @@ function dfCpuChoice(st, p){
   if(!combos.length) return null;
   var handSize = st.hands[p].length;
   function closeness(cb){
-    var cs = comboStrength(cb);
+    var cs = dfComboPower(st, cb);
     if(cs === 99) return 1000;
     return st.revolution ? -cs : cs;
   }
@@ -1236,7 +1357,7 @@ function dfCpuChoice(st, p){
     if(fa !== fb) return fa - fb;
     var ca = closeness(a), cb2 = closeness(b);
     if(ca !== cb2) return ca - cb2;
-    var ea = comboRank(a) === 8 ? 0 : 1, eb = comboRank(b) === 8 ? 0 : 1;
+    var ea = a.some(function(c){ return !c.joker && c.r === 8; }) ? 0 : 1, eb = b.some(function(c){ return !c.joker && c.r === 8; }) ? 0 : 1;
     if(ea !== eb) return ea - eb;
     return b.length - a.length;
   });
@@ -1244,33 +1365,105 @@ function dfCpuChoice(st, p){
 }
 /* ---- 七並べロジック ---- */
 function svSortHand(hand){
-  hand.sort(function(a,b){ return a.s !== b.s ? a.s - b.s : a.r - b.r; });
+  hand.sort(function(a,b){
+    if(a.joker && b.joker) return 0;
+    if(a.joker) return 1;
+    if(b.joker) return -1;
+    return a.s !== b.s ? a.s - b.s : a.r - b.r;
+  });
   return hand;
 }
-function svNewGame(){
-  var deck = shuffledDeck(false);
+function svNewGame(settings){
+  var useJoker = !!(settings && settings.joker);
+  var deck = shuffledDeck(useJoker);
   var hands = [[],[],[],[]];
   deck.forEach(function(c,i){ hands[i%4].push(c); });
   var placed = [], s, r;
   for(s=0;s<4;s++){ placed[s] = []; for(r=0;r<=13;r++) placed[s].push(false); }
   hands = hands.map(function(h){
     return h.filter(function(c){
-      if(c.r === 7){ placed[c.s][7] = true; return false; }
+      if(!c.joker && c.r === 7){ placed[c.s][7] = true; return false; }
       return true;
     });
   });
   hands.forEach(svSortHand);
   return {
-    hands: hands, placed: placed, turn: 0,
+    settings: { joker: useJoker, tunnel: !!(settings && settings.tunnel) },
+    hands: hands, placed: placed, wrap: [0,0,0,0], turn: 0,
     passUsed: [0,0,0,0], dropped: [false,false,false,false],
     finished: [false,false,false,false], ranks: [], dropOrder: [], over: false, recorded: false
   };
 }
+function svLoHi(st, s){
+  var lo = 7, hi = 7;
+  while(lo > 1 && st.placed[s][lo-1]) lo--;
+  while(hi < 13 && st.placed[s][hi+1]) hi++;
+  return {lo: lo, hi: hi};
+}
+function svTargets(st, s){
+  var lh = svLoHi(st, s), lo = lh.lo, hi = lh.hi, t, b;
+  if(st.settings.tunnel && st.wrap[s] === 1){
+    t = 13;
+    while(t > hi && st.placed[s][t]) t--;
+    return t > hi ? [t] : [];
+  }
+  if(st.settings.tunnel && st.wrap[s] === -1){
+    b = 1;
+    while(b < lo && st.placed[s][b]) b++;
+    return b < lo ? [b] : [];
+  }
+  var out = [];
+  if(lo > 1) out.push(lo - 1);
+  if(hi < 13) out.push(hi + 1);
+  return out;
+}
+function svUpdateWrap(st, s){
+  if(!st.settings.tunnel || st.wrap[s] !== 0) return;
+  var lh = svLoHi(st, s);
+  if(lh.lo === 1 && lh.hi < 13) st.wrap[s] = 1;
+  else if(lh.hi === 13 && lh.lo > 1) st.wrap[s] = -1;
+}
 function svIsPlayable(st, c){
-  return (c.r > 1 && st.placed[c.s][c.r-1]) || (c.r < 13 && st.placed[c.s][c.r+1]);
+  if(c.joker) return false;
+  return svTargets(st, c.s).indexOf(c.r) >= 0;
 }
 function svPlayableCards(st, p){
   return st.hands[p].filter(function(c){ return svIsPlayable(st, c); });
+}
+function svJokerTargets(st, p){
+  if(!st.settings.joker) return [];
+  var hand = st.hands[p];
+  if(hand.length < 2) return [];
+  if(!hand.some(function(c){ return c.joker; })) return [];
+  var out = [];
+  for(var s=0;s<4;s++){
+    svTargets(st, s).forEach(function(r){
+      var holder = -1, q;
+      for(q=0;q<4;q++){
+        if(q !== p && st.hands[q].some(function(c){ return !c.joker && c.s === s && c.r === r; })) holder = q;
+      }
+      if(holder >= 0) out.push({s: s, r: r, holder: holder});
+    });
+  }
+  return out;
+}
+function svPlaceJoker(st, p, pos){
+  var jk = null;
+  st.hands[p].forEach(function(c){ if(c.joker) jk = c; });
+  if(!jk) return null;
+  var real = null;
+  st.hands[pos.holder].forEach(function(c){ if(!c.joker && c.s === pos.s && c.r === pos.r) real = c; });
+  if(!real) return null;
+  st.hands[p] = st.hands[p].filter(function(c){ return c.id !== jk.id; });
+  st.hands[pos.holder] = st.hands[pos.holder].filter(function(c){ return c.id !== real.id; });
+  st.hands[pos.holder].push(jk);
+  svSortHand(st.hands[pos.holder]);
+  st.placed[pos.s][pos.r] = true;
+  svUpdateWrap(st, pos.s);
+  if(st.hands[p].length === 0 && !st.finished[p]){ st.finished[p] = true; st.ranks.push(p); }
+  svEndCheck(st);
+  if(!st.over) st.turn = svNextActive(st, p);
+  return {holder: pos.holder, card: real};
 }
 function svActiveCount(st){
   var n = 0;
@@ -1294,18 +1487,20 @@ function svEndCheck(st){
 function svApplyPlay(st, p, card){
   st.hands[p] = st.hands[p].filter(function(c){ return c.id !== card.id; });
   st.placed[card.s][card.r] = true;
+  svUpdateWrap(st, card.s);
   if(st.hands[p].length === 0){ st.finished[p] = true; st.ranks.push(p); }
   svEndCheck(st);
   if(!st.over) st.turn = svNextActive(st, p);
   return true;
 }
 function svApplyPass(st, p){
-  if(svPlayableCards(st, p).length) return {passed:false, dropped:false};
+  if(svPlayableCards(st, p).length || svJokerTargets(st, p).length) return {passed:false, dropped:false};
   if(st.passUsed[p] >= 3){
-    st.hands[p].forEach(function(c){ st.placed[c.s][c.r] = true; });
+    st.hands[p].forEach(function(c){ if(!c.joker) st.placed[c.s][c.r] = true; });
     st.hands[p] = [];
     st.dropped[p] = true;
     st.dropOrder.push(p);
+    for(var s=0;s<4;s++) svUpdateWrap(st, s);
     svEndCheck(st);
     if(!st.over) st.turn = svNextActive(st, p);
     return {passed:true, dropped:true};
@@ -1316,7 +1511,10 @@ function svApplyPass(st, p){
 }
 function svCpuChoice(st, p){
   var pc = svPlayableCards(st, p);
-  return pc.length ? pc[0] : null;
+  if(pc.length) return {card: pc[0]};
+  var jt = svJokerTargets(st, p);
+  if(jt.length) return {jokerPos: jt[0]};
+  return null;
 }
 /*CARDS-LOGIC-END*/
 
@@ -1341,30 +1539,56 @@ function cpuBoxesHtml(st, p, subText){
 
 /* ---- 大富豪UI ---- */
 var dfGame = null, dfSelected = {}, dfTimer = null, dfLastAction = "";
-var dfSettings = { revolution: false, supe3: false };
+var dfSettings = { revolution: false, supe3: false, stairs: true };
+var dfPrevRanks = null;
 function dfRecordIfOver(){
   var st = dfGame;
   if(st && st.over && !st.recorded){
     st.recorded = true;
+    if(st.prevRanks && st.prevRanks[0] !== st.ranks[0]){
+      var dai = st.prevRanks[0];
+      st.ranks = st.ranks.filter(function(pp){ return pp !== dai; });
+      st.ranks.push(dai);
+      st.miyakoOchi = true;
+      st.miyakoPlayer = dai;
+    }
     save.cards.daifugo.games++;
     if(st.ranks[0] === 0) save.cards.daifugo.wins++;
+    var S = save.cards.daifugo.series;
+    S.games++;
+    S.firsts[st.ranks[0]]++;
+    S.lastRanks = st.ranks.slice();
+    dfPrevRanks = st.ranks.slice();
     persist();
     refreshHome();
   }
 }
 function dfCoachText(st, sel, ev, legal){
+  if(st.tributePending) return "🎁 献上で もらったよ。お礼に " + st.tributePending.count + "枚 返そう。返すカードを タップで 選んでね（最初は 弱いカードが 選ばれているよ）。";
   if(st.over) return "おつかれさま！ 「もう1回」で また 遊べるよ。";
   if(st.turn !== 0) return "🤖 " + PLAYER_NAMES[st.turn] + " の番だよ。まっててね。";
   if(!legal.length){
-    var anyShape = dfAllCombos(st.hands[0]).some(function(cb){ return dfComboShapeOk(cb) && dfBeatsField(st, cb); });
+    var anyShape = dfAllCombos(st.hands[0], st).some(function(cb){ return dfComboShapeOk(st, cb) && dfBeatsField(st, cb); });
     if(anyShape) return "出せそうなのは あるけど、2・ジョーカー・8では あがれない ルールだよ。パスしよう。";
     return "出せるカードが ないから パスしよう。";
   }
-  if(!sel.length) return st.field ? "いま出せるのは 光っているカードだよ。タップで えらんでね。"
-                                  : "場は 空っぽ。光っているカードから 好きな組み合わせを 出せるよ。";
-  if(ev.ok) return comboRank(sel) === 8 ? "8切り！ 出すと 場が流れて、もう1回 自分が 出せるよ。"
-                                        : "その組み合わせで 出せるよ！ 「カードを出す」を 押してね。";
-  if(ev.reason === "shape") return "同じ数字のカードで そろえてね。ジョーカーは どの数字の お助けにも なるよ。";
+  if(!sel.length){
+    if(st.field && st.field.kind === "stairs") return "場は 階段だよ。同じ枚数の 階段で 出してね。いま出せるのは 光っているカードだよ。";
+    if(!st.field && st.settings.stairs && legal.some(function(cb){ return dfAnalyzeCombo(st, cb).kind === "stairs"; }))
+      return "場は 空っぽ。同じ数字の 組み合わせでも、同じマークの 連番（階段）でも 出せるよ。光っているカードから 選んでね。";
+    return st.field ? "いま出せるのは 光っているカードだよ。タップで えらんでね。"
+                    : "場は 空っぽ。光っているカードから 好きな組み合わせを 出せるよ。";
+  }
+  if(ev.ok){
+    var ea = dfAnalyzeCombo(st, sel);
+    if(sel.some(function(c){ return !c.joker && c.r === 8; })) return "8切り！ 出すと 場が流れて、もう1回 自分が 出せるよ。";
+    if(ea && ea.kind === "stairs") return "階段だね！ その組み合わせで 出せるよ！ 「カードを出す」を 押してね。";
+    return "その組み合わせで 出せるよ！ 「カードを出す」を 押してね。";
+  }
+  if(ev.reason === "shape") return st.settings.stairs ? "同じ数字の 組み合わせか、同じマークの 連番（階段）で そろえてね。ジョーカーは 欠けた数字の お助けにも なるよ。"
+                                                       : "同じ数字のカードで そろえてね。ジョーカーは どの数字の お助けにも なるよ。";
+  if(ev.reason === "kind") return st.field.kind === "stairs" ? "場は 階段だよ。階段じゃない 組み合わせは 出せないよ。同じマークの 連番で そろえよう。"
+                                                              : "場は 階段じゃないよ。階段は 出せないから、同じ数字の 組み合わせで 出そう。";
   if(ev.reason === "count") return "場と 同じ " + st.field.cards.length + "枚で 出してね。";
   if(ev.reason === "finish") return "2・ジョーカー・8では あがれない ルールだよ。ほかの 出し方を 考えよう。";
   if(ev.reason === "weak") return st.revolution ? "革命中！ 場より 弱いカードを 出してね。"
@@ -1384,25 +1608,39 @@ function renderDaifugo(){
   var f = $("df-field"); f.innerHTML = "";
   if(st.field) st.field.cards.forEach(function(c){ f.appendChild(cardEl(c, "", false)); });
   else f.innerHTML = '<span style="color:var(--sub);">（場は ながれたよ）</span>';
-  $("df-field-info").innerHTML = (st.field ? PLAYER_NAMES[st.fieldPlayer] + " のカード" : "好きな組み合わせを 出せるよ") +
+  $("df-field-info").innerHTML = (st.field ? PLAYER_NAMES[st.fieldPlayer] + " のカード" + (st.field.kind === "stairs" ? "（🪜 階段）" : "") : "好きな組み合わせを 出せるよ") +
     (st.revolution ? '　<span style="color:var(--red);font-weight:800;">🔄 革命中！ 強さが 逆だよ</span>' : "");
   $("df-action").textContent = dfLastAction || "";
-  var myTurn = st.turn === 0 && !st.over;
+  var tributePhase = !!st.tributePending;
+  var myTurn = st.turn === 0 && !st.over && !tributePhase;
   var playable = myTurn ? dfPlayableIds(st, 0) : {};
   var hb = $("df-hand"); hb.innerHTML = "";
   st.hands[0].forEach(function(c){
     var b = cardEl(c, "", true);
-    if(myTurn){
+    if(tributePhase){
+      b.className += dfSelected[c.id] ? " playable sel" : " playable";
+    } else if(myTurn){
       if(playable[c.id]) b.className += dfSelected[c.id] ? " playable sel" : " playable";
       else { b.className += " dim"; b.disabled = true; }
     }
     b.addEventListener("click", function(){
-      if(!dfGame || dfGame.turn !== 0 || dfGame.over) return;
+      if(!dfGame || dfGame.over) return;
+      if(!dfGame.tributePending && dfGame.turn !== 0) return;
       if(dfSelected[c.id]) delete dfSelected[c.id]; else dfSelected[c.id] = 1;
       renderDaifugo();
     });
     hb.appendChild(b);
   });
+  var trib = $("df-tribute");
+  if(tributePhase){
+    trib.style.display = "block";
+    $("df-tribute-text").innerHTML = st.tributeLog.map(function(t){ return t + "<br>"; }).join("") +
+      "<b>" + PLAYER_NAMES[st.tributePending.to] + " に 返すカードを " + st.tributePending.count + "枚 選んでね。</b>";
+    var selCount = st.hands[0].filter(function(c){ return dfSelected[c.id]; }).length;
+    $("df-return").disabled = selCount !== st.tributePending.count;
+  } else {
+    trib.style.display = "none";
+  }
   var sel = st.hands[0].filter(function(c){ return dfSelected[c.id]; });
   var ev = dfEvaluateSelection(st, st.hands[0], sel);
   var legal = myTurn ? dfLegalCombos(st, 0) : [];
@@ -1412,8 +1650,11 @@ function renderDaifugo(){
   var res = $("df-result");
   if(st.over){
     var html = "<b>🏁 結果</b><br>";
+    if(st.miyakoOchi) html += '<span style="color:var(--red);font-weight:800;">🏯 都落ち！ ' + PLAYER_NAMES[st.miyakoPlayer] + " は 前の 大富豪だったけど 1位に なれなかったので 4位（大貧民）に なったよ</span><br>";
     st.ranks.forEach(function(pp, i){ html += (i+1) + "位：" + PLAYER_NAMES[pp] + (pp === 0 ? " 🎉" : "") + "<br>"; });
-    html += "通算 " + save.cards.daifugo.wins + "勝 ／ " + save.cards.daifugo.games + "ゲーム";
+    html += "通算 " + save.cards.daifugo.wins + "勝 ／ " + save.cards.daifugo.games + "ゲーム<br>";
+    var S = save.cards.daifugo.series;
+    if(S.games) html += "📚 シリーズ " + S.games + "戦 ・ 1位の回数：" + PLAYER_NAMES.map(function(nm, pi){ return nm + " " + S.firsts[pi] + "回"; }).join(" ／ ");
     res.innerHTML = html;
     res.style.display = "block";
     $("df-again").style.display = "block";
@@ -1425,10 +1666,10 @@ function renderDaifugo(){
 function driveDaifugo(){
   clearTimeout(dfTimer);
   var st = dfGame;
-  if(!st || st.over) return;
+  if(!st || st.over || st.tributePending) return;
   if(st.turn === 0) return;
   dfTimer = setTimeout(function(){
-    if(dfGame !== st || st.over) return;
+    if(dfGame !== st || st.over || st.tributePending) return;
     var p = st.turn;
     var choice = dfCpuChoice(st, p);
     if(choice){
@@ -1446,17 +1687,22 @@ function driveDaifugo(){
     driveDaifugo();
   }, 850);
 }
-function startDaifugo(){
+function startDaifugo(again){
   clearTimeout(dfTimer);
-  dfGame = dfNewGame(dfSettings);
+  var prev = (again && dfPrevRanks) ? dfPrevRanks : null;
+  dfGame = dfNewGame(dfSettings, prev);
   dfSelected = {};
-  dfLastAction = "♦3を 持っている人から スタート！";
+  if(dfGame.tributePending){
+    dfWeakestCards(dfGame.hands[0], dfGame.tributePending.count).forEach(function(c){ dfSelected[c.id] = 1; });
+  }
+  dfLastAction = dfGame.tributeLog.length ? dfGame.tributeLog.join("／")
+                                          : "♦3を 持っている人から スタート！";
   renderDaifugo();
   driveDaifugo();
 }
 $("df-play").addEventListener("click", function(){
   var st = dfGame;
-  if(!st || st.turn !== 0 || st.over) return;
+  if(!st || st.turn !== 0 || st.over || st.tributePending) return;
   var sel = st.hands[0].filter(function(c){ return dfSelected[c.id]; });
   if(!dfEvaluateSelection(st, st.hands[0], sel).ok) return;
   var res = dfApplyPlay(st, 0, sel);
@@ -1470,7 +1716,7 @@ $("df-play").addEventListener("click", function(){
 });
 $("df-pass").addEventListener("click", function(){
   var st = dfGame;
-  if(!st || st.turn !== 0 || st.over) return;
+  if(!st || st.turn !== 0 || st.over || st.tributePending) return;
   var pr = dfApplyPass(st, 0);
   dfSelected = {};
   dfLastAction = "あなたは パスしたよ" + (pr.flow ? "（場が 流れたよ）" : "");
@@ -1478,19 +1724,33 @@ $("df-pass").addEventListener("click", function(){
   renderDaifugo();
   driveDaifugo();
 });
-$("df-again").addEventListener("click", startDaifugo);
+$("df-again").addEventListener("click", function(){ startDaifugo(true); });
+$("df-return").addEventListener("click", function(){
+  var st = dfGame;
+  if(!st || !st.tributePending) return;
+  var sel = st.hands[0].filter(function(c){ return dfSelected[c.id]; });
+  if(!dfCompleteReturn(st, sel)) return;
+  dfSelected = {};
+  dfLastAction = st.tributeLog[st.tributeLog.length - 1] + "／♦3を 持っている人から スタート！";
+  renderDaifugo();
+  driveDaifugo();
+});
+var DF_TOGGLE_LABELS = { revolution: "🔄 革命：", supe3: "♠ スペ3：", stairs: "🪜 階段：" };
 function bindDfToggle(id, key){
   $(id).addEventListener("click", function(){
     dfSettings[key] = !dfSettings[key];
     this.classList.toggle("on", dfSettings[key]);
-    this.textContent = (key === "revolution" ? "🔄 革命：" : "♠ スペ3：") + (dfSettings[key] ? "オン" : "オフ");
+    this.textContent = DF_TOGGLE_LABELS[key] + (dfSettings[key] ? "オン" : "オフ");
   });
 }
 bindDfToggle("df-opt-rev", "revolution");
 bindDfToggle("df-opt-supe3", "supe3");
+bindDfToggle("df-opt-stairs", "stairs");
 
 /* ---- 七並べUI ---- */
 var svGame = null, svTimer = null, svLastAction = "";
+var svSettings = { joker: false, tunnel: false };
+var svJokerPick = false;
 function svRecordIfOver(){
   var st = svGame;
   if(st && st.over && !st.recorded){
@@ -1520,10 +1780,34 @@ function renderSevens(){
     lab.textContent = SUITS[s];
     row.appendChild(lab);
     var grid = document.createElement("div"); grid.className = "sv-grid";
+    var targets = svTargets(st, s);
     for(var r=1;r<=13;r++){
       var cell = document.createElement("div");
-      cell.className = "sv-cell" + (st.placed[s][r] ? " placed" : "") + (SUIT_RED[s] ? " red" : "");
+      var isTarget = !st.placed[s][r] && targets.indexOf(r) >= 0;
+      var isPick = false;
+      if(isTarget && svJokerPick){
+        svJokerTargets(st, 0).forEach(function(t){ if(t.s === s && t.r === r) isPick = true; });
+      }
+      cell.className = "sv-cell" + (st.placed[s][r] ? " placed" : "") + (SUIT_RED[s] ? " red" : "") +
+        (isPick ? " pickable" : (isTarget ? " target" : ""));
       cell.textContent = st.placed[s][r] ? rankLabel(r) : "・";
+      if(isPick){
+        (function(ss, rr){
+          cell.addEventListener("click", function(){
+            if(!svGame || svGame.turn !== 0 || svGame.over) return;
+            var tg = null;
+            svJokerTargets(svGame, 0).forEach(function(t){ if(t.s === ss && t.r === rr) tg = t; });
+            if(!tg) return;
+            svJokerPick = false;
+            var res = svPlaceJoker(svGame, 0, tg);
+            if(res) svLastAction = "🃏 あなたは ジョーカーを " + cardLabel(res.card) + " の場所に 置いたよ！" +
+              PLAYER_NAMES[res.holder] + " が 本物の " + cardLabel(res.card) + " を 出して、ジョーカーを もらったよ";
+            svRecordIfOver();
+            renderSevens();
+            driveSevens();
+          });
+        })(s, r);
+      }
       grid.appendChild(cell);
     }
     row.appendChild(grid);
@@ -1534,16 +1818,37 @@ function renderSevens(){
   var playable = myTurn ? svPlayableCards(st, 0) : [];
   var playableIds = {};
   playable.forEach(function(c){ playableIds[c.id] = 1; });
+  var jokerTgts = myTurn ? svJokerTargets(st, 0) : [];
+  if(jokerTgts.length) playableIds[52] = 1;
+  if(!myTurn) svJokerPick = false;
   var hb = $("sv-hand"); hb.innerHTML = "";
   st.hands[0].forEach(function(c){
     var b = cardEl(c, "", true);
     if(myTurn){
-      if(playableIds[c.id]) b.className += " playable";
+      if(playableIds[c.id]) b.className += " playable" + (c.joker && svJokerPick ? " sel" : "");
       else { b.className += " dim"; b.disabled = true; }
     }
     b.addEventListener("click", function(){
       if(!svGame || svGame.turn !== 0 || svGame.over) return;
+      if(c.joker){
+        var tg = svJokerTargets(svGame, 0);
+        if(!tg.length) return;
+        if(tg.length === 1){
+          svJokerPick = false;
+          var res = svPlaceJoker(svGame, 0, tg[0]);
+          if(res) svLastAction = "🃏 あなたは ジョーカーを " + cardLabel(res.card) + " の場所に 置いたよ！" +
+            PLAYER_NAMES[res.holder] + " が 本物の " + cardLabel(res.card) + " を 出して、ジョーカーを もらったよ";
+          svRecordIfOver();
+          renderSevens();
+          driveSevens();
+        } else {
+          svJokerPick = !svJokerPick;
+          renderSevens();
+        }
+        return;
+      }
       if(!svIsPlayable(svGame, c)) return;
+      svJokerPick = false;
       svApplyPlay(svGame, 0, c);
       svLastAction = "あなたは " + cardLabel(c) + " を 置いたよ";
       if(svGame.hands[0].length === 0) svLastAction += " あがり！";
@@ -1554,14 +1859,19 @@ function renderSevens(){
     hb.appendChild(b);
   });
   var passBtn = $("sv-pass");
-  passBtn.disabled = !(myTurn && playable.length === 0);
+  passBtn.disabled = !(myTurn && playable.length === 0 && jokerTgts.length === 0);
   passBtn.textContent = st.passUsed[0] >= 3 ? "パスする（脱落になるよ）" : "パス（あと" + (3 - st.passUsed[0]) + "回）";
   var coach;
   if(st.over) coach = "おつかれさま！ 「もう1回」で また 遊べるよ。";
   else if(st.turn !== 0) coach = "🤖 " + PLAYER_NAMES[st.turn] + " の番だよ。まっててね。";
+  else if(svJokerPick) coach = "🃏 ジョーカーを 置く場所を、場の表で 光っているマスから 選んでね。もう1回 ジョーカーを タップすると やめられるよ。";
+  else if(playable.length && jokerTgts.length) coach = "光っているカードが 置けるよ。ジョーカーも 置けるよ（置くと 本物を 持っている人が そのカードを 出して、ジョーカーを もらうよ）。";
   else if(playable.length) coach = "光っているカードが 置けるよ。タップで 置いてね。";
+  else if(jokerTgts.length) coach = "🃏 ジョーカーが 置けるよ！ ジョーカーを タップしてね。置くと、本物のカードを 持っている人が その場に 出して、代わりに ジョーカーを もらうよ。";
   else if(st.passUsed[0] >= 3) coach = "置けるカードが なくて、パスも もう使えないよ。パスすると 手札を 全部 場に置いて 脱落だよ。";
   else coach = "置けるカードが ないよ。パスしよう。パスは あと" + (3 - st.passUsed[0]) + "回 できるよ。";
+  if(!st.over && st.settings.tunnel && (st.wrap[0] || st.wrap[1] || st.wrap[2] || st.wrap[3]))
+    coach += " 🌀 トンネル中：端まで 届いた列は 反対側の 端から 順にしか 出せないよ。";
   if(myTurn) $("sv-coach").textContent = coach;
   else $("sv-coach").textContent = coach;
   var res = $("sv-result");
@@ -1588,10 +1898,14 @@ function driveSevens(){
     if(svGame !== st || st.over) return;
     var p = st.turn;
     var choice = svCpuChoice(st, p);
-    if(choice){
-      svApplyPlay(st, p, choice);
-      svLastAction = "🤖 " + PLAYER_NAMES[p] + " は " + cardLabel(choice) + " を 置いたよ";
+    if(choice && choice.card){
+      svApplyPlay(st, p, choice.card);
+      svLastAction = "🤖 " + PLAYER_NAMES[p] + " は " + cardLabel(choice.card) + " を 置いたよ";
       if(st.hands[p].length === 0) svLastAction += " あがり！";
+    } else if(choice && choice.jokerPos){
+      var jres = svPlaceJoker(st, p, choice.jokerPos);
+      svLastAction = "🃏 " + PLAYER_NAMES[p] + " は ジョーカーを " + cardLabel(jres.card) + " の場所に 置いたよ！" +
+        PLAYER_NAMES[jres.holder] + " が 本物の " + cardLabel(jres.card) + " を 出して、ジョーカーを もらったよ";
     } else {
       var pr = svApplyPass(st, p);
       svLastAction = "🤖 " + PLAYER_NAMES[p] + " は パスしたよ" +
@@ -1604,7 +1918,8 @@ function driveSevens(){
 }
 function startSevens(){
   clearTimeout(svTimer);
-  svGame = svNewGame();
+  svGame = svNewGame(svSettings);
+  svJokerPick = false;
   svLastAction = "7は 最初から 場に 並んでいるよ。あなたの番から スタート！";
   renderSevens();
   driveSevens();
@@ -1612,7 +1927,7 @@ function startSevens(){
 $("sv-pass").addEventListener("click", function(){
   var st = svGame;
   if(!st || st.turn !== 0 || st.over) return;
-  if(svPlayableCards(st, 0).length) return;
+  if(svPlayableCards(st, 0).length || svJokerTargets(st, 0).length) return;
   var pr = svApplyPass(st, 0);
   if(!pr.passed) return;
   svLastAction = pr.dropped ? "あなたは パス4回目… 手札を 場に置いて 脱落。おつかれさま！" : "あなたは パスしたよ（パス あと" + (3 - st.passUsed[0]) + "回）";
@@ -1621,11 +1936,21 @@ $("sv-pass").addEventListener("click", function(){
   driveSevens();
 });
 $("sv-again").addEventListener("click", startSevens);
+var SV_TOGGLE_LABELS = { joker: "🃏 ジョーカー：", tunnel: "🌀 トンネル：" };
+function bindSvToggle(id, key){
+  $(id).addEventListener("click", function(){
+    svSettings[key] = !svSettings[key];
+    this.classList.toggle("on", svSettings[key]);
+    this.textContent = SV_TOGGLE_LABELS[key] + (svSettings[key] ? "オン" : "オフ");
+  });
+}
+bindSvToggle("sv-opt-joker", "joker");
+bindSvToggle("sv-opt-tunnel", "tunnel");
 
 /* ---- カードゲームへの入口 ---- */
 $("go-daifugo").addEventListener("click", function(){
   showScreen("scr-daifugo");
-  if(!dfGame) startDaifugo(); else { renderDaifugo(); driveDaifugo(); }
+  if(!dfGame) startDaifugo(false); else { renderDaifugo(); driveDaifugo(); }
 });
 $("go-sevens").addEventListener("click", function(){
   showScreen("scr-sevens");
@@ -1633,7 +1958,7 @@ $("go-sevens").addEventListener("click", function(){
 });
 var cardBacks = document.querySelectorAll("[data-back]");
 for(var cb=0; cb<cardBacks.length; cb++){
-  cardBacks[cb].addEventListener("click", function(){ clearTimeout(dfTimer); clearTimeout(svTimer); });
+  cardBacks[cb].addEventListener("click", function(){ clearTimeout(dfTimer); clearTimeout(svTimer); dfPrevRanks = null; });
 }
 
 /* ================= NAV / HOME ================= */
@@ -1643,7 +1968,11 @@ function refreshHome(){
   var lv = villageLevel();
   $("home-village-status").textContent = "村レベル " + lv + " ・ ロボット " + V.robots + "台" + (V.cleared ? " ・ 🏆クリア済み" : "");
   var dfSt = $("home-df-status");
-  if(dfSt && save.cards) dfSt.textContent = save.cards.daifugo.games ? "🏆 " + save.cards.daifugo.wins + "勝 ／ " + save.cards.daifugo.games + "ゲーム" : "まだ あそんでいないよ";
+  if(dfSt && save.cards){
+    var dser = save.cards.daifugo.series;
+    dfSt.textContent = save.cards.daifugo.games ? "🏆 " + save.cards.daifugo.wins + "勝 ／ " + save.cards.daifugo.games + "ゲーム" +
+      (dser && dser.games ? "（シリーズ" + dser.games + "戦・あなたの1位 " + dser.firsts[0] + "回）" : "") : "まだ あそんでいないよ";
+  }
   var svSt = $("home-sevens-status");
   if(svSt && save.cards) svSt.textContent = save.cards.sevens.games ? "🏆 " + save.cards.sevens.wins + "勝 ／ " + save.cards.sevens.games + "ゲーム" : "まだ あそんでいないよ";
 }
