@@ -1418,16 +1418,32 @@ function dfMoveCards(st, from, to, cards){
   dfSortHand(st.hands[to]);
 }
 function dfName(st, p){ return (st && st.names && st.names[p]) ? st.names[p] : PLAYER_NAMES[p]; }
+/* 献上の返却待ちは複数人を同時に扱う。tributePending は先頭1件のミラー（従来表示・1人用用）、
+   tributePendings が残り。dfPendings() が全件を返す。 */
+function dfPendings(st){
+  var out = [];
+  if(!st) return out;
+  if(st.tributePending) out.push(st.tributePending);
+  if(st.tributePendings) st.tributePendings.forEach(function(x){ if(x) out.push(x); });
+  return out;
+}
+function dfPendingFor(st, p){
+  var list = dfPendings(st);
+  for(var i = 0; i < list.length; i++) if(list[i].from === p) return list[i];
+  return null;
+}
 function dfCompleteReturnFor(st, p, cards){
-  if(!st.tributePending) return false;
-  if(st.tributePending.from !== p) return false;
-  if(cards.length !== st.tributePending.count) return false;
+  var pend = dfPendingFor(st, p);
+  if(!pend) return false;
+  if(cards.length !== pend.count) return false;
   var ids = {}; st.hands[p].forEach(function(c){ ids[c.id] = 1; });
   if(!cards.every(function(c){ return ids[c.id]; })) return false;
-  dfMoveCards(st, p, st.tributePending.to, cards);
-  cards.forEach(function(c){ st.gifted[st.tributePending.to][c.id] = 1; });
-  st.tributeLog.push((st.names ? dfName(st, p) + " は " : "あなたは ") + cards.map(cardLabel).join(" ") + " を " + dfName(st, st.tributePending.to) + " に 返したよ");
-  st.tributePending = (st.tributePendings && st.tributePendings.length) ? st.tributePendings.shift() : null;
+  dfMoveCards(st, p, pend.to, cards);
+  cards.forEach(function(c){ st.gifted[pend.to][c.id] = 1; });
+  st.tributeLog.push((st.names ? dfName(st, p) + " は " : "あなたは ") + cards.map(cardLabel).join(" ") + " を " + dfName(st, pend.to) + " に 返したよ");
+  var rest = dfPendings(st).filter(function(x){ return x !== pend; });
+  st.tributePending = rest.length ? rest[0] : null;
+  st.tributePendings = rest.slice(1);
   return true;
 }
 function dfCompleteReturn(st, cards){ return dfCompleteReturnFor(st, 0, cards); }
@@ -2147,10 +2163,17 @@ function mpSeatPlayer(room, seat){
   for(var i = 0; i < arr.length; i++) if(arr[i].seat === seat) return arr[i];
   return null;
 }
+var MP_CPU_TAKEOVER_MS = 45000; /* 画面ロック等でハートビートが止まっても、45秒は本人の手番を待つ */
 function mpSeatIsCpu(room, seat){
   var pl = mpSeatPlayer(room, seat);
   if(!pl) return true;
-  return (Date.now() - (pl.hb || 0)) > 15000;
+  var last = pl.hb || 0;
+  /* その席の人から最近 action が届いていれば、ハートビートが古くても接続中とみなす */
+  if(room && room.action && room.action.ts && room.players){
+    var ap = room.players[room.action.playerId];
+    if(ap && ap.seat === seat) last = Math.max(last, room.action.ts);
+  }
+  return (Date.now() - last) > MP_CPU_TAKEOVER_MS;
 }
 /* RTDBは空配列を null で返す（上がった人の手札など）。読み戻した state は必ず正規化する。
    正規化しないと hands[p] が null になり、描画が途中で止まって操作できなくなる（実機不具合の主因）。 */
@@ -2174,6 +2197,7 @@ function mpNormalizeState(st){
   st.tributePendings = mpAsArr(st.tributePendings);
   st.tributeLog = mpAsArr(st.tributeLog);
   if(st.field && st.field.cards) st.field.cards = mpAsArr(st.field.cards);
+  if(st.dbActionId == null) st.dbActionId = st.appliedActionId || ""; /* 旧形式stateの移行 */
   st.gifted = mpAsArr(st.gifted);
   for(var g = 0; g < 4; g++){ if(!st.gifted[g] || typeof st.gifted[g] !== "object") st.gifted[g] = {}; }
   return st;
@@ -2332,53 +2356,74 @@ function mpHeartbeat(){
 
 /* ---------- ホスト：action の検証・適用 ---------- */
 function mpSetLast(st, txt){ st.lastAction = txt; }
+var DF_REASON_TEXT = {
+  empty: "カードを 選んでね",
+  shape: "その組み合わせでは 出せないよ",
+  kind: "場と 同じ種類（階段／通常）で 出してね",
+  count: "場と 同じ枚数で 出してね",
+  lock: "🔒 縛りのマークを 入れてね",
+  finish: "そのカードでは あがれないよ",
+  weak: "場より 強いカードを 出してね"
+};
+/* 戻り値は {ok:true} / {ok:false, reason:"ゲストに伝える理由"}。拒否を無言で消費しないため、
+   ホストは結果を state.actionResult に載せてゲストへ返す。 */
 function mpApplyAction(st, act, room){
-  if(!act || typeof act.seat !== "number" || st.over) return false;
+  if(!act || typeof act.seat !== "number" || st.over) return { ok: false, reason: "その操作は できなかったよ" };
   var pl = room && room.players ? room.players[act.playerId] : null;
-  if(!pl || pl.seat !== act.seat) return false;
+  if(!pl || pl.seat !== act.seat) return { ok: false, reason: "席が 合っていないよ" };
   var seat = act.seat, nm = dfName(st, seat);
   if(act.type === "skip"){
-    if(!st.finished[seat]) return false;
-    return mpFastForward(st, room);
+    if(!st.finished[seat]) return { ok: false, reason: "まだ あがっていないよ" };
+    return mpFastForward(st, room) ? { ok: true } : { ok: false, reason: "今は スキップできないよ" };
   }
-  if(st.tributePending){
-    if(act.type !== "return" || st.tributePending.from !== seat) return false;
+  var pends = dfPendings(st);
+  if(pends.length){
+    if(act.type !== "return") return { ok: false, reason: "今は 献上の 返すカードを 選ぶところだよ" };
+    var pend = dfPendingFor(st, seat);
+    if(!pend) return { ok: false, reason: "あなたが 返す番じゃ ないよ" };
     var rcards = mpCardsByIds(st.hands[seat], act.cardIds || []);
-    if(!rcards) return false;
-    if(!dfCompleteReturnFor(st, seat, rcards)) return false;
+    if(!rcards) return { ok: false, reason: "そのカードは 手札に ないよ" };
+    if(rcards.length !== pend.count) return { ok: false, reason: "返すカードは " + pend.count + "枚 選んでね" };
+    if(!dfCompleteReturnFor(st, seat, rcards)) return { ok: false, reason: "そのカードは 返せないよ" };
     mpSetLast(st, st.tributeLog[st.tributeLog.length - 1]);
-    return true;
+    return { ok: true };
   }
-  if(st.turn !== seat) return false;
+  if(st.turn !== seat) return { ok: false, reason: "今は あなたの番じゃ ないよ" };
   if(act.type === "pass"){
     var legal = dfLegalCombos(st, seat);
-    if(!st.field && legal.length) return false;
+    if(!st.field && legal.length) return { ok: false, reason: "場が 空っぽのときは カードを 出してね" };
     var pr = dfApplyPass(st, seat);
     mpSetLast(st, nm + " は パスしたよ" + (pr.flow ? "（場が 流れたよ）" : ""));
-    return true;
+    return { ok: true };
   }
   if(act.type === "play"){
     var cards = mpCardsByIds(st.hands[seat], act.cardIds || []);
-    if(!cards) return false;
-    if(!dfEvaluateSelection(st, st.hands[seat], cards).ok) return false;
+    if(!cards) return { ok: false, reason: "そのカードは 手札に ないよ" };
+    var ev = dfEvaluateSelection(st, st.hands[seat], cards);
+    if(!ev.ok) return { ok: false, reason: DF_REASON_TEXT[ev.reason] || "そのカードは 出せないよ" };
     var res = dfApplyPlay(st, seat, cards);
     mpSetLast(st, nm + " は " + cards.map(cardLabel).join(" ") + " を出したよ" +
       (res.eightCut ? "（8切り！）" : "") +
       (st.settings.revolution && cards.length >= 4 ? "（革命！）" : "") +
       (st.hands[seat].length === 0 ? " あがり！" : ""));
-    return true;
+    return { ok: true };
   }
-  return false;
+  return { ok: false, reason: "その操作は できなかったよ" };
 }
 function mpCpuStep(st, room){
   if(st.over) return false;
-  if(st.tributePending){
-    var from = st.tributePending.from;
-    if(!mpSeatIsCpu(room, from)) return false;
-    var back = dfWeakestCards(st.hands[from], st.tributePending.count);
-    if(!dfCompleteReturnFor(st, from, back)) return false;
-    mpSetLast(st, st.tributeLog[st.tributeLog.length - 1]);
-    return true;
+  var pendList = dfPendings(st);
+  if(pendList.length){
+    var movedT = false;
+    pendList.forEach(function(pd){
+      if(!mpSeatIsCpu(room, pd.from)) return;
+      var back = dfWeakestCards(st.hands[pd.from], pd.count);
+      if(dfCompleteReturnFor(st, pd.from, back)){
+        movedT = true;
+        mpSetLast(st, st.tributeLog[st.tributeLog.length - 1]);
+      }
+    });
+    return movedT;
   }
   var p = st.turn;
   if(!mpSeatIsCpu(room, p)) return false;
@@ -2398,8 +2443,8 @@ function mpCpuStep(st, room){
 function mpFastForward(st, room){
   var guard = 0, moved = false;
   while(!st.over && guard++ < 3000){
-    if(st.tributePending){
-      if(!mpSeatIsCpu(room, st.tributePending.from)) break;
+    if(dfPendings(st).length){
+      if(!dfPendings(st).some(function(x){ return mpSeatIsCpu(room, x.from); })) break;
     } else if(!mpSeatIsCpu(room, st.turn)) break;
     if(!mpCpuStep(st, room)) break;
     moved = true;
@@ -2413,6 +2458,12 @@ function mpPublishState(){
   st.updatedAt = Date.now();
   st.seatCpu = [0, 1, 2, 3].map(function(s){ return mpSeatIsCpu(mp.room, s); });
   return fbPut(mpRoomPath() + "/state", st).then(function(){ try{ mpRenderGame(); }catch(e){} });
+}
+function mpStateSig(st, room){
+  if(!st) return "";
+  var cpu = [0, 1, 2, 3].map(function(s){ return mpSeatIsCpu(room, s) ? 1 : 0; }).join("");
+  return JSON.stringify([st.turn, st.field, st.hands.map(function(h){ return h ? h.length : -1; }),
+    st.finished, st.ranks, dfPendings(st), st.over, st.appliedActionId, st.dbActionId, st.actionResult, cpu]);
 }
 function mpHostTick(){
   /* ホスト自身の席が上がった後も、対局が over になるまでこのループは止めない。
@@ -2430,17 +2481,26 @@ function mpHostTick(){
     if(room.status === "lobby"){ mpRenderLobby(room); return; }
     var st = mp.state;
     if(!st){ if(room.state){ mp.state = mpNormalizeState(room.state); try{ mpRenderGame(); }catch(e){} } return; }
+    var sigBefore = mpStateSig(st, room);
     var act = room.action;
-    if(act && act.id && act.id !== st.appliedActionId){
+    /* 二重適用防止は専用の dbActionId で行う。appliedActionId はホスト自身の
+       ローカル操作でも上書きされるため、それを目印にすると「ゲストの前回の
+       パスが次の手番にもう一度適用されて手番を飛ばされる」事故になる。 */
+    if(act && act.id && act.id !== st.dbActionId){
+      st.dbActionId = act.id;
       st.appliedActionId = act.id;
-      mpApplyAction(st, act, room);
+      var ar = mpApplyAction(st, act, room);
+      st.actionResult = { id: act.id, ok: !!(ar && ar.ok), reason: (ar && ar.reason) || "" };
     }
     if(!st.over) mpCpuStep(st, room);
     if(st.over && room.status !== "over"){
       mp.seriesRanks = st.ranks.slice();
       fbPatch(mpRoomPath(), { status: "over" }).catch(function(){});
     }
-    return mpPublishState();
+    /* 変化があったときだけ書き込む（毎秒の無変化な書き込みは、ゲスト側の手札再描画を
+       常時発生させて実機のタップを壊すため）。ただし生存確認用に5秒に1回は書く。 */
+    if(mpStateSig(st, room) !== sigBefore || (Date.now() - (st.updatedAt || 0)) > 5000) return mpPublishState();
+    return Promise.resolve();
   }).catch(function(e){ self.tickBusy = false; mpConnFail(); mpCommError(e); });
 }
 function mpHostStart(again){
@@ -2457,6 +2517,7 @@ function mpHostStart(again){
   var prev = (again && mp.seriesRanks) ? mp.seriesRanks : null;
   var st = dfNewGame(mp.settings, prev, { names: names, pendingSeats: humanSeats });
   st.appliedActionId = room.action ? room.action.id : "";
+  st.dbActionId = st.appliedActionId;
   st.lastAction = st.tributeLog.length ? st.tributeLog.join("／") : "♦3を 持っている人から スタート！";
   st.seatCpu = [0, 1, 2, 3].map(function(x){ return humanSeats.indexOf(x) < 0; });
   st.updatedAt = Date.now();
@@ -2470,6 +2531,14 @@ function mpHostStart(again){
 }
 
 /* ---------- ゲスト ---------- */
+/* ゲスト描画の変化検出は updatedAt（ミリ秒）ではなく内容シグネチャで行う。
+   同じミリ秒に複数回 publish されても、内容が変われば必ず再描画する。 */
+function mpGuestSig(st){
+  if(!st) return "";
+  return JSON.stringify([st.turn, st.field, st.fieldPlayer, st.revolution, st.lockSuits,
+    st.hands.map(function(h){ return h ? h.map(function(c){ return c.id; }).join(",") : "-"; }).join("|"),
+    st.finished, st.ranks, st.over, dfPendings(st), st.tributeLog.length, st.lastAction, st.seatCpu, st.miyakoOchi, st.appliedActionId]);
+}
 function mpGuestPoll(){
   if(!mp || mp.role !== "guest" || mp.left) return Promise.resolve();
   if(mp.tickBusy) return Promise.resolve();
@@ -2482,18 +2551,50 @@ function mpGuestPoll(){
     mp.room = room;
     if(room.status === "lobby"){ mpShowPanel("lobby"); mpRenderLobby(room); return; }
     if(room.state){
-      mp.state = mpNormalizeState(room.state);
-      if(mp.pendingAction && mp.state.appliedActionId === mp.pendingAction.id) mp.pendingAction = null;
+      var inc = mpNormalizeState(room.state);
+      var isNew = !mp.state || mp.renderedSig !== mpGuestSig(inc);
+      mp.state = inc;
+      /* 送信した操作の結果（適用／拒否理由）をホストから受け取る */
+      if(mp.pendingAction){
+        var res = mp.state.actionResult;
+        if(res && res.id === mp.pendingAction.id){
+          if(res.ok){ mp.pendingAction = null; }
+          else {
+            var triedIds = (mp.pendingAction.act && mp.pendingAction.act.cardIds) || [];
+            mp.pendingAction = null;
+            mp.selected = {};
+            triedIds.forEach(function(id){ mp.selected[id] = 1; }); /* 選んだカードは戻す（直して出し直せる） */
+            mpShowActionError(res.reason);
+            isNew = true;
+          }
+        } else if(mp.state.appliedActionId === mp.pendingAction.id) mp.pendingAction = null;
+      }
       mpShowPanel("game");
-      try{ mpRenderGame(); }catch(e){}
+      if(isNew){ try{ mpRenderGame(); }catch(e){} }
+      else {
+        var hb2 = $("mp-host-banner");
+        if(hb2 && mp.role === "guest") hb2.style.display = (mp.state.updatedAt && (Date.now() - mp.state.updatedAt) > 9000) ? "block" : "none";
+      }
       mpUpdateSendStatus();
     }
   }).catch(function(e){ self.tickBusy = false; mpConnFail(); mpCommError(e); });
 }
+function mpShowActionError(reason){
+  if(!mp) return;
+  mp.errorUntil = Date.now() + 5500;
+  var box = $("mp-send-status"); if(!box) return;
+  box.style.display = "block";
+  $("mp-send-text").textContent = "⚠️ " + (reason || "その操作は できなかったよ");
+  $("mp-resend").style.display = "none";
+  setTimeout(function(){ mpUpdateSendStatus(); }, 5600);
+}
 function mpUpdateSendStatus(){
   var box = $("mp-send-status"); if(!box) return;
   var pa = mp ? mp.pendingAction : null;
-  if(!pa){ box.style.display = "none"; return; }
+  if(!pa){
+    if(mp && mp.errorUntil && Date.now() < mp.errorUntil){ box.style.display = "block"; $("mp-resend").style.display = "none"; return; }
+    box.style.display = "none"; return;
+  }
   if(mp.state && mp.state.appliedActionId === pa.id){ mp.pendingAction = null; box.style.display = "none"; return; }
   box.style.display = "block";
   if(Date.now() - pa.sentAt > 6000){
@@ -2511,7 +2612,7 @@ function mpSendAction(type, cardIds){
   mp.pendingAction = { id: act.id, act: act, sentAt: Date.now() };
   mpUpdateSendStatus();
   setTimeout(function(){ mpUpdateSendStatus(); }, 6500);
-  return fbPut(mpRoomPath() + "/action", act).then(function(){ mpUpdateSendStatus(); return true; })
+  return fbPut(mpRoomPath() + "/action", act).then(function(){ mpUpdateSendStatus(); mpHeartbeat(); return true; })
     .catch(function(e){ mpCommError(e); mpUpdateSendStatus(); return false; });
 }
 function mpResendAction(){
@@ -2668,9 +2769,10 @@ function mpRenderLobby(room){
 
 /* ---------- 対局描画 ---------- */
 function mpCoachText(st, seat){
-  var myPend = st.tributePending && st.tributePending.from === seat;
-  if(myPend) return "🎁 献上で もらったよ。お礼に " + st.tributePending.count + "枚 返そう。返すカードを タップで 自分で 選んでね。";
-  if(st.tributePending) return "🎁 " + dfName(st, st.tributePending.from) + " が 献上の 返すカードを 選んでいるよ。待ってね。";
+  var myPend = dfPendingFor(st, seat);
+  if(myPend) return "🎁 献上で もらったよ。お礼に " + myPend.count + "枚 返そう。返すカードを タップで 自分で 選んでね。";
+  var pendsNow = dfPendings(st);
+  if(pendsNow.length) return "🎁 " + pendsNow.map(function(x){ return dfName(st, x.from); }).join(" と ") + " が 献上の 返すカードを 選んでいるよ。待ってね。";
   if(st.over) return mp && mp.role === "host" ? "おつかれさま！ 「もう1回」で また 遊べるよ。" : "おつかれさま！ ホストが 「もう1回」を 押すと 次の勝負が 始まるよ。";
   if(st.turn !== seat) return "👤 " + dfName(st, st.turn) + " の番だよ。まっててね。";
   var legal = dfLegalCombos(st, seat);
@@ -2709,7 +2811,7 @@ function mpRenderGame(){
     if(mp.room && mp.room.players){
       for(var dp = 0; dp < 4; dp++){
         var dpl = mpSeatPlayer(mp.room, dp);
-        if(dpl && !st.finished[dp] && (Date.now() - (dpl.hb || 0)) > 15000) dcNames.push(dpl.name);
+        if(dpl && !st.finished[dp] && mpSeatIsCpu(mp.room, dp)) dcNames.push(dpl.name);
       }
     }
     if(dcNames.length){ cpuBanner.textContent = "📡 " + dcNames.join("、") + " の接続が切れたので CPUが代行中だよ"; cpuBanner.style.display = "block"; }
@@ -2734,8 +2836,10 @@ function mpRenderGame(){
   $("mp-miyako-banner").style.display = st.miyakoOchi ? "block" : "none";
   if(st.miyakoOchi) $("mp-miyako-banner").textContent = "🏯 都落ち！ " + dfName(st, st.miyakoPlayer) + "（前の大富豪）は 4位（大貧民）確定で 抜けたよ";
   $("mp-action").textContent = st.lastAction || "";
-  var myPend = !!(st.tributePending && st.tributePending.from === seat);
-  var anyPend = !!st.tributePending;
+  var myPendObj = dfPendingFor(st, seat);
+  var myPend = !!myPendObj;
+  var pendsAll = dfPendings(st);
+  var anyPend = pendsAll.length > 0;
   var myTurn = st.turn === seat && !st.over && !anyPend;
   var playable = myTurn ? dfPlayableIds(st, seat) : {};
   var hb = $("mp-hand"); hb.innerHTML = "";
@@ -2751,8 +2855,8 @@ function mpRenderGame(){
     b.addEventListener("click", function(){
       if(!mp || !mp.state || mp.state.over) return;
       var s2 = mp.state;
-      if(!s2.tributePending && s2.turn !== mp.seat) return;
-      if(s2.tributePending && s2.tributePending.from !== mp.seat) return;
+      if(!dfPendings(s2).length && s2.turn !== mp.seat) return;
+      if(dfPendings(s2).length && !dfPendingFor(s2, mp.seat)) return;
       if(mp.selected[c.id]) delete mp.selected[c.id]; else mp.selected[c.id] = 1;
       mpRenderGame();
     });
@@ -2770,14 +2874,16 @@ function mpRenderGame(){
   if(anyPend){
     trib.style.display = "block";
     $("mp-tribute-text").innerHTML = st.tributeLog.map(function(t){ return t + "<br>"; }).join("") +
-      (myPend ? "<b>" + dfName(st, st.tributePending.to) + " に 返すカードを " + st.tributePending.count + "枚 選んでね。</b>"
-              : "<b>" + dfName(st, st.tributePending.from) + " が 返すカードを 選んでいるよ。</b>");
+      pendsAll.map(function(x){
+        return x.from === seat ? "<b>" + dfName(st, x.to) + " に 返すカードを " + x.count + "枚 選んでね。</b>"
+                               : "<b>" + dfName(st, x.from) + " が 返すカードを 選んでいるよ。</b>";
+      }).join("<br>");
   } else trib.style.display = "none";
   if(myPend){
     var selCount = st.hands[seat].filter(function(c){ return mp.selected[c.id]; }).length;
-    $("mp-return").disabled = selCount !== st.tributePending.count;
+    $("mp-return").disabled = selCount !== myPendObj.count;
     $("mp-return-bar").style.display = "block";
-    $("mp-return-hint").textContent = selCount < st.tributePending.count ? "返すカードを あと" + (st.tributePending.count - selCount) + "枚 選んでね" : "これでOKなら 下のボタンを 押してね";
+    $("mp-return-hint").textContent = selCount < myPendObj.count ? "返すカードを あと" + (myPendObj.count - selCount) + "枚 選んでね" : "これでOKなら 下のボタンを 押してね";
   } else $("mp-return-bar").style.display = "none";
   var sel = st.hands[seat].filter(function(c){ return mp.selected[c.id]; });
   var ev = dfEvaluateSelection(st, st.hands[seat], sel);
@@ -2798,6 +2904,7 @@ function mpRenderGame(){
     $("mp-again").style.display = "none";
   }
   mpUpdateSendStatus();
+  if(mp) mp.renderedSig = mpGuestSig(st);
 }
 
 /* ---------- 対局操作 ---------- */
@@ -2809,7 +2916,11 @@ function mpDoPlay(){
   var st = mp.state;
   if(!st || st.over || st.tributePending || st.turn !== mp.seat) return;
   var sel = mpSelectedCards();
-  if(!dfEvaluateSelection(st, st.hands[mp.seat], sel).ok) return;
+  var evPlay = dfEvaluateSelection(st, st.hands[mp.seat], sel);
+  if(!evPlay.ok){
+    if(sel.length && mp.role === "guest") mpShowActionError(DF_REASON_TEXT[evPlay.reason] || "そのカードは 出せないよ");
+    return;
+  }
   var ids = sel.map(function(c){ return c.id; });
   mp.selected = {};
   if(mp.role === "host"){
@@ -2844,9 +2955,10 @@ $("mp-pass-yes").addEventListener("click", mpDoPass);
 $("mp-pass-no").addEventListener("click", function(){ $("mp-pass-modal").classList.remove("show"); });
 $("mp-return").addEventListener("click", function(){
   var st = mp.state;
-  if(!st || !st.tributePending || st.tributePending.from !== mp.seat) return;
+  var pend = st ? dfPendingFor(st, mp.seat) : null;
+  if(!st || !pend) return;
   var sel = mpSelectedCards();
-  if(sel.length !== st.tributePending.count) return;
+  if(sel.length !== pend.count) return;
   var ids = sel.map(function(c){ return c.id; });
   mp.selected = {};
   if(mp.role === "host"){
