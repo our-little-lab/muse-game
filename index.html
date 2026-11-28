@@ -597,8 +597,8 @@
   <!-- ============ DAIFUGO MULTIPLAYER ============ -->
   <section id="scr-mp" class="screen">
     <button class="back-btn" data-back id="mp-back">← ゲーム選択</button>
-    <h1 style="font-size:26px;">👨‍👩‍👧 大富豪 みんなで対戦</h1>
-    <p class="lead">家族で遊ぶ用だよ。部屋の番号（4桁）を伝えて、みんなで入ってね。</p>
+    <h1 style="font-size:26px;">👨‍👩‍👧 みんなで対戦</h1>
+    <p class="lead">家族で遊ぶ用だよ。大富豪と七並べが 遊べるよ。部屋の番号（4桁）を伝えて、みんなで入ってね。</p>
     <div class="note-box">
       <p style="margin:0;">⚠️ 家族で遊ぶ用の作りだよ：対戦の通信には全員の手札が含まれます。部屋の番号を知っている人だけが入れるので、番号は家族の外に教えないでね。</p>
     </div>
@@ -607,8 +607,9 @@
       <div class="howto-body">
         <h4>🏠 部屋を 作る</h4>
         <ul>
-          <li>名前を 入れて「部屋を作る」を 押してね。</li>
+          <li>あそぶゲーム（大富豪／七並べ）を 選んで、名前を 入れて「部屋を作る」を 押してね。</li>
           <li>出てきた 4桁の番号を 家族に 伝えてね。</li>
+          <li>入った人は、ホストが 選んだゲームの 対局に 入るよ。</li>
         </ul>
         <h4>🚪 部屋に 入る</h4>
         <ul>
@@ -621,7 +622,8 @@
         </ul>
         <h4>⚙️ ルール設定</h4>
         <ul>
-          <li>革命・スペ3・階段・スート縛りは、ホストだけが ロビーで 変えられるよ。</li>
+          <li>大富豪の 革命・スペ3・階段・スート縛りと、七並べの ジョーカー枚数・トンネルは、ホストだけが ロビーで 変えられるよ。</li>
+          <li>七並べの ジョーカーは 1人用と 同じ「ハンゲーム方式」（セット出しと 回収／破棄）だよ。パスは 3回まで、4回目は 脱落だよ。</li>
         </ul>
       </div>
     </div>
@@ -636,6 +638,11 @@
       </div>
       <div class="field-label">あなたの名前</div>
       <input class="mp-input" id="mp-name" type="text" maxlength="10" placeholder="名前を入れてね">
+      <div class="field-label" style="margin-top:14px;">あそぶゲーム（部屋を作る人が 選ぶよ）</div>
+      <div class="toggle-row">
+        <button class="toggle-btn on" id="mp-game-df">🃏 大富豪</button>
+        <button class="toggle-btn" id="mp-game-sv">🌈 七並べ</button>
+      </div>
       <button class="btn-play" id="mp-create" style="width:100%; margin-top:10px;">🏠 部屋を作る</button>
       <div class="field-label" style="margin-top:16px;">部屋に入る（番号を教えてもらったら）</div>
       <input class="mp-input" id="mp-code-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4桁の番号">
@@ -647,21 +654,27 @@
       <button class="again-btn" id="mp-leave-top-lobby" style="display:block; margin-top:0; margin-bottom:12px;">🚪 部屋を出る</button>
       <div class="field-label">部屋の番号（家族に伝えてね）</div>
       <div class="mp-code" id="mp-lobby-code">----</div>
+      <div class="field-label">あそぶゲーム</div>
+      <div id="mp-lobby-game" style="font-size:18px; font-weight:800;">🃏 大富豪</div>
       <div class="field-label">参加者</div>
       <div id="mp-lobby-players"></div>
       <div class="field-label" style="margin-top:12px;">ルール設定（ホストだけ変えられるよ）</div>
-      <div class="toggle-row">
+      <div class="toggle-row" id="mp-df-opts">
         <button class="toggle-btn" id="mp-opt-rev">🔄 革命：オフ</button>
         <button class="toggle-btn" id="mp-opt-supe3">♠ スペ3：オフ</button>
         <button class="toggle-btn on" id="mp-opt-stairs">🪜 階段：オン</button>
         <button class="toggle-btn" id="mp-opt-lock">🔒 スート縛り：オフ</button>
+      </div>
+      <div class="toggle-row" id="mp-sv-opts" style="display:none;">
+        <button class="toggle-btn on" id="mp-sv-opt-joker">🃏 ジョーカー：1枚</button>
+        <button class="toggle-btn" id="mp-sv-opt-tunnel">🌀 トンネル：オフ</button>
       </div>
       <div id="mp-lobby-msg" style="font-size:14px; margin-top:8px;"></div>
       <button class="btn-play" id="mp-start" style="width:100%; margin-top:10px;">▶️ ゲーム開始</button>
       <button class="again-btn" id="mp-leave" style="display:block;">🚪 部屋を出る</button>
     </div>
 
-    <div id="mp-game" style="display:none;">
+    <div id="mp-game-common" style="display:none;">
       <button class="again-btn" id="mp-leave-top" style="display:block; margin-top:0; margin-bottom:10px;">🚪 部屋を出る</button>
       <div class="banner warn" id="mp-host-banner" style="display:none;">📡 ホストと通信できていません…ホストの画面が開いているか確認してね。</div>
       <div class="banner warn" id="mp-cpu-banner" style="display:none;"></div>
@@ -669,6 +682,9 @@
         <span id="mp-send-text">📤 送信中…</span>
         <button class="btn-pass" id="mp-resend" style="display:none; margin-top:8px; width:100%;">🔁 もう一度送る</button>
       </div>
+    </div>
+
+    <div id="mp-game" style="display:none;">
       <div class="cpu-row" id="mp-cpus"></div>
       <div class="panel" id="mp-field-panel">
         <div class="lock-badge" id="mp-lock-badge"></div>
@@ -701,6 +717,35 @@
       <button class="again-btn" id="mp-again" style="display:none;">🔄 もう1回（ホスト）</button>
       <button class="again-btn" id="mp-leave2" style="display:block;">🚪 部屋を出る</button>
     </div>
+
+    <div id="mp-sv-game" style="display:none;">
+      <div class="cpu-row" id="mp-sv-cpus"></div>
+
+      <div class="fx-banner" id="mp-sv-fx-banner"></div>
+
+      <div class="panel">
+        <div class="field-label">場（7から 両側に 広がるよ）</div>
+        <div id="mp-sv-table" style="margin-top:8px;"></div>
+        <div class="action-line" id="mp-sv-action"></div>
+      </div>
+
+      <div class="hand-row" id="mp-sv-hand"></div>
+
+      <div class="card-btns">
+        <button class="btn-pass" id="mp-sv-pass">パス</button>
+      </div>
+
+      <div class="panel" id="mp-sv-setbar" style="display:none; border-color:var(--gold); background:#fff8e6;">
+        <div id="mp-sv-setbar-text" style="font-size:15px; font-weight:700;"></div>
+        <button class="btn-play" id="mp-sv-set-confirm" style="width:100%; margin-top:8px;">🃏 セットで出す</button>
+      </div>
+
+      <div class="coach" id="mp-sv-coach"></div>
+
+      <div class="panel result-panel" id="mp-sv-result" style="display:none; margin-top:12px;"></div>
+      <button class="again-btn" id="mp-sv-again" style="display:none;">🔄 もう1回（ホスト）</button>
+      <button class="again-btn" id="mp-sv-leave2" style="display:block;">🚪 部屋を出る</button>
+    </div>
   </section>
 
   <!-- ============ SEVENS ============ -->
@@ -708,6 +753,11 @@
     <button class="back-btn" data-back>← ゲーム選択</button>
     <h1 style="font-size:26px;">🌈 七並べ</h1>
     <p class="lead">場の列の 両端に つながるカードを 置こう。置けるカードが 光るよ。パスは 3回まで。4回目は 脱落だよ。</p>
+
+    <div class="toggle-row">
+      <button class="toggle-btn on" id="sv-mode-solo">👤 1人で遊ぶ</button>
+      <button class="toggle-btn" id="sv-mode-mp">👨‍👩‍👧 みんなで対戦</button>
+    </div>
 
     <div class="toggle-row">
       <button class="toggle-btn on" id="sv-opt-joker">🃏 ジョーカー：1枚</button>
@@ -878,6 +928,16 @@
     <div class="row">
       <button class="btn-cancel" id="sv-exchange-discard">場から捨てる</button>
       <button class="btn-danger" id="sv-exchange-take" style="background:var(--accent);">手札にもらう</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="mp-sv-exchange-modal">
+  <div class="modal">
+    <p id="mp-sv-exchange-text"><b>🃏 その場所には ジョーカーが 置かれているよ。</b></p>
+    <div class="row">
+      <button class="btn-cancel" id="mp-sv-exchange-discard">場から捨てる</button>
+      <button class="btn-danger" id="mp-sv-exchange-take" style="background:var(--accent);">手札にもらう</button>
     </div>
   </div>
 </div>
@@ -3198,7 +3258,7 @@ $("df-opt-assist").addEventListener("click", function(){
   persist();
   syncDfToggles();
   if(dfGame) renderDaifugo();
-  if(typeof mp !== "undefined" && mp && mp.state) mpRenderGame();
+  if(typeof mp !== "undefined" && mp && mp.state) mpRenderCurrent();
 });
 if(save.cards && save.cards.settings && save.cards.settings.df){
   var sdf0 = save.cards.settings.df;
@@ -3242,6 +3302,13 @@ function fbPatch(path, body){ return fbReq("PATCH", path, body); }
 function fbDel(path){ return fbReq("DELETE", path); }
 
 var mp = null;
+var mpPendingGame = "daifugo"; /* 部屋作成時にホストが選ぶゲーム（"daifugo"／"sevens"） */
+/* 七並べ対戦のルール初期値（1人用の設定を引き継ぐ）。形は save.cards.settings.sv と同じ {joker:枚数, tunnel} */
+function mpDefaultSvSettings(){
+  var ssv = (save.cards && save.cards.settings && save.cards.settings.sv) || {};
+  return { joker: svJokerCount(ssv), tunnel: !!ssv.tunnel };
+}
+function mpGameLabel(game){ return game === "sevens" ? "🌈 七並べ" : "🃏 大富豪"; }
 function mpNewId(){ return "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e9).toString(36); }
 function mpRoomPath(){ return "rooms/" + mp.code; }
 function mpError(msg){
@@ -3288,8 +3355,45 @@ function mpAsArr(v){
   }
   return [];
 }
+/* 七並べ state の正規化。placed は [4][14] の真偽値、jokerCells は "s-r" キーのオブジェクト。
+   空配列・空オブジェクトは RTDB で null になって返るため、必ずここを通してから使う。 */
+function mpNormalizeSvState(st){
+  if(!st || typeof st !== "object") return st;
+  st.hands = mpAsArr(st.hands);
+  for(var p = 0; p < 4; p++) st.hands[p] = mpAsArr(st.hands[p]);
+  st.placed = mpAsArr(st.placed);
+  for(var s = 0; s < 4; s++){
+    var row = mpAsArr(st.placed[s]), fixed = [];
+    for(var r = 0; r <= 13; r++) fixed[r] = !!row[r];
+    st.placed[s] = fixed;
+  }
+  st.wrap = mpAsArr(st.wrap);
+  st.passUsed = mpAsArr(st.passUsed);
+  st.dropped = mpAsArr(st.dropped);
+  st.finished = mpAsArr(st.finished);
+  st.ranks = mpAsArr(st.ranks);
+  st.dropOrder = mpAsArr(st.dropOrder);
+  st.seatCpu = mpAsArr(st.seatCpu);
+  for(var w = 0; w < 4; w++){
+    if(typeof st.wrap[w] !== "number") st.wrap[w] = 0;
+    if(typeof st.passUsed[w] !== "number") st.passUsed[w] = 0;
+    st.dropped[w] = !!st.dropped[w];
+    st.finished[w] = !!st.finished[w];
+  }
+  if(!st.jokerCells || typeof st.jokerCells !== "object") st.jokerCells = {};
+  if(!st.settings || typeof st.settings !== "object") st.settings = { jokers: 0, tunnel: false };
+  if(st.passEvent === undefined) st.passEvent = null;
+  if(st.passSeq === undefined) st.passSeq = st.passEvent ? (st.passEvent.id || 0) : 0;
+  if(st.fxSeq === undefined) st.fxSeq = 0;
+  if(st.fxTunnel === undefined) st.fxTunnel = null;
+  if(st.fxJoker === undefined) st.fxJoker = null;
+  if(st.fxBoom === undefined) st.fxBoom = null;
+  if(st.dbActionId == null) st.dbActionId = st.appliedActionId || ""; /* 旧形式stateの移行 */
+  return st;
+}
 function mpNormalizeState(st){
   if(!st || typeof st !== "object") return st;
+  if(st.game === "sevens") return mpNormalizeSvState(st);
   st.hands = mpAsArr(st.hands);
   for(var p = 0; p < 4; p++) st.hands[p] = mpAsArr(st.hands[p]);
   st.finished = mpAsArr(st.finished);
@@ -3348,7 +3452,16 @@ function mpReadName(){
 function mpShowPanel(which){
   $("mp-home").style.display = which === "home" ? "block" : "none";
   $("mp-lobby").style.display = which === "lobby" ? "block" : "none";
-  $("mp-game").style.display = which === "game" ? "block" : "none";
+  var inGame = which === "game";
+  var isSv = !!(mp && mp.game === "sevens");
+  $("mp-game-common").style.display = inGame ? "block" : "none";
+  $("mp-game").style.display = inGame && !isSv ? "block" : "none";
+  $("mp-sv-game").style.display = inGame && isSv ? "block" : "none";
+}
+/* 現在の部屋のゲームに応じた対局描画（大富豪／七並べ） */
+function mpRenderCurrent(){
+  if(!mp) return;
+  if(mp.game === "sevens") mpRenderSvGame(); else mpRenderGame();
 }
 
 /* ---------- 部屋の作成・参加 ---------- */
@@ -3362,10 +3475,11 @@ function mpCreateRoom(){
       if(ex){ if(n < 8) return attempt(n + 1); mpError("部屋が作れなかったよ。もう一度試してね"); return false; }
       var pid = mpNewId();
       var sdf = save.cards.settings.df;
-      mp = { role: "host", code: code, playerId: pid, name: name, seat: 0,
+      mp = { role: "host", code: code, playerId: pid, name: name, seat: 0, game: mpPendingGame,
              settings: { revolution: !!sdf.revolution, supe3: !!sdf.supe3, stairs: sdf.stairs !== false, lock: !!sdf.lock },
+             svSettings: mpDefaultSvSettings(),
              state: null, room: null, selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
-      var room = { createdAt: Date.now(), status: "lobby", hostId: pid, settings: mp.settings, state: null, action: null, players: {} };
+      var room = { createdAt: Date.now(), status: "lobby", hostId: pid, game: mp.game, settings: mp.settings, svSettings: mp.svSettings, state: null, action: null, players: {} };
       room.players[pid] = { name: name, seat: 0, host: true, hb: Date.now() };
       mp.room = room;
       return fbPut("rooms/" + code, room).then(function(){
@@ -3380,13 +3494,14 @@ function mpEnterRoom(code, room, pid, note){
   mpSavedRoom = null;
   var pl = room.players[pid];
   mp = { role: room.hostId === pid ? "host" : "guest", code: code, playerId: pid,
-         name: pl.name, seat: pl.seat, settings: room.settings, state: null, room: room,
+         name: pl.name, seat: pl.seat, game: room.game || "daifugo", settings: room.settings, svSettings: room.svSettings || mpDefaultSvSettings(), state: null, room: room,
          selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
   if(room.state){ mp.state = mpNormalizeState(room.state); if(room.state.ranks && room.state.over){ mp.seriesRanks = room.state.ranks; if(mp.state.winStreaks) mp.seriesStreaks = mp.state.winStreaks.slice(); } }
   mpPassFxId = (mp.state && mp.state.passEvent) ? mp.state.passEvent.id : 0; mpPassFxSeat = -1; mpPassFxUntil = 0;
+  mpSvFxReset(mp.state);
   mpSaveSession();
   if(room.status === "lobby"){ mpShowPanel("lobby"); mpRenderLobby(room); }
-  else { mpShowPanel("game"); try{ mpRenderGame(); }catch(e){} }
+  else { mpShowPanel("game"); try{ mpRenderCurrent(); }catch(e){} }
   if(note) mpError(note);
   mpStartLoops();
   return true;
@@ -3420,8 +3535,8 @@ function mpJoinRoom(code){
     if(arr.length >= 4){ mpError("その部屋は 満員だよ"); return false; }
     var seat = 0; arr.forEach(function(pl){ if(pl.seat >= seat) seat = pl.seat + 1; });
     var pid = mpNewId();
-    mp = { role: "guest", code: code, playerId: pid, name: name, seat: seat,
-           settings: room.settings, state: null, room: room, selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
+    mp = { role: "guest", code: code, playerId: pid, name: name, seat: seat, game: room.game || "daifugo",
+           settings: room.settings, svSettings: room.svSettings || mpDefaultSvSettings(), state: null, room: room, selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
     return fbPatch("rooms/" + code + "/players/" + pid, { name: name, seat: seat, host: false, hb: Date.now() }).then(function(){
       mpSaveSession(); mpShowPanel("lobby"); mpRenderLobby(room); mpStartLoops();
       return true;
@@ -3570,12 +3685,139 @@ function mpFastForward(st, room){
   if(moved) mpSetLast(st, "⏩ スキップして 結果を 出したよ");
   return moved;
 }
+/* ---------- ホスト：七並べ action の検証・適用 ----------
+   1人用エンジン（svApplyPlay／svApplySet／svApplyPass）をそのまま使い、結果を返す。
+   パスのたびに st.passEvent を進める（パス！バッジを全端末へ同期するため）。 */
+function mpSvSetPassEvent(st, seat){
+  st.passSeq = (st.passSeq || 0) + 1;
+  st.passEvent = { seat: seat, id: st.passSeq };
+}
+function mpSvApplyAction(st, act, room){
+  if(!act || typeof act.seat !== "number" || st.over) return { ok: false, reason: "その操作は できなかったよ" };
+  var pl = room && room.players ? room.players[act.playerId] : null;
+  if(!pl || pl.seat !== act.seat) return { ok: false, reason: "席が 合っていないよ" };
+  var seat = act.seat, nm = dfName(st, seat);
+  if(st.finished[seat] || st.dropped[seat]) return { ok: false, reason: "あなたは もう 終わっているよ" };
+  if(st.turn !== seat) return { ok: false, reason: "今は あなたの番じゃ ないよ" };
+  if(act.type === "pass"){
+    var pr = svApplyPass(st, seat);
+    if(!pr.passed) return { ok: false, reason: "パスは もう使えないよ。置けるカードを 出してね" };
+    mpSvSetPassEvent(st, seat);
+    if(typeof gsSfx === "function") gsSfx("pass");
+    mpSetLast(st, nm + " は パスしたよ" + (pr.dropped ? "（パス4回目… 手札を 場に置いて 脱落）" : "（パス あと" + (3 - st.passUsed[seat]) + "回）"));
+    return { ok: true };
+  }
+  if(act.type === "svplay"){
+    var cards = mpCardsByIds(st.hands[seat], act.cardIds || []);
+    if(!cards || cards.length !== 1) return { ok: false, reason: "そのカードは 手札に ないよ" };
+    var card = cards[0];
+    if(card.joker) return { ok: false, reason: "ジョーカーは 1枚だけでは 出せないよ" };
+    if(!svIsPlayable(st, card)) return { ok: false, reason: "そのカードは 今は 置けないよ" };
+    var wasJokerCell = !!st.jokerCells[card.s + "-" + card.r];
+    var choice = act.choice === "discard" ? "discard" : "take";
+    svApplyPlay(st, seat, card, choice);
+    mpSetLast(st, nm + " は " + cardLabel(card) + " を 置いたよ" +
+      (wasJokerCell ? (choice === "take" ? "（ジョーカーを 手札に もらったよ）" : "（ジョーカーは 場から 捨てられたよ）") : "") +
+      (st.hands[seat].length === 0 ? " あがり！" : ""));
+    return { ok: true };
+  }
+  if(act.type === "svset"){
+    var scards = mpCardsByIds(st.hands[seat], act.cardIds || []);
+    if(!scards) return { ok: false, reason: "そのカードは 手札に ないよ" };
+    var real = null;
+    scards.forEach(function(c){ if(!c.joker) real = c; });
+    if(!real) return { ok: false, reason: "ジョーカーは 1枚だけでは 出せないよ" };
+    var opt = null;
+    svSetOptions(st, seat).forEach(function(o){
+      if(o.card.id === real.id && o.jokers.length === scards.length - 1) opt = o;
+    });
+    if(!opt) return { ok: false, reason: "そのセット出しは できないよ" };
+    if(!svApplySet(st, seat, opt)) return { ok: false, reason: "そのセット出しは できないよ" };
+    mpSetLast(st, "🃏 " + nm + " は ジョーカーと " + cardLabel(opt.card) + " を セットで 出したよ！" +
+      (st.hands[seat].length === 0 ? " あがり！" : ""));
+    return { ok: true };
+  }
+  return { ok: false, reason: "その操作は できなかったよ" };
+}
+function mpSvCpuStep(st, room){
+  if(st.over) return false;
+  var p = st.turn;
+  if(!mpSeatIsCpu(room, p)) return false;
+  var nm = dfName(st, p);
+  var choice = svCpuChoice(st, p);
+  if(choice && choice.card){
+    var wasJokerCell = !!st.jokerCells[choice.card.s + "-" + choice.card.r];
+    svApplyPlay(st, p, choice.card, choice.exchange); /* CPUの回収/破棄は「もらう」（svCpuChoice が exchange を付ける） */
+    mpSetLast(st, nm + " は " + cardLabel(choice.card) + " を 置いたよ" +
+      (wasJokerCell ? "（ジョーカーを 手札に もらったよ）" : "") +
+      (st.hands[p].length === 0 ? " あがり！" : ""));
+  } else if(choice && choice.setPlay){
+    if(svApplySet(st, p, choice.setPlay))
+      mpSetLast(st, "🃏 " + nm + " は ジョーカーと " + cardLabel(choice.setPlay.card) + " を セットで 出したよ！" +
+        (st.hands[p].length === 0 ? " あがり！" : ""));
+  } else {
+    var pr = svApplyPass(st, p);
+    if(pr.passed){
+      mpSvSetPassEvent(st, p);
+      if(typeof gsSfx === "function") gsSfx("pass");
+      mpSetLast(st, nm + " は パスしたよ" + (pr.dropped ? "（パス4回目… 手札を 場に置いて 脱落）" : "（パス あと" + (3 - st.passUsed[p]) + "回）"));
+    }
+  }
+  return true;
+}
+function mpSvStateSig(st, room){
+  if(!st) return "";
+  var cpu = [0, 1, 2, 3].map(function(s){ return mpSeatIsCpu(room, s) ? 1 : 0; }).join("");
+  return JSON.stringify([st.turn, st.placed,
+    st.hands.map(function(h){ return h ? h.map(function(c){ return c.id; }).join(",") : "-"; }).join("|"),
+    st.passUsed, st.dropped, st.finished, st.ranks, st.over, st.jokerCells, st.fxSeq,
+    st.dbActionId, st.actionResult, cpu, st.passEvent]);
+}
+function mpSvGuestSig(st){
+  if(!st) return "";
+  return JSON.stringify([st.turn, st.placed,
+    st.hands.map(function(h){ return h ? h.map(function(c){ return c.id; }).join(",") : "-"; }).join("|"),
+    st.passUsed, st.dropped, st.finished, st.ranks, st.over, st.jokerCells, st.fxSeq,
+    st.lastAction, st.seatCpu, st.appliedActionId, st.passEvent]);
+}
+/* 七並べの対局開始（ホスト）。設定は mp.svSettings（ロビーで決めたもの）を引き継ぐ。献上はない。 */
+function mpHostStartSv(again){
+  if(!mp || mp.role !== "host") return Promise.resolve(false);
+  var room = mp.room;
+  if(!room) return Promise.resolve(false);
+  var players = mpPlayersArr(room);
+  var names = [], humanSeats = [], ci = 1, s;
+  for(s = 0; s < 4; s++){
+    var pl = mpSeatPlayer(room, s);
+    if(pl){ names[s] = pl.name; humanSeats.push(s); }
+    else names[s] = "CPU " + (ci++);
+  }
+  var st = svNewGame(mp.svSettings);
+  st.game = "sevens";
+  st.names = names;
+  st.appliedActionId = room.action ? room.action.id : "";
+  st.dbActionId = st.appliedActionId;
+  st.lastAction = "7は 最初から 場に 並んでいるよ。" + names[st.turn] + " の番から スタート！";
+  st.seatCpu = [0, 1, 2, 3].map(function(x){ return humanSeats.indexOf(x) < 0; });
+  st.updatedAt = Date.now();
+  mp.state = st;
+  mpSvFxReset(null);
+  mpSvSetSel = -1; mpSvSetOpt = null; mpSvExchangeCard = null;
+  var exm = $("mp-sv-exchange-modal"); if(exm) exm.classList.remove("show");
+  return fbPut(mpRoomPath() + "/state", st).then(function(){
+    return fbPatch(mpRoomPath(), { status: "playing" });
+  }).then(function(){
+    mpShowPanel("game"); mpRenderSvGame();
+    return true;
+  }).catch(function(e){ mpCommError(e); return false; });
+}
+
 function mpPublishState(){
   var st = mp.state;
   if(!st) return Promise.resolve();
   st.updatedAt = Date.now();
   st.seatCpu = [0, 1, 2, 3].map(function(s){ return mpSeatIsCpu(mp.room, s); });
-  return fbPut(mpRoomPath() + "/state", st).then(function(){ try{ mpRenderGame(); }catch(e){} });
+  return fbPut(mpRoomPath() + "/state", st).then(function(){ try{ mpRenderCurrent(); }catch(e){} });
 }
 function mpStateSig(st, room){
   if(!st) return "";
@@ -3598,8 +3840,9 @@ function mpHostTick(){
     mp.room = room;
     if(room.status === "lobby"){ mpRenderLobby(room); return; }
     var st = mp.state;
-    if(!st){ if(room.state){ mp.state = mpNormalizeState(room.state); try{ mpRenderGame(); }catch(e){} } return; }
-    var sigBefore = mpStateSig(st, room);
+    if(!st){ if(room.state){ mp.state = mpNormalizeState(room.state); try{ mpRenderCurrent(); }catch(e){} } return; }
+    var isSv = mp.game === "sevens";
+    var sigBefore = isSv ? mpSvStateSig(st, room) : mpStateSig(st, room);
     var act = room.action;
     /* 二重適用防止は専用の dbActionId で行う。appliedActionId はホスト自身の
        ローカル操作でも上書きされるため、それを目印にすると「ゲストの前回の
@@ -3607,31 +3850,35 @@ function mpHostTick(){
     if(act && act.id && act.id !== st.dbActionId){
       st.dbActionId = act.id;
       st.appliedActionId = act.id;
-      var ar = mpApplyAction(st, act, room);
+      var ar = isSv ? mpSvApplyAction(st, act, room) : mpApplyAction(st, act, room);
       st.actionResult = { id: act.id, ok: !!(ar && ar.ok), reason: (ar && ar.reason) || "" };
     }
-    if(!st.over) mpCpuStep(st, room);
+    if(!st.over){ if(isSv) mpSvCpuStep(st, room); else mpCpuStep(st, room); }
     if(st.over && room.status !== "over"){
       mp.seriesRanks = st.ranks.slice();
-      /* 連勝数の更新はホストが結果確定時に1回だけ行う（streakDone で二重更新を防ぐ）。
-         更新後の winStreaks を state に残すので、結果画面は全端末で同じ表示になる。 */
-      if(!st.streakDone){
-        st.streakDone = true;
-        var ws = [0, 0, 0, 0];
-        for(var sp = 0; sp < 4; sp++) ws[sp] = (st.ranks[0] === sp) ? ((st.winStreaks && st.winStreaks[sp]) || 0) + 1 : 0;
-        st.winStreaks = ws;
+      if(!isSv){
+        /* 連勝数の更新はホストが結果確定時に1回だけ行う（streakDone で二重更新を防ぐ）。
+           更新後の winStreaks を state に残すので、結果画面は全端末で同じ表示になる。 */
+        if(!st.streakDone){
+          st.streakDone = true;
+          var ws = [0, 0, 0, 0];
+          for(var sp = 0; sp < 4; sp++) ws[sp] = (st.ranks[0] === sp) ? ((st.winStreaks && st.winStreaks[sp]) || 0) + 1 : 0;
+          st.winStreaks = ws;
+        }
+        mp.seriesStreaks = (st.winStreaks || [0, 0, 0, 0]).slice();
       }
-      mp.seriesStreaks = (st.winStreaks || [0, 0, 0, 0]).slice();
       fbPatch(mpRoomPath(), { status: "over" }).catch(function(){});
     }
     /* 変化があったときだけ書き込む（毎秒の無変化な書き込みは、ゲスト側の手札再描画を
        常時発生させて実機のタップを壊すため）。ただし生存確認用に5秒に1回は書く。 */
-    if(mpStateSig(st, room) !== sigBefore || (Date.now() - (st.updatedAt || 0)) > 5000) return mpPublishState();
+    var sigAfter = isSv ? mpSvStateSig(st, room) : mpStateSig(st, room);
+    if(sigAfter !== sigBefore || (Date.now() - (st.updatedAt || 0)) > 5000) return mpPublishState();
     return Promise.resolve();
   }).catch(function(e){ self.tickBusy = false; mpConnFail(); mpCommError(e); });
 }
 function mpHostStart(again){
   if(!mp || mp.role !== "host") return Promise.resolve(false);
+  if(mp.game === "sevens") return mpHostStartSv(again);
   var room = mp.room;
   if(!room) return Promise.resolve(false);
   var players = mpPlayersArr(room);
@@ -3682,7 +3929,7 @@ function mpGuestPoll(){
     if(room.status === "lobby"){ mpShowPanel("lobby"); mpRenderLobby(room); return; }
     if(room.state){
       var inc = mpNormalizeState(room.state);
-      var isNew = !mp.state || mp.renderedSig !== mpGuestSig(inc);
+      var isNew = !mp.state || mp.renderedSig !== (mp.game === "sevens" ? mpSvGuestSig(inc) : mpGuestSig(inc));
       mp.state = inc;
       /* 送信した操作の結果（適用／拒否理由）をホストから受け取る */
       if(mp.pendingAction){
@@ -3700,7 +3947,7 @@ function mpGuestPoll(){
         } else if(mp.state.appliedActionId === mp.pendingAction.id) mp.pendingAction = null;
       }
       mpShowPanel("game");
-      if(isNew){ try{ mpRenderGame(); }catch(e){} }
+      if(isNew){ try{ mpRenderCurrent(); }catch(e){} }
       else {
         var hb2 = $("mp-host-banner");
         if(hb2 && mp.role === "guest") hb2.style.display = (mp.state.updatedAt && (Date.now() - mp.state.updatedAt) > 9000) ? "block" : "none";
@@ -3735,9 +3982,10 @@ function mpUpdateSendStatus(){
     $("mp-resend").style.display = "none";
   }
 }
-function mpSendAction(type, cardIds){
+function mpSendAction(type, cardIds, extra){
   if(!mp || mp.role !== "guest") return Promise.resolve(false);
   var act = { id: mp.playerId + "-" + Date.now() + "-" + Math.floor(Math.random() * 1e9).toString(36), playerId: mp.playerId, seat: mp.seat, type: type, cardIds: cardIds || [], ts: Date.now() };
+  if(extra) Object.keys(extra).forEach(function(k){ act[k] = extra[k]; }); /* 七並べの回収/破棄 choice など */
   mp.sentActionId = act.id;
   mp.pendingAction = { id: act.id, act: act, sentAt: Date.now() };
   mpUpdateSendStatus();
@@ -3758,6 +4006,8 @@ function mpRoomClosed(){
   mpStopLoops();
   var name = mp ? mp.name : "";
   mp = null;
+  mpSvExchangeCard = null; mpSvSetSel = -1; mpSvSetOpt = null;
+  var exm2 = $("mp-sv-exchange-modal"); if(exm2) exm2.classList.remove("show");
   if(save.cards.mp){ save.cards.mp.roomCode = ""; save.cards.mp.playerId = ""; persist(); }
   mpShowPanel("home");
   if(name) $("mp-name").value = name;
@@ -3767,6 +4017,8 @@ function mpLeave(){
   if(!mp){ mpShowPanel("home"); return Promise.resolve(); }
   var role = mp.role, code = mp.code, pid = mp.playerId;
   mp.left = true;
+  mpSvExchangeCard = null; mpSvSetSel = -1; mpSvSetOpt = null;
+  var exm3 = $("mp-sv-exchange-modal"); if(exm3) exm3.classList.remove("show");
   mpStopLoops();
   var clear = function(){
     mp = null;
@@ -3783,7 +4035,7 @@ var mpLeaveFromSaved = false; /* モーダルが「保存済み部屋の破棄�
 function mpUpdateRejoinBanner(){
   var box = $("mp-rejoin-choice"); if(!box) return;
   if(!mp && mpSavedRoom){
-    $("mp-rejoin-text").textContent = "前の部屋（番号 " + mpSavedRoom.code + "）があるよ。";
+    $("mp-rejoin-text").textContent = "前の部屋（番号 " + mpSavedRoom.code + "・" + mpGameLabel(mpSavedRoom.game) + "）があるよ。";
     box.style.display = "block";
   } else box.style.display = "none";
 }
@@ -3797,7 +4049,7 @@ function mpCheckSavedRoom(){
       $("mp-rejoin-note").textContent = "前の部屋は もう 閉じられていたよ。";
       return false;
     }
-    mpSavedRoom = { code: s.roomCode, isHost: room.hostId === s.playerId, status: room.status };
+    mpSavedRoom = { code: s.roomCode, isHost: room.hostId === s.playerId, status: room.status, game: room.game || "daifugo" };
     mpUpdateRejoinBanner();
     return true;
   }).catch(function(){ return false; });
@@ -3869,10 +4121,32 @@ function mpSyncToggles(){
     el.disabled = mp.role !== "host";
   });
 }
+/* 七並べ対戦のルール設定トグルの同期（ロビー）。ホストだけが変えられる。 */
+function mpSyncSvToggles(){
+  if(!mp) return;
+  var svs = mp.svSettings || mpDefaultSvSettings();
+  var jEl = $("mp-sv-opt-joker"), tEl = $("mp-sv-opt-tunnel");
+  if(jEl){
+    var n = svJokerCount(svs);
+    jEl.classList.toggle("on", n > 0);
+    jEl.textContent = "🃏 ジョーカー：" + n + "枚";
+    jEl.disabled = mp.role !== "host";
+  }
+  if(tEl){
+    tEl.classList.toggle("on", !!svs.tunnel);
+    tEl.textContent = "🌀 トンネル：" + (svs.tunnel ? "オン" : "オフ");
+    tEl.disabled = mp.role !== "host";
+  }
+}
 function mpRenderLobby(room){
   if(!mp) return;
   mp.settings = room.settings || mp.settings;
+  mp.game = room.game || mp.game || "daifugo";
+  mp.svSettings = room.svSettings || mp.svSettings || mpDefaultSvSettings();
   $("mp-lobby-code").textContent = mp.code;
+  $("mp-lobby-game").textContent = mpGameLabel(mp.game);
+  $("mp-df-opts").style.display = mp.game === "sevens" ? "none" : "";
+  $("mp-sv-opts").style.display = mp.game === "sevens" ? "" : "none";
   var arr = mpPlayersArr(room);
   var html = "";
   arr.forEach(function(pl){
@@ -3882,6 +4156,7 @@ function mpRenderLobby(room){
   for(var i = arr.length; i < 4; i++) html += '<div class="mp-prow"><span>🤖 CPU（空き席）</span></div>';
   $("mp-lobby-players").innerHTML = html;
   mpSyncToggles();
+  mpSyncSvToggles();
   var humans = arr.length;
   var startBtn = $("mp-start");
   if(mp.role === "host"){
@@ -4279,22 +4554,400 @@ Object.keys(MP_TOGGLE_IDS).forEach(function(key){
     fbPatch(mpRoomPath(), { settings: mp.settings }).then(function(){ mpSyncToggles(); }).catch(function(e){ mpCommError(e); });
   });
 });
+$("mp-sv-opt-joker").addEventListener("click", function(){
+  if(!mp || mp.role !== "host" || !mp.room || mp.room.status !== "lobby") return;
+  if(!mp.svSettings) mp.svSettings = mpDefaultSvSettings();
+  mp.svSettings.joker = (svJokerCount(mp.svSettings) + 1) % 3; /* 0枚→1枚→2枚→0枚 */
+  fbPatch(mpRoomPath(), { svSettings: mp.svSettings }).then(function(){ mpSyncSvToggles(); }).catch(function(e){ mpCommError(e); });
+});
+$("mp-sv-opt-tunnel").addEventListener("click", function(){
+  if(!mp || mp.role !== "host" || !mp.room || mp.room.status !== "lobby") return;
+  if(!mp.svSettings) mp.svSettings = mpDefaultSvSettings();
+  mp.svSettings.tunnel = !mp.svSettings.tunnel;
+  fbPatch(mpRoomPath(), { svSettings: mp.svSettings }).then(function(){ mpSyncSvToggles(); }).catch(function(e){ mpCommError(e); });
+});
+/* 部屋作成時のゲーム選択（大富豪／七並べ） */
+function mpSyncGamePick(){
+  $("mp-game-df").classList.toggle("on", mpPendingGame !== "sevens");
+  $("mp-game-sv").classList.toggle("on", mpPendingGame === "sevens");
+}
+$("mp-game-df").addEventListener("click", function(){ mpPendingGame = "daifugo"; mpSyncGamePick(); });
+$("mp-game-sv").addEventListener("click", function(){ mpPendingGame = "sevens"; mpSyncGamePick(); });
+mpSyncGamePick();
 $("mp-back").addEventListener("click", function(){ if(mp) mpStopLoops(); });
-$("df-mode-mp").addEventListener("click", function(){
+function mpEnterScreen(){
   showScreen("scr-mp");
   if(save.cards.mp && save.cards.mp.name) $("mp-name").value = save.cards.mp.name;
+  mpSyncGamePick();
   if(mp){ /* すでに部屋にいる場合は現在の画面を出す */
     if(mp.room && mp.room.status === "lobby"){ mpShowPanel("lobby"); mpRenderLobby(mp.room); }
-    else if(mp.state){ mpShowPanel("game"); mpRenderGame(); }
+    else if(mp.state){ mpShowPanel("game"); mpRenderCurrent(); }
     mpStartLoops();
     return;
   }
   mpShowPanel("home");
   /* 保存済み部屋がある場合は自動復帰せず、まず選択バナー（対局にもどる／部屋を出る）を出す */
   mpCheckSavedRoom();
-});
+}
+$("df-mode-mp").addEventListener("click", function(){ mpPendingGame = "daifugo"; mpEnterScreen(); });
+$("sv-mode-mp").addEventListener("click", function(){ mpPendingGame = "sevens"; mpEnterScreen(); });
 $("df-mode-solo").addEventListener("click", function(){ /* 1人用画面にいるので何もしない */ });
+$("sv-mode-solo").addEventListener("click", function(){ /* 1人用画面にいるので何もしない */ });
 
+
+/* ================= 七並べ 対人 =================
+   大富豪対人と同じ基盤（部屋・ホスト権威・ハートビート・CPU補充）の上で、
+   1人用エンジン（svNewGame／svApplyPlay／svApplySet／svApplyPass）をホストが回す。
+   演出（パス！／トンネル／ジョーカー／脱落💥）は state の fx 情報経由で全端末に出す。 */
+var mpSvSetSel = -1, mpSvSetOpt = null;   /* セット出しのプレビュー選択（自分の端末だけ） */
+var mpSvExchangeCard = null;              /* 回収/破棄モーダル待ちの本札 */
+var mpSvFxTunnelId = 0, mpSvFxTunnelUntil = 0, mpSvFxJokerId = 0, mpSvFxJokerUntil = 0, mpSvFxTimer = null;
+var mpSvFxBoomId = 0, mpSvFxBoomStart = 0, mpSvFxBoomUntil = 0, mpSvFxBoomTarget = null;
+var mpSvPassFxId = 0, mpSvPassFxSeat = -1, mpSvPassFxUntil = 0, mpSvPassFxStart = 0, mpSvPassFxTarget = null;
+var mpSvOverSfxDone = false;
+/* 対局に入り直したとき等：すでに出た演出を再生し直さないよう、検出済みidを現在の state に合わせる */
+function mpSvFxReset(st){
+  mpSvFxTunnelId = st && st.fxTunnel ? st.fxTunnel.id : 0; mpSvFxTunnelUntil = 0;
+  mpSvFxJokerId = st && st.fxJoker ? st.fxJoker.id : 0; mpSvFxJokerUntil = 0;
+  mpSvFxBoomId = st && st.fxBoom ? st.fxBoom.id : 0; mpSvFxBoomStart = 0; mpSvFxBoomUntil = 0; mpSvFxBoomTarget = null;
+  mpSvPassFxId = st && st.passEvent ? st.passEvent.id : 0; mpSvPassFxSeat = -1; mpSvPassFxUntil = 0; mpSvPassFxStart = 0; mpSvPassFxTarget = null;
+  if(mpSvFxTimer){ clearTimeout(mpSvFxTimer); mpSvFxTimer = null; }
+  mpSvOverSfxDone = false;
+}
+function mpSvFxScheduleClear(ms){
+  clearTimeout(mpSvFxTimer);
+  mpSvFxTimer = setTimeout(function(){ if(mp && mp.game === "sevens" && mp.state) mpRenderSvGame(); }, ms + 60);
+}
+function mpSvPassTarget(seat){
+  if(!mp) return null;
+  if(seat === mp.seat) return $("mp-sv-hand");
+  var row = $("mp-sv-cpus");
+  if(!row) return null;
+  var idx = 0;
+  for(var p = 0; p < 4; p++){
+    if(p === mp.seat) continue;
+    if(p === seat) return row.children[idx] || null;
+    idx++;
+  }
+  return null;
+}
+function mpSvCpuHtml(st, p){
+  var room = mp.room;
+  var pl = room ? mpSeatPlayer(room, p) : null;
+  var isCpu = !pl || (st.seatCpu && st.seatCpu[p]);
+  var rankTxt;
+  if(st.finished[p] && st.ranks.indexOf(p) >= 0 && (st.over || st.hands[p].length === 0))
+    rankTxt = '<span class="cpu-rank">' + (st.ranks.indexOf(p) + 1) + "位 🏁</span>";
+  else rankTxt = "🂠 " + st.hands[p].length + "枚";
+  var sub = st.dropped[p] ? "" : "パス あと" + (3 - st.passUsed[p]) + "回";
+  var cpuSub = pl && st.seatCpu && st.seatCpu[p] ? '<span class="cpu-sub">CPU代行中</span>' : "";
+  var outBadge = st.dropped[p] ? '<span class="cpu-out">💥 脱落</span>' : "";
+  return '<span class="cpu-name">' + (isCpu ? "🤖 " : "👤 ") + dfName(st, p) + '</span>' + rankTxt +
+    (sub ? '<span class="cpu-sub">' + sub + '</span>' : "") + outBadge + cpuSub +
+    (st.turn === p && !st.over ? '<span class="cpu-think">考え中…</span>' : "");
+}
+function mpSvCoachText(st, seat){
+  if(st.over) return mp && mp.role === "host" ? "おつかれさま！ 「もう1回」で また 遊べるよ。" : "おつかれさま！ ホストが 「もう1回」を 押すと 次の勝負が 始まるよ。";
+  if(st.dropped[seat]) return "💥 あなたは 脱落したよ。みんなの 対局を 見ててね。";
+  if(st.finished[seat]) return "🏁 あなたは あがったよ！ みんなの 対局を 見ててね。";
+  if(st.turn !== seat) return "👤 " + dfName(st, st.turn) + " の番だよ。まっててね。";
+  var playable = svPlayableCards(st, seat);
+  var setOpts = svSetOptions(st, seat);
+  var coach;
+  if(mpSvSetOpt) coach = "🃏 場の表に ジョーカーの 置き場所が うすく 見えているよ。よければ「セットで出す」を 押してね。やめるときは もう1回 そのカードを タップ。";
+  else if(playable.length && st.passUsed[seat] >= 3) coach = "パスは もう使えないよ。光っているカードを 出してね。";
+  else if(playable.length) coach = "光っているカードが 置けるよ。タップで 置いてね。あえて 出さずに パス（止め）も できるよ（パス あと" + (3 - st.passUsed[seat]) + "回）。";
+  else if(setOpts.length) coach = "🃏 ジョーカーと セットで 出せるよ！ 光っているカードを タップすると、ジョーカーの 置き場所が 場の表に うすく 出るよ。";
+  else if(st.hands[seat].some(function(c){ return c.joker; })) coach = "置けるカードが ないよ。ジョーカーは 1枚だけでは 出せないから、パスしよう。パスは あと" + (3 - st.passUsed[seat]) + "回 できるよ。";
+  else if(st.passUsed[seat] >= 3) coach = "置けるカードが なくて、パスも もう使えないよ。パスすると 手札を 全部 場に置いて 脱落だよ。";
+  else coach = "置けるカードが ないよ。パスしよう。パスは あと" + (3 - st.passUsed[seat]) + "回 できるよ。";
+  if(st.settings.tunnel && (st.wrap[0] || st.wrap[1] || st.wrap[2] || st.wrap[3]))
+    coach += " 🌀 トンネル中：端まで 届いた列は 反対側の 端から 順にしか 出せないよ。";
+  return coach;
+}
+function mpRenderSvGame(){
+  var st = mp && mpNormalizeState(mp.state);
+  if(!st || st.game !== "sevens") return;
+  var seat = mp.seat;
+  var banner = $("mp-host-banner");
+  if(mp.role === "guest") banner.style.display = (st.updatedAt && (Date.now() - st.updatedAt) > 9000) ? "block" : "none";
+  else banner.style.display = "none";
+  /* 切断の可視化（大富豪対人と同じ共有バナー） */
+  var cpuBanner = $("mp-cpu-banner");
+  if(cpuBanner){
+    var dcNames = [];
+    if(mp.room && mp.room.players){
+      for(var dp = 0; dp < 4; dp++){
+        var dpl = mpSeatPlayer(mp.room, dp);
+        if(dpl && !st.finished[dp] && !st.dropped[dp] && mpSeatIsCpu(mp.room, dp)) dcNames.push(dpl.name);
+      }
+    }
+    if(dcNames.length){ cpuBanner.textContent = "📡 " + dcNames.join("、") + " の接続が切れたので CPUが代行中だよ"; cpuBanner.style.display = "block"; }
+    else cpuBanner.style.display = "none";
+  }
+  var box = $("mp-sv-cpus"); box.innerHTML = "";
+  for(var p = 0; p < 4; p++){
+    if(p === seat) continue;
+    var d = document.createElement("div");
+    d.className = "cpu-box" + (st.turn === p && !st.over ? " turn" : "") +
+      (st.dropped[p] ? " out" : ""); /* 脱落したプレイヤーは対局の間グレーアウト（state の dropped から全端末で同じ表示） */
+    d.innerHTML = mpSvCpuHtml(st, p);
+    box.appendChild(d);
+  }
+  /* 演出イベントの検出（トンネル発動／ジョーカー使用／脱落💥／パス！）。
+     音はホストはエンジン側で鳴るので、ゲストだけ検出時に鳴らす。 */
+  var nowFx = Date.now();
+  if(st.fxTunnel && st.fxTunnel.id !== mpSvFxTunnelId){
+    mpSvFxTunnelId = st.fxTunnel.id; mpSvFxTunnelUntil = nowFx + 2300;
+    mpSvFxScheduleClear(2300);
+    if(mp.role === "guest") gsSfx("tunnel");
+  }
+  if(st.fxJoker && st.fxJoker.id !== mpSvFxJokerId){
+    mpSvFxJokerId = st.fxJoker.id; mpSvFxJokerUntil = nowFx + 2000;
+    mpSvFxScheduleClear(2000);
+    if(mp.role === "guest"){ if(st.fxJoker.kind === "set") gsSfx("place"); gsSfx("joker"); }
+  }
+  if(st.fxBoom && st.fxBoom.id !== mpSvFxBoomId){
+    mpSvFxBoomId = st.fxBoom.id; mpSvFxBoomStart = nowFx; mpSvFxBoomUntil = nowFx + 2600;
+    mpSvFxScheduleClear(2600);
+    gsShakeScreen($("scr-mp"));
+    if(mp.role === "guest") gsSfx("boom");
+  }
+  if(st.passEvent && st.passEvent.id !== mpSvPassFxId){
+    mpSvPassFxId = st.passEvent.id; mpSvPassFxSeat = st.passEvent.seat;
+    mpSvPassFxStart = nowFx; mpSvPassFxUntil = nowFx + 1150;
+    mpSvFxScheduleClear(1150);
+    if(mp.role === "guest") gsSfx("pass");
+  }
+  var tunnelFxOn = !!(st.fxTunnel && nowFx < mpSvFxTunnelUntil);
+  var jokerFxOn = !!(st.fxJoker && nowFx < mpSvFxJokerUntil);
+  var boomFxOn = !!(st.fxBoom && nowFx < mpSvFxBoomUntil);
+  var fxBanner = $("mp-sv-fx-banner");
+  if(boomFxOn){
+    fxBanner.textContent = "💥 " + dfName(st, st.fxBoom.seat) + " 脱落！ 手札は 場に 置かれたよ";
+    fxBanner.className = "fx-banner boom show";
+  } else if(tunnelFxOn){
+    fxBanner.textContent = "🔄 トンネル発動！ " + SUITS[st.fxTunnel.s] + " の列は " +
+      (st.fxTunnel.dir === 1 ? "Aまで 届いたから、これからは K側から 順に出すよ" : "Kまで 届いたから、これからは A側から 順に出すよ");
+    fxBanner.className = "fx-banner show";
+  } else if(jokerFxOn && st.fxJoker.kind === "exchange"){
+    fxBanner.textContent = "✨ " + dfName(st, st.fxJoker.by) + " が 本物の " + SUITS[st.fxJoker.card.s] + rankLabel(st.fxJoker.card.r) +
+      " を 出したよ。" + (st.fxJoker.took ? "ジョーカーは 手札に もらわれたよ" : "ジョーカーは 場から 捨てられたよ");
+    fxBanner.className = "fx-banner show";
+  } else if(jokerFxOn){
+    fxBanner.textContent = "✨ ジョーカー！ " + dfName(st, st.fxJoker.by) + " が ジョーカーと " +
+      SUITS[st.fxJoker.card.s] + rankLabel(st.fxJoker.card.r) + " を セットで 出したよ";
+    fxBanner.className = "fx-banner show";
+  } else {
+    fxBanner.textContent = "";
+    fxBanner.className = "fx-banner";
+  }
+  var tbl = $("mp-sv-table"); tbl.innerHTML = "";
+  var ghostCells = {};
+  if(mpSvSetOpt) mpSvSetOpt.gaps.forEach(function(gr){ ghostCells[mpSvSetOpt.s + "-" + gr] = 1; });
+  var fxCells = {};
+  if(jokerFxOn && st.fxJoker.cells) st.fxJoker.cells.forEach(function(cl){ fxCells[cl.s + "-" + cl.r] = 1; });
+  var boomCells = {};
+  if(boomFxOn && st.fxBoom.cells) st.fxBoom.cells.forEach(function(cl){ boomCells[cl.s + "-" + cl.r] = 1; });
+  for(var s = 0; s < 4; s++){
+    var row = document.createElement("div");
+    row.className = "sv-row" + (tunnelFxOn && st.fxTunnel.s === s ? " tunnel-fx" : "");
+    var lab = document.createElement("span");
+    lab.className = "sv-suit" + (SUIT_RED[s] ? " red" : "");
+    lab.textContent = SUITS[s];
+    row.appendChild(lab);
+    var grid = document.createElement("div"); grid.className = "sv-grid";
+    var targets = svTargets(st, s);
+    for(var r = 1; r <= 13; r++){
+      var cell = document.createElement("div");
+      var isTarget = !st.placed[s][r] && targets.indexOf(r) >= 0;
+      var isJokerCell = !!st.jokerCells[s + "-" + r];
+      var isGhost = !!ghostCells[s + "-" + r];
+      var isSetCard = !!(mpSvSetOpt && mpSvSetOpt.s === s && mpSvSetOpt.card.r === r);
+      cell.className = "sv-cell" + (st.placed[s][r] ? " placed" : "") + (SUIT_RED[s] ? " red" : "") +
+        (isTarget ? " target" : "") +
+        (isJokerCell ? " joker-cell" : "") +
+        (isGhost ? " ghost" : "") +
+        (isSetCard ? " set-card" : "") +
+        (fxCells[s + "-" + r] ? " joker-fx" : "") +
+        (boomCells[s + "-" + r] ? " boom-fx" : "");
+      cell.textContent = isGhost ? "🃏" : (isJokerCell ? "🃏" : (st.placed[s][r] ? rankLabel(r) : "・"));
+      grid.appendChild(cell);
+    }
+    row.appendChild(grid);
+    tbl.appendChild(row);
+  }
+  $("mp-sv-action").textContent = st.lastAction || "";
+  var myTurn = st.turn === seat && !st.over && !st.finished[seat] && !st.dropped[seat];
+  var playable = myTurn ? svPlayableCards(st, seat) : [];
+  var playableIds = {};
+  playable.forEach(function(c){ playableIds[c.id] = 1; });
+  var setOpts = myTurn ? svSetOptions(st, seat) : [];
+  var setCardIds = {};
+  setOpts.forEach(function(o){ setCardIds[o.card.id] = 1; });
+  if(!myTurn){ mpSvSetSel = -1; mpSvSetOpt = null; }
+  if(mpSvSetOpt && !setOpts.some(function(o){ return o.card.id === mpSvSetOpt.card.id && o.gaps.length === mpSvSetOpt.gaps.length && o.s === mpSvSetOpt.s; })){
+    mpSvSetSel = -1; mpSvSetOpt = null; /* 状態が変わって そのセットが出せなくなった */
+  }
+  var hb = $("mp-sv-hand"); hb.innerHTML = "";
+  st.hands[seat].forEach(function(c){
+    var b = cardEl(c, "", true);
+    if(myTurn){
+      if(c.joker){
+        if(setOpts.length) b.className += " playable set-joker";
+        else { b.className += " dim"; b.disabled = true; }
+      } else if(playableIds[c.id]){
+        b.className += " playable";
+      } else if(setCardIds[c.id]){
+        b.className += " playable setcard" + (mpSvSetSel === c.id ? " sel" : "");
+      } else { b.className += " dim"; b.disabled = true; }
+    }
+    b.addEventListener("click", function(){
+      if(!mp || !mp.state || mp.state.over) return;
+      var cur = null;
+      mp.state.hands[mp.seat].forEach(function(x){ if(x.id === c.id) cur = x; });
+      if(cur) mpSvTapCard(cur);
+    });
+    hb.appendChild(b);
+  });
+  hb.classList.toggle("out", !!st.dropped[seat]); /* 自分が脱落したら手札エリアもグレーアウト */
+  var setBar = $("mp-sv-setbar");
+  if(myTurn && mpSvSetOpt){
+    setBar.style.display = "block";
+    $("mp-sv-setbar-text").textContent = "🃏 ジョーカー" + (mpSvSetOpt.gaps.length > 1 ? " " + mpSvSetOpt.gaps.length + "枚" : "") +
+      "（" + mpSvSetOpt.gaps.map(function(gr){ return SUITS[mpSvSetOpt.s] + rankLabel(gr); }).join("・") + " の場所）と " +
+      cardLabel(mpSvSetOpt.card) + " を セットで 出す？";
+  } else setBar.style.display = "none";
+  var passBtn = $("mp-sv-pass");
+  var canPlayNow = playable.length > 0 || setOpts.length > 0;
+  passBtn.disabled = !(myTurn && !(st.passUsed[seat] >= 3 && canPlayNow));
+  passBtn.textContent = st.passUsed[seat] >= 3 ? (canPlayNow ? "パスは もう使えないよ" : "パスする（脱落になるよ）") : "パス（あと" + (3 - st.passUsed[seat]) + "回）";
+  $("mp-sv-coach").textContent = mpSvCoachText(st, seat);
+  var res = $("mp-sv-result");
+  if(st.over){
+    if(!mpSvOverSfxDone){ mpSvOverSfxDone = true; if(st.ranks[0] === seat) gsSfx("win"); }
+    var html = "<b>🏁 結果</b><br>";
+    st.ranks.forEach(function(pp, i){
+      html += (i + 1) + "位：" + dfName(st, pp) + (pp === seat ? " 🎉" : "") + (st.dropped[pp] ? "（脱落）" : "") + "<br>";
+    });
+    res.innerHTML = html;
+    res.style.display = "block";
+  } else {
+    res.style.display = "none";
+    mpSvOverSfxDone = false;
+  }
+  $("mp-sv-again").style.display = st.over && mp.role === "host" ? "block" : "none";
+  mpUpdateSendStatus();
+  /* パス！バッジ */
+  if(mpSvPassFxSeat >= 0){
+    var pTarget = mpSvPassTarget(mpSvPassFxSeat);
+    if(Date.now() > mpSvPassFxUntil){
+      clearPassBadge(pTarget);
+      if(mpSvPassFxTarget && mpSvPassFxTarget !== pTarget) clearPassBadge(mpSvPassFxTarget);
+      mpSvPassFxTarget = null;
+    } else {
+      if(mpSvPassFxTarget && mpSvPassFxTarget !== pTarget) clearPassBadge(mpSvPassFxTarget);
+      mpSvPassFxTarget = pTarget;
+      spawnPassBadge(pTarget, mpSvPassFxId, mpSvPassFxStart);
+    }
+  }
+  /* 脱落💥バースト */
+  if(boomFxOn && st.fxBoom){
+    var boomTarget = mpSvPassTarget(st.fxBoom.seat);
+    if(mpSvFxBoomTarget && mpSvFxBoomTarget !== boomTarget) clearBoomBurst(mpSvFxBoomTarget);
+    mpSvFxBoomTarget = boomTarget;
+    spawnBoomBurst(boomTarget, mpSvFxBoomId, mpSvFxBoomStart);
+  } else if(mpSvFxBoomTarget){
+    clearBoomBurst(mpSvFxBoomTarget);
+    mpSvFxBoomTarget = null;
+  }
+  if(mp) mp.renderedSig = mpSvGuestSig(st);
+}
+
+/* ---------- 七並べ対人の操作 ---------- */
+function mpSvTapCard(c){
+  var st = mp.state;
+  if(!st || st.turn !== mp.seat || st.over) return;
+  if(mpSvExchangeCard) return; /* 回収/破棄の選択中は操作しない */
+  if(c.joker) return; /* ジョーカー単体では出せない（セット出しは本札をタップ） */
+  if(svIsPlayable(st, c)){ mpSvDoPlayCard(c); return; }
+  /* セット出しの対象カードなら、候補を選んでプレビューする */
+  var cand = svSetOptions(st, mp.seat).filter(function(o){ return o.card.id === c.id; });
+  if(!cand.length) return;
+  if(mpSvSetSel === c.id && mpSvSetOpt){
+    var idx = cand.indexOf(mpSvSetOpt);
+    mpSvSetOpt = cand[(idx + 1) % cand.length]; /* 同じカードで複数候補があれば切り替える */
+  } else {
+    mpSvSetSel = c.id; mpSvSetOpt = cand[0];
+  }
+  mpRenderSvGame();
+}
+/* 人間が本札を出す。ジョーカーの置かれた位置なら、自分の端末で回収/破棄のモーダルを出してから送る。 */
+function mpSvDoPlayCard(c){
+  var st = mp.state;
+  if(!st || st.turn !== mp.seat || st.over) return;
+  mpSvSetSel = -1; mpSvSetOpt = null;
+  if(st.jokerCells[c.s + "-" + c.r]){
+    mpSvExchangeCard = c;
+    $("mp-sv-exchange-text").innerHTML = "<b>🃏 その場所には ジョーカーが 置かれているよ。</b><br>" +
+      cardLabel(c) + " を 出すとき、ジョーカーを どうする？";
+    $("mp-sv-exchange-modal").classList.add("show");
+    mpRenderSvGame();
+    return;
+  }
+  mpSvSubmitPlay(c, "take");
+}
+function mpSvSubmitPlay(c, choice){
+  if(!mp || !mp.state) return;
+  if(mp.role === "host") mpSvHostAct("svplay", [c.id], choice);
+  else { gsSfx("place"); mpSendAction("svplay", [c.id], { choice: choice || "take" }); }
+}
+/* 回収/破棄モーダルの回答：選択を action に含めてホストへ送る（ホストは svApplyPlay に choice として渡す） */
+function mpSvChooseExchange(choice){
+  var c = mpSvExchangeCard;
+  mpSvExchangeCard = null;
+  $("mp-sv-exchange-modal").classList.remove("show");
+  if(!c || !mp || !mp.state){ if(mp && mp.game === "sevens") mpRenderSvGame(); return; }
+  if(mp.state.turn !== mp.seat || mp.state.over){ mpRenderSvGame(); return; }
+  var cur = null;
+  mp.state.hands[mp.seat].forEach(function(x){ if(x.id === c.id) cur = x; });
+  if(!cur){ mpRenderSvGame(); return; }
+  mpSvSubmitPlay(cur, choice);
+}
+/* ホスト本人の操作は、ゲストの action と同じ検証（mpSvApplyAction）を通してから publish する */
+function mpSvHostAct(type, cardIds, choice){
+  var st = mp.state;
+  if(!st) return;
+  var act = { id: "host-" + Date.now(), playerId: mp.playerId, seat: mp.seat, type: type, cardIds: cardIds || [], choice: choice };
+  st.appliedActionId = act.id;
+  var ar = mpSvApplyAction(st, act, mp.room);
+  if(!ar.ok) mpShowActionError(ar.reason);
+  mpPublishState();
+}
+$("mp-sv-set-confirm").addEventListener("click", function(){
+  var st = mp && mp.state;
+  if(!st || st.turn !== mp.seat || st.over || !mpSvSetOpt) return;
+  var opt = mpSvSetOpt;
+  mpSvSetSel = -1; mpSvSetOpt = null;
+  var ids = opt.jokers.map(function(j){ return j.id; });
+  ids.push(opt.card.id);
+  if(mp.role === "host") mpSvHostAct("svset", ids);
+  else { gsSfx("place"); mpSendAction("svset", ids); }
+});
+$("mp-sv-pass").addEventListener("click", function(){
+  var st = mp && mp.state;
+  if(!st || st.turn !== mp.seat || st.over) return;
+  if(mpSvExchangeCard) return; /* 回収/破棄の選択中はパスしない */
+  mpSvSetSel = -1; mpSvSetOpt = null;
+  if(mp.role === "host") mpSvHostAct("pass", []);
+  else mpSendAction("pass", []);
+});
+$("mp-sv-exchange-take").addEventListener("click", function(){ mpSvChooseExchange("take"); });
+$("mp-sv-exchange-discard").addEventListener("click", function(){ mpSvChooseExchange("discard"); });
+$("mp-sv-again").addEventListener("click", function(){
+  if(mp && mp.role === "host" && mp.state && mp.state.over) mpHostStart(true);
+});
+$("mp-sv-leave2").addEventListener("click", function(){ mpAskLeave(false); });
 
 /* ---- 七並べUI ---- */
 var svGame = null, svTimer = null, svLastAction = "";
