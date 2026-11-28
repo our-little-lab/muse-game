@@ -207,6 +207,10 @@
   @keyframes lockPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.045);}}
   .field-panel-locked{border-color:#b8860b !important; box-shadow:0 0 0 3px #ffe082,0 0 14px rgba(184,134,11,.55);}
   .pcard.foul{border-color:#e4572e; background:#ffe9e2; box-shadow:0 0 0 2px #ffb59d;}
+  /* おまかせアシスト：おすすめカード */
+  .pcard{position:relative;}
+  .pcard.rec{border-color:#ff9800; background:#fff6e0; box-shadow:0 0 0 3px #ffcc80,0 0 12px rgba(255,152,0,.75);}
+  .pcard .rec-star{position:absolute; top:-11px; right:-7px; font-size:15px; line-height:1; z-index:2; pointer-events:none;}
   /* sevens table */
   .sv-row{display:flex; align-items:center; gap:6px; margin-bottom:6px;}
   .sv-row:last-child{margin-bottom:0;}
@@ -393,7 +397,10 @@
       <button class="toggle-btn on" id="df-opt-stairs">🪜 階段：オン</button>
       <button class="toggle-btn" id="df-opt-lock">🔒 スート縛り：オフ</button>
     </div>
-    <p class="howto">革命＝4枚以上 出すと 強さが 逆になる。スペ3＝♠3だけで ジョーカーに 勝てる。階段＝同じマークの 連番3枚以上でも 出せる（ジョーカーは 欠けた数字の 代わりにも なる）。🔒 スート縛り＝前の手と マークが 全部おなじ手を 出すと 縛りが 発生して、場が 流れるまで 縛られた マークを 全部 1枚ずつ 入れないと 出せなくなるよ（ペアや 階段も 同じ。ジョーカーだけの 手は 縛りを 回避できるよ）。設定を 変えると、その設定で 新しいゲームが 始まるよ。「もう1回」で 連戦すると、前の 勝負の 順位で 献上（強いカードの 受け渡し）が 起きるよ。都落ち＝連戦で 前の 大富豪 以外が 1位に なった その瞬間、前の 大富豪は 4位（大貧民）確定で 抜けるよ。反則あがり＝最強の数字カード（通常は 2）・ジョーカー・8が 入ったカードで あがると、反則負けで 最下位に なるよ（出す前に 確認が 出るよ）。革命中は 最強の数字が 3に なるので、反則の対象も 3に 移って、2は 普通に あがれるよ。</p>
+    <div class="toggle-row">
+      <button class="toggle-btn on" id="df-opt-assist">🤖 おまかせアシスト：オン</button>
+    </div>
+    <p class="howto">革命＝4枚以上 出すと 強さが 逆になる。スペ3＝♠3だけで ジョーカーに 勝てる。階段＝同じマークの 連番3枚以上でも 出せる（ジョーカーは 欠けた数字の 代わりにも なる）。🔒 スート縛り＝前の手と マークが 全部おなじ手を 出すと 縛りが 発生して、場が 流れるまで 縛られた マークを 全部 1枚ずつ 入れないと 出せなくなるよ（ペアや 階段も 同じ。ジョーカーだけの 手は 縛りを 回避できるよ）。設定を 変えると、その設定で 新しいゲームが 始まるよ。「もう1回」で 連戦すると、前の 勝負の 順位で 献上（強いカードの 受け渡し）が 起きるよ。都落ち＝連戦で 前の 大富豪 以外が 1位に なった その瞬間、前の 大富豪は 4位（大貧民）確定で 抜けるよ。反則あがり＝最強の数字カード（通常は 2）・ジョーカー・8が 入ったカードで あがると、反則負けで 最下位に なるよ（出す前に 確認が 出るよ）。革命中は 最強の数字が 3に なるので、反則の対象も 3に 移って、2は 普通に あがれるよ。🤖 おまかせアシスト＝オンにすると、おすすめの手に ⭐ が付いて、危ない出し方には 警告が 出るよ（対戦では 自分の画面だけに 出るよ）。</p>
 
     <div class="panel" id="df-tribute" style="display:none; border-color:var(--gold); background:#fff8e6;">
       <div id="df-tribute-text" style="font-size:15px;"></div>
@@ -420,6 +427,7 @@
       <button class="btn-play" id="df-play">カードを出す</button>
       <button class="btn-pass" id="df-pass">パス</button>
     </div>
+    <button class="again-btn" id="df-rec" style="background:#ffe0b2; color:#8a4a12;">⭐ おすすめを出す</button>
     <button class="again-btn" id="df-skip" style="background:#ffe9a8; color:#7a5200;">⏩ 結果までスキップ</button>
     <div class="sticky-bar" id="df-return-bar" style="display:none;">
       <div id="df-return-hint" style="font-weight:800; margin-bottom:8px;"></div>
@@ -504,6 +512,7 @@
         <button class="btn-play" id="mp-play">カードを出す</button>
         <button class="btn-pass" id="mp-pass">パス</button>
       </div>
+      <button class="again-btn" id="mp-rec" style="background:#ffe0b2; color:#8a4a12; display:none;">⭐ おすすめを出す</button>
       <button class="again-btn" id="mp-skip" style="background:#ffe9a8; color:#7a5200; display:none;">⏩ 結果までスキップ</button>
       <div class="sticky-bar" id="mp-return-bar" style="display:none;">
         <div id="mp-return-hint" style="font-weight:800; margin-bottom:8px;"></div>
@@ -580,6 +589,16 @@
   </div>
 </div>
 
+<div class="modal-bg" id="df-trap-modal">
+  <div class="modal">
+    <p><b>⚠️ この出し方だと、残りが 反則あがりに なるカードだけに なっちゃうよ。</b><br>このまま 出す？</p>
+    <div class="row">
+      <button class="btn-cancel" id="df-trap-no">やめる</button>
+      <button class="btn-danger" id="df-trap-yes">このまま出す</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-bg" id="mp-pass-modal">
   <div class="modal">
     <p><b>カードが 選ばれているよ。</b><br>本当に パスする？</p>
@@ -596,6 +615,16 @@
     <div class="row">
       <button class="btn-cancel" id="mp-foul-no">やめる</button>
       <button class="btn-danger" id="mp-foul-yes">出す（反則負け）</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="mp-trap-modal">
+  <div class="modal">
+    <p><b>⚠️ この出し方だと、残りが 反則あがりに なるカードだけに なっちゃうよ。</b><br>このまま 出す？</p>
+    <div class="row">
+      <button class="btn-cancel" id="mp-trap-no">やめる</button>
+      <button class="btn-danger" id="mp-trap-yes">このまま出す</button>
     </div>
   </div>
 </div>
@@ -658,6 +687,7 @@ if(!save.cards.settings.df) save.cards.settings.df = {revolution:false, supe3:fa
 if(!save.cards.settings.sv) save.cards.settings.sv = {joker:false, tunnel:false};
 if(save.cards.settings.df.lock === undefined) save.cards.settings.df.lock = false;
 if(save.cards.settings.df.stairs === undefined) save.cards.settings.df.stairs = true;
+if(save.cards.settings.df.assist === undefined) save.cards.settings.df.assist = true;
 if(!save.cards.mp) save.cards.mp = { name: "", roomCode: "", playerId: "" };
 
 /* ================= HELPERS ================= */
@@ -1445,6 +1475,86 @@ function dfEvaluateSelection(st, hand, sel){
   if(!dfBeatsField(st, sel)) return {ok:false, reason:"weak"};
   return {ok:true, reason:"", foul: dfIsFoulCombo(st, hand, sel)};
 }
+/* ---- 初心者向け おまかせアシスト（純粋関数） ---- */
+/* 反則あがりの対象になるカードか（その時点で最強の数字・ジョーカー・8） */
+function dfIsForbiddenCard(st, c){
+  return !!c.joker || c.r === dfForbiddenRank(st) || c.r === 8;
+}
+/* combo を出した後の残り手札が反則カードだけで構成されるか。
+   残り0枚（あがり）の場合は対象外。 */
+function dfLeavesOnlyForbidden(st, hand, combo){
+  var ids = {};
+  combo.forEach(function(c){ ids[c.id] = 1; });
+  var rest = hand.filter(function(c){ return !ids[c.id]; });
+  if(!rest.length) return false;
+  return rest.every(function(c){ return dfIsForbiddenCard(st, c); });
+}
+/* 孤立カード：同じ数字が1枚だけで、同スートで強さが隣り合う数字のカードもない実カード。
+   ペアにも階段にも組み込めないカード。 */
+function dfIsolatedCards(st, hand){
+  var byRank = {};
+  hand.forEach(function(c){ if(!c.joker) byRank[c.r] = (byRank[c.r] || 0) + 1; });
+  return hand.filter(function(c){
+    if(c.joker || byRank[c.r] !== 1) return false;
+    var cs = dfStrength(c.r);
+    return !hand.some(function(o){ return o !== c && !o.joker && o.s === c.s && Math.abs(dfStrength(o.r) - cs) === 1; });
+  });
+}
+/* ペア（同数字）や階段のつながりを崩す手か：出したカードと同数字、または同スートで
+   強さが隣り合うカードが、手札に残っている場合に崩すとみなす。 */
+function dfBreaksGroup(st, hand, combo){
+  var inIds = {};
+  combo.forEach(function(c){ inIds[c.id] = 1; });
+  var rest = hand.filter(function(c){ return !inIds[c.id]; });
+  return combo.some(function(c){
+    if(c.joker) return false;
+    if(rest.some(function(o){ return !o.joker && o.r === c.r; })) return true;
+    var cs = dfStrength(c.r);
+    return rest.some(function(o){ return !o.joker && o.s === c.s && Math.abs(dfStrength(o.r) - cs) === 1; });
+  });
+}
+/* おすすめの手：{type:"play", combo, reason} または {type:"pass", combo:null, reason} */
+function dfRecommend(st, p){
+  var hand = st.hands[p];
+  var legal = dfLegalCombos(st, p);
+  if(!legal.length) return { type: "pass", combo: null, reason: "出せるカードが ないから パスしよう。" };
+  /* a. 反則でないあがり手が最優先 */
+  var finish = legal.filter(function(cb){ return cb.length === hand.length && !dfIsFoulCombo(st, hand, cb); });
+  if(finish.length) return { type: "play", combo: finish[0], reason: "あがれるよ！ その手を 出そう！" };
+  /* b. 反則あがり手は、他に合法手が何もない場合だけ候補にする */
+  var pool = legal.filter(function(cb){ return !dfIsFoulCombo(st, hand, cb); });
+  if(!pool.length) pool = legal.slice();
+  /* c. 出した後に反則カードだけの手札になる手は、代替があれば避ける */
+  var safe = pool.filter(function(cb){ return !dfLeavesOnlyForbidden(st, hand, cb); });
+  if(safe.length) pool = safe;
+  function weakKey(cb){
+    var cs = dfComboPower(st, cb);
+    if(cs === 99) return 1000;
+    return st.revolution ? -cs : cs;
+  }
+  function byWeak(a, b){ var d = weakKey(a) - weakKey(b); return d !== 0 ? d : a.length - b.length; }
+  /* d. 孤立カードを含む手を優先（その中で弱い順） */
+  var isoIds = {};
+  dfIsolatedCards(st, hand).forEach(function(c){ isoIds[c.id] = 1; });
+  var withIso = pool.filter(function(cb){ return cb.some(function(c){ return isoIds[c.id]; }); });
+  if(withIso.length){
+    withIso.sort(byWeak);
+    var cb0 = withIso[0];
+    if(dfIsFoulCombo(st, hand, cb0))
+      return { type: "play", combo: cb0, reason: "⚠️ 出せるのは 反則あがりに なる手だけだよ。出すと 最下位に なっちゃう。パスも 考えてね。" };
+    var isoCard = cb0.filter(function(c){ return isoIds[c.id]; })[0];
+    return { type: "play", combo: cb0, reason: cardLabel(isoCard) + " は ペアにも 階段にも ならないから、早めに 切るのが おすすめ。" };
+  }
+  /* e. ペア・階段を崩す手は、代替があれば避ける。残りは最も弱い手 */
+  var noBreak = pool.filter(function(cb){ return !dfBreaksGroup(st, hand, cb); });
+  if(noBreak.length) pool = noBreak;
+  pool.sort(byWeak);
+  var best = pool[0];
+  if(dfIsFoulCombo(st, hand, best))
+    return { type: "play", combo: best, reason: "⚠️ 出せるのは 反則あがりに なる手だけだよ。出すと 最下位に なっちゃう。パスも 考えてね。" };
+  return { type: "play", combo: best, reason: "いちばん弱い手から 出すのが おすすめ。" };
+}
+
 /* ---- 献上ヘルパー ---- */
 function dfStrongestCards(hand, n){
   return hand.slice().sort(function(a,b){ return dfCardPower(b) - dfCardPower(a); }).slice(0, n);
@@ -1884,7 +1994,8 @@ function cpuBoxesHtml(st, p, subText){
 
 /* ---- 大富豪UI ---- */
 var dfGame = null, dfSelected = {}, dfTimer = null, dfLastAction = "";
-var dfSettings = { revolution: false, supe3: false, stairs: true, lock: false };
+var dfSettings = { revolution: false, supe3: false, stairs: true, lock: false, assist: true };
+function dfAssistOn(){ return !!(dfSettings && dfSettings.assist); }
 var dfPrevRanks = null;
 function dfRecordIfOver(){
   var st = dfGame;
@@ -1994,10 +2105,19 @@ function renderDaifugo(){
   var playable = myTurn ? dfPlayableIds(st, 0) : {};
   var foulIds = {};
   if(myTurn) dfLegalCombos(st, 0).forEach(function(cb){ if(dfIsFoulCombo(st, st.hands[0], cb)) cb.forEach(function(c){ foulIds[c.id] = 1; }); });
+  var dfRec = (dfAssistOn() && myTurn) ? dfRecommend(st, 0) : null;
+  var dfRecIds = {};
+  if(dfRec && dfRec.combo) dfRec.combo.forEach(function(c){ dfRecIds[c.id] = 1; });
   var hb = $("df-hand"); hb.innerHTML = "";
   st.hands[0].forEach(function(c){
     var b = cardEl(c, "", true);
     if(foulIds[c.id]) b.classList.add("foul");
+    if(dfRecIds[c.id]){
+      b.classList.add("rec");
+      var star = document.createElement("span");
+      star.className = "rec-star"; star.textContent = "⭐";
+      b.appendChild(star);
+    }
     if(st.gifted && st.giftGlowUntil && Date.now() < st.giftGlowUntil && st.gifted[0][c.id]) b.classList.add("gifted");
     if(tributePhase){
       b.className += dfSelected[c.id] ? " playable sel" : " playable";
@@ -2042,6 +2162,15 @@ function renderDaifugo(){
   $("df-play").classList.toggle("btn-danger", !!(myTurn && ev.ok && ev.foul));
   $("df-pass").disabled = !(myTurn && (st.field || legal.length === 0));
   $("df-coach").textContent = dfCoachText(st, sel, ev, legal);
+  var rb = $("df-rec");
+  if(dfAssistOn() && myTurn && dfRec){
+    rb.style.display = "block";
+    rb.textContent = dfRec.type === "pass" ? "⭐ おすすめはパス" : "⭐ おすすめを出す";
+    if(sel.length && ev.ok && !ev.foul && dfLeavesOnlyForbidden(st, st.hands[0], sel))
+      $("df-coach").textContent = "⚠️ この出し方だと、残りが 反則あがりに なるカードだけに なっちゃうよ！";
+    else if(!sel.length)
+      $("df-coach").textContent = "🤖 おすすめ：" + dfRec.reason;
+  } else rb.style.display = "none";
   $("df-coach").style.cursor = st.over ? "pointer" : "";
   $("df-coach").style.textDecoration = st.over ? "underline" : "";
   var res = $("df-result");
@@ -2098,6 +2227,7 @@ function startDaifugo(again){
   dfPassConfirmOpen = false;
   $("df-pass-modal").classList.remove("show");
   $("df-foul-modal").classList.remove("show");
+  $("df-trap-modal").classList.remove("show");
   dfPassFxId = 0; dfPassFxSeat = -1; dfPassFxUntil = 0;
   dfLastAction = dfGame.tributeLog.length ? dfGame.tributeLog.join("／")
                                           : "♦3を 持っている人から スタート！";
@@ -2111,6 +2241,7 @@ function dfDoPlay(){
   var sel = st.hands[0].filter(function(c){ return dfSelected[c.id]; });
   if(!dfEvaluateSelection(st, st.hands[0], sel).ok) return;
   $("df-foul-modal").classList.remove("show");
+  $("df-trap-modal").classList.remove("show");
   var res = dfApplyPlay(st, 0, sel);
   dfSelected = {};
   dfLastAction = res.foul ? "🚫 あなたは 反則あがり！最下位だよ"
@@ -2131,7 +2262,21 @@ $("df-play").addEventListener("click", function(){
     $("df-foul-text").innerHTML = "<b>⚠️ このカードで あがると 反則あがりだよ。</b><br>" + dfFoulRuleLabel(st) + "・ジョーカー・8で あがると 反則負けで 最下位に なっちゃうよ。本当に 出す？";
     $("df-foul-modal").classList.add("show"); return;
   }
+  if(dfAssistOn() && dfLeavesOnlyForbidden(st, st.hands[0], sel)){
+    $("df-trap-modal").classList.add("show"); return;
+  }
   dfDoPlay();
+});
+$("df-trap-yes").addEventListener("click", dfDoPlay);
+$("df-trap-no").addEventListener("click", function(){ $("df-trap-modal").classList.remove("show"); });
+$("df-rec").addEventListener("click", function(){
+  var st = dfGame;
+  if(!st || st.over || st.tributePending || st.turn !== 0 || !dfAssistOn()) return;
+  var rec = dfRecommend(st, 0);
+  if(rec.type === "pass"){ dfRequestPass(); return; }
+  dfSelected = {};
+  rec.combo.forEach(function(c){ dfSelected[c.id] = 1; });
+  renderDaifugo();
 });
 $("df-foul-yes").addEventListener("click", dfDoPlay);
 $("df-foul-no").addEventListener("click", function(){ $("df-foul-modal").classList.remove("show"); });
@@ -2195,8 +2340,8 @@ $("df-return").addEventListener("click", function(){
   renderDaifugo();
   driveDaifugo();
 });
-var DF_TOGGLE_LABELS = { revolution: "🔄 革命：", supe3: "♠ スペ3：", stairs: "🪜 階段：", lock: "🔒 スート縛り：" };
-var DF_TOGGLE_IDS = { revolution: "df-opt-rev", supe3: "df-opt-supe3", stairs: "df-opt-stairs", lock: "df-opt-lock" };
+var DF_TOGGLE_LABELS = { revolution: "🔄 革命：", supe3: "♠ スペ3：", stairs: "🪜 階段：", lock: "🔒 スート縛り：", assist: "🤖 おまかせアシスト：" };
+var DF_TOGGLE_IDS = { revolution: "df-opt-rev", supe3: "df-opt-supe3", stairs: "df-opt-stairs", lock: "df-opt-lock", assist: "df-opt-assist" };
 function syncDfToggles(){
   Object.keys(DF_TOGGLE_IDS).forEach(function(key){
     var el = $(DF_TOGGLE_IDS[key]);
@@ -2252,9 +2397,19 @@ bindDfToggle("df-opt-rev", "revolution");
 bindDfToggle("df-opt-supe3", "supe3");
 bindDfToggle("df-opt-stairs", "stairs");
 bindDfToggle("df-opt-lock", "lock");
+/* おまかせアシストは各端末の表示設定なので、ゲームを再スタートせず即時切り替える */
+$("df-opt-assist").addEventListener("click", function(){
+  if(settingsPending) return;
+  dfSettings.assist = !dfSettings.assist;
+  save.cards.settings.df.assist = dfSettings.assist;
+  persist();
+  syncDfToggles();
+  if(dfGame) renderDaifugo();
+  if(typeof mp !== "undefined" && mp && mp.state) mpRenderGame();
+});
 if(save.cards && save.cards.settings && save.cards.settings.df){
   var sdf0 = save.cards.settings.df;
-  dfSettings = { revolution: !!sdf0.revolution, supe3: !!sdf0.supe3, stairs: sdf0.stairs !== false, lock: !!sdf0.lock };
+  dfSettings = { revolution: !!sdf0.revolution, supe3: !!sdf0.supe3, stairs: sdf0.stairs !== false, lock: !!sdf0.lock, assist: sdf0.assist !== false };
 }
 syncDfToggles();
 
@@ -3033,10 +3188,19 @@ function mpRenderGame(){
   var playable = myTurn ? dfPlayableIds(st, seat) : {};
   var foulIds = {};
   if(myTurn) dfLegalCombos(st, seat).forEach(function(cb){ if(dfIsFoulCombo(st, st.hands[seat], cb)) cb.forEach(function(c){ foulIds[c.id] = 1; }); });
+  var mpRec = (dfAssistOn() && myTurn) ? dfRecommend(st, seat) : null;
+  var mpRecIds = {};
+  if(mpRec && mpRec.combo) mpRec.combo.forEach(function(c){ mpRecIds[c.id] = 1; });
   var hb = $("mp-hand"); hb.innerHTML = "";
   st.hands[seat].forEach(function(c){
     var b = cardEl(c, "", true);
     if(foulIds[c.id]) b.classList.add("foul");
+    if(mpRecIds[c.id]){
+      b.classList.add("rec");
+      var star2 = document.createElement("span");
+      star2.className = "rec-star"; star2.textContent = "⭐";
+      b.appendChild(star2);
+    }
     if(st.gifted && st.giftGlowUntil && Date.now() < st.giftGlowUntil && st.gifted[seat] && st.gifted[seat][c.id]) b.classList.add("gifted");
     if(myPend){
       b.className += mp.selected[c.id] ? " playable sel" : " playable";
@@ -3086,6 +3250,17 @@ function mpRenderGame(){
   $("mp-pass").disabled = !(myTurn && (st.field || legal.length === 0));
   $("mp-coach").textContent = mpCoachText(st, seat);
   if(myTurn && ev.ok && ev.foul) $("mp-coach").textContent = "⚠️ そのカードで あがると 反則あがりで 最下位に なっちゃうよ！（" + dfFoulRuleLabel(st) + "・ジョーカー・8で あがると 反則だよ）本当に 出すなら「カードを出す」を 押してね（確認が 出るよ）。";
+  var mrb = $("mp-rec");
+  if(dfAssistOn() && myTurn && mpRec){
+    mrb.style.display = "block";
+    mrb.textContent = mpRec.type === "pass" ? "⭐ おすすめはパス" : "⭐ おすすめを出す";
+    if(!(ev.ok && ev.foul)){
+      if(sel.length && ev.ok && dfLeavesOnlyForbidden(st, st.hands[seat], sel))
+        $("mp-coach").textContent = "⚠️ この出し方だと、残りが 反則あがりに なるカードだけに なっちゃうよ！";
+      else if(!sel.length)
+        $("mp-coach").textContent = "🤖 おすすめ：" + mpRec.reason;
+    }
+  } else mrb.style.display = "none";
   var res = $("mp-result");
   if(st.over){
     var html = "<b>🏁 結果</b><br>";
@@ -3121,8 +3296,22 @@ function mpDoPlay(){
     $("mp-foul-text").innerHTML = "<b>⚠️ このカードで あがると 反則あがりだよ。</b><br>" + dfFoulRuleLabel(st) + "・ジョーカー・8で あがると 反則負けで 最下位に なっちゃうよ。本当に 出す？";
     $("mp-foul-modal").classList.add("show"); return;
   }
+  if(dfAssistOn() && dfLeavesOnlyForbidden(st, st.hands[mp.seat], sel)){
+    $("mp-trap-modal").classList.add("show"); return;
+  }
   mpDoPlayConfirmed();
 }
+$("mp-trap-yes").addEventListener("click", function(){ mpDoPlayConfirmed(); });
+$("mp-trap-no").addEventListener("click", function(){ $("mp-trap-modal").classList.remove("show"); });
+$("mp-rec").addEventListener("click", function(){
+  var st = mp && mp.state;
+  if(!st || st.over || dfPendings(st).length || st.turn !== mp.seat || !dfAssistOn()) return;
+  var rec = dfRecommend(st, mp.seat);
+  if(rec.type === "pass"){ mpRequestPass(); return; }
+  mp.selected = {};
+  rec.combo.forEach(function(c){ mp.selected[c.id] = 1; });
+  mpRenderGame();
+});
 function mpDoPlayConfirmed(){
   var st = mp.state;
   if(!st || st.over || st.tributePending || st.turn !== mp.seat) return;
@@ -3130,6 +3319,7 @@ function mpDoPlayConfirmed(){
   var evPlay = dfEvaluateSelection(st, st.hands[mp.seat], sel);
   if(!evPlay.ok) return;
   $("mp-foul-modal").classList.remove("show");
+  $("mp-trap-modal").classList.remove("show");
   var ids = sel.map(function(c){ return c.id; });
   mp.selected = {};
   if(mp.role === "host"){
