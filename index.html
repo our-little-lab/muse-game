@@ -374,7 +374,7 @@
       <button class="toggle-btn on" id="df-opt-stairs">🪜 階段：オン</button>
       <button class="toggle-btn" id="df-opt-lock">🔒 スート縛り：オフ</button>
     </div>
-    <p class="howto">革命＝4枚以上 出すと 強さが 逆になる。スペ3＝♠3だけで ジョーカーに 勝てる。階段＝同じマークの 連番3枚以上でも 出せる（ジョーカーは 欠けた数字の 代わりにも なる）。🔒 スート縛り＝前の手と 共通の マークを 含む手を 出すと、その マークで 縛りが 発生して、場が 流れるまで その マークを 1枚は 入れないと 出せなくなるよ（ペアや 階段も 同じ。ジョーカーだけの 手は 縛りを 回避できるよ）。設定を 変えると、その設定で 新しいゲームが 始まるよ。「もう1回」で 連戦すると、前の 勝負の 順位で 献上（強いカードの 受け渡し）が 起きるよ。都落ち＝連戦で 前の 大富豪 以外が 1位に なった その瞬間、前の 大富豪は 4位（大貧民）確定で 抜けるよ。</p>
+    <p class="howto">革命＝4枚以上 出すと 強さが 逆になる。スペ3＝♠3だけで ジョーカーに 勝てる。階段＝同じマークの 連番3枚以上でも 出せる（ジョーカーは 欠けた数字の 代わりにも なる）。🔒 スート縛り＝前の手と マークが 全部おなじ手を 出すと 縛りが 発生して、場が 流れるまで 縛られた マークを 全部 1枚ずつ 入れないと 出せなくなるよ（ペアや 階段も 同じ。ジョーカーだけの 手は 縛りを 回避できるよ）。設定を 変えると、その設定で 新しいゲームが 始まるよ。「もう1回」で 連戦すると、前の 勝負の 順位で 献上（強いカードの 受け渡し）が 起きるよ。都落ち＝連戦で 前の 大富豪 以外が 1位に なった その瞬間、前の 大富豪は 4位（大貧民）確定で 抜けるよ。</p>
 
     <div class="panel" id="df-tribute" style="display:none; border-color:var(--gold); background:#fff8e6;">
       <div id="df-tribute-text" style="font-size:15px;"></div>
@@ -1194,23 +1194,36 @@ function dfBeatsField(st, combo){
   if(fs === 99) return false;
   return st.revolution ? cs < fs : cs > fs;
 }
-/* スート縛り：縛り中は、縛られたスートを少なくとも1枚含む手だけ出せる（ペア・階段も同じ）。
-   ジョーカー単体の手はスートを持たないので縛りを回避できる。 */
+/* スート縛り：前の手と今の手のスート集合（ジョーカーを除く実カードのマーク）が完全に一致したとき、
+   一致した集合そのものが縛りスートになる。縛り中は、縛られたスートをすべて1枚ずつ含む手だけ
+   出せる（ペア・階段も同じ）。ジョーカー単体の手はスートを持たないので縛りを回避でき、
+   縛りも発生させない。 */
+function dfSuitSet(cards){
+  var seen = {}, out = [];
+  cards.forEach(function(c){ if(!c.joker && !seen[c.s]){ seen[c.s] = 1; out.push(c.s); } });
+  return out.sort(function(a,b){ return a - b; });
+}
 function dfLockOk(st, combo){
   if(!st || !st.settings || !st.settings.lock) return true;
-  if(!st.field || st.lockSuit < 0) return true;
+  if(!st.field || !st.lockSuits || !st.lockSuits.length) return true;
   if(combo.length === 1 && combo[0].joker) return true;
-  return combo.some(function(c){ return !c.joker && c.s === st.lockSuit; });
+  var set = dfSuitSet(combo);
+  return st.lockSuits.every(function(s){ return set.indexOf(s) >= 0; });
 }
-function dfPickLockSuit(prevCards, combo){
-  var prevSuits = {}, counts = {}, best = -1, bestN = 0;
-  prevCards.forEach(function(c){ if(!c.joker) prevSuits[c.s] = 1; });
-  combo.forEach(function(c){ if(!c.joker && prevSuits[c.s]) counts[c.s] = (counts[c.s] || 0) + 1; });
-  Object.keys(counts).forEach(function(sk){
-    var n = counts[sk];
-    if(n > bestN || (n === bestN && (best < 0 || +sk < best))){ best = +sk; bestN = n; }
-  });
-  return best;
+/* 縛りの発生判定：スート集合が完全に一致したら、その集合（配列）を返す。一致しなければ null。
+   どちらかがジョーカーだけ等で集合が空なら発生しない。 */
+function dfLockMatchSuits(prevCards, combo){
+  var a = dfSuitSet(prevCards), b = dfSuitSet(combo);
+  if(!a.length || a.length !== b.length) return null;
+  for(var i=0;i<a.length;i++) if(a[i] !== b[i]) return null;
+  return a;
+}
+function dfLockLabel(st){
+  return (st.lockSuits || []).map(function(s){ return SUITS[s]; }).join("");
+}
+function dfLockNeedText(st){
+  var ss = (st.lockSuits || []).map(function(s){ return SUITS[s]; });
+  return ss.join("と") + (ss.length > 1 ? "を 1枚ずつ" : "を 1枚は");
 }
 function dfComboLegal(st, hand, combo){
   if(!dfAnalyzeCombo(st, combo)) return false;
@@ -1311,7 +1324,7 @@ function dfNewGame(settings, prevRanks){
     ranks: [], finished: [false,false,false,false], over: false, recorded: false,
     prevRanks: (prevRanks && prevRanks.length === 4) ? prevRanks.slice() : null,
     tributePending: null, tributeLog: [], miyakoOchi: false, miyakoPlayer: -1,
-    miyakoResolved: false, lockSuit: -1, gifted: [{},{},{},{}], giftGlowUntil: 0, lowWarn: true
+    miyakoResolved: false, lockSuits: [], gifted: [{},{},{},{}], giftGlowUntil: 0, lowWarn: true
   };
   if(st.prevRanks){
     var dai = st.prevRanks[0], fu = st.prevRanks[1], bin = st.prevRanks[2], daiBin = st.prevRanks[3];
@@ -1394,16 +1407,16 @@ function dfApplyPlay(st, p, combo){
   st.fieldPlayer = p;
   st.passCount = 0;
   st.emptyPasses = 0;
-  if(st.settings.lock && prevField && st.lockSuit < 0){
-    var lk = dfPickLockSuit(prevField.cards, combo);
-    if(lk >= 0) st.lockSuit = lk;
+  if(st.settings.lock && prevField && (!st.lockSuits || !st.lockSuits.length)){
+    var lk = dfLockMatchSuits(prevField.cards, combo);
+    if(lk) st.lockSuits = lk;
   }
   var eight = combo.some(function(c){ return !c.joker && c.r === 8; });
   if(st.settings.revolution && combo.length >= 4) st.revolution = !st.revolution;
   dfFinishCheck(st, p);
   if(st.over) return {eightCut: eight};
   if(eight && st.hands[p].length > 0){
-    st.field = null; st.fieldPlayer = -1; st.lockSuit = -1; st.turn = p;
+    st.field = null; st.fieldPlayer = -1; st.lockSuits = []; st.turn = p;
   } else {
     st.turn = dfNextActive(st, p);
   }
@@ -1427,7 +1440,7 @@ function dfApplyPass(st, p){
   st.passCount++;
   if(st.passCount >= dfActiveCount(st) - 1){
     var fp = st.fieldPlayer;
-    st.field = null; st.passCount = 0; st.fieldPlayer = -1; st.lockSuit = -1;
+    st.field = null; st.passCount = 0; st.fieldPlayer = -1; st.lockSuits = [];
     st.turn = st.finished[fp] ? dfNextActive(st, fp) : fp;
     return {flow:true};
   }
@@ -1661,7 +1674,7 @@ function dfCoachText(st, sel, ev, legal){
     return "出せるカードが ないから パスしよう。";
   }
   if(!sel.length){
-    if(st.lockSuit >= 0 && st.field) return "🔒 " + SUITS[st.lockSuit] + "で 縛られているよ。" + SUITS[st.lockSuit] + "を 1枚は 入れた 組み合わせで 出してね（ジョーカーだけの 手でも 出せるよ）。光っているカードから 選んでね。";
+    if(st.lockSuits && st.lockSuits.length && st.field) return "🔒 " + dfLockLabel(st) + "で 縛られているよ。" + dfLockNeedText(st) + " 入れた 組み合わせで 出してね（ジョーカーだけの 手でも 出せるよ）。光っているカードから 選んでね。";
     if(st.field && st.field.kind === "stairs") return "場は 階段だよ。同じ枚数の 階段で 出してね。いま出せるのは 光っているカードだよ。";
     if(!st.field && st.settings.stairs && legal.some(function(cb){ return dfAnalyzeCombo(st, cb).kind === "stairs"; }))
       return "場は 空っぽ。同じ数字の 組み合わせでも、同じマークの 連番（階段）でも 出せるよ。光っているカードから 選んでね。";
@@ -1680,7 +1693,7 @@ function dfCoachText(st, sel, ev, legal){
                                                               : "場は 階段じゃないよ。階段は 出せないから、同じ数字の 組み合わせで 出そう。";
   if(ev.reason === "count") return "場と 同じ " + st.field.cards.length + "枚で 出してね。";
   if(ev.reason === "finish") return "2・ジョーカー・8では あがれない ルールだよ。ほかの 出し方を 考えよう。";
-  if(ev.reason === "lock") return "🔒 " + SUITS[st.lockSuit] + "で 縛られているよ。その マークを 1枚は 入れてね（ジョーカーだけの 手なら 出せるよ）。";
+  if(ev.reason === "lock") return "🔒 " + dfLockLabel(st) + "で 縛られているよ。" + dfLockNeedText(st) + " 入れてね（ジョーカーだけの 手なら 出せるよ）。";
   if(ev.reason === "weak") return st.revolution ? "革命中！ 場より 弱いカードを 出してね。"
                                                 : "場より 強いカードを 出してね。";
   return "";
@@ -1702,7 +1715,7 @@ function renderDaifugo(){
   else f.innerHTML = '<span style="color:var(--sub);">（場は ながれたよ）</span>';
   $("df-field-info").innerHTML = (st.field ? PLAYER_NAMES[st.fieldPlayer] + " のカード" + (st.field.kind === "stairs" ? "（🪜 階段）" : "") : "好きな組み合わせを 出せるよ") +
     (st.revolution ? '　<span style="color:var(--red);font-weight:800;">🔄 革命中！ 強さが 逆だよ</span>' : "") +
-    (st.field && st.settings.lock && st.lockSuit >= 0 ? '　<span style="color:#b8860b;font-weight:800;">🔒 ' + SUITS[st.lockSuit] + "で 縛られているよ</span>" : "");
+    (st.field && st.settings.lock && st.lockSuits && st.lockSuits.length ? '　<span style="color:#b8860b;font-weight:800;">🔒 ' + dfLockLabel(st) + "で 縛られているよ</span>" : "");
   $("df-miyako-banner").style.display = st.miyakoOchi ? "block" : "none";
   if(st.miyakoOchi) $("df-miyako-banner").textContent = "🏯 都落ち！ " + PLAYER_NAMES[st.miyakoPlayer] + "（前の大富豪）は 4位（大貧民）確定で 抜けたよ";
   $("df-action").textContent = dfLastAction || "";
