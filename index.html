@@ -429,6 +429,7 @@
       <p style="margin:0;">⚠️ 家族で遊ぶ用の作りだよ：対戦の通信には全員の手札が含まれます。部屋の番号を知っている人だけが入れるので、番号は家族の外に教えないでね。</p>
     </div>
     <div class="banner warn" id="mp-error" style="display:none; margin-top:10px;"></div>
+    <div class="banner warn" id="mp-conn-banner" style="display:none; margin-top:10px;">📡 接続が切れています。再接続中…</div>
 
     <div class="panel" id="mp-home">
       <div class="field-label">あなたの名前</div>
@@ -459,6 +460,11 @@
 
     <div id="mp-game" style="display:none;">
       <div class="banner warn" id="mp-host-banner" style="display:none;">📡 ホストと通信できていません…ホストの画面が開いているか確認してね。</div>
+      <div class="banner warn" id="mp-cpu-banner" style="display:none;"></div>
+      <div class="banner" id="mp-send-status" style="display:none; background:#e8f4ff; border:2px solid #7db8e8;">
+        <span id="mp-send-text">📤 送信中…</span>
+        <button class="btn-pass" id="mp-resend" style="display:none; margin-top:8px; width:100%;">🔁 もう一度送る</button>
+      </div>
       <div class="cpu-row" id="mp-cpus"></div>
       <div class="panel">
         <div class="field-label">場のカード</div>
@@ -2129,6 +2135,42 @@ function mpSeatIsCpu(room, seat){
   if(!pl) return true;
   return (Date.now() - (pl.hb || 0)) > 15000;
 }
+/* RTDBは空配列を null で返す（上がった人の手札など）。読み戻した state は必ず正規化する。
+   正規化しないと hands[p] が null になり、描画が途中で止まって操作できなくなる（実機不具合の主因）。 */
+function mpAsArr(v){
+  if(Array.isArray(v)) return v;
+  if(v && typeof v === "object"){
+    var a = [];
+    Object.keys(v).forEach(function(k){ var i = parseInt(k, 10); if(!isNaN(i)) a[i] = v[k]; });
+    return a;
+  }
+  return [];
+}
+function mpNormalizeState(st){
+  if(!st || typeof st !== "object") return st;
+  st.hands = mpAsArr(st.hands);
+  for(var p = 0; p < 4; p++) st.hands[p] = mpAsArr(st.hands[p]);
+  st.finished = mpAsArr(st.finished);
+  st.seatCpu = mpAsArr(st.seatCpu);
+  st.ranks = mpAsArr(st.ranks);
+  st.lockSuits = mpAsArr(st.lockSuits);
+  st.tributePendings = mpAsArr(st.tributePendings);
+  st.tributeLog = mpAsArr(st.tributeLog);
+  if(st.field && st.field.cards) st.field.cards = mpAsArr(st.field.cards);
+  st.gifted = mpAsArr(st.gifted);
+  for(var g = 0; g < 4; g++){ if(!st.gifted[g] || typeof st.gifted[g] !== "object") st.gifted[g] = {}; }
+  return st;
+}
+function mpConnOk(){
+  if(!mp) return;
+  mp.failCount = 0;
+  var b = $("mp-conn-banner"); if(b) b.style.display = "none";
+}
+function mpConnFail(){
+  if(!mp) return;
+  mp.failCount = (mp.failCount || 0) + 1;
+  if(mp.failCount >= 2){ var b = $("mp-conn-banner"); if(b) b.style.display = "block"; }
+}
 function mpCardsByIds(hand, ids){
   if(!ids || !ids.length) return null;
   var byId = {}, used = {}, out = [];
@@ -2170,7 +2212,7 @@ function mpCreateRoom(){
       var sdf = save.cards.settings.df;
       mp = { role: "host", code: code, playerId: pid, name: name, seat: 0,
              settings: { revolution: !!sdf.revolution, supe3: !!sdf.supe3, stairs: sdf.stairs !== false, lock: !!sdf.lock },
-             state: null, room: null, selected: {}, sentActionId: "", seriesRanks: null, left: false, pollTimer: null, hbTimer: null };
+             state: null, room: null, selected: {}, sentActionId: "", seriesRanks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
       var room = { createdAt: Date.now(), status: "lobby", hostId: pid, settings: mp.settings, state: null, action: null, players: {} };
       room.players[pid] = { name: name, seat: 0, host: true, hb: Date.now() };
       mp.room = room;
@@ -2182,6 +2224,19 @@ function mpCreateRoom(){
   }
   return attempt(0).catch(function(e){ mpCommError(e); return false; });
 }
+function mpEnterRoom(code, room, pid, note){
+  var pl = room.players[pid];
+  mp = { role: room.hostId === pid ? "host" : "guest", code: code, playerId: pid,
+         name: pl.name, seat: pl.seat, settings: room.settings, state: null, room: room,
+         selected: {}, sentActionId: "", seriesRanks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
+  if(room.state){ mp.state = mpNormalizeState(room.state); if(room.state.ranks && room.state.over) mp.seriesRanks = room.state.ranks; }
+  mpSaveSession();
+  if(room.status === "lobby"){ mpShowPanel("lobby"); mpRenderLobby(room); }
+  else { mpShowPanel("game"); try{ mpRenderGame(); }catch(e){} }
+  if(note) mpError(note);
+  mpStartLoops();
+  return true;
+}
 function mpJoinRoom(code){
   var name = mpReadName();
   if(!name){ mpError("名前を入れてね"); return Promise.resolve(false); }
@@ -2190,13 +2245,29 @@ function mpJoinRoom(code){
   mpError("");
   return fbGet("rooms/" + code).then(function(room){
     if(!room){ mpError("その番号の部屋は ないよ。番号を 確かめてね"); return false; }
-    if(room.status !== "lobby"){ mpError("その部屋は もう ゲーム中だよ"); return false; }
     var arr = mpPlayersArr(room);
+    /* 復帰1：保存済みの自分の席がその部屋にあれば、対局中でも必ずその席に戻る（新規playerIdは発行しない） */
+    var s = save.cards.mp;
+    if(s && s.roomCode === code && s.playerId && room.players && room.players[s.playerId]){
+      return mpEnterRoom(code, room, s.playerId, "前の席に 戻ったよ");
+    }
+    /* 復帰2：同じ名前の席がある部屋では重複エントリを作らない。
+       その席の接続が切れていれば席を引き継ぎ、接続中なら名前を変えてもらう */
+    var same = null;
+    arr.forEach(function(pl){ if(pl.name === name) same = pl; });
+    if(same){
+      if((Date.now() - (same.hb || 0)) > 15000){
+        return mpEnterRoom(code, room, same.pid, "同じ名前の席が あったので、その席に 戻ったよ（前の接続は 切れていたみたい）");
+      }
+      mpError("その名前は もう この部屋で 使われているよ。名前を 変えてから 入ってね");
+      return false;
+    }
+    if(room.status !== "lobby"){ mpError("その部屋は もう ゲーム中だよ"); return false; }
     if(arr.length >= 4){ mpError("その部屋は 満員だよ"); return false; }
     var seat = 0; arr.forEach(function(pl){ if(pl.seat >= seat) seat = pl.seat + 1; });
     var pid = mpNewId();
     mp = { role: "guest", code: code, playerId: pid, name: name, seat: seat,
-           settings: room.settings, state: null, room: room, selected: {}, sentActionId: "", seriesRanks: null, left: false, pollTimer: null, hbTimer: null };
+           settings: room.settings, state: null, room: room, selected: {}, sentActionId: "", seriesRanks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
     return fbPatch("rooms/" + code + "/players/" + pid, { name: name, seat: seat, host: false, hb: Date.now() }).then(function(){
       mpSaveSession(); mpShowPanel("lobby"); mpRenderLobby(room); mpStartLoops();
       return true;
@@ -2208,16 +2279,8 @@ function mpTryRejoin(){
   if(!s || !s.roomCode || !s.playerId) return Promise.resolve(false);
   return fbGet("rooms/" + s.roomCode).then(function(room){
     if(!room || !room.players || !room.players[s.playerId]) return false;
-    var pl = room.players[s.playerId];
-    mp = { role: room.hostId === s.playerId ? "host" : "guest", code: s.roomCode, playerId: s.playerId,
-           name: pl.name, seat: pl.seat, settings: room.settings, state: null, room: room,
-           selected: {}, sentActionId: "", seriesRanks: null, left: false, pollTimer: null, hbTimer: null };
-    if(room.state){ mp.state = room.state; if(room.state.ranks && room.state.over) mp.seriesRanks = room.state.ranks; }
     $("mp-rejoin-note").textContent = "";
-    if(room.status === "lobby"){ mpShowPanel("lobby"); mpRenderLobby(room); }
-    else { mpShowPanel("game"); mpRenderGame(); }
-    mpStartLoops();
-    return true;
+    return mpEnterRoom(s.roomCode, room, s.playerId);
   }).catch(function(){ return false; });
 }
 
@@ -2226,14 +2289,23 @@ function mpStartLoops(){
   mpStopLoops();
   mp.hbTimer = setInterval(mpHeartbeat, 5000);
   mpHeartbeat();
+  mp.lastTickAt = Date.now();
   if(mp.role === "host") mp.pollTimer = setInterval(function(){ mpHostTick(); }, 1000);
   else mp.pollTimer = setInterval(function(){ mpGuestPoll(); }, 1200);
+  /* ウォッチドッグ：タイマーが止まって進行が止まったら自動で tick し直す */
+  mp.watchTimer = setInterval(mpWatchdog, 3000);
+}
+function mpWatchdog(){
+  if(!mp || mp.left) return;
+  if(Date.now() - (mp.lastTickAt || 0) < 4500) return;
+  if(mp.role === "host") mpHostTick(); else mpGuestPoll();
 }
 function mpStopLoops(){
   if(!mp) return;
   if(mp.pollTimer) clearInterval(mp.pollTimer);
   if(mp.hbTimer) clearInterval(mp.hbTimer);
-  mp.pollTimer = null; mp.hbTimer = null;
+  if(mp.watchTimer) clearInterval(mp.watchTimer);
+  mp.pollTimer = null; mp.hbTimer = null; mp.watchTimer = null;
 }
 function mpHeartbeat(){
   if(!mp || mp.left) return Promise.resolve();
@@ -2322,16 +2394,24 @@ function mpPublishState(){
   if(!st) return Promise.resolve();
   st.updatedAt = Date.now();
   st.seatCpu = [0, 1, 2, 3].map(function(s){ return mpSeatIsCpu(mp.room, s); });
-  return fbPut(mpRoomPath() + "/state", st).then(function(){ mpRenderGame(); });
+  return fbPut(mpRoomPath() + "/state", st).then(function(){ try{ mpRenderGame(); }catch(e){} });
 }
 function mpHostTick(){
+  /* ホスト自身の席が上がった後も、対局が over になるまでこのループは止めない。
+     action処理・CPU駆動・state書き込み・ハートビート監視はホストの役目として継続する
+     （1人用のスキップやタイマーとは完全に分離されている）。 */
   if(!mp || mp.role !== "host" || mp.left) return Promise.resolve();
+  if(mp.tickBusy) return Promise.resolve();
+  var self = mp; self.tickBusy = true; self.lastTickAt = Date.now();
   return fbGet(mpRoomPath()).then(function(room){
+    self.tickBusy = false;
+    if(!mp || mp !== self || self.left) return;
     if(!room){ mpRoomClosed(); return; }
+    mpConnOk();
     mp.room = room;
     if(room.status === "lobby"){ mpRenderLobby(room); return; }
     var st = mp.state;
-    if(!st){ if(room.state){ mp.state = room.state; mpRenderGame(); } return; }
+    if(!st){ if(room.state){ mp.state = mpNormalizeState(room.state); try{ mpRenderGame(); }catch(e){} } return; }
     var act = room.action;
     if(act && act.id && act.id !== st.appliedActionId){
       st.appliedActionId = act.id;
@@ -2343,7 +2423,7 @@ function mpHostTick(){
       fbPatch(mpRoomPath(), { status: "over" }).catch(function(){});
     }
     return mpPublishState();
-  }).catch(function(e){ mpCommError(e); });
+  }).catch(function(e){ self.tickBusy = false; mpConnFail(); mpCommError(e); });
 }
 function mpHostStart(again){
   if(!mp || mp.role !== "host") return Promise.resolve(false);
@@ -2374,22 +2454,55 @@ function mpHostStart(again){
 /* ---------- ゲスト ---------- */
 function mpGuestPoll(){
   if(!mp || mp.role !== "guest" || mp.left) return Promise.resolve();
+  if(mp.tickBusy) return Promise.resolve();
+  var self = mp; self.tickBusy = true; self.lastTickAt = Date.now();
   return fbGet(mpRoomPath()).then(function(room){
+    self.tickBusy = false;
+    if(!mp || mp !== self || self.left) return;
     if(!room){ mpRoomClosed(); return; }
+    mpConnOk();
     mp.room = room;
     if(room.status === "lobby"){ mpShowPanel("lobby"); mpRenderLobby(room); return; }
     if(room.state){
-      mp.state = room.state;
+      mp.state = mpNormalizeState(room.state);
+      if(mp.pendingAction && mp.state.appliedActionId === mp.pendingAction.id) mp.pendingAction = null;
       mpShowPanel("game");
-      mpRenderGame();
+      try{ mpRenderGame(); }catch(e){}
+      mpUpdateSendStatus();
     }
-  }).catch(function(e){ mpCommError(e); });
+  }).catch(function(e){ self.tickBusy = false; mpConnFail(); mpCommError(e); });
+}
+function mpUpdateSendStatus(){
+  var box = $("mp-send-status"); if(!box) return;
+  var pa = mp ? mp.pendingAction : null;
+  if(!pa){ box.style.display = "none"; return; }
+  if(mp.state && mp.state.appliedActionId === pa.id){ mp.pendingAction = null; box.style.display = "none"; return; }
+  box.style.display = "block";
+  if(Date.now() - pa.sentAt > 6000){
+    $("mp-send-text").textContent = "⚠️ ホストに届いていないみたい。";
+    $("mp-resend").style.display = "block";
+  } else {
+    $("mp-send-text").textContent = "📤 送信中…";
+    $("mp-resend").style.display = "none";
+  }
 }
 function mpSendAction(type, cardIds){
   if(!mp || mp.role !== "guest") return Promise.resolve(false);
-  var act = { id: mp.playerId + "-" + Date.now(), playerId: mp.playerId, seat: mp.seat, type: type, cardIds: cardIds || [], ts: Date.now() };
+  var act = { id: mp.playerId + "-" + Date.now() + "-" + Math.floor(Math.random() * 1e9).toString(36), playerId: mp.playerId, seat: mp.seat, type: type, cardIds: cardIds || [], ts: Date.now() };
   mp.sentActionId = act.id;
-  return fbPut(mpRoomPath() + "/action", act).then(function(){ return true; })
+  mp.pendingAction = { id: act.id, act: act, sentAt: Date.now() };
+  mpUpdateSendStatus();
+  setTimeout(function(){ mpUpdateSendStatus(); }, 6500);
+  return fbPut(mpRoomPath() + "/action", act).then(function(){ mpUpdateSendStatus(); return true; })
+    .catch(function(e){ mpCommError(e); mpUpdateSendStatus(); return false; });
+}
+function mpResendAction(){
+  if(!mp || mp.role !== "guest" || !mp.pendingAction) return Promise.resolve(false);
+  var pa = mp.pendingAction;
+  pa.sentAt = Date.now(); /* id は変えない：ホスト側の appliedActionId で二重適用を防ぐ */
+  mpUpdateSendStatus();
+  setTimeout(function(){ mpUpdateSendStatus(); }, 6500);
+  return fbPut(mpRoomPath() + "/action", pa.act).then(function(){ return true; })
     .catch(function(e){ mpCommError(e); return false; });
 }
 function mpRoomClosed(){
@@ -2413,6 +2526,20 @@ function mpLeave(){
   };
   if(role === "host") return fbDel("rooms/" + code).then(clear, clear);
   return fbDel("rooms/" + code + "/players/" + pid).then(clear, clear);
+}
+
+/* 画面がバックグラウンドから戻ったら、即座に再ポーリング＋ハートビートして復帰する */
+document.addEventListener("visibilitychange", function(){
+  if(document.hidden || !mp || mp.left) return;
+  mpHeartbeat();
+  if(mp.role === "host") mpHostTick(); else mpGuestPoll();
+});
+if(typeof window !== "undefined" && window.addEventListener){
+  window.addEventListener("focus", function(){
+    if(!mp || mp.left) return;
+    mpHeartbeat();
+    if(mp.role === "host") mpHostTick(); else mpGuestPoll();
+  });
 }
 
 /* ---------- ロビー描画 ---------- */
@@ -2485,12 +2612,25 @@ function mpCpuHtml(st, p){
     (st.turn === p && !st.over ? '<span class="cpu-think">考え中…</span>' : "");
 }
 function mpRenderGame(){
-  var st = mp && mp.state;
+  var st = mp && mpNormalizeState(mp.state);
   if(!st) return;
   var seat = mp.seat;
   var banner = $("mp-host-banner");
   if(mp.role === "guest") banner.style.display = (st.updatedAt && (Date.now() - st.updatedAt) > 9000) ? "block" : "none";
   else banner.style.display = "none";
+  /* 切断の可視化：接続が切れて CPU代行になっている席を対局中ずっと見えるバナーで出す */
+  var cpuBanner = $("mp-cpu-banner");
+  if(cpuBanner){
+    var dcNames = [];
+    if(mp.room && mp.room.players){
+      for(var dp = 0; dp < 4; dp++){
+        var dpl = mpSeatPlayer(mp.room, dp);
+        if(dpl && !st.finished[dp] && (Date.now() - (dpl.hb || 0)) > 15000) dcNames.push(dpl.name);
+      }
+    }
+    if(dcNames.length){ cpuBanner.textContent = "📡 " + dcNames.join("、") + " の接続が切れたので CPUが代行中だよ"; cpuBanner.style.display = "block"; }
+    else cpuBanner.style.display = "none";
+  }
   var box = $("mp-cpus"); box.innerHTML = "";
   for(var p = 0; p < 4; p++){
     if(p === seat) continue;
@@ -2573,6 +2713,7 @@ function mpRenderGame(){
     res.style.display = "none";
     $("mp-again").style.display = "none";
   }
+  mpUpdateSendStatus();
 }
 
 /* ---------- 対局操作 ---------- */
@@ -2612,6 +2753,7 @@ function mpRequestPass(){
   if(mpSelectedCards().length){ $("mp-pass-modal").classList.add("show"); return; }
   mpDoPass();
 }
+$("mp-resend").addEventListener("click", function(){ mpResendAction(); });
 $("mp-play").addEventListener("click", mpDoPlay);
 $("mp-pass").addEventListener("click", mpRequestPass);
 $("mp-pass-yes").addEventListener("click", mpDoPass);
