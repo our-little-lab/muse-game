@@ -69,14 +69,20 @@
   .tubes{display:flex; flex-wrap:wrap; gap:10px 8px; justify-content:center; padding:16px 6px 10px;}
   .tube{
     width:52px; height:196px; border:3px solid #9a8f7d; border-top:none; border-radius:0 0 26px 26px;
-    background:rgba(255,255,255,.55); display:flex; flex-direction:column-reverse; padding:5px 5px 7px; gap:3px;
+    background:rgba(255,255,255,.55); display:flex; flex-direction:column-reverse; padding:5px 5px 7px; gap:0;
     cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none;
     transition:transform .12s ease; position:relative;
   }
   .tube::before{content:""; position:absolute; top:-3px; left:-5px; right:-5px; height:8px; border:3px solid #9a8f7d; border-radius:6px; background:#fff;}
   .tube.sel{transform:translateY(-12px); border-color:var(--blue);}
   .tube.sel::before{border-color:var(--blue);}
-  .seg{height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:17px; color:rgba(255,255,255,.92); text-shadow:0 1px 2px rgba(0,0,0,.35);}
+  /* 液体の層：隙間なくつなげ、左右にガラス越しのツヤを入れる */
+  .seg{height:40px; border-radius:0; display:flex; align-items:center; justify-content:center; font-size:17px; color:rgba(255,255,255,.92); text-shadow:0 1px 2px rgba(0,0,0,.35); box-shadow:inset 3px 0 4px rgba(255,255,255,.18), inset -3px 0 4px rgba(0,0,0,.10);}
+  /* 一番下の層だけ、試験管の底のカーブに合わせて丸くする */
+  .seg-bottom{border-radius:2px 2px 20px 20px;}
+  /* 一番上の層（液体の表面）：少し丸み＋上からのハイライトで表面らしく */
+  .seg-top{border-radius:6px 6px 0 0; box-shadow:inset 0 5px 6px rgba(255,255,255,.55), inset 3px 0 4px rgba(255,255,255,.18), inset -3px 0 4px rgba(0,0,0,.10);}
+  .seg-bottom.seg-top{border-radius:6px 6px 20px 20px;}
   .sort-btns{display:flex; gap:8px; flex-wrap:wrap;}
   .sort-btns button{flex:1 1 30%; font-size:16px; font-weight:700; padding:12px 4px;}
   .btn-undo{background:#dbeafe; color:#1d4ed8;}
@@ -421,9 +427,13 @@
         <h4>🏗️ 建物と 板</h4>
         <ul>
           <li>🪚製材所：木から 板が 作れるよ。レベルを 上げると 製材係を たくさん（レベル×2台まで）置けるよ。</li>
-          <li>板は 🏠小屋の 材料と、⚡速さ強化に 必要な 大事な 資源だよ。</li>
+          <li>板の使い道：🏠小屋・⚡速さ強化の 材料のほか、🌬️風車・🔨大工小屋・🕰️時計台を 建てるのにも 必要な 大事な 資源だよ。</li>
           <li>🏠小屋：ロボットを あと6台 雇えるように なるよ。</li>
           <li>🏚️倉庫：資源の 上限が 2倍に なるよ。</li>
+          <li>🌾畑：放っておいても 食料が +0.3/秒 ふえるよ。</li>
+          <li>🌬️風車：放っておいても 食料が +0.5/秒 ふえるよ（畑と 合算されるよ）。</li>
+          <li>🔨大工小屋：製材が 速くなるよ（1軒で 板の生産 +50%。木の消費は そのまま）。</li>
+          <li>🕰️時計台：1軒だけ 建てられる 村の自慢の塔。建てると 村スコア +40点で、村の風景にも 時計台が 出るよ。</li>
         </ul>
         <h4>⚡ 強化</h4>
         <ul>
@@ -1426,10 +1436,18 @@ function renderSort(){
     d.className = "tube" + (idx===sortState.selected ? " sel" : "");
     d.setAttribute("role","button");
     d.setAttribute("aria-label","チューブ" + (idx+1));
-    t.forEach(function(col){
+    t.forEach(function(col, si){
       var seg = document.createElement("div");
-      seg.className = "seg";
-      seg.style.background = PALETTE[col].c;
+      var cls = "seg";
+      if(si === 0) cls += " seg-bottom";           /* 一番下＝試験管の底に沿って丸く */
+      if(si === t.length-1) cls += " seg-top";     /* 一番上＝液体の表面 */
+      seg.className = cls;
+      if(si === t.length-1){
+        /* 表面は上半分を明るくするグラデーションでツヤを出す */
+        seg.style.background = "linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.10) 45%, rgba(255,255,255,0) 78%), " + PALETTE[col].c;
+      } else {
+        seg.style.background = PALETTE[col].c;
+      }
       seg.textContent = PALETTE[col].s;
       d.appendChild(seg);
     });
@@ -1494,7 +1512,7 @@ function defaultVillage(){
     wood:0, stone:0, food:10, plank:0,
     totWood:0, totStone:0, totFood:0, totPlank:0,
     robots:0, assign:{wood:0, stone:0, food:0, plank:0},
-    bld:{sawmill:0, hut:0, warehouse:0, farm:0},
+    bld:{sawmill:0, hut:0, warehouse:0, farm:0, windmill:0, carpenter:0, clocktower:0},
     toolLevel:0, speedLevel:0,
     missionsClaimed:{},
     cleared:false, seenLevel:1
@@ -1508,7 +1526,13 @@ if(!save.village){ save.village = V; }
   if(typeof V.toolLevel !== "number" || !(V.toolLevel>=0)) V.toolLevel = 0;
   if(typeof V.speedLevel !== "number" || !(V.speedLevel>=0)) V.speedLevel = 0;
   V.toolLevel = Math.floor(V.toolLevel); V.speedLevel = Math.floor(V.speedLevel);
-  if(!V.bld) V.bld = {sawmill:0, hut:0, warehouse:0, farm:0};
+  if(!V.bld) V.bld = {sawmill:0, hut:0, warehouse:0, farm:0, windmill:0, carpenter:0, clocktower:0};
+  /* 新建物（風車・大工小屋・時計台）の軒数を旧セーブにも 0 で補完する */
+  ["sawmill","hut","warehouse","farm","windmill","carpenter","clocktower"].forEach(function(k){
+    if(typeof V.bld[k] !== "number" || !(V.bld[k]>=0)) V.bld[k] = 0;
+    V.bld[k] = Math.floor(V.bld[k]);
+  });
+  if(V.bld.clocktower > 1) V.bld.clocktower = 1; /* 時計台は1軒まで */
   if(!V.assign) V.assign = {wood:0, stone:0, food:0, plank:0};
   ["wood","stone","food","plank"].forEach(function(k){
     if(typeof V.assign[k] !== "number" || !(V.assign[k]>=0)) V.assign[k] = 0;
@@ -1527,6 +1551,7 @@ if(!save.village){ save.village = V; }
 })();
 var lastTick = Date.now();
 var lastSceneStage = -1;
+var lastClockTower = -1; /* 時計台の有無（風景に🕰️を出すか） */
 
 function storageCap(){ return 300 * Math.pow(2, V.bld.warehouse); }
 function robotCap(){ return 2 + V.bld.hut*6; }
@@ -1543,10 +1568,12 @@ function plankWorkerCap(){ return V.bld.sawmill * 2; }
 function isHungry(){ return V.food <= 0.01 && assignedCount() > 0; }
 function toolCost(){ var L = V.toolLevel; return { stone: 10 + 15*L, wood: 10 + 10*L }; }
 function speedCost(){ var L = V.speedLevel; return { plank: 8 + 8*L, stone: 20 + 20*L }; }
-function totalBuildings(){ return V.bld.sawmill + V.bld.hut + V.bld.warehouse + V.bld.farm; }
+function totalBuildings(){ return V.bld.sawmill + V.bld.hut + V.bld.warehouse + V.bld.farm + V.bld.windmill + V.bld.carpenter + V.bld.clocktower; }
 function villageScore(){
-  return Math.floor((V.totWood + V.totStone + V.totFood)/12 + V.totPlank*2 + V.robots*8 + totalBuildings()*12);
+  return Math.floor((V.totWood + V.totStone + V.totFood)/12 + V.totPlank*2 + V.robots*8 + totalBuildings()*12 + (V.bld.clocktower>0 ? 40 : 0));
 }
+/* 大工小屋：製材の効率倍率（1軒ごとに +50%）。製材の木消費には掛けない */
+function carpenterMult(){ return 1 + (V.bld.carpenter||0) * 0.5; }
 function villageLevel(){
   var sc = villageScore(), lv = 1;
   for(var i=0;i<LV_THRESHOLDS.length;i++) if(sc >= LV_THRESHOLDS[i]) lv = i+1;
@@ -1569,7 +1596,9 @@ function addRes(key, amt){
 /* 生産レート（1秒あたり）。基本レートはHTML版の値のまま、
    その上に 速さ強化（speedMultiplier）と おなか効率（×0.3）を掛ける（v5方式）。
    食料消費は「働いているロボット1台あたり 0.05/秒」、おなかすき中は消費も×0.3。
-   畑は係の速さではなく、放っておいても食料 +0.3/秒（1軒ごと）の自動生産。 */
+   畑は係の速さではなく、放っておいても食料 +0.3/秒（1軒ごと）の自動生産。
+   風車も同じ自動生産（+0.5/秒・1軒ごと）で畑と合算する。
+   大工小屋は製材の生産速度にだけ倍率（1軒 +50%）を掛け、木の消費は元のまま。 */
 function rates(){
   var hungry = isHungry();
   var eff = (hungry ? 0.3 : 1) * speedMultiplier();
@@ -1577,9 +1606,9 @@ function rates(){
     wood: V.assign.wood * 0.5 * eff,
     stone: V.assign.stone * 0.4 * eff,
     food: V.assign.food * 0.55 * eff,
-    farmFood: V.bld.farm * 0.3,
+    farmFood: V.bld.farm * 0.3 + V.bld.windmill * 0.5,
     plankWoodUse: V.assign.plank * 0.5 * eff,
-    plank: V.assign.plank * 0.3 * eff,
+    plank: V.assign.plank * 0.3 * eff * carpenterMult(),
     foodUse: assignedCount() * 0.05 * (hungry ? 0.3 : 1),
     hungry: hungry,
     eff: eff
@@ -1645,7 +1674,16 @@ var BUILDINGS = [
    cost:function(){ var n=V.bld.warehouse; return {wood:25+20*n, stone:15+15*n}; }},
   {key:"farm", ico:"🌾", name:"畑",
    eff:function(){ return "放っておいても 食料が ふえる（今 +" + (0.3*V.bld.farm).toFixed(1) + "/秒）"; },
-   cost:function(){ var n=V.bld.farm; return {wood:20+15*n, food:15+10*n}; }}
+   cost:function(){ var n=V.bld.farm; return {wood:20+15*n, food:15+10*n}; }},
+  {key:"windmill", ico:"🌬️", name:"風車",
+   eff:function(){ return "放っておいても 食料が ふえる（1軒 +0.5/秒、今 合計 +" + (0.5*V.bld.windmill).toFixed(1) + "/秒）"; },
+   cost:function(){ var n=V.bld.windmill, k=Math.pow(1.6,n); return {wood:Math.round(50*k), plank:Math.round(25*k)}; }},
+  {key:"carpenter", ico:"🔨", name:"大工小屋",
+   eff:function(){ return "製材が 速くなる（今 板の生産 ×" + carpenterMult().toFixed(1) + "倍。1軒で +50%）"; },
+   cost:function(){ var n=V.bld.carpenter, k=Math.pow(1.6,n); return {plank:Math.round(20*k), stone:Math.round(30*k)}; }},
+  {key:"clocktower", ico:"🕰️", name:"時計台", max:1,
+   eff:function(){ return V.bld.clocktower ? "村の 自慢の塔！ スコア +40点" : "建てると 村スコア +40点。村の風景にも 時計台が 出るよ（1軒まで）"; },
+   cost:function(){ return {wood:120, stone:120, plank:80}; }}
 ];
 /* ---- 強化（v5復元） ---- */
 var UPGRADES = [
@@ -1664,7 +1702,7 @@ var ASSIGN_DEFS = [
   {key:"wood", name:"🪵 木こり", rate:function(){ return "1台 " + (0.5*rates().eff).toFixed(2) + "/秒"; }},
   {key:"stone", name:"🪨 石ひろい", rate:function(){ return "1台 " + (0.4*rates().eff).toFixed(2) + "/秒"; }},
   {key:"food", name:"🍎 食料", rate:function(){ return "1台 " + (0.55*rates().eff).toFixed(2) + "/秒"; }},
-  {key:"plank", name:"🪚 製材（木→板）", rate:function(){ return V.bld.sawmill ? "1台 板" + (0.3*rates().eff).toFixed(2) + "/秒・木" + (0.5*rates().eff).toFixed(2) + "/秒 消費（" + plankWorkerCap() + "台まで）" : "製材所が 必要"; }}
+  {key:"plank", name:"🪚 製材（木→板）", rate:function(){ return V.bld.sawmill ? "1台 板" + (0.3*rates().eff*carpenterMult()).toFixed(2) + "/秒・木" + (0.5*rates().eff).toFixed(2) + "/秒 消費（" + plankWorkerCap() + "台まで）" : "製材所が 必要"; }}
 ];
 var SCENES = [
   {cls:"s1", sky:"☀️　　　　☁️", ground:"🌲 🏠 🌲", name:"ちいさな村"},
@@ -1679,17 +1717,22 @@ function renderVillage(){
   /* scene */
   var st = sceneStage(lv);
   var sceneEl = $("scene");
-  if(st !== lastSceneStage){
+  var ct = V.bld.clocktower>0 ? 1 : 0;
+  if(st !== lastSceneStage || ct !== lastClockTower){
     sceneEl.style.opacity = 0;
     var scn = SCENES[st];
+    /* 時計台を建てたら風景にも 🕰️ を出す（もともと含まれている絵には付けない） */
+    var groundStr = scn.ground;
+    if(ct && groundStr.indexOf("🕰️") < 0) groundStr += " 🕰️";
     setTimeout(function(){
       sceneEl.className = "scene " + scn.cls;
       $("scene-sky").textContent = scn.sky;
-      $("scene-ground").textContent = scn.ground;
+      $("scene-ground").textContent = groundStr;
       $("scene-name").textContent = scn.name;
       sceneEl.style.opacity = 1;
     }, lastSceneStage === -1 ? 0 : 250);
     lastSceneStage = st;
+    lastClockTower = ct;
   }
   /* level */
   $("lv-badge").textContent = "Lv." + lv;
@@ -5358,6 +5401,7 @@ $("reset-ok").addEventListener("click", function(){
   V = defaultVillage(); save.village = V;
   sortState.initial = []; sortState.tubes = []; sortState.history = [];
   lastSceneStage = -1;
+  lastClockTower = -1;
   persist();
   $("reset-modal").classList.remove("show");
   showScreen("scr-home");
