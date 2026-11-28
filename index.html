@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>ゲームスペース</title>
+<style>
+  :root{
+    --bg:#fdf6e3; --panel:#ffffff; --ink:#2d2a26; --sub:#6b6257;
+    --accent:#2e9e5b; --accent2:#ff8c42; --blue:#3a86ff; --red:#e4572e;
+    --line:#e5d9c3; --gold:#f4b942;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
+    font-size:17px; line-height:1.5;
+  }
+  button{
+    font-family:inherit; touch-action:manipulation; user-select:none; -webkit-user-select:none;
+    cursor:pointer; border:none; border-radius:16px; min-height:48px;
+  }
+  button:active{transform:scale(.96);}
+  button:disabled{opacity:.45; cursor:default;}
+  button:disabled:active{transform:none;}
+  .wrap{max-width:640px; margin:0 auto; padding:14px 12px 40px;}
+  .screen{display:none;}
+  .screen.on{display:block;}
+  h1{font-size:30px; margin:10px 0 4px; text-align:center;}
+  h2{font-size:22px; margin:18px 0 8px;}
+  .lead{text-align:center; color:var(--sub); font-size:16px; margin:0 0 14px;}
+  /* ---- home ---- */
+  .game-card{
+    display:block; width:100%; text-align:left; background:var(--panel);
+    border:3px solid var(--line); border-radius:22px; padding:18px 16px; margin:0 0 14px;
+    box-shadow:0 3px 0 var(--line);
+  }
+  .game-card .gc-title{font-size:24px; font-weight:800; display:block;}
+  .game-card .gc-desc{font-size:15px; color:var(--sub); display:block; margin-top:4px;}
+  .game-card .gc-status{font-size:14px; color:var(--accent); font-weight:700; display:block; margin-top:6px;}
+  .note-box{
+    background:#fff8e6; border:2px dashed var(--gold); border-radius:16px;
+    padding:12px 14px; font-size:14px; margin-top:20px;
+  }
+  .reset-btn{background:#f3e9e9; color:#a33; font-size:15px; padding:10px 18px; margin-top:12px; border:2px solid #e0c8c8;}
+  .back-btn{background:#efe7d6; color:var(--ink); font-size:16px; font-weight:700; padding:10px 16px; margin-bottom:10px;}
+  /* ---- common panels ---- */
+  .panel{background:var(--panel); border:2px solid var(--line); border-radius:18px; padding:12px 14px; margin-bottom:12px;}
+  .banner{
+    display:none; border-radius:16px; padding:12px 14px; font-size:17px; font-weight:700;
+    text-align:center; margin-bottom:12px;
+  }
+  .banner.show{display:block;}
+  .banner.warn{background:#ffe9d6; border:2px solid var(--accent2); color:#8a4a12;}
+  .banner.good{background:#e2f6e8; border:2px solid var(--accent); color:#14632f;}
+  .banner.clear{background:#fff3c4; border:3px solid var(--gold); color:#7a5200;}
+  /* ---- sort ---- */
+  .stage-row{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;}
+  .stage-btn{
+    flex:1 1 21%; background:#efe7d6; font-size:16px; font-weight:700; padding:8px 2px; min-height:52px;
+    border:2px solid transparent;
+  }
+  .stage-btn.cur{background:#fff; border-color:var(--blue); color:var(--blue);}
+  .stage-btn .best{display:block; font-size:11px; font-weight:400; color:var(--sub);}
+  .sort-info{display:flex; justify-content:space-between; align-items:center; font-size:17px; font-weight:700; margin:6px 2px 10px;}
+  .tubes{display:flex; flex-wrap:wrap; gap:10px 8px; justify-content:center; padding:16px 6px 10px;}
+  .tube{
+    width:52px; height:196px; border:3px solid #9a8f7d; border-top:none; border-radius:0 0 26px 26px;
+    background:rgba(255,255,255,.55); display:flex; flex-direction:column-reverse; padding:5px 5px 7px; gap:3px;
+    cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none;
+    transition:transform .12s ease; position:relative;
+  }
+  .tube::before{content:""; position:absolute; top:-3px; left:-5px; right:-5px; height:8px; border:3px solid #9a8f7d; border-radius:6px; background:#fff;}
+  .tube.sel{transform:translateY(-12px); border-color:var(--blue);}
+  .tube.sel::before{border-color:var(--blue);}
+  .seg{height:40px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:17px; color:rgba(255,255,255,.92); text-shadow:0 1px 2px rgba(0,0,0,.35);}
+  .sort-btns{display:flex; gap:8px; flex-wrap:wrap;}
+  .sort-btns button{flex:1 1 30%; font-size:16px; font-weight:700; padding:12px 4px;}
+  .btn-undo{background:#dbeafe; color:#1d4ed8;}
+  .btn-restart{background:#fde68a; color:#7a5200;}
+  .btn-new{background:#d9f2e2; color:#14632f;}
+  .howto{font-size:14px; color:var(--sub); margin:8px 2px 0;}
+  /* ---- village ---- */
+  .scene{
+    border-radius:18px; padding:14px 10px 10px; text-align:center; margin-bottom:12px;
+    border:2px solid var(--line); transition:opacity .5s ease; overflow:hidden;
+  }
+  .scene .sky{font-size:15px; letter-spacing:2px;}
+  .scene .ground{font-size:40px; line-height:1.25; letter-spacing:2px;}
+  .scene .scene-name{font-size:15px; font-weight:800; margin-top:4px;}
+  .scene.s1{background:linear-gradient(#bfe7ff,#eafbe7);}
+  .scene.s2{background:linear-gradient(#aee2ff,#e2f7d9);}
+  .scene.s3{background:linear-gradient(#9fd8ff,#fdf3c9);}
+  .scene.s4{background:linear-gradient(#8fd0ff,#ffeec2);}
+  .lv-row{display:flex; align-items:center; gap:10px;}
+  .lv-badge{
+    background:var(--accent); color:#fff; font-weight:800; font-size:18px; border-radius:12px;
+    padding:6px 12px; white-space:nowrap;
+  }
+  .lv-badge.bounce{animation:bounce .7s ease 3;}
+  @keyframes bounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px) scale(1.08)}}
+  .bar{flex:1; height:18px; background:#eee3cb; border-radius:9px; overflow:hidden;}
+  .bar > div{height:100%; background:linear-gradient(90deg,#57c785,#2e9e5b); width:0%; transition:width .4s ease;}
+  .lv-next{font-size:14px; color:var(--sub); white-space:nowrap;}
+  .goal-row{font-size:14px; margin-top:6px; color:var(--sub);}
+  .goal-row b{color:var(--ink);}
+  .res-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px;}
+  .res{
+    background:var(--panel); border:2px solid var(--line); border-radius:14px; padding:8px 4px; text-align:center;
+  }
+  .res .r-ico{font-size:24px;}
+  .res .r-num{font-size:19px; font-weight:800; display:block; white-space:nowrap;}
+  .res .r-cap{font-size:11px; color:var(--sub); display:block; white-space:nowrap;}
+  .tap-row{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:4px;}
+  .tap-btn{font-size:18px; font-weight:800; padding:14px 4px; color:#fff;}
+  .tap-wood{background:#43a35f;} .tap-stone{background:#7d8ca3;} .tap-food{background:#e2703a;}
+  .slow-note{font-size:14px; color:var(--red); font-weight:700; min-height:22px; text-align:center;}
+  .hire-btn{width:100%; background:var(--blue); color:#fff; font-size:18px; font-weight:800; padding:14px 8px;}
+  .hire-cost{font-size:14px; font-weight:400; display:block; margin-top:2px;}
+  .cap-line{font-size:15px; text-align:center; margin:8px 0 2px;}
+  .assign-row{display:flex; align-items:center; gap:8px; padding:8px 0; border-top:1px dashed var(--line);}
+  .assign-row:first-of-type{border-top:none;}
+  .assign-name{flex:1; font-size:16px; font-weight:700;}
+  .assign-name .rate{display:block; font-size:12px; font-weight:400; color:var(--sub);}
+  .pm-btn{width:52px; height:52px; min-height:52px; font-size:26px; font-weight:800; border-radius:50%; background:#efe7d6;}
+  .pm-btn.plus{background:#d9f2e2;}
+  .assign-num{font-size:20px; font-weight:800; min-width:34px; text-align:center;}
+  .idle-line{font-size:14px; color:var(--sub); text-align:center; margin-top:4px;}
+  .bld-row{display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px dashed var(--line);}
+  .bld-row:first-of-type{border-top:none;}
+  .bld-ico{font-size:34px;}
+  .bld-info{flex:1; min-width:0; overflow-wrap:anywhere;}
+  .bld-name{font-size:17px; font-weight:800;}
+  .bld-eff{font-size:13px; color:var(--sub);}
+  .bld-btn{background:var(--accent2); color:#fff; font-weight:800; font-size:15px; padding:10px 12px; white-space:nowrap;}
+  .bld-btn .cost{display:block; font-size:12px; font-weight:400;}
+  .mission{padding:10px 0; border-top:1px dashed var(--line);}
+  .mission:first-of-type{border-top:none;}
+  .m-top{display:flex; align-items:center; gap:8px;}
+  .m-name{flex:1; font-size:16px; font-weight:700;}
+  .m-prog{font-size:14px; color:var(--sub); white-space:nowrap;}
+  .m-bar{height:10px; background:#eee3cb; border-radius:5px; overflow:hidden; margin-top:6px;}
+  .m-bar > div{height:100%; background:var(--gold);}
+  .m-claim{background:var(--gold); color:#6b4e00; font-weight:800; font-size:15px; padding:10px 14px; animation:bounce .7s ease infinite alternate;}
+  .m-done{color:var(--accent); font-weight:800; font-size:15px;}
+  .m-reward{font-size:13px; color:var(--sub); margin-top:2px;}
+  /* levelup overlay banner */
+  .lvup{
+    display:none; position:fixed; left:50%; top:38%; transform:translate(-50%,-50%);
+    background:#fff3c4; border:4px solid var(--gold); color:#7a5200; border-radius:22px;
+    padding:22px 30px; font-size:26px; font-weight:800; text-align:center; z-index:50;
+    box-shadow:0 10px 40px rgba(0,0,0,.25); max-width:88vw;
+  }
+  .lvup.show{display:block; animation:pop .6s ease;}
+  @keyframes pop{0%{transform:translate(-50%,-50%) scale(.5)}60%{transform:translate(-50%,-50%) scale(1.12)}100%{transform:translate(-50%,-50%) scale(1)}}
+  .toast{
+    display:none; background:#e2f6e8; border:2px solid var(--accent); color:#14632f; border-radius:14px;
+    padding:10px 12px; font-size:15px; font-weight:700; margin-bottom:12px; text-align:center;
+  }
+  .toast.show{display:block;}
+  /* modal */
+  .modal-bg{display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:60; align-items:center; justify-content:center; padding:20px;}
+  .modal-bg.show{display:flex;}
+  .modal{background:#fff; border-radius:20px; padding:20px; max-width:420px; width:100%; text-align:center;}
+  .modal p{font-size:16px;}
+  .modal .row{display:flex; gap:10px; margin-top:14px;}
+  .modal button{flex:1; font-size:16px; font-weight:800; padding:12px;}
+  .btn-danger{background:#e4572e; color:#fff;}
+  .btn-cancel{background:#efe7d6;}
+  @media (max-width:380px){
+    .tube{width:46px; height:176px;} .seg{height:36px; font-size:15px;}
+    .res .r-num{font-size:16px;}
+    .scene .ground{font-size:32px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ HOME ============ -->
+  <section id="scr-home" class="screen on">
+    <h1>🎮 ゲームスペース</h1>
+    <p class="lead">あそびたい ゲームを えらんでね</p>
+
+    <button class="game-card" id="go-sort">
+      <span class="gc-title">🧪 いろソート</span>
+      <span class="gc-desc">チューブを タップして 色水を 注ぎ分けよう。同じ色を 1本に そろえたら クリア！ 全8ステージ。</span>
+      <span class="gc-status" id="home-sort-status"></span>
+    </button>
+
+    <button class="game-card" id="go-village">
+      <span class="gc-title">🌲 森の村オートメーション</span>
+      <span class="gc-desc">タップで 資源を 集めて、ロボットを 雇って 自動化。村レベル9が クリア目標だよ。</span>
+      <span class="gc-status" id="home-village-status"></span>
+    </button>
+
+    <div class="note-box">
+      <p style="margin:0 0 6px;">💾 進み具合はこの端末のブラウザに保存されます。ブラウザのデータを消すとリセットされます。</p>
+      <p style="margin:0;">📱 ホーム画面に 入れたいときは、ブラウザの メニューから「ホーム画面に追加」を えらんでね。</p>
+      <button class="reset-btn" id="btn-reset-all">さいしょから（全リセット）</button>
+    </div>
+  </section>
+
+  <!-- ============ SORT ============ -->
+  <section id="scr-sort" class="screen">
+    <button class="back-btn" data-back>← ゲーム選択</button>
+    <h1 style="font-size:26px;">🧪 いろソート</h1>
+    <p class="lead">チューブを タップ → もう1本を タップで 注げるよ。同じ色を 1本に そろえよう。</p>
+
+    <div class="stage-row" id="stage-row"></div>
+
+    <div class="banner warn" id="sort-stuck">😵 もう 注げる場所が ないみたい…。「1手もどす」で 1つ前に もどってみよう！</div>
+    <div class="banner good" id="sort-clear"></div>
+
+    <div class="panel">
+      <div class="sort-info">
+        <span id="sort-stage-name">ステージ 1</span>
+        <span id="sort-moves">0 手</span>
+      </div>
+      <div class="tubes" id="tubes"></div>
+    </div>
+
+    <div class="sort-btns">
+      <button class="btn-undo" id="sort-undo">↩️ 1手もどす</button>
+      <button class="btn-restart" id="sort-restart">🔄 はじめから</button>
+      <button class="btn-new" id="sort-new">🎲 別の問題</button>
+    </div>
+    <p class="howto">しっぱいは ないよ。詰まっても「1手もどす」で いつでも やり直せるよ。</p>
+  </section>
+
+  <!-- ============ VILLAGE ============ -->
+  <section id="scr-village" class="screen">
+    <button class="back-btn" data-back>← ゲーム選択</button>
+    <h1 style="font-size:26px;">🌲 森の村オートメーション</h1>
+
+    <div class="toast" id="offline-toast"></div>
+    <div class="banner clear" id="village-clear-banner">🏆 ゲームクリア！ でんせつの村に なったよ！ このまま 自由に 村づくりを 続けられるよ。</div>
+
+    <div class="scene s1" id="scene">
+      <div class="sky" id="scene-sky">☀️　　　　☁️</div>
+      <div class="ground" id="scene-ground">🌲 🏠 🌲</div>
+      <div class="scene-name" id="scene-name">ちいさな村</div>
+    </div>
+
+    <div class="panel">
+      <div class="lv-row">
+        <span class="lv-badge" id="lv-badge">Lv.1</span>
+        <div class="bar"><div id="lv-bar-fill"></div></div>
+        <span class="lv-next" id="lv-next"></span>
+      </div>
+      <div class="goal-row" id="goal-row"></div>
+    </div>
+
+    <div class="res-grid">
+      <div class="res"><span class="r-ico">🪵</span><span class="r-num" id="res-wood">0</span><span class="r-cap" id="cap-wood"></span></div>
+      <div class="res"><span class="r-ico">🪨</span><span class="r-num" id="res-stone">0</span><span class="r-cap" id="cap-stone"></span></div>
+      <div class="res"><span class="r-ico">🍎</span><span class="r-num" id="res-food">0</span><span class="r-cap" id="cap-food"></span></div>
+      <div class="res"><span class="r-ico">🪟</span><span class="r-num" id="res-plank">0</span><span class="r-cap" id="cap-plank"></span></div>
+    </div>
+
+    <h2>✋ 手であつめる</h2>
+    <div class="tap-row">
+      <button class="tap-btn tap-wood" data-tap="wood">🪵 木 +1</button>
+      <button class="tap-btn tap-stone" data-tap="stone">🪨 石 +1</button>
+      <button class="tap-btn tap-food" data-tap="food">🍎 食料 +1</button>
+    </div>
+    <div class="slow-note" id="slow-note"></div>
+
+    <h2>🤖 お手伝いロボット</h2>
+    <div class="panel">
+      <button class="hire-btn" id="hire-btn">🤖 ロボットを 雇う<span class="hire-cost" id="hire-cost"></span></button>
+      <div class="cap-line" id="robot-cap-line"></div>
+      <div id="assign-list"></div>
+      <div class="idle-line" id="idle-line"></div>
+    </div>
+
+    <h2>🏗️ 建物</h2>
+    <div class="panel" id="building-list"></div>
+
+    <h2>🎯 ミッション</h2>
+    <p style="font-size:14px;color:var(--sub);margin:0 0 6px;">数字が 目標に 届くと「達成待ち」に なるよ。「うけとる」を 押すと ご褒美が もらえて 完了だよ（ご褒美は 倉庫の 上限で 頭打ちに なるよ）。</p>
+    <div class="panel" id="mission-list"></div>
+  </section>
+</div>
+
+<div class="lvup" id="lvup-banner">🎉 村レベルアップ！<br><span id="lvup-text" style="font-size:20px;"></span></div>
+
+<div class="modal-bg" id="reset-modal">
+  <div class="modal">
+    <p><b>ぜんぶ さいしょからに する？</b><br>いろソートの 記録も、森の村も リセットされるよ。</p>
+    <div class="row">
+      <button class="btn-cancel" id="reset-cancel">やめる</button>
+      <button class="btn-danger" id="reset-ok">リセットする</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= SAVE ================= */
+var SAVE_KEY = "gameSpaceSaveV1";
+var save = null;
+function defaultSave(){
+  return {
+    sort: { cleared: {}, best: {} },
+    village: null,
+    savedAt: Date.now()
+  };
+}
+function loadSave(){
+  try{
+    var raw = localStorage.getItem(SAVE_KEY);
+    if(raw){ var s = JSON.parse(raw); if(s && s.sort && "village" in s) return s; }
+  }catch(e){}
+  return defaultSave();
+}
+function persist(){
+  save.savedAt = Date.now();
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){}
+}
+save = loadSave();
+
+/* ================= HELPERS ================= */
+function $(id){ return document.getElementById(id); }
+function fmt(n){ /* 10,000以上は万・億表記 */
+  n = Math.floor(n);
+  if(n >= 100000000){
+    var e = n/100000000; return (Math.floor(e*10)/10).toString().replace(/\.0$/,"") + "億";
+  }
+  if(n >= 10000){
+    var m = n/10000; return (Math.floor(m*10)/10).toString().replace(/\.0$/,"") + "万";
+  }
+  return n.toLocaleString("ja-JP");
+}
+function fmtFull(n){ return Math.floor(n).toLocaleString("ja-JP"); }
+function costText(c){
+  var parts = [];
+  if(c.wood) parts.push("🪵" + fmt(c.wood));
+  if(c.stone) parts.push("🪨" + fmt(c.stone));
+  if(c.food) parts.push("🍎" + fmt(c.food));
+  if(c.plank) parts.push("🪟" + fmt(c.plank));
+  return parts.join(" ");
+}
+function showScreen(id){
+  var screens = document.querySelectorAll(".screen");
+  for(var i=0;i<screens.length;i++) screens[i].classList.remove("on");
+  $(id).classList.add("on");
+  window.scrollTo(0,0);
+  refreshHome();
+}
+
+/* ================= SORT GAME ================= */
+var CAP = 4;
+var PALETTE = [
+  {c:"#e63946", s:"●"}, {c:"#3a86ff", s:"▲"}, {c:"#ffb703", s:"★"},
+  {c:"#2a9d8f", s:"◆"}, {c:"#8338ec", s:"♥"}, {c:"#fb6f92", s:"✚"},
+  {c:"#8a5a2b", s:"■"}
+];
+var STAGES = [3,3,4,4,5,5,6,7]; /* 色数 */
+var sortState = {
+  stage: 1, tubes: [], initial: [], history: [], moves: 0, selected: -1, clearedNow: false
+};
+
+function tubeUniform(t){ return t.length>0 && t.every(function(x){return x===t[0];}); }
+function isSolved(tubes){
+  return tubes.every(function(t){ return t.length===0 || (t.length===CAP && tubeUniform(t)); });
+}
+function topRun(t){
+  if(!t.length) return 0;
+  var col = t[t.length-1], n = 0;
+  for(var i=t.length-1;i>=0 && t[i]===col;i--) n++;
+  return n;
+}
+function canPour(tubes, from, to){
+  if(from===to) return false;
+  var f = tubes[from], t = tubes[to];
+  if(!f.length || t.length>=CAP) return false;
+  if(t.length && t[t.length-1] !== f[f.length-1]) return false;
+  if(!t.length && tubeUniform(f)) return false; /* 意味のない移動は不可 */
+  return true;
+}
+function doPour(tubes, from, to){
+  var f = tubes[from], t = tubes[to];
+  var run = topRun(f);
+  var space = CAP - t.length;
+  var n = Math.min(run, space);
+  var col = f[f.length-1];
+  for(var i=0;i<n;i++){ f.pop(); t.push(col); }
+  return n;
+}
+function hasLegalMove(tubes){
+  for(var i=0;i<tubes.length;i++) for(var j=0;j<tubes.length;j++){
+    if(canPour(tubes,i,j)) return true;
+  }
+  return false;
+}
+/* 解けることを保証：完成状態から逆操作（合法な注ぎ）で問題を作り、ソルバーでも検証する */
+function genFromSolved(nColors){
+  var tubes = [];
+  var i;
+  for(i=0;i<nColors;i++){ tubes.push([i,i,i,i]); }
+  tubes.push([]); tubes.push([]);
+  var total = tubes.length;
+  var lastFrom = -1, lastTo = -1;
+  var steps = 60 + nColors*30;
+  for(var s=0;s<steps;s++){
+    var options = [];
+    for(var a=0;a<total;a++) for(var b=0;b<total;b++){
+      if(a===lastTo && b===lastFrom) continue; /* 直前の逆操作は避ける */
+      if(!tubes[a].length || tubes[b].length>=CAP) continue;
+      if(tubes[b].length && tubes[b][tubes[b].length-1] !== tubes[a][tubes[a].length-1]) continue;
+      if(!tubes[b].length && tubeUniform(tubes[a])) continue;
+      options.push([a,b]);
+    }
+    if(!options.length) break;
+    var pick = options[Math.floor(Math.random()*options.length)];
+    doPour(tubes, pick[0], pick[1]);
+    lastFrom = pick[0]; lastTo = pick[1];
+  }
+  return tubes;
+}
+function badInitial(tubes){
+  for(var i=0;i<tubes.length;i++){
+    var t = tubes[i];
+    if(t.length===CAP && tubeUniform(t)) return true;      /* 完成チューブ */
+    if(t.length>=3 && t[0]===t[1] && t[1]===t[2]) return true; /* 下3段同色 */
+  }
+  return false;
+}
+function stateKey(tubes){ return tubes.map(function(t){return t.join(",");}).join("|"); }
+function heuristic(tubes){
+  /* 色の固まり（ラン）の数＋混ざり具合。小さいほど完成に近い */
+  var runs = 0, buried = 0;
+  for(var i=0;i<tubes.length;i++){
+    var t = tubes[i];
+    for(var j=0;j<t.length;j++){
+      if(j===0 || t[j]!==t[j-1]) runs++;
+      if(j>0 && t[j]!==t[0]) buried++;
+    }
+  }
+  return runs*4 + buried;
+}
+function solveCheck(start){
+  /* 最良優先探索で解けるか検証（展開数に上限） */
+  var seen = {};
+  var heap = []; /* [h, state] の最小ヒープ代わりに単純配列＋線形最小抽出（状態数は小さい） */
+  var s0 = start.map(function(t){return t.slice();});
+  heap.push([heuristic(s0), s0]);
+  seen[stateKey(s0)] = 1;
+  var nodes = 0;
+  while(heap.length){
+    var mi = 0;
+    for(var k=1;k<heap.length;k++) if(heap[k][0] < heap[mi][0]) mi = k;
+    var cur = heap.splice(mi,1)[0][1];
+    if(isSolved(cur)) return true;
+    if(++nodes > 4000) return false;
+    for(var i=0;i<cur.length;i++) for(var j=0;j<cur.length;j++){
+      if(!canPour(cur,i,j)) continue;
+      var nxt = cur.map(function(t){return t.slice();});
+      doPour(nxt,i,j);
+      var key = stateKey(nxt);
+      if(!seen[key]){ seen[key]=1; heap.push([heuristic(nxt), nxt]); }
+    }
+  }
+  return false;
+}
+function genRandom(nColors){
+  var units = [];
+  for(var c=0;c<nColors;c++) for(var u=0;u<CAP;u++) units.push(c);
+  for(var i=units.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var tmp = units[i]; units[i]=units[j]; units[j]=tmp;
+  }
+  var tubes = [];
+  for(var t=0;t<nColors;t++) tubes.push(units.slice(t*CAP, t*CAP+CAP));
+  tubes.push([]); tubes.push([]);
+  return tubes;
+}
+function generatePuzzle(nColors){
+  for(var attempt=0; attempt<120; attempt++){
+    var tubes = genRandom(nColors);
+    if(isSolved(tubes)) continue;
+    if(badInitial(tubes)) continue;
+    if(!hasLegalMove(tubes)) continue;
+    if(solveCheck(tubes)) return tubes;
+  }
+  for(var attempt2=0; attempt2<120; attempt2++){
+    var t2 = genFromSolved(nColors);
+    if(isSolved(t2)) continue;
+    if(badInitial(t2)) continue;
+    if(!hasLegalMove(t2)) continue;
+    if(solveCheck(t2)) return t2;
+  }
+  return genRandom(nColors);
+}
+function startStage(stage, newProblem){
+  sortState.stage = stage;
+  if(newProblem || !sortState.initial.length || sortState.stageChanged){
+    sortState.tubes = generatePuzzle(STAGES[stage-1]);
+    sortState.initial = sortState.tubes.map(function(t){return t.slice();});
+  }
+  sortState.tubes = sortState.initial.map(function(t){return t.slice();});
+  sortState.history = [];
+  sortState.moves = 0;
+  sortState.selected = -1;
+  sortState.clearedNow = false;
+  renderSort();
+}
+function renderStageRow(){
+  var row = $("stage-row"); row.innerHTML = "";
+  for(var s=1;s<=8;s++){
+    (function(s){
+      var b = document.createElement("button");
+      b.className = "stage-btn" + (s===sortState.stage ? " cur" : "");
+      var cleared = save.sort.cleared[s];
+      var best = save.sort.best[s];
+      b.innerHTML = (cleared ? "✅ " : "") + "ステージ" + s +
+        '<span class="best">' + STAGES[s-1] + "色" + (best ? "・ベスト " + best + "手" : "") + "</span>";
+      b.addEventListener("click", function(){
+        sortState.stageChanged = true;
+        startStage(s, true);
+        sortState.stageChanged = false;
+      });
+      row.appendChild(b);
+    })(s);
+  }
+}
+function renderSort(){
+  renderStageRow();
+  $("sort-stage-name").textContent = "ステージ " + sortState.stage + "（" + STAGES[sortState.stage-1] + "色）";
+  $("sort-moves").textContent = sortState.moves + " 手";
+  var box = $("tubes"); box.innerHTML = "";
+  sortState.tubes.forEach(function(t, idx){
+    var d = document.createElement("div");
+    d.className = "tube" + (idx===sortState.selected ? " sel" : "");
+    d.setAttribute("role","button");
+    d.setAttribute("aria-label","チューブ" + (idx+1));
+    t.forEach(function(col){
+      var seg = document.createElement("div");
+      seg.className = "seg";
+      seg.style.background = PALETTE[col].c;
+      seg.textContent = PALETTE[col].s;
+      d.appendChild(seg);
+    });
+    d.addEventListener("click", function(){ onTubeTap(idx); });
+    box.appendChild(d);
+  });
+  var solved = isSolved(sortState.tubes);
+  var clearEl = $("sort-clear");
+  if(solved && sortState.moves>0){
+    clearEl.className = "banner good show";
+    clearEl.innerHTML = "🎉 クリア！ " + sortState.moves + "手で そろえたよ！" +
+      (sortState.stage < 8 ? ' <button id="sort-next" style="background:#2e9e5b;color:#fff;font-weight:800;padding:10px 18px;font-size:16px;margin-left:6px;">つぎのステージ →</button>' : " ぜんぶのステージ クリア おめでとう！🏆");
+    var nx = $("sort-next");
+    if(nx) nx.addEventListener("click", function(){ sortState.stageChanged = true; startStage(sortState.stage+1, true); sortState.stageChanged = false; });
+  } else {
+    clearEl.className = "banner good"; clearEl.innerHTML = "";
+  }
+  var stuck = !solved && sortState.moves>0 && !hasLegalMove(sortState.tubes);
+  $("sort-stuck").className = "banner warn" + (stuck ? " show" : "");
+}
+function onTubeTap(idx){
+  if(isSolved(sortState.tubes) && sortState.moves>0) return;
+  if(sortState.selected === -1){
+    if(sortState.tubes[idx].length) sortState.selected = idx;
+    renderSort(); return;
+  }
+  if(sortState.selected === idx){ sortState.selected = -1; renderSort(); return; }
+  var from = sortState.selected;
+  if(canPour(sortState.tubes, from, idx)){
+    sortState.history.push(sortState.tubes.map(function(t){return t.slice();}));
+    doPour(sortState.tubes, from, idx);
+    sortState.moves++;
+    sortState.selected = -1;
+    if(isSolved(sortState.tubes)){
+      var st = sortState.stage;
+      save.sort.cleared[st] = true;
+      if(!save.sort.best[st] || sortState.moves < save.sort.best[st]) save.sort.best[st] = sortState.moves;
+      persist();
+      if(navigator.vibrate) navigator.vibrate(120);
+    }
+  } else {
+    sortState.selected = sortState.tubes[idx].length ? idx : -1;
+  }
+  renderSort();
+}
+$("sort-undo").addEventListener("click", function(){
+  if(!sortState.history.length) return;
+  sortState.tubes = sortState.history.pop();
+  sortState.moves = Math.max(0, sortState.moves-1);
+  sortState.selected = -1;
+  renderSort();
+});
+$("sort-restart").addEventListener("click", function(){ startStage(sortState.stage, false); });
+$("sort-new").addEventListener("click", function(){ startStage(sortState.stage, true); });
+
+/* ================= VILLAGE GAME ================= */
+var LV_THRESHOLDS = [0,25,55,90,130,175,210,235,250]; /* Lv1..9 */
+var CLEAR_SCORE = 250;
+function defaultVillage(){
+  return {
+    wood:0, stone:0, food:10, plank:0,
+    totWood:0, totStone:0, totFood:0, totPlank:0,
+    robots:0, assign:{wood:0, stone:0, food:0, plank:0},
+    bld:{sawmill:0, hut:0, warehouse:0, farm:0},
+    missionsClaimed:{},
+    cleared:false, seenLevel:1
+  };
+}
+var V = save.village || defaultVillage();
+if(!save.village){ save.village = V; }
+var lastTick = Date.now();
+var lastSceneStage = -1;
+
+function storageCap(){ return 300 * Math.pow(2, V.bld.warehouse); }
+function robotCap(){ return 6 + V.bld.hut*6; }
+function robotCost(){
+  var k = Math.pow(1.28, V.robots);
+  return { wood: Math.round(40*k), food: Math.round(25*k) };
+}
+function totalBuildings(){ return V.bld.sawmill + V.bld.hut + V.bld.warehouse + V.bld.farm; }
+function villageScore(){
+  return Math.floor((V.totWood + V.totStone + V.totFood)/12 + V.totPlank*2 + V.robots*8 + totalBuildings()*12);
+}
+function villageLevel(){
+  var sc = villageScore(), lv = 1;
+  for(var i=0;i<LV_THRESHOLDS.length;i++) if(sc >= LV_THRESHOLDS[i]) lv = i+1;
+  return lv;
+}
+function canAfford(c){
+  return (!c.wood || V.wood>=c.wood) && (!c.stone || V.stone>=c.stone) &&
+         (!c.food || V.food>=c.food) && (!c.plank || V.plank>=c.plank);
+}
+function payCost(c){
+  if(c.wood) V.wood-=c.wood; if(c.stone) V.stone-=c.stone;
+  if(c.food) V.food-=c.food; if(c.plank) V.plank-=c.plank;
+}
+function addRes(key, amt){
+  var cap = storageCap();
+  var before = V[key];
+  V[key] = Math.min(cap, V[key] + amt);
+  return V[key] - before;
+}
+/* 生産レート（1秒あたり） */
+function rates(){
+  var slow = (V.food <= 0 && V.robots > 0) ? 0.3 : 1;
+  return {
+    wood: V.assign.wood * 0.5 * slow,
+    stone: V.assign.stone * 0.4 * slow,
+    food: V.assign.food * 0.55 * (1 + 0.4*V.bld.farm) * slow,
+    plankWoodUse: V.assign.plank * 0.5,
+    plank: V.assign.plank * 0.3 * slow,
+    foodUse: V.robots * 0.06
+  };
+}
+function simulate(dtSec){
+  if(dtSec <= 0) return {wood:0,stone:0,food:0,plank:0};
+  var gains = {wood:0,stone:0,food:0,plank:0};
+  var steps = Math.min(720, Math.max(1, Math.ceil(dtSec/10)));
+  var step = dtSec/steps;
+  for(var i=0;i<steps;i++){
+    var r = rates();
+    /* 製材：木が足りない分は止まる */
+    var plankActive = r.plank;
+    if(V.bld.sawmill>0 && r.plankWoodUse>0){
+      var need = r.plankWoodUse*step;
+      if(V.wood < need){ plankActive = r.plank * (need>0 ? V.wood/need : 0); }
+      var used = Math.min(V.wood, need);
+      V.wood -= used;
+    }
+    gains.wood += addRes("wood", r.wood*step); V.totWood += r.wood*step;
+    gains.stone += addRes("stone", r.stone*step); V.totStone += r.stone*step;
+    gains.plank += addRes("plank", plankActive*step); V.totPlank += plankActive*step;
+    var foodProd = r.food*step;
+    V.food += foodProd; V.totFood += foodProd;
+    /* 食料消費（マイナスにはしない） */
+    V.food = Math.max(0, V.food - r.foodUse*step);
+    if(V.food > storageCap()) V.food = storageCap();
+    gains.food = V.food; /* foodは純増減を別途扱う */
+  }
+  return gains;
+}
+/* ---- ミッション ---- */
+var MISSIONS = [
+  {name:"🪵 木を 50 集める", stat:function(){return V.totWood;}, target:50, reward:{food:20}},
+  {name:"🍎 食料を 50 集める", stat:function(){return V.totFood;}, target:50, reward:{wood:30}},
+  {name:"🪨 石を 50 集める", stat:function(){return V.totStone;}, target:50, reward:{wood:30}},
+  {name:"🤖 ロボットを 2台にする", stat:function(){return V.robots;}, target:2, reward:{stone:40}},
+  {name:"🪵 木を 300 集める", stat:function(){return V.totWood;}, target:300, reward:{stone:60}},
+  {name:"🪟 板を 20 作る", stat:function(){return V.totPlank;}, target:20, reward:{wood:80}},
+  {name:"🤖 ロボットを 5台にする", stat:function(){return V.robots;}, target:5, reward:{food:80}},
+  {name:"🏠 小屋を 2棟 建てる", stat:function(){return V.bld.hut;}, target:2, reward:{stone:80}},
+  {name:"🪨 石を 500 集める", stat:function(){return V.totStone;}, target:500, reward:{plank:20}},
+  {name:"🍎 食料を 800 集める", stat:function(){return V.totFood;}, target:800, reward:{wood:150}},
+  {name:"🪟 板を 100 作る", stat:function(){return V.totPlank;}, target:100, reward:{stone:150}},
+  {name:"🤖 ロボットを 10台にする", stat:function(){return V.robots;}, target:10, reward:{food:150}},
+  {name:"⭐ 村レベル 5 になる", stat:function(){return villageLevel();}, target:5, reward:{plank:40}},
+  {name:"🪵 木を 3,000 集める", stat:function(){return V.totWood;}, target:3000, reward:{stone:300}},
+  {name:"🤖 ロボットを 16台にする", stat:function(){return V.robots;}, target:16, reward:{plank:80}},
+  {name:"👑 村レベル 9 になる", stat:function(){return villageLevel();}, target:9, reward:{wood:500}}
+];
+var BUILDINGS = [
+  {key:"sawmill", ico:"🪚", name:"製材所", max:1,
+   eff:function(){ return V.bld.sawmill ? "たてたよ！「製材」係が 使える" : "「製材」係が 使えるように なる（木→板）"; },
+   cost:function(){ return {wood:80, stone:40}; }},
+  {key:"hut", ico:"🏠", name:"小屋",
+   eff:function(){ return "ロボットの 雇用上限 +6（今 " + robotCap() + "台まで）"; },
+   cost:function(){ var k=Math.pow(1.5,V.bld.hut); return {wood:Math.round(50*k), stone:Math.round(20*k)}; }},
+  {key:"warehouse", ico:"🏚️", name:"倉庫",
+   eff:function(){ return "資源の 上限が 2倍： " + fmtFull(storageCap()) + " → " + fmtFull(storageCap()*2); },
+   cost:function(){ var k=Math.pow(1.6,V.bld.warehouse); return {wood:Math.round(30*k), stone:Math.round(30*k)}; }},
+  {key:"farm", ico:"🌾", name:"畑",
+   eff:function(){ return "食料係の 速さ +40%（今 " + Math.round((1+0.4*V.bld.farm)*100) + "%）"; },
+   cost:function(){ var k=Math.pow(1.5,V.bld.farm); return {wood:Math.round(40*k), stone:Math.round(15*k)}; }}
+];
+var ASSIGN_DEFS = [
+  {key:"wood", name:"🪵 木こり", rate:function(){ return "1台 " + fmt(rates().wood && V.assign.wood ? rates().wood/V.assign.wood : 0.5) + "/秒"; }},
+  {key:"stone", name:"🪨 石ひろい", rate:function(){ return "1台 0.4/秒"; }},
+  {key:"food", name:"🍎 食料", rate:function(){ return "1台 " + (0.55*(1+0.4*V.bld.farm)).toFixed(2) + "/秒"; }},
+  {key:"plank", name:"🪚 製材（木→板）", rate:function(){ return V.bld.sawmill ? "1台 板0.3/秒・木0.5/秒 消費" : "製材所が 必要"; }}
+];
+var SCENES = [
+  {cls:"s1", sky:"☀️　　　　☁️", ground:"🌲 🏠 🌲", name:"ちいさな村"},
+  {cls:"s2", sky:"☀️　　☁️　　☁️", ground:"🌲 🏠 🪚 🏠 🌲", name:"製材所のある村"},
+  {cls:"s3", sky:"🌤️　　☁️　　🦅", ground:"🏠 🌾 🏠 🪚 🏠 🌲", name:"家と畑の町"},
+  {cls:"s4", sky:"✨ 🌤️ ☁️ ✨", ground:"🏠 ⛲ 🕰️ 🏠 🌾 ✨", name:"時計台と噴水の でんせつの村"}
+];
+function sceneStage(lv){ return lv<=2 ? 0 : lv<=4 ? 1 : lv<=7 ? 2 : 3; }
+
+function renderVillage(){
+  var lv = villageLevel(), sc = villageScore();
+  /* scene */
+  var st = sceneStage(lv);
+  var sceneEl = $("scene");
+  if(st !== lastSceneStage){
+    sceneEl.style.opacity = 0;
+    var scn = SCENES[st];
+    setTimeout(function(){
+      sceneEl.className = "scene " + scn.cls;
+      $("scene-sky").textContent = scn.sky;
+      $("scene-ground").textContent = scn.ground;
+      $("scene-name").textContent = scn.name;
+      sceneEl.style.opacity = 1;
+    }, lastSceneStage === -1 ? 0 : 250);
+    lastSceneStage = st;
+  }
+  /* level */
+  $("lv-badge").textContent = "Lv." + lv;
+  if(lv >= 9){
+    $("lv-bar-fill").style.width = "100%";
+    $("lv-next").textContent = "MAX";
+    $("goal-row").innerHTML = "🏆 <b>ゲームクリア！</b> スコア " + fmt(sc) + "点。このまま 村づくりを 続けられるよ。";
+  } else {
+    var cur = LV_THRESHOLDS[lv-1], nxt = LV_THRESHOLDS[lv];
+    var pct = Math.max(0, Math.min(100, (sc-cur)/(nxt-cur)*100));
+    $("lv-bar-fill").style.width = pct + "%";
+    $("lv-next").textContent = "あと " + (nxt-sc) + "点";
+    $("goal-row").innerHTML = "🎯 クリア目標は <b>Lv.9（" + CLEAR_SCORE + "点）</b>。スコア " + fmt(sc) + "点 ／ あと <b>" + (CLEAR_SCORE-sc) + "点</b>";
+  }
+  $("village-clear-banner").className = "banner clear" + (V.cleared ? " show" : "");
+  /* resources */
+  var cap = storageCap();
+  $("res-wood").textContent = fmt(V.wood);
+  $("res-stone").textContent = fmt(V.stone);
+  $("res-food").textContent = fmt(V.food);
+  $("res-plank").textContent = fmt(V.plank);
+  var capTxt = "/ " + fmtFull(cap);
+  $("cap-wood").textContent = capTxt; $("cap-stone").textContent = capTxt;
+  $("cap-food").textContent = capTxt; $("cap-plank").textContent = capTxt;
+  /* slow note */
+  $("slow-note").textContent = (V.food<=0 && V.robots>0) ? "⚠️ 食料が 0！ ロボットが ゆっくりに なってるよ。食料係を 増やそう。" :
+    (V.assign.plank>0 && V.wood<=0 ? "⚠️ 木が 0！ 製材が 止まってるよ。木こりを 増やそう。" : "");
+  /* hire */
+  var cost = robotCost();
+  var hireBtn = $("hire-btn");
+  $("hire-cost").textContent = costText(cost) + " が必要";
+  hireBtn.disabled = !(canAfford(cost) && V.robots < robotCap());
+  $("robot-cap-line").innerHTML = "ロボット <b>" + V.robots + "台</b> ／ 雇用上限 <b>" + robotCap() + "台</b>" +
+    (V.robots>=robotCap() ? "（小屋を 建てると 増えるよ）" : "");
+  /* assign */
+  var al = $("assign-list"); al.innerHTML = "";
+  var assigned = V.assign.wood + V.assign.stone + V.assign.food + V.assign.plank;
+  ASSIGN_DEFS.forEach(function(def){
+    var row = document.createElement("div"); row.className = "assign-row";
+    var locked = def.key==="plank" && !V.bld.sawmill;
+    row.innerHTML = '<div class="assign-name">' + def.name + '<span class="rate">' + def.rate() + "</span></div>";
+    var minus = document.createElement("button"); minus.className = "pm-btn"; minus.textContent = "−";
+    minus.disabled = V.assign[def.key]<=0;
+    minus.addEventListener("click", function(){ if(V.assign[def.key]>0){ V.assign[def.key]--; persist(); renderVillage(); } });
+    var num = document.createElement("span"); num.className = "assign-num"; num.textContent = V.assign[def.key];
+    var plus = document.createElement("button"); plus.className = "pm-btn plus"; plus.textContent = "+";
+    plus.disabled = locked || assigned>=V.robots;
+    plus.addEventListener("click", function(){
+      var tot = V.assign.wood+V.assign.stone+V.assign.food+V.assign.plank;
+      if(tot<V.robots){ V.assign[def.key]++; persist(); renderVillage(); }
+    });
+    row.appendChild(minus); row.appendChild(num); row.appendChild(plus);
+    al.appendChild(row);
+  });
+  $("idle-line").textContent = "あそんでいる ロボット：" + (V.robots-assigned) + "台（+ボタンで 係に つけよう）";
+  /* buildings */
+  var bl = $("building-list"); bl.innerHTML = "";
+  BUILDINGS.forEach(function(b){
+    var row = document.createElement("div"); row.className = "bld-row";
+    var count = V.bld[b.key];
+    var maxed = b.max && count>=b.max;
+    row.innerHTML = '<span class="bld-ico">' + b.ico + '</span><div class="bld-info"><div class="bld-name">' +
+      b.name + "（" + count + '棟）</div><div class="bld-eff">' + b.eff() + "</div></div>";
+    var btn = document.createElement("button"); btn.className = "bld-btn";
+    if(maxed){ btn.textContent = "完成！"; btn.disabled = true; }
+    else {
+      var c = b.cost();
+      btn.innerHTML = "建てる<span class='cost'>" + costText(c) + "</span>";
+      btn.disabled = !canAfford(c);
+      btn.addEventListener("click", function(){
+        var cc = b.cost();
+        if(canAfford(cc) && !(b.max && V.bld[b.key]>=b.max)){ payCost(cc); V.bld[b.key]++; persist(); renderVillage(); }
+      });
+    }
+    row.appendChild(btn);
+    bl.appendChild(row);
+  });
+  /* missions */
+  var ml = $("mission-list"); ml.innerHTML = "";
+  MISSIONS.forEach(function(m, i){
+    var claimed = !!V.missionsClaimed[i];
+    var prog = Math.floor(m.stat());
+    var ready = !claimed && prog>=m.target;
+    var div = document.createElement("div"); div.className = "mission";
+    var top = '<div class="m-top"><span class="m-name">' + m.name + '</span><span class="m-prog">' +
+      fmt(Math.min(prog,m.target)) + " / " + fmt(m.target) + "</span>";
+    if(claimed) top += '<span class="m-done">✅ 完了</span>';
+    else if(ready){
+      top += '<button class="m-claim" data-claim="' + i + '">🎁 うけとる</button>';
+    }
+    top += "</div>";
+    var pct = Math.min(100, prog/m.target*100);
+    div.innerHTML = top + '<div class="m-bar"><div style="width:' + pct + '%"></div></div>' +
+      '<div class="m-reward">ご褒美：' + costText(m.reward) + (ready ? "（達成待ち！）" : "") + "</div>";
+    ml.appendChild(div);
+  });
+  var claims = ml.querySelectorAll("[data-claim]");
+  for(var ci=0; ci<claims.length; ci++){
+    claims[ci].addEventListener("click", function(){
+      var i = parseInt(this.getAttribute("data-claim"), 10);
+      var m = MISSIONS[i];
+      if(V.missionsClaimed[i] || Math.floor(m.stat()) < m.target) return;
+      V.missionsClaimed[i] = true;
+      for(var k in m.reward) addRes(k, m.reward[k]);
+      persist(); renderVillage();
+    });
+  }
+}
+$("hire-btn").addEventListener("click", function(){
+  var cost = robotCost();
+  if(canAfford(cost) && V.robots < robotCap()){
+    payCost(cost); V.robots++; persist(); renderVillage();
+  }
+});
+var tapBtns = document.querySelectorAll("[data-tap]");
+for(var ti=0; ti<tapBtns.length; ti++){
+  tapBtns[ti].addEventListener("click", function(){
+    var key = this.getAttribute("data-tap");
+    var gained = addRes(key, 1);
+    if(key==="wood") V.totWood += gained;
+    if(key==="stone") V.totStone += gained;
+    if(key==="food") V.totFood += gained;
+    renderVillage();
+  });
+}
+/* tick */
+setInterval(function(){
+  var now = Date.now();
+  var dt = (now - lastTick)/1000; lastTick = now;
+  if(dt > 5) dt = 5;
+  var prevLevel = villageLevel();
+  simulate(dt);
+  var lv = villageLevel();
+  if(lv > prevLevel){
+    $("lvup-text").textContent = "Lv." + lv + " に なったよ！";
+    var b = $("lvup-banner"); b.classList.add("show");
+    $("lv-badge").classList.add("bounce");
+    if(navigator.vibrate) navigator.vibrate([80,60,80]);
+    setTimeout(function(){ b.classList.remove("show"); $("lv-badge").classList.remove("bounce"); }, 3200);
+    if(lv>=9 && !V.cleared){ V.cleared = true; }
+    persist();
+  }
+  if($("scr-village").classList.contains("on")) renderVillage();
+}, 500);
+setInterval(persist, 5000);
+window.addEventListener("beforeunload", persist);
+document.addEventListener("visibilitychange", function(){ if(document.hidden) persist(); });
+
+/* ---- お留守番ボーナス ---- */
+(function offlineBonus(){
+  var elapsed = (Date.now() - (save.savedAt || Date.now()))/1000;
+  if(!save.village || elapsed < 60 || V.robots===0) return;
+  var capped = Math.min(elapsed, 7200);
+  var before = {wood:V.wood, stone:V.stone, food:V.food, plank:V.plank};
+  simulate(capped);
+  var parts = [];
+  var dw = Math.floor(V.wood-before.wood), ds = Math.floor(V.stone-before.stone),
+      df = Math.floor(V.food-before.food), dp = Math.floor(V.plank-before.plank);
+  if(dw>0) parts.push("🪵+" + fmt(dw));
+  if(ds>0) parts.push("🪨+" + fmt(ds));
+  if(df>0) parts.push("🍎+" + fmt(df));
+  if(dp>0) parts.push("🪟+" + fmt(dp));
+  if(parts.length){
+    var mins = Math.floor(capped/60);
+    var t = $("offline-toast");
+    t.textContent = "🏠 お留守番ボーナス（" + (mins>=60 ? Math.floor(mins/60)+"時間"+(mins%60? (mins%60)+"分" : "") : mins+"分") + "ぶん）：" + parts.join(" ");
+    t.classList.add("show");
+  }
+  persist();
+})();
+
+/* ================= NAV / HOME ================= */
+function refreshHome(){
+  var clearedCount = Object.keys(save.sort.cleared).length;
+  $("home-sort-status").textContent = clearedCount ? "✅ クリア済み " + clearedCount + " / 8 ステージ" : "まだ あそんでいないよ";
+  var lv = villageLevel();
+  $("home-village-status").textContent = "村レベル " + lv + " ・ ロボット " + V.robots + "台" + (V.cleared ? " ・ 🏆クリア済み" : "");
+}
+$("go-sort").addEventListener("click", function(){
+  showScreen("scr-sort");
+  if(!sortState.initial.length) startStage(1, true); else renderSort();
+});
+$("go-village").addEventListener("click", function(){
+  showScreen("scr-village");
+  lastTick = Date.now();
+  renderVillage();
+});
+var backs = document.querySelectorAll("[data-back]");
+for(var bi=0; bi<backs.length; bi++) backs[bi].addEventListener("click", function(){ persist(); showScreen("scr-home"); });
+
+/* reset */
+$("btn-reset-all").addEventListener("click", function(){ $("reset-modal").classList.add("show"); });
+$("reset-cancel").addEventListener("click", function(){ $("reset-modal").classList.remove("show"); });
+$("reset-ok").addEventListener("click", function(){
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+  save = defaultSave();
+  V = defaultVillage(); save.village = V;
+  sortState.initial = []; sortState.tubes = []; sortState.history = [];
+  lastSceneStage = -1;
+  persist();
+  $("reset-modal").classList.remove("show");
+  showScreen("scr-home");
+});
+
+refreshHome();
+persist();
+</script>
+</body>
+</html>
