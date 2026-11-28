@@ -567,7 +567,9 @@
 
     <div class="hand-row" id="sv-hand"></div>
 
-
+    <div class="card-btns">
+      <button class="btn-pass" id="sv-pass">パス</button>
+    </div>
 
     <div class="panel" id="sv-setbar" style="display:none; border-color:var(--gold); background:#fff8e6;">
       <div id="sv-setbar-text" style="font-size:15px; font-weight:700;"></div>
@@ -577,10 +579,6 @@
     <div class="coach" id="sv-coach"></div>
 
     <p class="howto">🃏 ジョーカー（ハンゲーム方式）＝枚数は 設定で 0枚／1枚／2枚から 選べるよ。出し方（セット出し）：ふつうの出し方では 出せる札が 自分に ないときだけ 使える。場の列の 端から 連続する 空き場所を ジョーカーで 埋めて、その先の 自分の札と セットで 出すよ（例：♠の列が 7までで ♠9を 持っていれば、8の場所に ジョーカー、9の場所に ♠9を 出す 2枚セット。ジョーカー2枚なら、♠10に 対して 8・9に ジョーカー＋♠10の 3枚セットも できる）。制限：ジョーカー1枚だけでは 出せない。自分が 本物の札を 持っている場所には 置けない。ふつうに 出せる札が ある番では ジョーカーは 使えない。回収と破棄：ジョーカーが 置かれた場所の 本物の札を 持つ人が、自分の番に その札を 出すとき、「ジョーカーを 手札に もらう」か「場から 捨てる（ゲームから なくなる）」かを 選べるよ。もらったジョーカーは また セット出しに 使える。ジョーカーだけが 手札に 残ると 出せなくて、パスしか できず 負けに つながるよ。トンネル＝列が 端（Aか K）まで 届くと、反対側の 端から 順にしか 出せなくなる（トンネル中の列では、禁止されている側には ジョーカーの セット出しも できない）。設定を 変えると、その設定で 新しいゲームが 始まるよ。パスは 置けるカードが あっても 使えるよ（止め）。パスを 使い切ったら、置けるカードは 必ず 出してね。</p>
-
-    <div class="card-btns">
-      <button class="btn-pass" id="sv-pass">パス</button>
-    </div>
 
     <div class="panel result-panel" id="sv-result" style="display:none; margin-top:12px;"></div>
     <button class="again-btn" id="sv-again">🔄 もう1回</button>
@@ -2206,7 +2204,7 @@ function svApplySet(st, p, opt){
   st.fxSeq = (st.fxSeq || 0) + 1;
   st.fxJoker = { kind: "set", cells: fresh.gaps.map(function(gr){ return { s: fresh.s, r: gr }; }),
                  by: p, card: { s: fresh.card.s, r: fresh.card.r }, id: st.fxSeq };
-  if(typeof gsSfx === "function") gsSfx("joker");
+  if(typeof gsSfx === "function"){ gsSfx("place"); gsSfx("joker"); } /* カードを置く音＋キラキラ音 */
   svUpdateWrap(st, fresh.s);
   if(st.hands[p].length === 0 && !st.finished[p]){ st.finished[p] = true; st.ranks.push(p); }
   svEndCheck(st);
@@ -2269,6 +2267,7 @@ function svApplyPass(st, p){
   if(st.passUsed[p] >= 3 && canPlay) return {passed:false, dropped:false, mustPlay:true};
   if(st.passUsed[p] >= 3){
     var droppedHand = st.hands[p].slice();
+    if(droppedHand.some(function(c){ return !c.joker; }) && typeof gsSfx === "function") gsSfx("place"); /* 脱落で手札を場に置く音 */
     droppedHand.forEach(function(c){ if(!c.joker) st.placed[c.s][c.r] = true; });
     /* 脱落者の本札がジョーカーの位置に置かれた場合、そのジョーカーは自動で破棄する */
     Object.keys(st.jokerCells).forEach(function(key){
