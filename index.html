@@ -186,6 +186,17 @@
   .toggle-btn.on{background:#d9f2e2; border-color:var(--accent); color:#14632f;}
   .result-panel{font-size:17px; line-height:1.7;}
   .again-btn{display:none; width:100%; background:#d9f2e2; color:#14632f; font-size:17px; font-weight:800; padding:12px; margin-top:10px;}
+  .pcard.gifted{border-color:var(--gold); box-shadow:0 0 0 3px #ffe082,0 0 14px var(--gold); animation:giftPulse .8s ease-in-out infinite alternate;}
+  @keyframes giftPulse{from{transform:translateY(0) scale(1);}to{transform:translateY(-6px) scale(1.07);}}
+  .cpu-box.last{border-color:var(--gold); box-shadow:0 0 0 3px #ffe082,0 0 10px var(--gold);}
+  .cpu-box.low{border-color:#e53935; background:#fff1f1;}
+  .cpu-box .cpu-low{display:block; color:#e53935; font-weight:900; font-size:14px;}
+  .hand-row.last-self{box-shadow:0 0 0 3px #ffe082,0 0 14px var(--gold); border-radius:14px;}
+  .my-low{text-align:center; font-weight:900; font-size:16px; color:#e53935; min-height:22px; margin-top:8px;}
+  .my-low.critical{font-size:21px; background:#fdecea; border-radius:10px; padding:4px;}
+  .sticky-bar{position:sticky; bottom:8px; z-index:30; background:#fff8e6; border:2px solid var(--gold); border-radius:14px; padding:10px; margin-top:10px; text-align:center; box-shadow:0 4px 14px rgba(0,0,0,.18);}
+  .sticky-bar button{width:100%; font-size:17px; font-weight:800; padding:12px;}
+  .miyako-banner{display:none; background:#fdecea; border:2px solid #e53935; color:#b71c1c; font-weight:900; text-align:center; border-radius:14px; padding:10px; margin-top:10px; font-size:17px;}
   /* sevens table */
   .sv-row{display:flex; align-items:center; gap:6px; margin-bottom:6px;}
   .sv-row:last-child{margin-bottom:0;}
@@ -361,14 +372,13 @@
       <button class="toggle-btn" id="df-opt-rev">🔄 革命：オフ</button>
       <button class="toggle-btn" id="df-opt-supe3">♠ スペ3：オフ</button>
       <button class="toggle-btn on" id="df-opt-stairs">🪜 階段：オン</button>
+      <button class="toggle-btn" id="df-opt-lock">🔒 スート縛り：オフ</button>
     </div>
-    <p class="howto">革命＝4枚以上 出すと 強さが 逆になる。スペ3＝♠3だけで ジョーカーに 勝てる。階段＝同じマークの 連番3枚以上でも 出せる（ジョーカーは 欠けた数字の 代わりにも なる）。設定は つぎの ゲームから 効くよ。「もう1回」で 連戦すると、前の 勝負の 順位で 献上（強いカードの 受け渡し）が 起きて、前の 大富豪が 1位に なれないと 都落ち（強制4位）に なるよ。</p>
+    <p class="howto">革命＝4枚以上 出すと 強さが 逆になる。スペ3＝♠3だけで ジョーカーに 勝てる。階段＝同じマークの 連番3枚以上でも 出せる（ジョーカーは 欠けた数字の 代わりにも なる）。🔒 スート縛り＝前の手と 共通の マークを 含む手を 出すと、その マークで 縛りが 発生して、場が 流れるまで その マークを 1枚は 入れないと 出せなくなるよ（ペアや 階段も 同じ。ジョーカーだけの 手は 縛りを 回避できるよ）。設定を 変えると、その設定で 新しいゲームが 始まるよ。「もう1回」で 連戦すると、前の 勝負の 順位で 献上（強いカードの 受け渡し）が 起きるよ。都落ち＝連戦で 前の 大富豪 以外が 1位に なった その瞬間、前の 大富豪は 4位（大貧民）確定で 抜けるよ。</p>
 
     <div class="panel" id="df-tribute" style="display:none; border-color:var(--gold); background:#fff8e6;">
       <div id="df-tribute-text" style="font-size:15px;"></div>
-      <div class="card-btns" style="margin-top:10px;">
-        <button class="btn-play" id="df-return">選んだカードを返す</button>
-      </div>
+      <div style="font-size:13px; margin-top:6px;">返すカードは 手札を タップで 選んでね。決めたら 画面下の「選んだカードを渡す」を 押してね。</div>
     </div>
 
     <div class="cpu-row" id="df-cpus"></div>
@@ -379,15 +389,23 @@
       <div class="field-info" id="df-field-info"></div>
       <div class="action-line" id="df-action"></div>
     </div>
+    <div class="miyako-banner" id="df-miyako-banner"></div>
 
     <div class="coach" id="df-coach"></div>
+    <div class="my-low" id="df-my-low" style="display:none;"></div>
     <div class="hand-row" id="df-hand"></div>
 
     <div class="card-btns">
       <button class="btn-play" id="df-play">カードを出す</button>
       <button class="btn-pass" id="df-pass">パス</button>
     </div>
+    <button class="again-btn" id="df-skip" style="background:#ffe9a8; color:#7a5200;">⏩ 結果までスキップ</button>
+    <div class="sticky-bar" id="df-return-bar" style="display:none;">
+      <div id="df-return-hint" style="font-weight:800; margin-bottom:8px;"></div>
+      <button class="btn-play" id="df-return">選んだカードを渡す</button>
+    </div>
 
+    <button class="again-btn" id="df-again-top">🔄 もう1回</button>
     <div class="panel result-panel" id="df-result" style="display:none; margin-top:12px;"></div>
     <button class="again-btn" id="df-again">🔄 もう1回</button>
   </section>
@@ -402,7 +420,7 @@
       <button class="toggle-btn" id="sv-opt-joker">🃏 ジョーカー：オフ</button>
       <button class="toggle-btn" id="sv-opt-tunnel">🌀 トンネル：オフ</button>
     </div>
-    <p class="howto">ジョーカー＝置ける場所の どれかに 本物のカードの 代わりに 置ける。置くと、本物を 持っている人が すぐ そのカードを 出して、代わりに ジョーカーを もらうよ。ジョーカーだけでは あがれない。トンネル＝列が 端（Aか K）まで 届くと、反対側の 端から 順にしか 出せなくなる。設定は つぎの ゲームから 効くよ。</p>
+    <p class="howto">ジョーカー＝置ける場所の どれかに 本物のカードの 代わりに 置ける。置くと、本物を 持っている人が すぐ そのカードを 出して、代わりに ジョーカーを もらうよ。ジョーカーだけでは あがれない。トンネル＝列が 端（Aか K）まで 届くと、反対側の 端から 順にしか 出せなくなる。設定を 変えると、その設定で 新しいゲームが 始まるよ。パスは 置けるカードが あっても 使えるよ（止め）。パスを 使い切ったら、置けるカードは 必ず 出してね。</p>
 
     <div class="cpu-row" id="sv-cpus"></div>
 
@@ -436,6 +454,16 @@
   </div>
 </div>
 
+<div class="modal-bg" id="df-pass-modal">
+  <div class="modal">
+    <p><b>カードが 選ばれているよ。</b><br>本当に パスする？</p>
+    <div class="row">
+      <button class="btn-cancel" id="df-pass-no">やっぱり出す</button>
+      <button class="btn-danger" id="df-pass-yes">パスする</button>
+    </div>
+  </div>
+</div>
+
 <script>
 "use strict";
 /* ================= SAVE ================= */
@@ -445,7 +473,8 @@ function defaultSave(){
   return {
     sort: { cleared: {}, best: {} },
     village: null,
-    cards: { daifugo: {wins:0, games:0, series:{games:0, firsts:[0,0,0,0], lastRanks:null}}, sevens: {wins:0, games:0} },
+    cards: { daifugo: {wins:0, games:0, series:{games:0, firsts:[0,0,0,0], lastRanks:null}}, sevens: {wins:0, games:0},
+             settings: { df:{revolution:false, supe3:false, stairs:true, lock:false}, sv:{joker:false, tunnel:false} } },
     savedAt: Date.now()
   };
 }
@@ -467,6 +496,11 @@ if(!save.cards.daifugo) save.cards.daifugo = {wins:0, games:0};
 if(!save.cards.sevens) save.cards.sevens = {wins:0, games:0};
 if(!save.cards.daifugo.series) save.cards.daifugo.series = {games:0, firsts:[0,0,0,0], lastRanks:null};
 if(!save.cards.daifugo.series.firsts) save.cards.daifugo.series.firsts = [0,0,0,0];
+if(!save.cards.settings) save.cards.settings = { df:{revolution:false, supe3:false, stairs:true, lock:false}, sv:{joker:false, tunnel:false} };
+if(!save.cards.settings.df) save.cards.settings.df = {revolution:false, supe3:false, stairs:true, lock:false};
+if(!save.cards.settings.sv) save.cards.settings.sv = {joker:false, tunnel:false};
+if(save.cards.settings.df.lock === undefined) save.cards.settings.df.lock = false;
+if(save.cards.settings.df.stairs === undefined) save.cards.settings.df.stairs = true;
 
 /* ================= HELPERS ================= */
 function $(id){ return document.getElementById(id); }
@@ -1150,8 +1184,27 @@ function dfBeatsField(st, combo){
   if(fs === 99) return false;
   return st.revolution ? cs < fs : cs > fs;
 }
+/* スート縛り：縛り中は、縛られたスートを少なくとも1枚含む手だけ出せる（ペア・階段も同じ）。
+   ジョーカー単体の手はスートを持たないので縛りを回避できる。 */
+function dfLockOk(st, combo){
+  if(!st || !st.settings || !st.settings.lock) return true;
+  if(!st.field || st.lockSuit < 0) return true;
+  if(combo.length === 1 && combo[0].joker) return true;
+  return combo.some(function(c){ return !c.joker && c.s === st.lockSuit; });
+}
+function dfPickLockSuit(prevCards, combo){
+  var prevSuits = {}, counts = {}, best = -1, bestN = 0;
+  prevCards.forEach(function(c){ if(!c.joker) prevSuits[c.s] = 1; });
+  combo.forEach(function(c){ if(!c.joker && prevSuits[c.s]) counts[c.s] = (counts[c.s] || 0) + 1; });
+  Object.keys(counts).forEach(function(sk){
+    var n = counts[sk];
+    if(n > bestN || (n === bestN && (best < 0 || +sk < best))){ best = +sk; bestN = n; }
+  });
+  return best;
+}
 function dfComboLegal(st, hand, combo){
   if(!dfAnalyzeCombo(st, combo)) return false;
+  if(!dfLockOk(st, combo)) return false;
   if(hand.length === combo.length && dfIsForbiddenFinish(combo)) return false;
   return dfBeatsField(st, combo);
 }
@@ -1207,6 +1260,7 @@ function dfEvaluateSelection(st, hand, sel){
   if(!a) return {ok:false, reason:"shape"};
   if(st.field && a.kind !== st.field.kind) return {ok:false, reason:"kind"};
   if(st.field && sel.length !== st.field.cards.length) return {ok:false, reason:"count"};
+  if(!dfLockOk(st, sel)) return {ok:false, reason:"lock"};
   if(hand.length === sel.length && dfIsForbiddenFinish(sel)) return {ok:false, reason:"finish"};
   if(!dfBeatsField(st, sel)) return {ok:false, reason:"weak"};
   return {ok:true, reason:""};
@@ -1241,26 +1295,30 @@ function dfNewGame(settings, prevRanks){
   hands.forEach(dfSortHand);
   var st = {
     settings: { revolution: !!(settings && settings.revolution), supe3: !!(settings && settings.supe3),
-                stairs: !settings || settings.stairs !== false },
+                stairs: !settings || settings.stairs !== false, lock: !!(settings && settings.lock) },
     hands: hands, field: null, fieldPlayer: -1, passCount: 0, emptyPasses: 0,
     turn: 0, revolution: false,
     ranks: [], finished: [false,false,false,false], over: false, recorded: false,
     prevRanks: (prevRanks && prevRanks.length === 4) ? prevRanks.slice() : null,
-    tributePending: null, tributeLog: [], miyakoOchi: false, miyakoPlayer: -1
+    tributePending: null, tributeLog: [], miyakoOchi: false, miyakoPlayer: -1,
+    miyakoResolved: false, lockSuit: -1, gifted: [{},{},{},{}], giftGlowUntil: 0, lowWarn: true
   };
   if(st.prevRanks){
     var dai = st.prevRanks[0], fu = st.prevRanks[1], bin = st.prevRanks[2], daiBin = st.prevRanks[3];
     var give2 = dfStrongestCards(st.hands[daiBin], 2);
     dfMoveCards(st, daiBin, dai, give2);
+    give2.forEach(function(c){ st.gifted[dai][c.id] = 1; });
     st.tributeLog.push("🎁 献上：" + PLAYER_NAMES[daiBin] + "（大貧民）は " + PLAYER_NAMES[dai] + "（大富豪）に 最強の " + give2.map(cardLabel).join(" ") + " を 渡したよ");
     var give1 = dfStrongestCards(st.hands[bin], 1);
     dfMoveCards(st, bin, fu, give1);
+    give1.forEach(function(c){ st.gifted[fu][c.id] = 1; });
     st.tributeLog.push("🎁 献上：" + PLAYER_NAMES[bin] + "（貧民）は " + PLAYER_NAMES[fu] + "（富豪）に 最強の " + give1.map(cardLabel).join(" ") + " を 渡したよ");
     if(dai === 0){
       st.tributePending = {count: 2, to: daiBin};
     } else {
       var back2 = dfWeakestCards(st.hands[dai], 2);
       dfMoveCards(st, dai, daiBin, back2);
+      back2.forEach(function(c){ st.gifted[daiBin][c.id] = 1; });
       st.tributeLog.push(PLAYER_NAMES[dai] + " は " + back2.map(cardLabel).join(" ") + " を " + PLAYER_NAMES[daiBin] + " に 返したよ");
     }
     if(fu === 0){
@@ -1268,9 +1326,11 @@ function dfNewGame(settings, prevRanks){
     } else {
       var back1 = dfWeakestCards(st.hands[fu], 1);
       dfMoveCards(st, fu, bin, back1);
+      back1.forEach(function(c){ st.gifted[bin][c.id] = 1; });
       st.tributeLog.push(PLAYER_NAMES[fu] + " は " + back1.map(cardLabel).join(" ") + " を " + PLAYER_NAMES[bin] + " に 返したよ");
     }
   }
+  if(Object.keys(st.gifted[0]).length) st.giftGlowUntil = Date.now() + 6000;
   var start = 0;
   st.hands.forEach(function(h,p){ h.forEach(function(c){ if(!c.joker && c.s === 2 && c.r === 3) start = p; }); });
   st.turn = start;
@@ -1287,16 +1347,32 @@ function dfNextActive(st, from){
   return from;
 }
 function dfFinishCheck(st, p){
-  if(st.hands[p].length === 0 && !st.finished[p]){
-    st.finished[p] = true;
-    st.ranks.push(p);
-    if(st.ranks.length === 3){
-      for(var i=0;i<4;i++) if(!st.finished[i]){ st.finished[i] = true; st.ranks.push(i); }
-      st.over = true;
+  if(st.hands[p].length !== 0 || st.finished[p]) return;
+  st.finished[p] = true;
+  st.ranks.push(p);
+  /* 都落ち（即時）：連戦で、前戦の大富豪以外が1位になった瞬間に発動する。
+     前戦の大富豪は4位（大貧民）確定でゲームから抜け、残り手札は場に出さず除外する。 */
+  if(st.prevRanks && !st.miyakoResolved && st.ranks.length === 1){
+    st.miyakoResolved = true;
+    var dai = st.prevRanks[0];
+    if(dai !== p && !st.finished[dai]){
+      st.finished[dai] = true;
+      st.miyakoOchi = true;
+      st.miyakoPlayer = dai;
+      st.hands[dai] = [];
     }
+  }
+  var rest = [], i;
+  for(i=0;i<4;i++) if(!st.finished[i]) rest.push(i);
+  if(rest.length === 1){
+    st.finished[rest[0]] = true;
+    st.ranks.push(rest[0]);
+    if(st.miyakoPlayer >= 0) st.ranks.push(st.miyakoPlayer);
+    st.over = true;
   }
 }
 function dfApplyPlay(st, p, combo){
+  var prevField = st.field;
   var ids = {};
   combo.forEach(function(c){ ids[c.id] = 1; });
   st.hands[p] = st.hands[p].filter(function(c){ return !ids[c.id]; });
@@ -1308,12 +1384,16 @@ function dfApplyPlay(st, p, combo){
   st.fieldPlayer = p;
   st.passCount = 0;
   st.emptyPasses = 0;
+  if(st.settings.lock && prevField && st.lockSuit < 0){
+    var lk = dfPickLockSuit(prevField.cards, combo);
+    if(lk >= 0) st.lockSuit = lk;
+  }
   var eight = combo.some(function(c){ return !c.joker && c.r === 8; });
   if(st.settings.revolution && combo.length >= 4) st.revolution = !st.revolution;
   dfFinishCheck(st, p);
   if(st.over) return {eightCut: eight};
   if(eight && st.hands[p].length > 0){
-    st.field = null; st.fieldPlayer = -1; st.turn = p;
+    st.field = null; st.fieldPlayer = -1; st.lockSuit = -1; st.turn = p;
   } else {
     st.turn = dfNextActive(st, p);
   }
@@ -1327,6 +1407,7 @@ function dfApplyPass(st, p){
       for(i=0;i<4;i++) if(!st.finished[i]) rest.push(i);
       rest.sort(function(a,b){ return st.hands[a].length - st.hands[b].length; });
       rest.forEach(function(x){ st.finished[x] = true; st.ranks.push(x); });
+      if(st.miyakoPlayer >= 0 && st.ranks.indexOf(st.miyakoPlayer) < 0) st.ranks.push(st.miyakoPlayer);
       st.over = true;
       return {flow:false, stalled:true};
     }
@@ -1336,7 +1417,7 @@ function dfApplyPass(st, p){
   st.passCount++;
   if(st.passCount >= dfActiveCount(st) - 1){
     var fp = st.fieldPlayer;
-    st.field = null; st.passCount = 0; st.fieldPlayer = -1;
+    st.field = null; st.passCount = 0; st.fieldPlayer = -1; st.lockSuit = -1;
     st.turn = st.finished[fp] ? dfNextActive(st, fp) : fp;
     return {flow:true};
   }
@@ -1494,7 +1575,8 @@ function svApplyPlay(st, p, card){
   return true;
 }
 function svApplyPass(st, p){
-  if(svPlayableCards(st, p).length || svJokerTargets(st, p).length) return {passed:false, dropped:false};
+  var canPlay = svPlayableCards(st, p).length > 0 || svJokerTargets(st, p).length > 0;
+  if(st.passUsed[p] >= 3 && canPlay) return {passed:false, dropped:false, mustPlay:true};
   if(st.passUsed[p] >= 3){
     st.hands[p].forEach(function(c){ if(!c.joker) st.placed[c.s][c.r] = true; });
     st.hands[p] = [];
@@ -1532,26 +1614,22 @@ function cpuBoxesHtml(st, p, subText){
     rankTxt = '<span class="cpu-rank">' + (st.ranks.indexOf(p)+1) + "位 🏁</span>";
   else
     rankTxt = "🂠 " + st.hands[p].length + "枚";
-  return '<span class="cpu-name">🤖 ' + PLAYER_NAMES[p] + '</span>' + rankTxt +
+  var lowBadge = "";
+  if(st.lowWarn && !st.finished[p] && !(st.dropped && st.dropped[p]) && st.hands[p].length >= 1 && st.hands[p].length <= 5)
+    lowBadge = '<span class="cpu-low">あと' + st.hands[p].length + '枚！</span>';
+  return '<span class="cpu-name">🤖 ' + PLAYER_NAMES[p] + '</span>' + rankTxt + lowBadge +
     (subText ? '<span class="cpu-sub">' + subText + '</span>' : "") +
     (st.turn === p && !st.over ? '<span class="cpu-think">考え中…</span>' : "");
 }
 
 /* ---- 大富豪UI ---- */
 var dfGame = null, dfSelected = {}, dfTimer = null, dfLastAction = "";
-var dfSettings = { revolution: false, supe3: false, stairs: true };
+var dfSettings = { revolution: false, supe3: false, stairs: true, lock: false };
 var dfPrevRanks = null;
 function dfRecordIfOver(){
   var st = dfGame;
   if(st && st.over && !st.recorded){
     st.recorded = true;
-    if(st.prevRanks && st.prevRanks[0] !== st.ranks[0]){
-      var dai = st.prevRanks[0];
-      st.ranks = st.ranks.filter(function(pp){ return pp !== dai; });
-      st.ranks.push(dai);
-      st.miyakoOchi = true;
-      st.miyakoPlayer = dai;
-    }
     save.cards.daifugo.games++;
     if(st.ranks[0] === 0) save.cards.daifugo.wins++;
     var S = save.cards.daifugo.series;
@@ -1564,7 +1642,7 @@ function dfRecordIfOver(){
   }
 }
 function dfCoachText(st, sel, ev, legal){
-  if(st.tributePending) return "🎁 献上で もらったよ。お礼に " + st.tributePending.count + "枚 返そう。返すカードを タップで 選んでね（最初は 弱いカードが 選ばれているよ）。";
+  if(st.tributePending) return "🎁 献上で もらったよ。お礼に " + st.tributePending.count + "枚 返そう。返すカードを タップで 自分で 選んでね（まだ 選ばれていないよ）。";
   if(st.over) return "おつかれさま！ 「もう1回」で また 遊べるよ。";
   if(st.turn !== 0) return "🤖 " + PLAYER_NAMES[st.turn] + " の番だよ。まっててね。";
   if(!legal.length){
@@ -1573,6 +1651,7 @@ function dfCoachText(st, sel, ev, legal){
     return "出せるカードが ないから パスしよう。";
   }
   if(!sel.length){
+    if(st.lockSuit >= 0 && st.field) return "🔒 " + SUITS[st.lockSuit] + "で 縛られているよ。" + SUITS[st.lockSuit] + "を 1枚は 入れた 組み合わせで 出してね（ジョーカーだけの 手でも 出せるよ）。光っているカードから 選んでね。";
     if(st.field && st.field.kind === "stairs") return "場は 階段だよ。同じ枚数の 階段で 出してね。いま出せるのは 光っているカードだよ。";
     if(!st.field && st.settings.stairs && legal.some(function(cb){ return dfAnalyzeCombo(st, cb).kind === "stairs"; }))
       return "場は 空っぽ。同じ数字の 組み合わせでも、同じマークの 連番（階段）でも 出せるよ。光っているカードから 選んでね。";
@@ -1591,6 +1670,7 @@ function dfCoachText(st, sel, ev, legal){
                                                               : "場は 階段じゃないよ。階段は 出せないから、同じ数字の 組み合わせで 出そう。";
   if(ev.reason === "count") return "場と 同じ " + st.field.cards.length + "枚で 出してね。";
   if(ev.reason === "finish") return "2・ジョーカー・8では あがれない ルールだよ。ほかの 出し方を 考えよう。";
+  if(ev.reason === "lock") return "🔒 " + SUITS[st.lockSuit] + "で 縛られているよ。その マークを 1枚は 入れてね（ジョーカーだけの 手なら 出せるよ）。";
   if(ev.reason === "weak") return st.revolution ? "革命中！ 場より 弱いカードを 出してね。"
                                                 : "場より 強いカードを 出してね。";
   return "";
@@ -1601,7 +1681,9 @@ function renderDaifugo(){
   var box = $("df-cpus"); box.innerHTML = "";
   for(var p=1;p<4;p++){
     var d = document.createElement("div");
-    d.className = "cpu-box" + (st.turn === p && !st.over ? " turn" : "");
+    d.className = "cpu-box" + (st.turn === p && !st.over ? " turn" : "") +
+      (st.field && st.fieldPlayer === p ? " last" : "") +
+      (st.lowWarn && !st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5 ? " low" : "");
     d.innerHTML = cpuBoxesHtml(st, p, "");
     box.appendChild(d);
   }
@@ -1609,7 +1691,10 @@ function renderDaifugo(){
   if(st.field) st.field.cards.forEach(function(c){ f.appendChild(cardEl(c, "", false)); });
   else f.innerHTML = '<span style="color:var(--sub);">（場は ながれたよ）</span>';
   $("df-field-info").innerHTML = (st.field ? PLAYER_NAMES[st.fieldPlayer] + " のカード" + (st.field.kind === "stairs" ? "（🪜 階段）" : "") : "好きな組み合わせを 出せるよ") +
-    (st.revolution ? '　<span style="color:var(--red);font-weight:800;">🔄 革命中！ 強さが 逆だよ</span>' : "");
+    (st.revolution ? '　<span style="color:var(--red);font-weight:800;">🔄 革命中！ 強さが 逆だよ</span>' : "") +
+    (st.field && st.settings.lock && st.lockSuit >= 0 ? '　<span style="color:#b8860b;font-weight:800;">🔒 ' + SUITS[st.lockSuit] + "で 縛られているよ</span>" : "");
+  $("df-miyako-banner").style.display = st.miyakoOchi ? "block" : "none";
+  if(st.miyakoOchi) $("df-miyako-banner").textContent = "🏯 都落ち！ " + PLAYER_NAMES[st.miyakoPlayer] + "（前の大富豪）は 4位（大貧民）確定で 抜けたよ";
   $("df-action").textContent = dfLastAction || "";
   var tributePhase = !!st.tributePending;
   var myTurn = st.turn === 0 && !st.over && !tributePhase;
@@ -1617,6 +1702,7 @@ function renderDaifugo(){
   var hb = $("df-hand"); hb.innerHTML = "";
   st.hands[0].forEach(function(c){
     var b = cardEl(c, "", true);
+    if(st.gifted && st.giftGlowUntil && Date.now() < st.giftGlowUntil && st.gifted[0][c.id]) b.classList.add("gifted");
     if(tributePhase){
       b.className += dfSelected[c.id] ? " playable sel" : " playable";
     } else if(myTurn){
@@ -1631,6 +1717,14 @@ function renderDaifugo(){
     });
     hb.appendChild(b);
   });
+  hb.classList.toggle("last-self", !!(st.field && st.fieldPlayer === 0));
+  var myLow = $("df-my-low");
+  if(!st.over && !st.finished[0] && st.hands[0].length >= 1 && st.hands[0].length <= 5){
+    myLow.textContent = st.hands[0].length === 1 ? "🔥 あなたの手札 あと1枚！！" : "⚠️ あなたの手札 あと" + st.hands[0].length + "枚！";
+    myLow.className = "my-low" + (st.hands[0].length === 1 ? " critical" : "");
+    myLow.style.display = "block";
+  } else myLow.style.display = "none";
+  $("df-skip").style.display = (st.finished[0] && !st.over) ? "block" : "none";
   var trib = $("df-tribute");
   if(tributePhase){
     trib.style.display = "block";
@@ -1638,8 +1732,11 @@ function renderDaifugo(){
       "<b>" + PLAYER_NAMES[st.tributePending.to] + " に 返すカードを " + st.tributePending.count + "枚 選んでね。</b>";
     var selCount = st.hands[0].filter(function(c){ return dfSelected[c.id]; }).length;
     $("df-return").disabled = selCount !== st.tributePending.count;
+    $("df-return-bar").style.display = "block";
+    $("df-return-hint").textContent = selCount < st.tributePending.count ? "返すカードを あと" + (st.tributePending.count - selCount) + "枚 選んでね" : "これでOKなら 下のボタンを 押してね";
   } else {
     trib.style.display = "none";
+    $("df-return-bar").style.display = "none";
   }
   var sel = st.hands[0].filter(function(c){ return dfSelected[c.id]; });
   var ev = dfEvaluateSelection(st, st.hands[0], sel);
@@ -1647,6 +1744,8 @@ function renderDaifugo(){
   $("df-play").disabled = !(myTurn && ev.ok);
   $("df-pass").disabled = !(myTurn && (st.field || legal.length === 0));
   $("df-coach").textContent = dfCoachText(st, sel, ev, legal);
+  $("df-coach").style.cursor = st.over ? "pointer" : "";
+  $("df-coach").style.textDecoration = st.over ? "underline" : "";
   var res = $("df-result");
   if(st.over){
     var html = "<b>🏁 結果</b><br>";
@@ -1658,9 +1757,11 @@ function renderDaifugo(){
     res.innerHTML = html;
     res.style.display = "block";
     $("df-again").style.display = "block";
+    $("df-again-top").style.display = "block";
   } else {
     res.style.display = "none";
     $("df-again").style.display = "none";
+    $("df-again-top").style.display = "none";
   }
 }
 function driveDaifugo(){
@@ -1692,12 +1793,12 @@ function startDaifugo(again){
   var prev = (again && dfPrevRanks) ? dfPrevRanks : null;
   dfGame = dfNewGame(dfSettings, prev);
   dfSelected = {};
-  if(dfGame.tributePending){
-    dfWeakestCards(dfGame.hands[0], dfGame.tributePending.count).forEach(function(c){ dfSelected[c.id] = 1; });
-  }
+  dfPassConfirmOpen = false;
+  $("df-pass-modal").classList.remove("show");
   dfLastAction = dfGame.tributeLog.length ? dfGame.tributeLog.join("／")
                                           : "♦3を 持っている人から スタート！";
   renderDaifugo();
+  if(dfGame.giftGlowUntil) setTimeout(function(){ if(dfGame) renderDaifugo(); }, 6300);
   driveDaifugo();
 }
 $("df-play").addEventListener("click", function(){
@@ -1714,17 +1815,56 @@ $("df-play").addEventListener("click", function(){
   renderDaifugo();
   driveDaifugo();
 });
-$("df-pass").addEventListener("click", function(){
+var dfPassConfirmOpen = false;
+function dfDoPass(){
   var st = dfGame;
   if(!st || st.turn !== 0 || st.over || st.tributePending) return;
+  dfPassConfirmOpen = false;
+  $("df-pass-modal").classList.remove("show");
   var pr = dfApplyPass(st, 0);
   dfSelected = {};
   dfLastAction = "あなたは パスしたよ" + (pr.flow ? "（場が 流れたよ）" : "");
   dfRecordIfOver();
   renderDaifugo();
   driveDaifugo();
+}
+function dfRequestPass(){
+  var st = dfGame;
+  if(!st || st.turn !== 0 || st.over || st.tributePending) return;
+  var hasSel = st.hands[0].some(function(c){ return dfSelected[c.id]; });
+  if(hasSel){
+    dfPassConfirmOpen = true;
+    $("df-pass-modal").classList.add("show");
+    return;
+  }
+  dfDoPass();
+}
+function dfSkipToResult(){
+  var st = dfGame;
+  if(!st || st.over || !st.finished[0]) return;
+  clearTimeout(dfTimer);
+  var guard = 0;
+  while(!st.over && guard++ < 3000){
+    var p = st.turn;
+    if(st.finished[p]){ st.turn = dfNextActive(st, p); continue; }
+    var choice = dfCpuChoice(st, p);
+    if(choice) dfApplyPlay(st, p, choice); else dfApplyPass(st, p);
+  }
+  dfLastAction = "⏩ スキップして 結果を 出したよ";
+  dfRecordIfOver();
+  renderDaifugo();
+}
+$("df-pass").addEventListener("click", dfRequestPass);
+$("df-pass-yes").addEventListener("click", dfDoPass);
+$("df-pass-no").addEventListener("click", function(){
+  dfPassConfirmOpen = false;
+  $("df-pass-modal").classList.remove("show");
+  renderDaifugo();
 });
 $("df-again").addEventListener("click", function(){ startDaifugo(true); });
+$("df-again-top").addEventListener("click", function(){ startDaifugo(true); });
+$("df-coach").addEventListener("click", function(){ if(dfGame && dfGame.over) startDaifugo(true); });
+$("df-skip").addEventListener("click", function(){ dfSkipToResult(); });
 $("df-return").addEventListener("click", function(){
   var st = dfGame;
   if(!st || !st.tributePending) return;
@@ -1735,17 +1875,36 @@ $("df-return").addEventListener("click", function(){
   renderDaifugo();
   driveDaifugo();
 });
-var DF_TOGGLE_LABELS = { revolution: "🔄 革命：", supe3: "♠ スペ3：", stairs: "🪜 階段：" };
+var DF_TOGGLE_LABELS = { revolution: "🔄 革命：", supe3: "♠ スペ3：", stairs: "🪜 階段：", lock: "🔒 スート縛り：" };
+var DF_TOGGLE_IDS = { revolution: "df-opt-rev", supe3: "df-opt-supe3", stairs: "df-opt-stairs", lock: "df-opt-lock" };
+function syncDfToggles(){
+  Object.keys(DF_TOGGLE_IDS).forEach(function(key){
+    var el = $(DF_TOGGLE_IDS[key]);
+    if(!el) return;
+    el.classList.toggle("on", !!dfSettings[key]);
+    el.textContent = DF_TOGGLE_LABELS[key] + (dfSettings[key] ? "オン" : "オフ");
+  });
+}
 function bindDfToggle(id, key){
   $(id).addEventListener("click", function(){
     dfSettings[key] = !dfSettings[key];
-    this.classList.toggle("on", dfSettings[key]);
-    this.textContent = DF_TOGGLE_LABELS[key] + (dfSettings[key] ? "オン" : "オフ");
+    save.cards.settings.df[key] = dfSettings[key];
+    persist();
+    syncDfToggles();
+    startDaifugo(false);
+    dfLastAction = "⚙️ 設定を 変えたので、その設定で 新しいゲームを 始めたよ";
+    renderDaifugo();
   });
 }
 bindDfToggle("df-opt-rev", "revolution");
 bindDfToggle("df-opt-supe3", "supe3");
 bindDfToggle("df-opt-stairs", "stairs");
+bindDfToggle("df-opt-lock", "lock");
+if(save.cards && save.cards.settings && save.cards.settings.df){
+  var sdf0 = save.cards.settings.df;
+  dfSettings = { revolution: !!sdf0.revolution, supe3: !!sdf0.supe3, stairs: sdf0.stairs !== false, lock: !!sdf0.lock };
+}
+syncDfToggles();
 
 /* ---- 七並べUI ---- */
 var svGame = null, svTimer = null, svLastAction = "";
@@ -1859,14 +2018,16 @@ function renderSevens(){
     hb.appendChild(b);
   });
   var passBtn = $("sv-pass");
-  passBtn.disabled = !(myTurn && playable.length === 0 && jokerTgts.length === 0);
-  passBtn.textContent = st.passUsed[0] >= 3 ? "パスする（脱落になるよ）" : "パス（あと" + (3 - st.passUsed[0]) + "回）";
+  var canPlayNow = playable.length > 0 || jokerTgts.length > 0;
+  passBtn.disabled = !(myTurn && !(st.passUsed[0] >= 3 && canPlayNow));
+  passBtn.textContent = st.passUsed[0] >= 3 ? (canPlayNow ? "パスは もう使えないよ" : "パスする（脱落になるよ）") : "パス（あと" + (3 - st.passUsed[0]) + "回）";
   var coach;
   if(st.over) coach = "おつかれさま！ 「もう1回」で また 遊べるよ。";
   else if(st.turn !== 0) coach = "🤖 " + PLAYER_NAMES[st.turn] + " の番だよ。まっててね。";
   else if(svJokerPick) coach = "🃏 ジョーカーを 置く場所を、場の表で 光っているマスから 選んでね。もう1回 ジョーカーを タップすると やめられるよ。";
-  else if(playable.length && jokerTgts.length) coach = "光っているカードが 置けるよ。ジョーカーも 置けるよ（置くと 本物を 持っている人が そのカードを 出して、ジョーカーを もらうよ）。";
-  else if(playable.length) coach = "光っているカードが 置けるよ。タップで 置いてね。";
+  else if(playable.length && jokerTgts.length) coach = "光っているカードが 置けるよ。ジョーカーも 置けるよ（置くと 本物を 持っている人が そのカードを 出して、ジョーカーを もらうよ）。" + (st.passUsed[0] < 3 ? "あえて 出さずに パス（止め）も できるよ（パス あと" + (3 - st.passUsed[0]) + "回）。" : "");
+  else if(playable.length && st.passUsed[0] >= 3) coach = "パスは もう使えないよ。光っているカードを 出してね。";
+  else if(playable.length) coach = "光っているカードが 置けるよ。タップで 置いてね。あえて 出さずに パス（止め）も できるよ（パス あと" + (3 - st.passUsed[0]) + "回）。";
   else if(jokerTgts.length) coach = "🃏 ジョーカーが 置けるよ！ ジョーカーを タップしてね。置くと、本物のカードを 持っている人が その場に 出して、代わりに ジョーカーを もらうよ。";
   else if(st.passUsed[0] >= 3) coach = "置けるカードが なくて、パスも もう使えないよ。パスすると 手札を 全部 場に置いて 脱落だよ。";
   else coach = "置けるカードが ないよ。パスしよう。パスは あと" + (3 - st.passUsed[0]) + "回 できるよ。";
@@ -1927,25 +2088,42 @@ function startSevens(){
 $("sv-pass").addEventListener("click", function(){
   var st = svGame;
   if(!st || st.turn !== 0 || st.over) return;
-  if(svPlayableCards(st, 0).length || svJokerTargets(st, 0).length) return;
+  var hadPlayable = svPlayableCards(st, 0).length > 0 || svJokerTargets(st, 0).length > 0;
   var pr = svApplyPass(st, 0);
   if(!pr.passed) return;
-  svLastAction = pr.dropped ? "あなたは パス4回目… 手札を 場に置いて 脱落。おつかれさま！" : "あなたは パスしたよ（パス あと" + (3 - st.passUsed[0]) + "回）";
+  svLastAction = pr.dropped ? "あなたは パス4回目… 手札を 場に置いて 脱落。おつかれさま！" : "あなたは パスしたよ" + (hadPlayable ? "（止め）" : "") + "（パス あと" + (3 - st.passUsed[0]) + "回）";
   svRecordIfOver();
   renderSevens();
   driveSevens();
 });
 $("sv-again").addEventListener("click", startSevens);
 var SV_TOGGLE_LABELS = { joker: "🃏 ジョーカー：", tunnel: "🌀 トンネル：" };
+var SV_TOGGLE_IDS = { joker: "sv-opt-joker", tunnel: "sv-opt-tunnel" };
+function syncSvToggles(){
+  Object.keys(SV_TOGGLE_IDS).forEach(function(key){
+    var el = $(SV_TOGGLE_IDS[key]);
+    if(!el) return;
+    el.classList.toggle("on", !!svSettings[key]);
+    el.textContent = SV_TOGGLE_LABELS[key] + (svSettings[key] ? "オン" : "オフ");
+  });
+}
 function bindSvToggle(id, key){
   $(id).addEventListener("click", function(){
     svSettings[key] = !svSettings[key];
-    this.classList.toggle("on", svSettings[key]);
-    this.textContent = SV_TOGGLE_LABELS[key] + (svSettings[key] ? "オン" : "オフ");
+    save.cards.settings.sv[key] = svSettings[key];
+    persist();
+    syncSvToggles();
+    startSevens();
+    svLastAction = "⚙️ 設定を 変えたので、その設定で 新しいゲームを 始めたよ";
+    renderSevens();
   });
 }
 bindSvToggle("sv-opt-joker", "joker");
 bindSvToggle("sv-opt-tunnel", "tunnel");
+if(save.cards && save.cards.settings && save.cards.settings.sv){
+  svSettings = { joker: !!save.cards.settings.sv.joker, tunnel: !!save.cards.settings.sv.tunnel };
+}
+syncSvToggles();
 
 /* ---- カードゲームへの入口 ---- */
 $("go-daifugo").addEventListener("click", function(){
