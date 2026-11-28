@@ -228,6 +228,12 @@
   .sv-cell.placed.red{color:#d33;}
   .sv-cell.target{background:#fff3c4; border:1.5px dashed var(--gold); color:#8a6d1a; font-weight:700;}
   .sv-cell.pickable{cursor:pointer; border:2.5px solid var(--accent2); background:#ffe9d6; color:#8a4a12; font-weight:800;}
+  /* ハンゲーム方式ジョーカー：盤面のジョーカー／セット出しプレビュー */
+  .sv-cell.joker-cell{background:#fff3b0; border:2px solid var(--gold); font-size:14px;}
+  .sv-cell.ghost{opacity:.45; border:2.5px dashed #e08a00; background:#ffe9b0; font-size:14px;}
+  .sv-cell.set-card{box-shadow:0 0 0 3px #ffb74d, 0 0 10px rgba(255,152,0,.8);}
+  .pcard.setcard{border-color:#ff9800; background:#fff6e0; box-shadow:0 0 0 3px #ffcc80,0 0 12px rgba(255,152,0,.75);}
+  .pcard.set-joker{border-color:#e6b800; background:#fffbe6;}
   /* sevens FX：トンネル発動バナー／列の光／ジョーカーのキラキラ */
   .fx-banner{display:none; border:2px solid var(--gold); background:#fff6d8; color:#7a5200; font-weight:900; text-align:center; border-radius:14px; padding:10px; margin-top:10px; font-size:17px;}
   .fx-banner.show{display:block; animation:fxBannerPop .5s ease;}
@@ -415,7 +421,7 @@
     <div class="toggle-row">
       <button class="toggle-btn on" id="df-opt-assist">🤖 おまかせアシスト：オン</button>
     </div>
-    <p class="howto">革命＝4枚以上 出すと 強さが 逆になる。スペ3＝♠3だけで ジョーカーに 勝てる。階段＝同じマークの 連番3枚以上でも 出せる（ジョーカーは 欠けた数字の 代わりにも なる）。🔒 スート縛り＝前の手と マークが 全部おなじ手を 出すと 縛りが 発生して、場が 流れるまで 縛られた マークを 全部 1枚ずつ 入れないと 出せなくなるよ（ペアや 階段も 同じ。ジョーカーだけの 手は 縛りを 回避できるよ）。設定を 変えると、その設定で 新しいゲームが 始まるよ。「もう1回」で 連戦すると、前の 勝負の 順位で 献上（強いカードの 受け渡し）が 起きるよ。都落ち＝連戦で 前の 大富豪 以外が 1位に なった その瞬間、前の 大富豪は 4位（大貧民）確定で 抜けるよ。反則あがり＝最強の数字カード（通常は 2）・ジョーカー・8が 入ったカードで あがると、反則負けで 最下位に なるよ（出す前に 確認が 出るよ）。革命中は 最強の数字が 3に なるので、反則の対象も 3に 移って、2は 普通に あがれるよ。🤖 おまかせアシスト＝オンにすると、おすすめの手に ⭐ が付いて、危ない出し方には 警告が 出るよ（対戦では 自分の画面だけに 出るよ）。</p>
+    <p class="howto">革命＝4枚以上 出すと 強さが 逆になる。スペ3＝♠3だけで ジョーカーに 勝てる。スペ3返しが 成立すると、その手で 場が すぐ 流れて、♠3を 出した人が 次の リードに なるよ。階段＝同じマークの 連番3枚以上でも 出せる（ジョーカーは 欠けた数字の 代わりにも なる）。🔒 スート縛り＝前の手と マークが 全部おなじ手を 出すと 縛りが 発生して、場が 流れるまで 縛られた マークを 全部 1枚ずつ 入れないと 出せなくなるよ（ペアや 階段も 同じ。ジョーカーだけの 手は 縛りを 回避できるよ）。設定を 変えると、その設定で 新しいゲームが 始まるよ。「もう1回」で 連戦すると、前の 勝負の 順位で 献上（強いカードの 受け渡し）が 起きるよ。都落ち＝連戦で 前の 大富豪 以外が 1位に なった その瞬間、前の 大富豪は 4位（大貧民）確定で 抜けるよ。反則あがり＝最強の数字カード（通常は 2）・ジョーカー・8が 入ったカードで あがると、反則負けで 最下位に なるよ（出す前に 確認が 出るよ）。革命中は 最強の数字が 3に なるので、反則の対象も 3に 移って、2は 普通に あがれるよ。🤖 おまかせアシスト＝オンにすると、おすすめの手に ⭐ が付いて、危ない出し方には 警告が 出るよ（対戦では 自分の画面だけに 出るよ）。</p>
 
     <div class="panel" id="df-tribute" style="display:none; border-color:var(--gold); background:#fff8e6;">
       <div id="df-tribute-text" style="font-size:15px;"></div>
@@ -545,10 +551,9 @@
     <p class="lead">場の列の 両端に つながるカードを 置こう。置けるカードが 光るよ。パスは 3回まで。4回目は 脱落だよ。</p>
 
     <div class="toggle-row">
-      <button class="toggle-btn" id="sv-opt-joker">🃏 ジョーカー：オフ</button>
+      <button class="toggle-btn on" id="sv-opt-joker">🃏 ジョーカー：1枚</button>
       <button class="toggle-btn" id="sv-opt-tunnel">🌀 トンネル：オフ</button>
     </div>
-    <p class="howto">ジョーカー＝置ける場所の どれかに 本物のカードの 代わりに 置ける。置くと、本物を 持っている人が すぐ そのカードを 出して、代わりに ジョーカーを もらうよ。ジョーカーだけでは あがれない。トンネル＝列が 端（Aか K）まで 届くと、反対側の 端から 順にしか 出せなくなる。設定を 変えると、その設定で 新しいゲームが 始まるよ。パスは 置けるカードが あっても 使えるよ（止め）。パスを 使い切ったら、置けるカードは 必ず 出してね。</p>
 
     <div class="cpu-row" id="sv-cpus"></div>
 
@@ -560,8 +565,15 @@
       <div class="action-line" id="sv-action"></div>
     </div>
 
+    <p class="howto">🃏 ジョーカー（ハンゲーム方式）＝枚数は 設定で 0枚／1枚／2枚から 選べるよ。出し方（セット出し）：ふつうの出し方では 出せる札が 自分に ないときだけ 使える。場の列の 端から 連続する 空き場所を ジョーカーで 埋めて、その先の 自分の札と セットで 出すよ（例：♠の列が 7までで ♠9を 持っていれば、8の場所に ジョーカー、9の場所に ♠9を 出す 2枚セット。ジョーカー2枚なら、♠10に 対して 8・9に ジョーカー＋♠10の 3枚セットも できる）。制限：ジョーカー1枚だけでは 出せない。自分が 本物の札を 持っている場所には 置けない。ふつうに 出せる札が ある番では ジョーカーは 使えない。回収と破棄：ジョーカーが 置かれた場所の 本物の札を 持つ人が、自分の番に その札を 出すとき、「ジョーカーを 手札に もらう」か「場から 捨てる（ゲームから なくなる）」かを 選べるよ。もらったジョーカーは また セット出しに 使える。ジョーカーだけが 手札に 残ると 出せなくて、パスしか できず 負けに つながるよ。トンネル＝列が 端（Aか K）まで 届くと、反対側の 端から 順にしか 出せなくなる（トンネル中の列では、禁止されている側には ジョーカーの セット出しも できない）。設定を 変えると、その設定で 新しいゲームが 始まるよ。パスは 置けるカードが あっても 使えるよ（止め）。パスを 使い切ったら、置けるカードは 必ず 出してね。</p>
+
     <div class="coach" id="sv-coach"></div>
     <div class="hand-row" id="sv-hand"></div>
+
+    <div class="panel" id="sv-setbar" style="display:none; border-color:var(--gold); background:#fff8e6;">
+      <div id="sv-setbar-text" style="font-size:15px; font-weight:700;"></div>
+      <button class="btn-play" id="sv-set-confirm" style="width:100%; margin-top:8px;">🃏 セットで出す</button>
+    </div>
 
     <div class="card-btns">
       <button class="btn-pass" id="sv-pass">パス</button>
@@ -665,6 +677,16 @@
   </div>
 </div>
 
+<div class="modal-bg" id="sv-exchange-modal">
+  <div class="modal">
+    <p id="sv-exchange-text"><b>🃏 その場所には ジョーカーが 置かれているよ。</b></p>
+    <div class="row">
+      <button class="btn-cancel" id="sv-exchange-discard">場から捨てる</button>
+      <button class="btn-danger" id="sv-exchange-take" style="background:var(--accent);">手札にもらう</button>
+    </div>
+  </div>
+</div>
+
 <script>
 "use strict";
 /* ================= SAVE ================= */
@@ -675,7 +697,7 @@ function defaultSave(){
     sort: { cleared: {}, best: {} },
     village: null,
     cards: { daifugo: {wins:0, games:0, series:{games:0, firsts:[0,0,0,0], lastRanks:null}}, sevens: {wins:0, games:0},
-             settings: { df:{revolution:false, supe3:false, stairs:true, lock:false}, sv:{joker:false, tunnel:false}, audio:{sfx:true, bgm:false} },
+             settings: { df:{revolution:false, supe3:false, stairs:true, lock:false}, sv:{joker:1, tunnel:false}, audio:{sfx:true, bgm:false} },
              mp: { name: "", roomCode: "", playerId: "" } },
     savedAt: Date.now()
   };
@@ -698,9 +720,13 @@ if(!save.cards.daifugo) save.cards.daifugo = {wins:0, games:0};
 if(!save.cards.sevens) save.cards.sevens = {wins:0, games:0};
 if(!save.cards.daifugo.series) save.cards.daifugo.series = {games:0, firsts:[0,0,0,0], lastRanks:null};
 if(!save.cards.daifugo.series.firsts) save.cards.daifugo.series.firsts = [0,0,0,0];
-if(!save.cards.settings) save.cards.settings = { df:{revolution:false, supe3:false, stairs:true, lock:false}, sv:{joker:false, tunnel:false} };
+if(!save.cards.settings) save.cards.settings = { df:{revolution:false, supe3:false, stairs:true, lock:false}, sv:{joker:1, tunnel:false} };
 if(!save.cards.settings.df) save.cards.settings.df = {revolution:false, supe3:false, stairs:true, lock:false};
-if(!save.cards.settings.sv) save.cards.settings.sv = {joker:false, tunnel:false};
+if(!save.cards.settings.sv) save.cards.settings.sv = {joker:1, tunnel:false};
+/* 七並べジョーカーは旧形式の真偽値（ON/OFF）から枚数（0/1/2）へ移行する */
+if(save.cards.settings.sv.joker === true) save.cards.settings.sv.joker = 1;
+else if(save.cards.settings.sv.joker === false) save.cards.settings.sv.joker = 0;
+else if([0,1,2].indexOf(save.cards.settings.sv.joker) < 0) save.cards.settings.sv.joker = 1;
 if(save.cards.settings.df.lock === undefined) save.cards.settings.df.lock = false;
 if(save.cards.settings.df.stairs === undefined) save.cards.settings.df.stairs = true;
 if(save.cards.settings.df.assist === undefined) save.cards.settings.df.assist = true;
@@ -739,14 +765,19 @@ function showScreen(id){
 }
 
 /* ================= AUDIO（Web Audio 合成・外部音源なし） =================
-   AudioContext はユーザーのタップ等の操作時にだけ作る/再開する（自動再生制限への配慮）。
-   効果音は CPU の手番など操作外のタイミングでも鳴らせるよう、ctx が無い/停止中なら無音で返す。
-   設定は save.cards.settings.audio {sfx: 効果音, bgm: BGM}。対人でも各端末のローカル設定で鳴らす。 */
+   AudioContext はユーザージェスチャ（pointerdown/touchend/click/keydown）の連鎖の中でだけ
+   作る/再開する（iOS Safari の自動再生制限への配慮）。効果音は CPU の手番など setTimeout
+   経由でも、発音前に resume を試みてから予約するので、一度ジェスチャで用意した context が
+   あれば鳴る。設定は save.cards.settings.audio {sfx: 効果音, bgm: BGM}。
+   対人でも各端末のローカル設定で鳴らす。 */
 var gsAC = null, gsBgmGain = null, gsBgmTimer = null, gsBgmNext = 0, gsBgmStep = 0;
 function gsAudioSettings(){
   var a = (save.cards && save.cards.settings && save.cards.settings.audio) || {};
   return { sfx: a.sfx !== false, bgm: !!a.bgm };
 }
+/* AudioContext の生成と resume() は、必ずユーザージェスチャ（タップ等）の呼び出し連鎖の
+   中で同期的に行う。iOS Safari ではジェスチャ外で作った/止まった context は鳴らないため、
+   pointerdown / touchend / click / keydown のすべてで用意する。 */
 function gsEnsureCtx(){
   if(!gsAC){
     try{
@@ -755,10 +786,22 @@ function gsEnsureCtx(){
     }catch(e){ gsAC = null; }
   }
   if(gsAC && gsAC.state === "suspended"){
-    var p = gsAC.resume();
-    if(p && p.catch) p.catch(function(){});
+    try{
+      var p = gsAC.resume();
+      if(p && p.catch) p.catch(function(){});
+    }catch(e){}
   }
   return gsAC;
+}
+/* suspended のときは resume を試みる（発音直前にも呼ぶ）。完了を待たずに予約した音は、
+   context の currentTime が止まっている間は進まず、再開した瞬間に鳴る。 */
+function gsTryResume(){
+  if(gsAC && gsAC.state === "suspended"){
+    try{
+      var p = gsAC.resume();
+      if(p && p.catch) p.catch(function(){});
+    }catch(e){}
+  }
 }
 /* ユーザー操作のたびに呼ばれる：ctx を用意し、BGM設定がONなら再生を始める */
 function gsUserGesture(){
@@ -767,9 +810,13 @@ function gsUserGesture(){
   if(gsAudioSettings().bgm) gsBgmStart();
 }
 document.addEventListener("pointerdown", gsUserGesture);
+document.addEventListener("touchend", gsUserGesture);
+document.addEventListener("click", gsUserGesture);
 document.addEventListener("keydown", gsUserGesture);
 function gsTone(freq, delay, dur, type, vol, slideTo){
   var ac = gsAC; if(!ac) return;
+  gsTryResume(); /* CPUの手番など setTimeout 経由でも、止まっていたら再開を試みてから鳴らす */
+  dur = Math.max(dur || 0, 0.06); /* 極端に短い音は iOS で鳴らないことがあるので下限を設ける */
   var t = ac.currentTime + (delay || 0);
   var o = ac.createOscillator(), g = ac.createGain();
   o.type = type || "sine";
@@ -781,27 +828,34 @@ function gsTone(freq, delay, dur, type, vol, slideTo){
   o.connect(g); g.connect(ac.destination);
   o.start(t); o.stop(t + dur + 0.05);
 }
+/* トグルをONにした瞬間に、そのジェスチャの中で鳴らす確認音 */
+function gsConfirmBeep(){
+  if(!gsEnsureCtx()) return;
+  gsTone(880, 0, 0.09, "sine", 0.24);
+  gsTone(1319, 0.09, 0.13, "sine", 0.20);
+}
 var gsMuteDepth = 0; /* 結果までスキップ等の高速シミュレーション中は効果音を鳴らさない */
 function gsSfx(name){
   if(gsMuteDepth > 0) return;
   if(!gsAudioSettings().sfx) return;
-  if(!gsAC || gsAC.state !== "running") return; /* ctx はユーザー操作時にだけ作る/再開する */
+  if(!gsAC) return; /* ctx はユーザージェスチャ時にだけ作る */
+  gsTryResume(); /* suspended でも諦めず、再開を試みてから予約する */
   switch(name){
     case "play":   /* カードを出す：パチッという短い音 */
-      gsTone(340, 0, 0.09, "triangle", 0.20, 170); gsTone(680, 0.01, 0.05, "sine", 0.08); break;
+      gsTone(340, 0, 0.09, "triangle", 0.26, 170); gsTone(680, 0.01, 0.06, "sine", 0.10); break;
     case "place":  /* 七並べでカードを置く：ポン */
-      gsTone(620, 0, 0.10, "sine", 0.20, 430); break;
+      gsTone(620, 0, 0.10, "sine", 0.26, 430); break;
     case "pass":   /* パス：下がる2音 */
-      gsTone(392, 0, 0.11, "sine", 0.14); gsTone(311, 0.10, 0.15, "sine", 0.14); break;
+      gsTone(392, 0, 0.11, "sine", 0.18); gsTone(311, 0.10, 0.15, "sine", 0.18); break;
     case "win":    /* あがり/勝利：ファンファーレ */
-      [523, 659, 784, 1047].forEach(function(f, i){ gsTone(f, i * 0.11, 0.22, "triangle", 0.16); });
-      gsTone(1319, 0.46, 0.36, "triangle", 0.13); break;
+      [523, 659, 784, 1047].forEach(function(f, i){ gsTone(f, i * 0.11, 0.22, "triangle", 0.20); });
+      gsTone(1319, 0.46, 0.36, "triangle", 0.16); break;
     case "foul":   /* 反則：ブザー */
-      gsTone(150, 0, 0.22, "sawtooth", 0.11); gsTone(150, 0.28, 0.34, "sawtooth", 0.11); break;
+      gsTone(150, 0, 0.22, "sawtooth", 0.16); gsTone(150, 0.28, 0.34, "sawtooth", 0.16); break;
     case "joker":  /* ジョーカー：キラキラ */
-      [1319, 1760, 2217].forEach(function(f, i){ gsTone(f, i * 0.06, 0.12, "sine", 0.11); }); break;
+      [1319, 1760, 2217].forEach(function(f, i){ gsTone(f, i * 0.06, 0.12, "sine", 0.15); }); break;
     case "tunnel": /* トンネル発動：シュイッと上がる音 */
-      gsTone(420, 0, 0.28, "sine", 0.13, 940); gsTone(940, 0.26, 0.15, "triangle", 0.11); break;
+      gsTone(420, 0, 0.28, "sine", 0.17, 940); gsTone(940, 0.26, 0.15, "triangle", 0.14); break;
   }
 }
 /* BGM：明るい短いループ（メロディ＋やわらかいベース）を先読みスケジューラで流す。
@@ -825,15 +879,15 @@ function gsBgmSchedule(){
   var ac = gsAC; if(!ac || !gsBgmGain) return;
   while(gsBgmNext < ac.currentTime + 0.35){
     var i = gsBgmStep % GS_BGM_MELODY.length;
-    if(GS_BGM_MELODY[i]) gsBgmNote(GS_BGM_MELODY[i], gsBgmNext, GS_BGM_STEP_DUR * 0.92, "triangle", 0.045);
-    if(GS_BGM_BASS[i]) gsBgmNote(GS_BGM_BASS[i], gsBgmNext, GS_BGM_STEP_DUR * 0.95, "sine", 0.035);
+    if(GS_BGM_MELODY[i]) gsBgmNote(GS_BGM_MELODY[i], gsBgmNext, GS_BGM_STEP_DUR * 0.92, "triangle", 0.07);
+    if(GS_BGM_BASS[i]) gsBgmNote(GS_BGM_BASS[i], gsBgmNext, GS_BGM_STEP_DUR * 0.95, "sine", 0.05);
     gsBgmNext += GS_BGM_STEP_DUR; gsBgmStep++;
   }
 }
 function gsBgmStart(){
   var ac = gsEnsureCtx(); if(!ac) return;
   if(gsBgmTimer) return;
-  if(!gsBgmGain){ gsBgmGain = ac.createGain(); gsBgmGain.gain.value = 0.9; gsBgmGain.connect(ac.destination); }
+  if(!gsBgmGain){ gsBgmGain = ac.createGain(); gsBgmGain.gain.value = 1.0; gsBgmGain.connect(ac.destination); }
   gsBgmNext = ac.currentTime + 0.06; gsBgmStep = 0;
   gsBgmTimer = setInterval(gsBgmSchedule, 120);
   gsBgmSchedule();
@@ -853,14 +907,15 @@ $("set-sfx").addEventListener("click", function(){
   if(!save.cards.settings.audio) save.cards.settings.audio = {sfx:true, bgm:false};
   save.cards.settings.audio.sfx = !gsAudioSettings().sfx;
   persist(); syncAudioToggles();
-  gsUserGesture();
-  if(save.cards.settings.audio.sfx) gsSfx("place"); /* オンにした確認音 */
+  /* ONにした瞬間、このクリックのジェスチャ内で context を用意して確認音を鳴らす */
+  if(save.cards.settings.audio.sfx){ gsEnsureCtx(); gsConfirmBeep(); }
 });
 $("set-bgm").addEventListener("click", function(){
   if(!save.cards.settings.audio) save.cards.settings.audio = {sfx:true, bgm:false};
   save.cards.settings.audio.bgm = !gsAudioSettings().bgm;
   persist(); syncAudioToggles();
-  if(save.cards.settings.audio.bgm){ gsUserGesture(); gsBgmStart(); }
+  /* ONにした瞬間、このクリックのジェスチャ内で context を用意して BGM を開始する */
+  if(save.cards.settings.audio.bgm){ gsEnsureCtx(); gsBgmStart(); }
   else gsBgmStop(); /* オフで即停止 */
 });
 syncAudioToggles();
@@ -1440,13 +1495,14 @@ var SUITS = ["♠","♥","♦","♣"];
 var SUIT_RED = [false,true,true,false];
 var PLAYER_NAMES = ["あなた","CPU 1","CPU 2","CPU 3"];
 function mkCard(s,r){ return {s:s, r:r, joker:false, id:s*13+(r-1)}; }
-function mkJoker(){ return {s:-1, r:0, joker:true, id:52}; }
+function mkJoker(n){ return {s:-1, r:0, joker:true, id:52 + (n || 0)}; } /* 2枚目以降は id 53… */
 function rankLabel(r){ return r===1 ? "A" : r===11 ? "J" : r===12 ? "Q" : r===13 ? "K" : ""+r; }
 function cardLabel(c){ return c.joker ? "🃏" : SUITS[c.s] + rankLabel(c.r); }
-function shuffledDeck(withJoker){
+function shuffledDeck(withJoker, jokerCount){
   var d = [], s, r, i, j, t;
   for(s=0;s<4;s++) for(r=1;r<=13;r++) d.push(mkCard(s,r));
-  if(withJoker) d.push(mkJoker());
+  var nj = (jokerCount === undefined || jokerCount === null) ? (withJoker ? 1 : 0) : jokerCount;
+  for(i=0;i<nj;i++) d.push(mkJoker(i));
   for(i=d.length-1;i>0;i--){ j = Math.floor(Math.random()*(i+1)); t = d[i]; d[i] = d[j]; d[j] = t; }
   return d;
 }
@@ -1890,6 +1946,10 @@ function dfApplyPlay(st, p, combo){
     return {eightCut: false, foul: true};
   }
   if(typeof gsSfx === "function") gsSfx("play");
+  /* スペ3返し：スペ3設定ONで、ジョーカー単体に♠3単体で勝ったら、その手で場は即座に流れ、
+     ♠3を出した人が次のリードになる（通常の全員パスによる流れと同じ状態）。 */
+  var supe3Ret = !!(st.settings.supe3 && prevField && prevField.jokerSingle &&
+    combo.length === 1 && !combo[0].joker && combo[0].s === 0 && combo[0].r === 3);
   var ca = dfAnalyzeCombo(st, combo);
   st.field = { cards: combo.slice(), kind: ca ? ca.kind : "normal",
                strength: (ca && ca.kind === "stairs") ? ca.topPos : comboStrength(combo),
@@ -1904,7 +1964,12 @@ function dfApplyPlay(st, p, combo){
   var eight = combo.some(function(c){ return !c.joker && c.r === 8; });
   if(st.settings.revolution && combo.length >= 4) st.revolution = !st.revolution;
   dfFinishCheck(st, p);
-  if(st.over) return {eightCut: eight};
+  if(st.over) return {eightCut: eight, supe3: supe3Ret};
+  if(supe3Ret && st.hands[p].length > 0){
+    st.field = null; st.fieldPlayer = -1; st.lockSuits = []; st.passCount = 0; st.emptyPasses = 0;
+    st.turn = p;
+    return {eightCut: eight, supe3: true};
+  }
   if(eight && st.hands[p].length > 0){
     st.field = null; st.fieldPlayer = -1; st.lockSuits = []; st.turn = p;
   } else {
@@ -1977,9 +2042,17 @@ function svSortHand(hand){
   });
   return hand;
 }
+/* 七並べのジョーカー設定は枚数（0/1/2）。旧セーブの真偽値（true→1枚、false→0枚）も受ける。 */
+function svJokerCount(settings){
+  var j = settings ? settings.joker : 0;
+  if(j === true) return 1;
+  if(j === false || j === undefined || j === null) return 0;
+  var n = parseInt(j, 10);
+  return (n === 1 || n === 2) ? n : 0;
+}
 function svNewGame(settings){
-  var useJoker = !!(settings && settings.joker);
-  var deck = shuffledDeck(useJoker);
+  var nJokers = svJokerCount(settings);
+  var deck = shuffledDeck(false, nJokers);
   var hands = [[],[],[],[]];
   deck.forEach(function(c,i){ hands[i%4].push(c); });
   var placed = [], s, r;
@@ -1992,10 +2065,12 @@ function svNewGame(settings){
   });
   hands.forEach(svSortHand);
   return {
-    settings: { joker: useJoker, tunnel: !!(settings && settings.tunnel) },
+    settings: { jokers: nJokers, tunnel: !!(settings && settings.tunnel) },
     hands: hands, placed: placed, wrap: [0,0,0,0], turn: 0,
     passUsed: [0,0,0,0], dropped: [false,false,false,false],
     finished: [false,false,false,false], ranks: [], dropOrder: [], over: false, recorded: false,
+    /* 盤面に置かれたジョーカーの位置。"s-r" → {s, r}。本札が出されたときに回収/破棄される。 */
+    jokerCells: {}, jokerSeq: 200, /* 回収したジョーカーに振る連番id（既存idと衝突させない） */
     fxSeq: 0, fxTunnel: null, fxJoker: null /* 演出用イベント（トンネル発動／ジョーカー使用） */
   };
 }
@@ -2022,6 +2097,29 @@ function svTargets(st, s){
   if(hi < 13) out.push(hi + 1);
   return out;
 }
+/* セット出しの「側」の一覧。各側は {anchor, dir, run, limit}：
+   anchor から dir 方向に run 個ぶん連続で埋まっていて、次の通常位置は anchor+dir*(run+1)。
+   ジョーカーが置かれたマスも placed として数える（到達判定に含める）。
+   通常の列は 7 を anchor に両側。トンネル中の列は禁止側を返さず、
+   A側到達済みなら K（14をanchorに -1方向）、K側到達済みなら A（0をanchorに +1方向）だけを返す。
+   limit はセットの本札が超えてはいけない境界（反対側から来た列の端）。 */
+function svSetSides(st, s){
+  var lh = svLoHi(st, s), kRun, aRun;
+  if(st.settings.tunnel && st.wrap[s] === 1){
+    kRun = 0;
+    while(13 - kRun > lh.hi && st.placed[s][13 - kRun]) kRun++;
+    return [{ anchor: 14, dir: -1, run: kRun, limit: lh.hi }];
+  }
+  if(st.settings.tunnel && st.wrap[s] === -1){
+    aRun = 0;
+    while(1 + aRun < lh.lo && st.placed[s][1 + aRun]) aRun++;
+    return [{ anchor: 0, dir: 1, run: aRun, limit: lh.lo }];
+  }
+  return [
+    { anchor: 7, dir: -1, run: 7 - lh.lo, limit: 0 },
+    { anchor: 7, dir: 1, run: lh.hi - 7, limit: 14 }
+  ];
+}
 function svUpdateWrap(st, s){
   if(!st.settings.tunnel || st.wrap[s] !== 0) return;
   var lh = svLoHi(st, s);
@@ -2037,49 +2135,99 @@ function svUpdateWrap(st, s){
 }
 function svIsPlayable(st, c){
   if(c.joker) return false;
+  /* ジョーカーが置かれた位置の本札は、列の端でなくても自分の番に出せる（回収/破棄のため） */
+  if(st.jokerCells && st.jokerCells[c.s + "-" + c.r]) return true;
   return svTargets(st, c.s).indexOf(c.r) >= 0;
 }
 function svPlayableCards(st, p){
   return st.hands[p].filter(function(c){ return svIsPlayable(st, c); });
 }
-function svJokerTargets(st, p){
-  if(!st.settings.joker) return [];
-  var hand = st.hands[p];
-  if(hand.length < 2) return [];
-  if(!hand.some(function(c){ return c.joker; })) return [];
+/* ---- ジョーカー（ハンゲーム方式：セット出し＋回収/破棄） ----
+   ・通常の出し方では出せる札が自分にないときだけ使える。
+   ・列の端から連続する空き位置をジョーカーで埋め、その先の自分の手札1枚とセットで出す。
+     例：♠の列が7までで ♠9 を持っていれば、8の位置にジョーカー＋9（2枚セット）。
+     ジョーカー2枚なら ♠10 に対して 8・9にジョーカー＋10（3枚セット）も可。
+   ・自分の本札がある位置には置けない。ジョーカー単体では出せない。
+   ・ジョーカーが置かれた位置の本札を持つ人が、その本札を出すときに
+     「ジョーカーを手札にもらう」か「場から捨てる」かを選ぶ。 */
+/* プレイヤー p が出せるジョーカーセットの一覧。
+   各要素 {s, dir:-1|1, gaps:[ジョーカーを置く数字…], card:一緒に出す本札, jokers:[使うジョーカー…]} */
+function svSetOptions(st, p){
   var out = [];
-  for(var s=0;s<4;s++){
-    svTargets(st, s).forEach(function(r){
-      var holder = -1, q;
-      for(q=0;q<4;q++){
-        if(q !== p && st.hands[q].some(function(c){ return !c.joker && c.s === s && c.r === r; })) holder = q;
+  var hand = st.hands[p];
+  var myJokers = hand.filter(function(c){ return c.joker; });
+  if(!myJokers.length) return out;
+  if(svPlayableCards(st, p).length) return out; /* 通常手がある手番では使えない */
+  for(var s = 0; s < 4; s++){
+    svSetSides(st, s).forEach(function(side){
+      /* g 本のジョーカーを並べると、本札の位置は anchor + dir*(run + g + 1) */
+      for(var g = 1; g <= myJokers.length; g++){
+        var r = side.anchor + side.dir * (side.run + g + 1);
+        if(r < 1 || r > 13) break;
+        if(side.dir > 0 && r >= side.limit) break;    /* 反対側の列にぶつかる */
+        if(side.dir < 0 && r <= side.limit) break;
+        var card = null;
+        hand.forEach(function(c){ if(!c.joker && c.s === s && c.r === r) card = c; });
+        if(!card) continue;
+        var gaps = [], ok = true;
+        for(var k = 1; k <= g; k++){
+          var gr = side.anchor + side.dir * (side.run + k);
+          if(hand.some(function(c){ return !c.joker && c.s === s && c.r === gr; })) ok = false; /* 自分の本札の位置には置けない */
+          gaps.push(gr);
+        }
+        if(!ok) continue;
+        out.push({ s: s, dir: side.dir, gaps: gaps, card: card, jokers: myJokers.slice(0, g) });
       }
-      if(holder >= 0) out.push({s: s, r: r, holder: holder});
     });
   }
   return out;
 }
-function svPlaceJoker(st, p, pos){
-  var jk = null;
-  st.hands[p].forEach(function(c){ if(c.joker) jk = c; });
-  if(!jk) return null;
-  var real = null;
-  st.hands[pos.holder].forEach(function(c){ if(!c.joker && c.s === pos.s && c.r === pos.r) real = c; });
-  if(!real) return null;
-  st.hands[p] = st.hands[p].filter(function(c){ return c.id !== jk.id; });
-  st.hands[pos.holder] = st.hands[pos.holder].filter(function(c){ return c.id !== real.id; });
-  st.hands[pos.holder].push(jk);
-  svSortHand(st.hands[pos.holder]);
-  st.placed[pos.s][pos.r] = true;
-  /* ジョーカー使用の演出用に記録（置いたマス＋本物と交換した相手） */
+/* セット出しを適用する。opt は svSetOptions の要素（ホスト側・CPU側でも再検証する）。 */
+function svApplySet(st, p, opt){
+  if(!opt) return false;
+  /* 状態が変わっている可能性があるので、現在の合法セットの中から一致するものを探す */
+  var fresh = null;
+  svSetOptions(st, p).forEach(function(o){
+    if(o.s === opt.s && o.dir === opt.dir && o.card.id === opt.card.id && o.gaps.length === opt.gaps.length) fresh = o;
+  });
+  if(!fresh) return false;
+  var jokerIds = {};
+  fresh.jokers.forEach(function(c){ jokerIds[c.id] = 1; });
+  st.hands[p] = st.hands[p].filter(function(c){ return !jokerIds[c.id] && c.id !== fresh.card.id; });
+  fresh.gaps.forEach(function(gr){
+    st.placed[fresh.s][gr] = true;
+    st.jokerCells[fresh.s + "-" + gr] = { s: fresh.s, r: gr };
+  });
+  st.placed[fresh.card.s][fresh.card.r] = true;
+  /* ジョーカー使用の演出（✨＋キラキラ＋効果音） */
   st.fxSeq = (st.fxSeq || 0) + 1;
-  st.fxJoker = { s: pos.s, r: pos.r, id: st.fxSeq, by: p, holder: pos.holder };
+  st.fxJoker = { kind: "set", cells: fresh.gaps.map(function(gr){ return { s: fresh.s, r: gr }; }),
+                 by: p, card: { s: fresh.card.s, r: fresh.card.r }, id: st.fxSeq };
   if(typeof gsSfx === "function") gsSfx("joker");
-  svUpdateWrap(st, pos.s);
+  svUpdateWrap(st, fresh.s);
   if(st.hands[p].length === 0 && !st.finished[p]){ st.finished[p] = true; st.ranks.push(p); }
   svEndCheck(st);
   if(!st.over) st.turn = svNextActive(st, p);
-  return {holder: pos.holder, card: real};
+  return true;
+}
+/* 本札をジョーカー位置に出すときの回収/破棄。choice: "take"=ジョーカーを手札にもらう／"discard"=場から捨てる。
+   戻り値：その位置にジョーカーがあったかどうか。 */
+function svExchangeJoker(st, p, card, choice){
+  var key = card.s + "-" + card.r;
+  if(!st.jokerCells[key]) return false;
+  delete st.jokerCells[key];
+  if(choice === "take"){
+    st.jokerSeq = (st.jokerSeq || 200) + 1;
+    var got = mkJoker(0); got.id = st.jokerSeq;
+    st.hands[p].push(got);
+    svSortHand(st.hands[p]);
+  }
+  /* 演出：本札でジョーカー位置が埋まったことを知らせる */
+  st.fxSeq = (st.fxSeq || 0) + 1;
+  st.fxJoker = { kind: "exchange", cells: [{ s: card.s, r: card.r }], by: p,
+                 card: { s: card.s, r: card.r }, took: choice === "take", id: st.fxSeq };
+  if(typeof gsSfx === "function") gsSfx("joker");
+  return true;
 }
 function svActiveCount(st){
   var n = 0;
@@ -2100,10 +2248,13 @@ function svEndCheck(st){
     st.over = true;
   }
 }
-function svApplyPlay(st, p, card){
+function svApplyPlay(st, p, card, choice){
   if(typeof gsSfx === "function") gsSfx("place");
   st.hands[p] = st.hands[p].filter(function(c){ return c.id !== card.id; });
   st.placed[card.s][card.r] = true;
+  /* 本札がジョーカーの置かれた位置なら、回収（もらう）/破棄（捨てる）を適用する。
+     「もらう」場合はあがり判定の前に手札へ戻すので、最後の1枚でもあがりにならない。 */
+  svExchangeJoker(st, p, card, choice || "take");
   svUpdateWrap(st, card.s);
   if(st.hands[p].length === 0){ st.finished[p] = true; st.ranks.push(p); }
   svEndCheck(st);
@@ -2111,10 +2262,16 @@ function svApplyPlay(st, p, card){
   return true;
 }
 function svApplyPass(st, p){
-  var canPlay = svPlayableCards(st, p).length > 0 || svJokerTargets(st, p).length > 0;
+  var canPlay = svPlayableCards(st, p).length > 0 || svSetOptions(st, p).length > 0;
   if(st.passUsed[p] >= 3 && canPlay) return {passed:false, dropped:false, mustPlay:true};
   if(st.passUsed[p] >= 3){
-    st.hands[p].forEach(function(c){ if(!c.joker) st.placed[c.s][c.r] = true; });
+    var droppedHand = st.hands[p].slice();
+    droppedHand.forEach(function(c){ if(!c.joker) st.placed[c.s][c.r] = true; });
+    /* 脱落者の本札がジョーカーの位置に置かれた場合、そのジョーカーは自動で破棄する */
+    Object.keys(st.jokerCells).forEach(function(key){
+      var cell = st.jokerCells[key];
+      if(droppedHand.some(function(c){ return !c.joker && c.s === cell.s && c.r === cell.r; })) delete st.jokerCells[key];
+    });
     st.hands[p] = [];
     st.dropped[p] = true;
     st.dropOrder.push(p);
@@ -2129,9 +2286,14 @@ function svApplyPass(st, p){
 }
 function svCpuChoice(st, p){
   var pc = svPlayableCards(st, p);
-  if(pc.length) return {card: pc[0]};
-  var jt = svJokerTargets(st, p);
-  if(jt.length) return {jokerPos: jt[0]};
+  if(pc.length){
+    var choice = { card: pc[0] };
+    /* 本札がジョーカー位置なら、CPUは「もらう」を選ぶ */
+    if(st.jokerCells[pc[0].s + "-" + pc[0].r]) choice.exchange = "take";
+    return choice;
+  }
+  var sets = svSetOptions(st, p);
+  if(sets.length) return { setPlay: sets[0] };
   return null;
 }
 /*CARDS-LOGIC-END*/
@@ -2408,6 +2570,7 @@ function driveDaifugo(){
       else {
         dfLastAction = "🤖 " + PLAYER_NAMES[p] + " は " + choice.map(cardLabel).join(" ") + " を出したよ" +
           (res.eightCut ? "（8切り！）" : "") +
+          (res.supe3 ? "（♠ スペ3返し！場が流れたよ）" : "") +
           (st.settings.revolution && choice.length >= 4 ? "（革命！）" : "");
         if(st.hands[p].length === 0) dfLastAction += " あがり！";
       }
@@ -2448,6 +2611,7 @@ function dfDoPlay(){
   dfLastAction = res.foul ? "🚫 あなたは 反則あがり！最下位だよ"
     : "あなたは " + sel.map(cardLabel).join(" ") + " を出したよ" +
       (res.eightCut ? "（8切り！）" : "") +
+      (res.supe3 ? "（♠ スペ3返し！場が流れたよ）" : "") +
       (st.settings.revolution && sel.length >= 4 ? "（革命！）" : "");
   dfRecordIfOver();
   renderDaifugo();
@@ -2921,6 +3085,7 @@ function mpApplyAction(st, act, room){
     if(res.foul) mpSetLast(st, "🚫 " + nm + " は 反則あがり！最下位だよ");
     else mpSetLast(st, nm + " は " + cards.map(cardLabel).join(" ") + " を出したよ" +
       (res.eightCut ? "（8切り！）" : "") +
+      (res.supe3 ? "（♠ スペ3返し！場が流れたよ）" : "") +
       (st.settings.revolution && cards.length >= 4 ? "（革命！）" : "") +
       (st.hands[seat].length === 0 ? " あがり！" : ""));
     return { ok: true };
@@ -2950,6 +3115,7 @@ function mpCpuStep(st, room){
     if(res.foul) mpSetLast(st, "🚫 " + dfName(st, p) + " は 反則あがり！最下位だよ");
     else mpSetLast(st, dfName(st, p) + " は " + choice.map(cardLabel).join(" ") + " を出したよ" +
       (res.eightCut ? "（8切り！）" : "") +
+      (res.supe3 ? "（♠ スペ3返し！場が流れたよ）" : "") +
       (st.settings.revolution && choice.length >= 4 ? "（革命！）" : "") +
       (st.hands[p].length === 0 ? " あがり！" : ""));
   } else {
@@ -3637,8 +3803,11 @@ $("df-mode-solo").addEventListener("click", function(){ /* 1人用画面にい�
 
 /* ---- 七並べUI ---- */
 var svGame = null, svTimer = null, svLastAction = "";
-var svSettings = { joker: false, tunnel: false };
-var svJokerPick = false;
+var svSettings = { joker: 1, tunnel: false }; /* joker は枚数 0/1/2 */
+/* セット出しの選択状態：svSetSel = 選んだ本札の id、svSetOpt = プレビュー中のセット（svSetOptions の要素） */
+var svSetSel = -1, svSetOpt = null;
+/* 本札をジョーカー位置に出すときの回収/破棄モーダル待ち：{card} を保持する */
+var svExchangeCard = null;
 /* 七並べ演出の表示管理：state の fxTunnel/fxJoker の新しい id を検出して一定時間だけ出す */
 var svFxTunnelId = 0, svFxTunnelUntil = 0, svFxJokerId = 0, svFxJokerUntil = 0, svFxTimer = null;
 function svFxScheduleClear(ms){
@@ -3655,6 +3824,56 @@ function svRecordIfOver(){
     refreshHome();
     if(st.ranks[0] === 0) gsSfx("win");
   }
+}
+/* 人間が本札を出す。ジョーカーの置かれた位置なら、回収/破棄のモーダルを出してから出す。 */
+function svHumanPlayCard(c){
+  var st = svGame;
+  if(!st || st.turn !== 0 || st.over) return;
+  svSetSel = -1; svSetOpt = null;
+  if(st.jokerCells[c.s + "-" + c.r]){
+    svExchangeCard = c;
+    $("sv-exchange-text").innerHTML = "<b>🃏 その場所には ジョーカーが 置かれているよ。</b><br>" +
+      cardLabel(c) + " を 出すとき、ジョーカーを どうする？";
+    $("sv-exchange-modal").classList.add("show");
+    renderSevens();
+    return;
+  }
+  svApplyPlay(st, 0, c);
+  svLastAction = "あなたは " + cardLabel(c) + " を 置いたよ";
+  if(st.hands[0].length === 0) svLastAction += " あがり！";
+  svRecordIfOver();
+  renderSevens();
+  driveSevens();
+}
+/* 回収/破棄モーダルの回答：choice = "take"（手札にもらう）／"discard"（場から捨てる） */
+function svChooseExchange(choice){
+  var st = svGame;
+  var c = svExchangeCard;
+  svExchangeCard = null;
+  $("sv-exchange-modal").classList.remove("show");
+  if(!st || !c) { renderSevens(); return; }
+  if(st.turn !== 0 || st.over || !st.hands[0].some(function(x){ return x.id === c.id; })){ renderSevens(); return; }
+  svApplyPlay(st, 0, c, choice);
+  svLastAction = "あなたは " + cardLabel(c) + " を 置いたよ" +
+    (choice === "take" ? "（ジョーカーを 手札に もらったよ）" : "（ジョーカーは 場から 捨てられたよ）");
+  if(st.hands[0].length === 0) svLastAction += " あがり！";
+  svRecordIfOver();
+  renderSevens();
+  driveSevens();
+}
+/* セット出しの確定 */
+function svConfirmSetPlay(){
+  var st = svGame;
+  if(!st || st.turn !== 0 || st.over || !svSetOpt) return;
+  var opt = svSetOpt;
+  svSetSel = -1; svSetOpt = null;
+  if(svApplySet(st, 0, opt)){
+    svLastAction = "🃏 あなたは ジョーカーと " + cardLabel(opt.card) + " を セットで 出したよ！";
+    if(st.hands[0].length === 0) svLastAction += " あがり！";
+  }
+  svRecordIfOver();
+  renderSevens();
+  driveSevens();
 }
 function renderSevens(){
   var st = svGame;
@@ -3684,15 +3903,24 @@ function renderSevens(){
     fxBanner.textContent = "🔄 トンネル発動！ " + SUITS[st.fxTunnel.s] + " の列は " +
       (st.fxTunnel.dir === 1 ? "Aまで 届いたから、これからは K側から 順に出すよ" : "Kまで 届いたから、これからは A側から 順に出すよ");
     fxBanner.className = "fx-banner show";
+  } else if(jokerFxOn && st.fxJoker.kind === "exchange"){
+    fxBanner.textContent = "✨ " + PLAYER_NAMES[st.fxJoker.by] + " が 本物の " + SUITS[st.fxJoker.card.s] + rankLabel(st.fxJoker.card.r) +
+      " を 出したよ。" + (st.fxJoker.took ? "ジョーカーは 手札に もらわれたよ" : "ジョーカーは 場から 捨てられたよ");
+    fxBanner.className = "fx-banner show";
   } else if(jokerFxOn){
-    fxBanner.textContent = "✨ ジョーカー！ " + PLAYER_NAMES[st.fxJoker.by] + " が " + SUITS[st.fxJoker.s] + rankLabel(st.fxJoker.r) +
-      " の場所に 置いたよ。本物のカードと 交換されたよ";
+    fxBanner.textContent = "✨ ジョーカー！ " + PLAYER_NAMES[st.fxJoker.by] + " が ジョーカーと " +
+      SUITS[st.fxJoker.card.s] + rankLabel(st.fxJoker.card.r) + " を セットで 出したよ";
     fxBanner.className = "fx-banner show";
   } else {
     fxBanner.textContent = "";
     fxBanner.className = "fx-banner";
   }
   var tbl = $("sv-table"); tbl.innerHTML = "";
+  /* セット出しプレビュー中は、ジョーカーを置く位置を半透明で盤面に示す */
+  var ghostCells = {};
+  if(svSetOpt) svSetOpt.gaps.forEach(function(gr){ ghostCells[svSetOpt.s + "-" + gr] = 1; });
+  var fxCells = {};
+  if(jokerFxOn && st.fxJoker.cells) st.fxJoker.cells.forEach(function(cl){ fxCells[cl.s + "-" + cl.r] = 1; });
   for(var s=0;s<4;s++){
     var row = document.createElement("div");
     row.className = "sv-row" + (tunnelFxOn && st.fxTunnel.s === s ? " tunnel-fx" : "");
@@ -3705,31 +3933,16 @@ function renderSevens(){
     for(var r=1;r<=13;r++){
       var cell = document.createElement("div");
       var isTarget = !st.placed[s][r] && targets.indexOf(r) >= 0;
-      var isPick = false;
-      if(isTarget && svJokerPick){
-        svJokerTargets(st, 0).forEach(function(t){ if(t.s === s && t.r === r) isPick = true; });
-      }
+      var isJokerCell = !!st.jokerCells[s + "-" + r];
+      var isGhost = !!ghostCells[s + "-" + r];
+      var isSetCard = !!(svSetOpt && svSetOpt.s === s && svSetOpt.card.r === r);
       cell.className = "sv-cell" + (st.placed[s][r] ? " placed" : "") + (SUIT_RED[s] ? " red" : "") +
-        (isPick ? " pickable" : (isTarget ? " target" : "")) +
-        (jokerFxOn && st.fxJoker.s === s && st.fxJoker.r === r ? " joker-fx" : "");
-      cell.textContent = st.placed[s][r] ? rankLabel(r) : "・";
-      if(isPick){
-        (function(ss, rr){
-          cell.addEventListener("click", function(){
-            if(!svGame || svGame.turn !== 0 || svGame.over) return;
-            var tg = null;
-            svJokerTargets(svGame, 0).forEach(function(t){ if(t.s === ss && t.r === rr) tg = t; });
-            if(!tg) return;
-            svJokerPick = false;
-            var res = svPlaceJoker(svGame, 0, tg);
-            if(res) svLastAction = "🃏 あなたは ジョーカーを " + cardLabel(res.card) + " の場所に 置いたよ！" +
-              PLAYER_NAMES[res.holder] + " が 本物の " + cardLabel(res.card) + " を 出して、ジョーカーを もらったよ";
-            svRecordIfOver();
-            renderSevens();
-            driveSevens();
-          });
-        })(s, r);
-      }
+        (isTarget ? " target" : "") +
+        (isJokerCell ? " joker-cell" : "") +
+        (isGhost ? " ghost" : "") +
+        (isSetCard ? " set-card" : "") +
+        (fxCells[s + "-" + r] ? " joker-fx" : "");
+      cell.textContent = isGhost ? "🃏" : (isJokerCell ? "🃏" : (st.placed[s][r] ? rankLabel(r) : "・"));
       grid.appendChild(cell);
     }
     row.appendChild(grid);
@@ -3740,58 +3953,67 @@ function renderSevens(){
   var playable = myTurn ? svPlayableCards(st, 0) : [];
   var playableIds = {};
   playable.forEach(function(c){ playableIds[c.id] = 1; });
-  var jokerTgts = myTurn ? svJokerTargets(st, 0) : [];
-  if(jokerTgts.length) playableIds[52] = 1;
-  if(!myTurn) svJokerPick = false;
+  /* ジョーカーのセット出しは「通常手がない手番」だけ。対象の本札が発光する */
+  var setOpts = myTurn ? svSetOptions(st, 0) : [];
+  var setCardIds = {};
+  setOpts.forEach(function(o){ setCardIds[o.card.id] = 1; });
+  var hasJokerHand = st.hands[0].some(function(c){ return c.joker; });
+  if(!myTurn){ svSetSel = -1; svSetOpt = null; }
+  if(svSetOpt && !setOpts.some(function(o){ return o.card.id === svSetOpt.card.id && o.gaps.length === svSetOpt.gaps.length && o.s === svSetOpt.s; })){
+    svSetSel = -1; svSetOpt = null; /* 状態が変わって そのセットが出せなくなった */
+  }
   var hb = $("sv-hand"); hb.innerHTML = "";
   st.hands[0].forEach(function(c){
     var b = cardEl(c, "", true);
     if(myTurn){
-      if(playableIds[c.id]) b.className += " playable" + (c.joker && svJokerPick ? " sel" : "");
-      else { b.className += " dim"; b.disabled = true; }
+      if(c.joker){
+        /* ジョーカー単体では出せない。セット出しができる手番では目印だけ付ける */
+        if(setOpts.length) b.className += " playable set-joker";
+        else { b.className += " dim"; b.disabled = true; }
+      } else if(playableIds[c.id]){
+        b.className += " playable";
+      } else if(setCardIds[c.id]){
+        b.className += " playable setcard" + (svSetSel === c.id ? " sel" : "");
+      } else { b.className += " dim"; b.disabled = true; }
     }
     b.addEventListener("click", function(){
       if(!svGame || svGame.turn !== 0 || svGame.over) return;
-      if(c.joker){
-        var tg = svJokerTargets(svGame, 0);
-        if(!tg.length) return;
-        if(tg.length === 1){
-          svJokerPick = false;
-          var res = svPlaceJoker(svGame, 0, tg[0]);
-          if(res) svLastAction = "🃏 あなたは ジョーカーを " + cardLabel(res.card) + " の場所に 置いたよ！" +
-            PLAYER_NAMES[res.holder] + " が 本物の " + cardLabel(res.card) + " を 出して、ジョーカーを もらったよ";
-          svRecordIfOver();
-          renderSevens();
-          driveSevens();
-        } else {
-          svJokerPick = !svJokerPick;
-          renderSevens();
-        }
-        return;
+      if(svExchangeCard) return; /* 回収/破棄の選択中は操作しない */
+      if(c.joker) return; /* ジョーカー単体では出せない（セット出しは本札をタップ） */
+      if(svIsPlayable(svGame, c)){ svHumanPlayCard(c); return; }
+      /* セット出しの対象カードなら、候補を選んでプレビューする */
+      var cand = svSetOptions(svGame, 0).filter(function(o){ return o.card.id === c.id; });
+      if(!cand.length) return;
+      if(svSetSel === c.id && svSetOpt){
+        var idx = cand.indexOf(svSetOpt);
+        svSetOpt = cand[(idx + 1) % cand.length]; /* 同じカードで複数候補があれば切り替える */
+      } else {
+        svSetSel = c.id; svSetOpt = cand[0];
       }
-      if(!svIsPlayable(svGame, c)) return;
-      svJokerPick = false;
-      svApplyPlay(svGame, 0, c);
-      svLastAction = "あなたは " + cardLabel(c) + " を 置いたよ";
-      if(svGame.hands[0].length === 0) svLastAction += " あがり！";
-      svRecordIfOver();
       renderSevens();
-      driveSevens();
     });
     hb.appendChild(b);
   });
+  /* セット出しの確定バー */
+  var setBar = $("sv-setbar");
+  if(myTurn && svSetOpt){
+    setBar.style.display = "block";
+    $("sv-setbar-text").textContent = "🃏 ジョーカー" + (svSetOpt.gaps.length > 1 ? " " + svSetOpt.gaps.length + "枚" : "") +
+      "（" + svSetOpt.gaps.map(function(gr){ return SUITS[svSetOpt.s] + rankLabel(gr); }).join("・") + " の場所）と " +
+      cardLabel(svSetOpt.card) + " を セットで 出す？";
+  } else setBar.style.display = "none";
   var passBtn = $("sv-pass");
-  var canPlayNow = playable.length > 0 || jokerTgts.length > 0;
+  var canPlayNow = playable.length > 0 || setOpts.length > 0;
   passBtn.disabled = !(myTurn && !(st.passUsed[0] >= 3 && canPlayNow));
   passBtn.textContent = st.passUsed[0] >= 3 ? (canPlayNow ? "パスは もう使えないよ" : "パスする（脱落になるよ）") : "パス（あと" + (3 - st.passUsed[0]) + "回）";
   var coach;
   if(st.over) coach = "おつかれさま！ 「もう1回」で また 遊べるよ。";
   else if(st.turn !== 0) coach = "🤖 " + PLAYER_NAMES[st.turn] + " の番だよ。まっててね。";
-  else if(svJokerPick) coach = "🃏 ジョーカーを 置く場所を、場の表で 光っているマスから 選んでね。もう1回 ジョーカーを タップすると やめられるよ。";
-  else if(playable.length && jokerTgts.length) coach = "光っているカードが 置けるよ。ジョーカーも 置けるよ（置くと 本物を 持っている人が そのカードを 出して、ジョーカーを もらうよ）。" + (st.passUsed[0] < 3 ? "あえて 出さずに パス（止め）も できるよ（パス あと" + (3 - st.passUsed[0]) + "回）。" : "");
+  else if(svSetOpt) coach = "🃏 場の表に ジョーカーの 置き場所が うすく 見えているよ。よければ「セットで出す」を 押してね。やめるときは もう1回 そのカードを タップ。";
   else if(playable.length && st.passUsed[0] >= 3) coach = "パスは もう使えないよ。光っているカードを 出してね。";
   else if(playable.length) coach = "光っているカードが 置けるよ。タップで 置いてね。あえて 出さずに パス（止め）も できるよ（パス あと" + (3 - st.passUsed[0]) + "回）。";
-  else if(jokerTgts.length) coach = "🃏 ジョーカーが 置けるよ！ ジョーカーを タップしてね。置くと、本物のカードを 持っている人が その場に 出して、代わりに ジョーカーを もらうよ。";
+  else if(setOpts.length) coach = "🃏 ジョーカーと セットで 出せるよ！ 光っているカードを タップすると、ジョーカーの 置き場所が 場の表に うすく 出るよ。";
+  else if(hasJokerHand) coach = "置けるカードが ないよ。ジョーカーは 1枚だけでは 出せないから、パスしよう。パスは あと" + (3 - st.passUsed[0]) + "回 できるよ。";
   else if(st.passUsed[0] >= 3) coach = "置けるカードが なくて、パスも もう使えないよ。パスすると 手札を 全部 場に置いて 脱落だよ。";
   else coach = "置けるカードが ないよ。パスしよう。パスは あと" + (3 - st.passUsed[0]) + "回 できるよ。";
   if(!st.over && st.settings.tunnel && (st.wrap[0] || st.wrap[1] || st.wrap[2] || st.wrap[3]))
@@ -3823,13 +4045,16 @@ function driveSevens(){
     var p = st.turn;
     var choice = svCpuChoice(st, p);
     if(choice && choice.card){
-      svApplyPlay(st, p, choice.card);
-      svLastAction = "🤖 " + PLAYER_NAMES[p] + " は " + cardLabel(choice.card) + " を 置いたよ";
+      var wasJokerCell = !!st.jokerCells[choice.card.s + "-" + choice.card.r];
+      svApplyPlay(st, p, choice.card, choice.exchange);
+      svLastAction = "🤖 " + PLAYER_NAMES[p] + " は " + cardLabel(choice.card) + " を 置いたよ" +
+        (wasJokerCell ? "（ジョーカーを 手札に もらったよ）" : "");
       if(st.hands[p].length === 0) svLastAction += " あがり！";
-    } else if(choice && choice.jokerPos){
-      var jres = svPlaceJoker(st, p, choice.jokerPos);
-      svLastAction = "🃏 " + PLAYER_NAMES[p] + " は ジョーカーを " + cardLabel(jres.card) + " の場所に 置いたよ！" +
-        PLAYER_NAMES[jres.holder] + " が 本物の " + cardLabel(jres.card) + " を 出して、ジョーカーを もらったよ";
+    } else if(choice && choice.setPlay){
+      var so = choice.setPlay;
+      if(svApplySet(st, p, so))
+        svLastAction = "🃏 " + PLAYER_NAMES[p] + " は ジョーカーと " + cardLabel(so.card) + " を セットで 出したよ！";
+      if(st.hands[p].length === 0 && svLastAction.indexOf("あがり") < 0) svLastAction += " あがり！";
     } else {
       var pr = svApplyPass(st, p);
       svLastAction = "🤖 " + PLAYER_NAMES[p] + " は パスしたよ" +
@@ -3845,7 +4070,8 @@ function startSevens(){
   clearTimeout(svFxTimer);
   svFxTunnelId = 0; svFxTunnelUntil = 0; svFxJokerId = 0; svFxJokerUntil = 0;
   svGame = svNewGame(svSettings);
-  svJokerPick = false;
+  svSetSel = -1; svSetOpt = null; svExchangeCard = null;
+  $("sv-exchange-modal").classList.remove("show");
   svLastAction = "7は 最初から 場に 並んでいるよ。あなたの番から スタート！";
   renderSevens();
   driveSevens();
@@ -3853,7 +4079,9 @@ function startSevens(){
 $("sv-pass").addEventListener("click", function(){
   var st = svGame;
   if(!st || st.turn !== 0 || st.over) return;
-  var hadPlayable = svPlayableCards(st, 0).length > 0 || svJokerTargets(st, 0).length > 0;
+  if(svExchangeCard) return; /* 回収/破棄の選択中はパスしない */
+  var hadPlayable = svPlayableCards(st, 0).length > 0 || svSetOptions(st, 0).length > 0;
+  svSetSel = -1; svSetOpt = null;
   var pr = svApplyPass(st, 0);
   if(!pr.passed) return;
   svLastAction = pr.dropped ? "あなたは パス4回目… 手札を 場に置いて 脱落。おつかれさま！" : "あなたは パスしたよ" + (hadPlayable ? "（止め）" : "") + "（パス あと" + (3 - st.passUsed[0]) + "回）";
@@ -3862,18 +4090,28 @@ $("sv-pass").addEventListener("click", function(){
   driveSevens();
 });
 $("sv-again").addEventListener("click", startSevens);
-var SV_TOGGLE_LABELS = { joker: "🃏 ジョーカー：", tunnel: "🌀 トンネル：" };
+$("sv-set-confirm").addEventListener("click", svConfirmSetPlay);
+$("sv-exchange-take").addEventListener("click", function(){ svChooseExchange("take"); });
+$("sv-exchange-discard").addEventListener("click", function(){ svChooseExchange("discard"); });
+var SV_TOGGLE_LABELS = { tunnel: "🌀 トンネル：" };
 var SV_TOGGLE_IDS = { joker: "sv-opt-joker", tunnel: "sv-opt-tunnel" };
 function syncSvToggles(){
   Object.keys(SV_TOGGLE_IDS).forEach(function(key){
     var el = $(SV_TOGGLE_IDS[key]);
     if(!el) return;
+    if(key === "joker"){
+      var n = svJokerCount(svSettings);
+      el.classList.toggle("on", n > 0);
+      el.textContent = "🃏 ジョーカー：" + n + "枚";
+      return;
+    }
     el.classList.toggle("on", !!svSettings[key]);
     el.textContent = SV_TOGGLE_LABELS[key] + (svSettings[key] ? "オン" : "オフ");
   });
 }
 function applySvToggle(key){
-  svSettings[key] = !svSettings[key];
+  if(key === "joker") svSettings.joker = (svJokerCount(svSettings) + 1) % 3; /* 0枚→1枚→2枚→0枚 */
+  else svSettings[key] = !svSettings[key];
   save.cards.settings.sv[key] = svSettings[key];
   persist();
   syncSvToggles();
@@ -3891,7 +4129,7 @@ function bindSvToggle(id, key){
 bindSvToggle("sv-opt-joker", "joker");
 bindSvToggle("sv-opt-tunnel", "tunnel");
 if(save.cards && save.cards.settings && save.cards.settings.sv){
-  svSettings = { joker: !!save.cards.settings.sv.joker, tunnel: !!save.cards.settings.sv.tunnel };
+  svSettings = { joker: svJokerCount(save.cards.settings.sv), tunnel: !!save.cards.settings.sv.tunnel };
 }
 syncSvToggles();
 
