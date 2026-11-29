@@ -179,6 +179,50 @@
     background:#efe7d6; border:2px solid var(--line); border-radius:14px; color:var(--ink);
   }
   .sk-dpad button:active{background:#e0d0a8;}
+  /* ---- parking (パーキングパズル) ---- */
+  .pk-board{
+    position:relative; margin:6px auto 2px; width:min(100%,430px);
+    background:linear-gradient(145deg,#707882,#596069);
+    border:3px solid #3f454d; border-radius:14px; overflow:hidden;
+    touch-action:manipulation; user-select:none; -webkit-user-select:none;
+  }
+  .pk-cone{
+    position:absolute; display:flex; align-items:center; justify-content:center;
+    font-size:var(--pk-fs,26px); line-height:1; pointer-events:none;
+    filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));
+  }
+  .pk-car{
+    position:absolute; box-sizing:border-box; border-radius:9px;
+    border:2px solid rgba(0,0,0,.35); cursor:pointer;
+    box-shadow:0 2px 3px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.35);
+    transition:left .48s ease-in, top .48s ease-in;
+  }
+  /* フロントガラス（前の方に付けるので、車の向きが分かる） */
+  .pk-glass{position:absolute; background:linear-gradient(#cdefff,#8ecdf5); border:1px solid rgba(0,0,0,.25); border-radius:3px; pointer-events:none;}
+  .pk-glass.gr{right:15%; top:13%; width:16%; height:74%;}
+  .pk-glass.gl{left:15%; top:13%; width:16%; height:74%;}
+  .pk-glass.gd{bottom:15%; left:13%; width:74%; height:16%;}
+  .pk-glass.gu{top:15%; left:13%; width:74%; height:16%;}
+  /* 長い車（トラック）の荷台 */
+  .pk-cargo{position:absolute; background:rgba(255,255,255,.30); border:1px solid rgba(0,0,0,.18); border-radius:4px; pointer-events:none;}
+  .pk-cargo.cr{left:3%; top:11%; width:52%; height:78%;}
+  .pk-cargo.cl{right:3%; top:11%; width:52%; height:78%;}
+  .pk-cargo.cd{top:3%; left:11%; width:78%; height:52%;}
+  .pk-cargo.cu{bottom:3%; left:11%; width:78%; height:52%;}
+  /* 向きを示す矢印 */
+  .pk-arrow{
+    position:absolute; left:50%; top:50%; font-size:15px; line-height:1;
+    color:rgba(255,255,255,.92); text-shadow:0 1px 2px rgba(0,0,0,.55); pointer-events:none;
+  }
+  .pk-arrow.aU{transform:translate(-50%,-50%) rotate(0deg);}
+  .pk-arrow.aR{transform:translate(-50%,-50%) rotate(90deg);}
+  .pk-arrow.aD{transform:translate(-50%,-50%) rotate(180deg);}
+  .pk-arrow.aL{transform:translate(-50%,-50%) rotate(270deg);}
+  /* 出られない車は少し揺れる */
+  .pk-car.shake-x{animation:pkShakeX .32s ease;}
+  .pk-car.shake-y{animation:pkShakeY .32s ease;}
+  @keyframes pkShakeX{0%,100%{margin-left:0;}25%{margin-left:-4px;}75%{margin-left:4px;}}
+  @keyframes pkShakeY{0%,100%{margin-top:0;}25%{margin-top:-4px;}75%{margin-top:4px;}}
   /* ---- sudoku (絵数独) ---- */
   .sd-board{
     display:grid; gap:2px; margin:6px auto 2px; width:min(100%,430px);
@@ -207,6 +251,10 @@
   }
   .sd-pal-btn:active{background:#efe7d6;}
   .sd-pal-btn.erase{font-size:15px; font-weight:800; color:#b3261e; background:#fdecec;}
+  /* そろった絵（盤面に上限数 入った絵）はグレーアウト＋✓。選択はできるまま */
+  .sd-pal-btn{position:relative;}
+  .sd-pal-btn.done .sd-pal-em{filter:saturate(0); opacity:.45;}
+  .sd-pal-check{position:absolute; top:-7px; right:-5px; font-size:14px; font-weight:900; color:#2e9e5b; text-shadow:0 1px 0 #fff, 0 0 3px #fff; line-height:1; pointer-events:none;}
   .howto{font-size:14px; color:var(--sub); margin:8px 2px 0;}
   /* 遊び方・ルールのアコーディオン（初期は閉。開閉は .open クラスで切り替え、状態はJS変数で保持） */
   .howto-acc{margin:10px 0 4px; border:2px solid var(--line); border-radius:14px; background:#fffdf4; overflow:hidden;}
@@ -485,6 +533,15 @@
   @keyframes sgWinPop{0%{transform:scale(.3) rotate(-4deg); opacity:0;} 60%{transform:scale(1.18) rotate(2deg); opacity:1;} 100%{transform:scale(1) rotate(0deg); opacity:1;}}
   .sg-confetti{position:absolute; top:-18px; width:10px; height:15px; opacity:.95; animation-name:sgConfFall; animation-timing-function:ease-in; animation-fill-mode:forwards;}
   @keyframes sgConfFall{to{transform:translateY(108vh) rotate(720deg); opacity:.65;}}
+  /* 花吹雪（絵数独クリア用）：ピンクの花びら形のピースが ひらひら舞う */
+  .gs-petal{position:absolute; top:-18px; width:13px; height:13px; opacity:.95; border-radius:90% 3px 90% 3px; animation-name:gsPetalFall; animation-timing-function:ease-in-out; animation-fill-mode:forwards;}
+  @keyframes gsPetalFall{
+    0%{transform:translate(0,-18px) rotate(0deg);}
+    25%{transform:translate(16px,27vh) rotate(130deg);}
+    50%{transform:translate(-14px,54vh) rotate(230deg);}
+    75%{transform:translate(12px,81vh) rotate(330deg);}
+    100%{transform:translate(-4px,108vh) rotate(430deg); opacity:.65;}
+  }
   /* modal */
   .modal-bg{display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:60; align-items:center; justify-content:center; padding:20px;}
   .modal-bg.show{display:flex;}
@@ -627,6 +684,12 @@
       <span class="gc-title">🔢 絵数独</span>
       <span class="gc-desc">数字の かわりに 絵を 置く数独。タテ・ヨコ・太わくの ブロックに 同じ絵が 重ならないように そろえよう。全8ステージ。</span>
       <span class="gc-status" id="home-sudoku-status"></span>
+    </button>
+
+    <button class="game-card" id="go-parking">
+      <span class="gc-title">🚗 パーキングパズル</span>
+      <span class="gc-desc">車を タップすると、向いている 方向に スーッと 出ていくよ。前が 空いている車から 順に 出して、ぜんぶ 出せたら クリア！ 全8ステージ。</span>
+      <span class="gc-status" id="home-parking-status"></span>
     </button>
 
     <button class="game-card" id="go-village">
@@ -878,6 +941,50 @@
         <ul>
           <li>「はじめから」で 今の 問題を 最初から やり直せるよ。</li>
           <li>「ちがう問題」で 同じステージの 別の問題に 変えられるよ。問題は いつも 答えが 1つだけに なるように 作っているよ。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PARKING ============ -->
+  <section id="scr-parking" class="screen">
+    <button class="back-btn" data-back>← ゲーム選択</button>
+    <h1 style="font-size:26px;">🚗 パーキングパズル</h1>
+    <p class="lead">車を タップすると、向いている 方向に スーッと 走って 駐車場の 外へ 出ていくよ。前が 空いている車から 順に 出して、ぜんぶの車を 出そう。</p>
+
+    <div class="stage-row" id="pk-stage-row"></div>
+
+    <div class="banner good" id="pk-clear"></div>
+
+    <div class="panel">
+      <div class="sort-info">
+        <span id="pk-stage-name">ステージ 1</span>
+        <span id="pk-info"></span>
+      </div>
+      <div class="pk-board" id="pk-board"></div>
+    </div>
+
+    <div class="sort-btns">
+      <button class="btn-restart" id="pk-restart">🔄 はじめから</button>
+    </div>
+    <div class="howto-acc" data-howto="parking">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 目的</h4>
+        <ul>
+          <li>駐車場の 車を ぜんぶ 外に 出せたら クリア！</li>
+          <li>ステージは 全8つ。だんだん 車が 増えて、長い車（トラック）や コーン🚧も 出てくるよ。</li>
+        </ul>
+        <h4>🚗 出し方</h4>
+        <ul>
+          <li>車を タップすると、車が 向いている 方向（矢印の 方向）に まっすぐ 走って 出ていくよ。</li>
+          <li>前に ほかの車や コーン🚧が ある車は 出られないよ。タップすると 少し 揺れて 教えてくれるよ。</li>
+          <li>じゃましている車を 先に 出すと、その あとに 出られるように なるよ。出す 順番を 考えるのが ポイント！</li>
+        </ul>
+        <h4>↩️ こまったら</h4>
+        <ul>
+          <li>「はじめから」で 出ていった車も ぜんぶ 戻って、最初から やり直せるよ。</li>
+          <li>どのステージも、かならず ぜんぶ 出せるように 作っているよ。</li>
         </ul>
       </div>
     </div>
@@ -1767,6 +1874,7 @@ function defaultSave(){
     pipe: { cleared: {} },
     sokoban: { cleared: {} },
     sudoku: { cleared: {} },
+    parking: { cleared: {} },
     village: null,
     arcade: { usagiBestKm: 0, moguraBest: {} }, /* 移植ゲーム（うさぎジャンプ／もぐらたたき）の自己ベスト */
     cards: { daifugo: {wins:0, games:0, streak:0, series:{games:0, firsts:[0,0,0,0], lastRanks:null}}, sevens: {wins:0, games:0},
@@ -1821,6 +1929,9 @@ if(!save.sokoban.cleared) save.sokoban.cleared = {};
 /* 絵数独の記録（旧セーブには無いので補完する） */
 if(!save.sudoku) save.sudoku = { cleared: {} };
 if(!save.sudoku.cleared) save.sudoku.cleared = {};
+/* パーキングパズルの記録（旧セーブには無いので補完する） */
+if(!save.parking) save.parking = { cleared: {} };
+if(!save.parking.cleared) save.parking.cleared = {};
 
 /* ================= HELPERS ================= */
 function $(id){ return document.getElementById(id); }
@@ -2015,11 +2126,16 @@ function gsSfx(name){
       [1319, 1760, 2217].forEach(function(f, i){ gsTone(f, i * 0.06, 0.12, "sine", 0.15); }); break;
     case "tunnel": /* トンネル発動：シュイッと上がる音 */
       gsTone(420, 0, 0.28, "sine", 0.17, 940); gsTone(940, 0.26, 0.15, "triangle", 0.14); break;
+    case "drive":  /* パーキング：車の発進（エンジンっぽく上がる音） */
+      gsTone(140, 0, 0.42, "sawtooth", 0.08, 560); gsTone(70, 0, 0.42, "triangle", 0.14, 280); break;
+    case "bump":   /* パーキング：出られない車がぶつかる低いドン */
+      gsTone(130, 0, 0.13, "square", 0.16, 65); gsTone(98, 0.02, 0.10, "sine", 0.18, 55); break;
   }
 }
 /* ---- 共通の勝利・クリア演出：紙吹雪＋大きな表示 ----
    gsCelebrate(タイトル, サブ文, opts) でどのゲームからでも呼べる。
    opts.big = タイトルを特大に、opts.sound = ファンファーレ（gsSfx("win")、効果音OFF時は鳴らない）。
+   opts.petals = 紙吹雪の代わりに花吹雪（ピンクの花びら）にする（絵数独クリア用）。
    演出は約3.4秒で自動で消え、表示中のタップでも消せる。pointer-events:none なので操作は妨げない。 */
 function gsCelebrateInto(fx, title, sub, opts){
   if(!fx) return;
@@ -2035,15 +2151,18 @@ function gsCelebrateInto(fx, title, sub, opts){
     s.textContent = sub;
     fx.appendChild(s);
   }
-  var colors = ["#e63946","#3a86ff","#ffb703","#2a9d8f","#8338ec","#fb6f92"];
+  var petals = !!opts.petals;
+  var colors = petals
+    ? ["#f9a8c9","#fbc2d9","#f78fb8","#ffd3e4","#f48fb1","#ffe4ef"]
+    : ["#e63946","#3a86ff","#ffb703","#2a9d8f","#8338ec","#fb6f92"];
   for(var i = 0; i < 42; i++){
     var c = document.createElement("span");
-    c.className = "sg-confetti";
+    c.className = petals ? "gs-petal" : "sg-confetti";
     c.style.left = (Math.random() * 100) + "%";
     c.style.background = colors[i % colors.length];
     c.style.animationDelay = (Math.random() * 0.6) + "s";
-    c.style.animationDuration = (1.8 + Math.random() * 1.4) + "s";
-    if(i % 3 === 0) c.style.borderRadius = "50%";
+    c.style.animationDuration = petals ? (2.6 + Math.random() * 1.6) + "s" : (1.8 + Math.random() * 1.4) + "s";
+    if(!petals && i % 3 === 0) c.style.borderRadius = "50%";
     fx.appendChild(c);
   }
   fx.classList.add("show");
@@ -9005,7 +9124,7 @@ function sdAfterChange(){
     save.sudoku.cleared[sdState.stage] = true;
     persist();
     gsSfx("win");
-    gsCelebrate("🎉 クリア！", "ぜんぶの マスに 絵を そろえたよ！");
+    gsCelebrate("🎉 クリア！", "ぜんぶの マスに 絵を そろえたよ！", { petals: true });
   }
   sdRender();
 }
@@ -9085,11 +9204,26 @@ function sdRender(){
   /* 絵柄パレット（テーマの絵＋消すボタン） */
   var pal = $("sd-palette");
   pal.innerHTML = "";
+  /* 各絵柄の配置数（固定マス＋自分で置いた分）を数える。盤面サイズ個そろった絵は
+     もう使わないので、パレットでグレーアウト＋✓を付ける（選択はできるまま） */
+  var sdCounts = {};
+  for(i = 0; i < sdState.grid.length; i++)
+    if(sdState.grid[i]) sdCounts[sdState.grid[i]] = (sdCounts[sdState.grid[i]] || 0) + 1;
   sdState.theme.forEach(function(em, idx){
     var b = document.createElement("button");
-    b.className = "sd-pal-btn";
+    var done = (sdCounts[idx + 1] || 0) >= sdState.size;
+    b.className = "sd-pal-btn" + (done ? " done" : "");
     b.type = "button";
-    b.textContent = em;
+    var emSpan = document.createElement("span");
+    emSpan.className = "sd-pal-em";
+    emSpan.textContent = em;
+    b.appendChild(emSpan);
+    if(done){
+      var chk = document.createElement("span");
+      chk.className = "sd-pal-check";
+      chk.textContent = "✓";
+      b.appendChild(chk);
+    }
     b.addEventListener("click", function(){ sdPlace(idx + 1); });
     pal.appendChild(b);
   });
@@ -9120,6 +9254,265 @@ $("go-sudoku").addEventListener("click", function(){
   if(!sdState.hasPuzzle) sdStartStage(1); else sdRender();
 });
 
+/* ================= PARKING（パーキングパズル） =================
+   駐車場の車をタップすると、向いている方向にまっすぐ走って外へ出ていく。
+   前方に他の車やコーン（🚧）がある車は出られず、少し揺れて知らせる。
+   車は「出る」以外に動かないので、出せる車を繰り返し出す貪欲ソルバーで
+   解の存在を完全に判定できる（pkSolveStage）。ステージは逆生成（その時点で
+   出られる車を1台ずつ入れていく方式）で作り、全ステージ検証済み。
+   車は {x, y, len, dir, color, out, leaving}。x,y は車の左上端マス、
+   dir は "U"/"R"/"D"/"L"（向いている方向＝進める方向）。
+   描画ロジック（pkTapCar 等）は DOM から切り離してある。 */
+var PK_COLORS = ["#e63946","#3a86ff","#ffb703","#2a9d8f","#8338ec","#fb6f92","#ff7b00","#4cc9f0","#80b918","#00b4d8","#ffd60a","#6a4c93"];
+var PK_DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
+var PK_STAGES = [
+  { w:6, h:5, cones:[], cars:[[0,2,2,"D",9],[4,1,2,"L",2],[2,0,2,"U",8],[3,2,2,"U",5]] },
+  { w:6, h:6, cones:[], cars:[[0,4,2,"U",0],[1,0,2,"R",6],[2,3,2,"D",5],[3,0,2,"D",9],[0,1,2,"U",1]] },
+  { w:7, h:6, cones:[], cars:[[3,1,2,"D",9],[0,1,2,"D",3],[3,4,2,"R",1],[6,4,2,"U",4],[5,0,3,"D",9],[0,3,2,"L",0]] },
+  { w:7, h:7, cones:[[2,0]], cars:[[5,3,3,"D",2],[0,1,2,"R",4],[5,6,2,"L",6],[1,4,2,"L",3],[4,1,2,"R",4],[6,0,2,"U",3],[3,5,2,"D",10]] },
+  { w:8, h:7, cones:[[1,3]], cars:[[5,2,2,"U",0],[0,1,2,"D",3],[4,3,2,"U",9],[0,6,2,"R",7],[5,0,2,"U",3],[7,3,2,"D",9],[4,5,3,"L",8],[3,6,3,"R",11]] },
+  { w:8, h:8, cones:[[2,3],[1,2]], cars:[[5,5,3,"D",7],[5,0,2,"L",5],[7,4,2,"U",6],[1,5,2,"D",2],[4,4,3,"L",10],[6,2,2,"R",9],[3,4,2,"U",8],[3,6,2,"D",7],[3,0,2,"L",8]] },
+  { w:9, h:8, cones:[[8,7],[4,7]], cars:[[3,1,3,"L",1],[1,2,2,"L",6],[1,0,2,"U",1],[2,3,2,"L",5],[2,4,2,"L",11],[1,3,2,"D",4],[7,1,2,"D",1],[0,5,2,"L",9],[6,0,3,"R",7],[6,4,3,"D",1]] },
+  { w:9, h:9, cones:[[5,0],[1,0],[1,2]], cars:[[4,3,2,"U",8],[7,7,2,"L",10],[5,2,2,"D",10],[3,5,2,"D",6],[5,6,2,"D",10],[3,8,3,"R",7],[2,0,3,"D",5],[6,6,3,"D",2],[2,7,2,"D",11],[7,0,2,"R",0],[1,3,2,"L",2],[0,4,2,"U",0]] }
+];
+var pkState = {
+  stage: 1, w: 0, h: 0, cones: {}, cars: [],
+  animating: false, shakeIdx: -1, clearedNow: false, hasPuzzle: false
+};
+function pkCarCells(car){
+  var cells = [], horiz = car.dir === "R" || car.dir === "L";
+  for(var i = 0; i < car.len; i++) cells.push(horiz ? [car.x + i, car.y] : [car.x, car.y + i]);
+  return cells;
+}
+function pkFrontCell(car){
+  if(car.dir === "R") return [car.x + car.len - 1, car.y];
+  if(car.dir === "L") return [car.x, car.y];
+  if(car.dir === "D") return [car.x, car.y + car.len - 1];
+  return [car.x, car.y]; /* U */
+}
+/* 前方の直線（駐車場の外まで）に障害物が無いか。occ は占有マップ {cell:true} */
+function pkPathClear(car, occ, w, h){
+  var d = PK_DIRS[car.dir], f = pkFrontCell(car);
+  var x = f[0] + d[0], y = f[1] + d[1];
+  while(x >= 0 && x < w && y >= 0 && y < h){
+    if(occ[y * w + x]) return false;
+    x += d[0]; y += d[1];
+  }
+  return true;
+}
+function pkOccupied(exceptIdx){
+  var occ = {}, k;
+  for(k in pkState.cones) occ[k] = true;
+  pkState.cars.forEach(function(c, i){
+    if(i === exceptIdx || c.out) return;
+    pkCarCells(c).forEach(function(cell){ occ[cell[1] * pkState.w + cell[0]] = true; });
+  });
+  return occ;
+}
+function pkCanExit(idx){
+  var car = pkState.cars[idx];
+  if(!car || car.out) return false;
+  return pkPathClear(car, pkOccupied(idx), pkState.w, pkState.h);
+}
+/* ステージ定義が解けるか（全車を出せるか）を貪欲ソルバーで検証する。
+   車は出る以外に動かないので、出せる車から出す繰り返しで完全判定できる。 */
+function pkSolveStage(def){
+  var w = def.w, h = def.h, cones = {}, cars = def.cars.map(function(c){
+    return { x: c[0], y: c[1], len: c[2], dir: c[3], out: false };
+  });
+  def.cones.forEach(function(c){ cones[c[1] * w + c[0]] = true; });
+  var remaining = cars.length, guard = 0;
+  while(remaining > 0 && guard++ < 10000){
+    var moved = false;
+    for(var i = 0; i < cars.length; i++){
+      var car = cars[i];
+      if(car.out) continue;
+      var occ = {}, k;
+      for(k in cones) occ[k] = true;
+      cars.forEach(function(c2, j){
+        if(j === i || c2.out) return;
+        pkCarCells(c2).forEach(function(cell){ occ[cell[1] * w + cell[0]] = true; });
+      });
+      if(pkPathClear(car, occ, w, h)){ car.out = true; remaining--; moved = true; break; }
+    }
+    if(!moved) return false;
+  }
+  return remaining === 0;
+}
+function pkStartStage(stage){
+  pkState.stage = stage;
+  var def = PK_STAGES[stage - 1];
+  pkState.w = def.w; pkState.h = def.h;
+  pkState.cones = {};
+  def.cones.forEach(function(c){ pkState.cones[c[1] * def.w + c[0]] = true; });
+  pkState.cars = def.cars.map(function(c){
+    return { x: c[0], y: c[1], len: c[2], dir: c[3], color: c[4], out: false, leaving: false };
+  });
+  pkState.animating = false;
+  pkState.shakeIdx = -1;
+  pkState.clearedNow = false;
+  pkState.hasPuzzle = true;
+  pkRender();
+}
+/* 車をタップ：出られれば走って出ていく（アニメ中は操作ロック）。
+   戻り値 "exit" / "blocked" / "ignored" はテスト用 */
+function pkTapCar(idx){
+  if(!pkState.hasPuzzle || pkState.clearedNow || pkState.animating) return "ignored";
+  var car = pkState.cars[idx];
+  if(!car || car.out || car.leaving) return "ignored";
+  if(!pkCanExit(idx)){
+    gsSfx("bump");
+    pkState.shakeIdx = idx;
+    pkRender();
+    setTimeout(function(){
+      if(pkState.shakeIdx === idx){ pkState.shakeIdx = -1; pkRender(); }
+    }, 340);
+    return "blocked";
+  }
+  car.leaving = true;
+  pkState.animating = true;
+  gsSfx("drive");
+  pkRender();
+  setTimeout(function(){
+    if(pkState.cars.indexOf(car) < 0) return; /* リスタート等で盤面が差し替わっていたら何もしない */
+    car.out = true;
+    car.leaving = false;
+    pkState.animating = false;
+    pkAfterChange();
+  }, 500);
+  return "exit";
+}
+function pkCheckClear(){
+  if(!pkState.cars.length) return false;
+  for(var i = 0; i < pkState.cars.length; i++) if(!pkState.cars[i].out) return false;
+  return true;
+}
+function pkAfterChange(){
+  if(!pkState.clearedNow && pkCheckClear()){
+    pkState.clearedNow = true;
+    if(!save.parking) save.parking = { cleared: {} };
+    if(!save.parking.cleared) save.parking.cleared = {};
+    save.parking.cleared[pkState.stage] = true;
+    persist();
+    gsSfx("win");
+    gsCelebrate("🎉 クリア！", "ぜんぶの車を 出せたよ！");
+  }
+  pkRender();
+}
+function pkRestart(){
+  if(!pkState.hasPuzzle) return;
+  pkStartStage(pkState.stage);
+}
+function pkRenderStageRow(){
+  var row = $("pk-stage-row");
+  if(!row) return;
+  row.innerHTML = "";
+  for(var s = 1; s <= PK_STAGES.length; s++){
+    (function(s){
+      var b = document.createElement("button");
+      b.className = "stage-btn" + (s === pkState.stage ? " cur" : "");
+      var cleared = save.parking && save.parking.cleared[s];
+      b.innerHTML = (cleared ? "✅ " : "") + "ステージ" + s +
+        '<span class="best">車' + PK_STAGES[s - 1].cars.length + "台</span>";
+      b.addEventListener("click", function(){ pkStartStage(s); });
+      row.appendChild(b);
+    })(s);
+  }
+}
+function pkRender(){
+  pkRenderStageRow();
+  $("pk-stage-name").textContent = "ステージ " + pkState.stage + "（" + pkState.w + "×" + pkState.h + "）";
+  var outCount = 0, i;
+  for(i = 0; i < pkState.cars.length; i++) if(pkState.cars[i].out) outCount++;
+  $("pk-info").textContent = pkState.clearedNow ? "クリア！"
+    : "出た車 " + outCount + " / " + pkState.cars.length + " 台";
+  var board = $("pk-board");
+  board.style.aspectRatio = pkState.w + " / " + pkState.h;
+  board.style.backgroundImage =
+    "linear-gradient(to right, rgba(255,255,255,.30) 2px, transparent 2px)," +
+    "linear-gradient(to bottom, rgba(255,255,255,.30) 2px, transparent 2px)";
+  board.style.backgroundSize = (100 / pkState.w) + "% " + (100 / pkState.h) + "%";
+  board.innerHTML = "";
+  var cellW = 100 / pkState.w, cellH = 100 / pkState.h, k;
+  for(k in pkState.cones){
+    var cell = parseInt(k, 10);
+    var cone = document.createElement("div");
+    cone.className = "pk-cone";
+    cone.style.left = ((cell % pkState.w) * cellW) + "%";
+    cone.style.top = (Math.floor(cell / pkState.w) * cellH) + "%";
+    cone.style.width = cellW + "%";
+    cone.style.height = cellH + "%";
+    cone.textContent = "🚧";
+    board.appendChild(cone);
+  }
+  pkState.cars.forEach(function(car, idx){
+    if(car.out) return;
+    var horiz = car.dir === "R" || car.dir === "L";
+    var d = document.createElement("div");
+    d.className = "pk-car" + (car.len >= 3 ? " truck" : "") +
+      (pkState.shakeIdx === idx ? (horiz ? " shake-x" : " shake-y") : "");
+    d.style.backgroundColor = PK_COLORS[car.color % PK_COLORS.length];
+    if(horiz){
+      d.style.left = "calc(" + (car.x * cellW) + "% + 3px)";
+      d.style.top = "calc(" + (car.y * cellH) + "% + 3px)";
+      d.style.width = "calc(" + (car.len * cellW) + "% - 6px)";
+      d.style.height = "calc(" + cellH + "% - 6px)";
+    } else {
+      d.style.left = "calc(" + (car.x * cellW) + "% + 3px)";
+      d.style.top = "calc(" + (car.y * cellH) + "% + 3px)";
+      d.style.width = "calc(" + cellW + "% - 6px)";
+      d.style.height = "calc(" + (car.len * cellH) + "% - 6px)";
+    }
+    /* 出ていく途中：盤の外まで座標を進める（CSS transition で滑って見える） */
+    if(car.leaving){
+      if(car.dir === "R") d.style.left = "calc(100% + 16px)";
+      else if(car.dir === "L") d.style.left = "calc(" + (-car.len * cellW) + "% - 16px)";
+      else if(car.dir === "D") d.style.top = "calc(100% + 16px)";
+      else d.style.top = "calc(" + (-car.len * cellH) + "% - 16px)";
+    }
+    if(car.len >= 3){
+      var cargo = document.createElement("span");
+      cargo.className = "pk-cargo c" + car.dir.toLowerCase();
+      d.appendChild(cargo);
+    }
+    var glass = document.createElement("span");
+    glass.className = "pk-glass g" + car.dir.toLowerCase();
+    d.appendChild(glass);
+    var arrow = document.createElement("span");
+    arrow.className = "pk-arrow a" + car.dir;
+    arrow.textContent = "▲";
+    d.appendChild(arrow);
+    d.addEventListener("click", function(){ pkTapCar(idx); });
+    board.appendChild(d);
+  });
+  /* コーンの絵文字サイズをマス幅に合わせる（実ブラウザのみ） */
+  if(board.style && typeof board.style.setProperty === "function"){
+    var bw = board.clientWidth || 0;
+    if(bw > 0){
+      var cellPx = bw / pkState.w;
+      board.style.setProperty("--pk-fs", Math.max(13, Math.floor(cellPx * 0.72)) + "px");
+    }
+  }
+  var clearEl = $("pk-clear");
+  if(pkState.clearedNow){
+    clearEl.className = "banner good show";
+    clearEl.innerHTML = "🎉 クリア！ ぜんぶの車が 出ていったよ！" +
+      (pkState.stage < PK_STAGES.length
+        ? ' <button id="pk-next" style="background:#2e9e5b;color:#fff;font-weight:800;padding:10px 18px;font-size:16px;margin-left:6px;">つぎのステージ →</button>'
+        : " ぜんぶのステージ クリア おめでとう！🏆");
+    var nx = $("pk-next");
+    if(nx) nx.addEventListener("click", function(){ pkStartStage(pkState.stage + 1); });
+  } else {
+    clearEl.className = "banner good";
+    clearEl.innerHTML = "";
+  }
+}
+$("pk-restart").addEventListener("click", function(){ pkRestart(); });
+$("go-parking").addEventListener("click", function(){
+  showScreen("scr-parking");
+  if(!pkState.hasPuzzle) pkStartStage(1); else pkRender();
+});
+
 /* ================= NAV / HOME ================= */
 function refreshHome(){
   var clearedCount = Object.keys(save.sort.cleared).length;
@@ -9138,6 +9531,11 @@ function refreshHome(){
   if(sdSt){
     var sdCleared = save.sudoku ? Object.keys(save.sudoku.cleared).length : 0;
     sdSt.textContent = sdCleared ? "✅ クリア済み " + sdCleared + " / 8 ステージ" : "まだ あそんでいないよ";
+  }
+  var pkSt = $("home-parking-status");
+  if(pkSt){
+    var pkCleared = save.parking ? Object.keys(save.parking.cleared).length : 0;
+    pkSt.textContent = pkCleared ? "✅ クリア済み " + pkCleared + " / 8 ステージ" : "まだ あそんでいないよ";
   }
   var lv = villageLevel();
   $("home-village-status").textContent = "村レベル " + lv + " ・ ロボット " + V.robots + "台" + (V.cleared ? " ・ 🏆クリア済み" : "");
