@@ -484,11 +484,13 @@
     <div class="note-box">
       <p style="margin:0 0 6px;">💾 進み具合はこの端末のブラウザに保存されます。ブラウザのデータを消すとリセットされます。</p>
       <p style="margin:0 0 6px;">📱 ホーム画面に 入れたいときは、ブラウザの メニューから「ホーム画面に追加」を えらんでね。</p>
-      <p style="margin:0;font-size:12px;">🎵 BGMの曲（すべて CC0 / OpenGameArt）：<br>
-        「<a href="https://opengameart.org/content/happy-adventure-loop" target="_blank" rel="noopener">Happy Adventure (Loop)</a>」TinyWorlds／
-        「<a href="https://opengameart.org/content/story-time" target="_blank" rel="noopener">Story Time</a>」Augmentality／
-        「<a href="https://opengameart.org/content/pixel-sprinter" target="_blank" rel="noopener">Pixel Sprinter (Loop)</a>」Zane Little Music／
-        「<a href="https://opengameart.org/content/happy-ukelele-island-surfing-theme" target="_blank" rel="noopener">Happy Ukelele Island Surfing Theme</a>」Tarush Singhal</p>
+      <p style="margin:0;font-size:12px;">🎵 BGMの曲（OpenGameArt のフリー素材）：<br>
+        「<a href="https://opengameart.org/content/happy-adventure-loop" target="_blank" rel="noopener">Happy Adventure (Loop)</a>」TinyWorlds（CC0）／
+        「<a href="https://opengameart.org/content/story-time" target="_blank" rel="noopener">Story Time</a>」Augmentality（CC0）／
+        「<a href="https://opengameart.org/content/pixel-sprinter" target="_blank" rel="noopener">Pixel Sprinter (Loop)</a>」Zane Little Music（CC0）／
+        「<a href="https://opengameart.org/content/happy-ukelele-island-surfing-theme" target="_blank" rel="noopener">Happy Ukelele Island Surfing Theme</a>」Tarush Singhal（CC0）／
+        「<a href="https://opengameart.org/content/hot-springs-town" target="_blank" rel="noopener">Hot Springs Town</a>」Kistol（CC0）／
+        「<a href="https://opengameart.org/content/shinrin-yoku" target="_blank" rel="noopener">Shinrin-Yoku</a>」<a href="https://patrickdearteaga.com" target="_blank" rel="noopener">Patrick de Arteaga</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY 4.0</a>）</p>
       <button class="reset-btn" id="btn-reset-all">さいしょから（全リセット）</button>
     </div>
   </section>
@@ -1508,16 +1510,19 @@ function gsSynthBgmStop(){
   if(gsBgmTimer){ clearInterval(gsBgmTimer); gsBgmTimer = null; }
   if(gsBgmGain){ try{ gsBgmGain.disconnect(); }catch(e){} gsBgmGain = null; }
 }
-/* ===== BGM：フリー素材4曲のシャッフル再生 =====
-   曲データは index.html と同じ場所に置かれた bgm1.js〜bgm4.js（各ファイルが
+/* ===== BGM：フリー素材6曲のシャッフル再生 =====
+   曲データは index.html と同じ場所に置かれた bgm1.js〜bgm6.js（各ファイルが
    window["BGM_DATA_N"] に data URI 文字列を定義する）を動的に読み込んで使う。
    読み込めない環境（ローカルの単体HTMLだけ等）では、上の合成BGMにフォールバックする。
-   曲はすべて CC0（OpenGameArt）：クレジットはホーム画面下部に記載。 */
+   曲は OpenGameArt のフリー素材（5曲が CC0、Shinrin-Yoku のみ CC-BY 4.0）：
+   クレジットはホーム画面下部に記載。 */
 var GS_BGM_TRACKS = [
   { file:"bgm1.js", key:"BGM_DATA_1", title:"Happy Adventure (Loop)", artist:"TinyWorlds" },
   { file:"bgm2.js", key:"BGM_DATA_2", title:"Story Time", artist:"Augmentality" },
   { file:"bgm3.js", key:"BGM_DATA_3", title:"Pixel Sprinter (Loop)", artist:"Zane Little Music" },
-  { file:"bgm4.js", key:"BGM_DATA_4", title:"Happy Ukelele Island Surfing Theme", artist:"Tarush Singhal" }
+  { file:"bgm4.js", key:"BGM_DATA_4", title:"Happy Ukelele Island Surfing Theme", artist:"Tarush Singhal" },
+  { file:"bgm5.js", key:"BGM_DATA_5", title:"Hot Springs Town", artist:"Kistol" },
+  { file:"bgm6.js", key:"BGM_DATA_6", title:"Shinrin-Yoku", artist:"Patrick de Arteaga" }
 ];
 var gsBgmAudio = null;        /* 再生中の Audio 要素（曲モード） */
 var gsBgmMode = null;         /* null | "track" | "synth" */
