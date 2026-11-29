@@ -105,7 +105,7 @@
   }
   .pf-cell.head .pf-core{box-shadow:0 0 0 3px rgba(0,0,0,.28);}
   .pf-dot{
-    position:absolute; left:50%; top:50%; width:82%; height:82%;
+    position:absolute; left:50%; top:50%; width:78%; height:78%;
     transform:translate(-50%,-50%); border-radius:50%;
     border:3px solid rgba(0,0,0,.22);
     display:flex; align-items:center; justify-content:center;
@@ -113,7 +113,16 @@
   .pf-dot::after{
     content:""; width:34%; height:34%; border-radius:50%; background:rgba(255,255,255,.92);
   }
-  .pf-dot.done{animation:bounce .6s ease 2;}
+  /* 接続済みの表現はサイズを変えず内側のリングと中心の変化だけで示す
+     （transform の scale/translate アニメーションは中央配置を壊してはみ出すため使わない） */
+  .pf-dot.done{
+    border-color:rgba(0,0,0,.38);
+    box-shadow:inset 0 0 0 4px rgba(255,255,255,.75), inset 0 0 0 8px rgba(0,0,0,.10);
+  }
+  .pf-dot.done::after{
+    width:26%; height:26%; background:#fff;
+    box-shadow:0 0 0 3px rgba(255,255,255,.45);
+  }
   .howto{font-size:14px; color:var(--sub); margin:8px 2px 0;}
   /* 遊び方・ルールのアコーディオン（初期は閉。開閉は .open クラスで切り替え、状態はJS変数で保持） */
   .howto-acc{margin:10px 0 4px; border:2px solid var(--line); border-radius:14px; background:#fffdf4; overflow:hidden;}
