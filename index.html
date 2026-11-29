@@ -89,6 +89,31 @@
   .btn-undo{background:#dbeafe; color:#1d4ed8;}
   .btn-restart{background:#fde68a; color:#7a5200;}
   .btn-new{background:#d9f2e2; color:#14632f;}
+  /* ---- pipe (パイプつなぎ) ---- */
+  .pf-board{
+    display:grid; gap:3px; margin:6px auto 2px; width:min(100%,430px);
+    background:#d8cdb4; border:3px solid #b8ab8c; border-radius:14px; padding:6px;
+    touch-action:none; user-select:none; -webkit-user-select:none;
+  }
+  .pf-cell{
+    position:relative; aspect-ratio:1/1; background:#fffdf4; border-radius:7px;
+  }
+  .pf-conn{position:absolute; background:transparent;}
+  .pf-core{
+    position:absolute; left:50%; top:50%; width:58%; height:58%;
+    transform:translate(-50%,-50%); border-radius:50%;
+  }
+  .pf-cell.head .pf-core{box-shadow:0 0 0 3px rgba(0,0,0,.28);}
+  .pf-dot{
+    position:absolute; left:50%; top:50%; width:82%; height:82%;
+    transform:translate(-50%,-50%); border-radius:50%;
+    border:3px solid rgba(0,0,0,.22);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .pf-dot::after{
+    content:""; width:34%; height:34%; border-radius:50%; background:rgba(255,255,255,.92);
+  }
+  .pf-dot.done{animation:bounce .6s ease 2;}
   .howto{font-size:14px; color:var(--sub); margin:8px 2px 0;}
   /* 遊び方・ルールのアコーディオン（初期は閉。開閉は .open クラスで切り替え、状態はJS変数で保持） */
   .howto-acc{margin:10px 0 4px; border:2px solid var(--line); border-radius:14px; background:#fffdf4; overflow:hidden;}
@@ -491,6 +516,12 @@
       <span class="gc-status" id="home-sort-status"></span>
     </button>
 
+    <button class="game-card" id="go-pipe">
+      <span class="gc-title">🧩 パイプつなぎ</span>
+      <span class="gc-desc">同じ色の まるを ドラッグで 線でつなごう。ぜんぶの マスを うめたら クリア！ 全8ステージ。</span>
+      <span class="gc-status" id="home-pipe-status"></span>
+    </button>
+
     <button class="game-card" id="go-village">
       <span class="gc-title">🌲 森の村オートメーション</span>
       <span class="gc-desc">タップで 資源を 集めて、ロボットを 雇って 自動化。村レベル9が クリア目標だよ。</span>
@@ -588,6 +619,58 @@
         <ul>
           <li>しっぱいは ないよ。詰まっても「1手もどす」で いつでも やり直せるよ。</li>
           <li>「はじめから」や「別の問題」も 使えるよ。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PIPE ============ -->
+  <section id="scr-pipe" class="screen">
+    <button class="back-btn" data-back>← ゲーム選択</button>
+    <h1 style="font-size:26px;">🧩 パイプつなぎ</h1>
+    <p class="lead">同じ色の まるから ドラッグして、線を つなげよう。ぜんぶの色が つながって、ぜんぶのマスが うまったら クリア！</p>
+
+    <div class="stage-row" id="pipe-stage-row"></div>
+
+    <div class="banner good" id="pipe-clear"></div>
+
+    <div class="panel">
+      <div class="sort-info">
+        <span id="pipe-stage-name">ステージ 1</span>
+        <span id="pipe-progress"></span>
+      </div>
+      <div class="pf-board" id="pf-board"></div>
+    </div>
+
+    <div class="sort-btns">
+      <button class="btn-restart" id="pipe-reset">🧹 ぜんぶ消す</button>
+      <button class="btn-new" id="pipe-new">🎲 ちがう問題</button>
+    </div>
+    <div class="howto-acc" data-howto="pipe">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 目的</h4>
+        <ul>
+          <li>同じ色の まる同士を 線で つなごう。</li>
+          <li>ぜんぶの色が つながって、盤の ぜんぶのマスに 線が 通ったら クリア！</li>
+          <li>色が つながっても、マスが 空いていたら まだ クリアじゃないよ。</li>
+        </ul>
+        <h4>👆 つなぎ方</h4>
+        <ul>
+          <li>まるから 指（マウス）で なぞると 線が 伸びるよ。そのまま もう一方の まるまで なぞろう。</li>
+          <li>線の 途中から なぞると、そこから 先を 引き直せるよ。</li>
+          <li>もどりたいときは、来た道を 逆に なぞれば 線が 短くなるよ。</li>
+        </ul>
+        <h4>✂️ 横切ると…</h4>
+        <ul>
+          <li>ほかの色の 線を 横切ると、その線は そこで 切れちゃうよ。気をつけてね。</li>
+          <li>ほかの色の まるには 入れないよ。</li>
+        </ul>
+        <h4>↩️ こまったら</h4>
+        <ul>
+          <li>「ぜんぶ消す」で 線を 全部 消して 最初から やり直せるよ。</li>
+          <li>「ちがう問題」で 同じステージの 別の問題に 変えられるよ。</li>
+          <li>ステージは 全8つ。だんだん 盤が 大きく、色も 増えていくよ。</li>
         </ul>
       </div>
     </div>
@@ -1473,6 +1556,7 @@ var save = null;
 function defaultSave(){
   return {
     sort: { cleared: {}, best: {} },
+    pipe: { cleared: {} },
     village: null,
     arcade: { usagiBestKm: 0, moguraBest: {} }, /* 移植ゲーム（うさぎジャンプ／もぐらたたき）の自己ベスト */
     cards: { daifugo: {wins:0, games:0, streak:0, series:{games:0, firsts:[0,0,0,0], lastRanks:null}}, sevens: {wins:0, games:0},
@@ -1518,6 +1602,9 @@ if(!save.cards.mp) save.cards.mp = { name: "", roomCode: "", playerId: "" };
 if(!save.arcade) save.arcade = { usagiBestKm: 0, moguraBest: {} };
 if(typeof save.arcade.usagiBestKm !== "number" || !(save.arcade.usagiBestKm >= 0)) save.arcade.usagiBestKm = 0;
 if(!save.arcade.moguraBest) save.arcade.moguraBest = {};
+/* パイプつなぎの記録（旧セーブには無いので補完する） */
+if(!save.pipe) save.pipe = { cleared: {} };
+if(!save.pipe.cleared) save.pipe.cleared = {};
 
 /* ================= HELPERS ================= */
 function $(id){ return document.getElementById(id); }
@@ -7767,10 +7854,373 @@ var mtApi = (function(){
 })();
 
 
+/* ================= PIPE GAME（パイプつなぎ） =================
+   Flow系パズル：同色の点ペアをドラッグでつなぎ、全色接続＋全マス充填でクリア。
+   問題生成は「全マスを覆うパス分割（解）」を先に作ってその端点を点にする方式で、
+   必ず解が存在する。生成後に pfVerifySolution で内部検証を通った問題だけを出す。
+   パスは paths[色] = [cell,...] で持ち、先頭は必ずその色の点のどちらか。
+   描画ロジック（pfDrawStart/pfDrawMove）は DOM から切り離してある。 */
+var PIPE_COLORS = ["#e63946","#2563eb","#f2a007","#1f9d55","#8338ec","#ef5da8","#00a8c5","#fb8500"];
+var PIPE_STAGES = [
+  {size:5, colors:3}, {size:5, colors:4}, {size:5, colors:4},
+  {size:6, colors:5}, {size:6, colors:5}, {size:6, colors:6},
+  {size:7, colors:6}, {size:7, colors:7}
+];
+var pipeState = {
+  stage: 1, size: 5, nColors: 3,
+  dots: {}, dotAt: {}, paths: {}, solution: null,
+  drawing: -1, clearedNow: false, hasPuzzle: false
+};
+function pfNeighbors(cell, size){
+  var x = cell % size, y = Math.floor(cell / size), out = [];
+  if(x > 0) out.push(cell - 1);
+  if(x < size - 1) out.push(cell + 1);
+  if(y > 0) out.push(cell - size);
+  if(y < size - 1) out.push(cell + size);
+  return out;
+}
+/* 解の検証：全マスを重複なく覆い、各パスが隣接セルの連なりで端点が相異なること */
+function pfVerifySolution(size, paths){
+  if(!paths || !paths.length) return false;
+  var total = size * size, seen = {}, count = 0;
+  for(var p = 0; p < paths.length; p++){
+    var path = paths[p];
+    if(!path || path.length < 2) return false;
+    if(path[0] === path[path.length - 1]) return false;
+    for(var i = 0; i < path.length; i++){
+      if(seen[path[i]]) return false;
+      seen[path[i]] = 1; count++;
+      if(i > 0){
+        var d = Math.abs(path[i] - path[i - 1]);
+        var sameRow = Math.floor(path[i] / size) === Math.floor(path[i - 1] / size);
+        if(!((d === 1 && sameRow) || d === size)) return false;
+      }
+    }
+  }
+  return count === total;
+}
+/* 全マスを覆うパス分割をランダム生成：1マスのパス同士を「端点と端点」だけで
+   結合していくので、常に単純パスの集合が保たれる。行き詰まったら作り直す。 */
+function pfGenPartition(size, nColors){
+  var total = size * size;
+  for(var attempt = 0; attempt < 600; attempt++){
+    var minLen = attempt < 400 ? 3 : 2; /* 後半は条件を緩める */
+    var paths = [], i;
+    for(i = 0; i < total; i++) paths.push([i]);
+    var stuck = false;
+    while(paths.length > nColors){
+      var owner = {};
+      for(var p = 0; p < paths.length; p++)
+        for(var j = 0; j < paths[p].length; j++) owner[paths[p][j]] = p;
+      var merges = [];
+      for(var a = 0; a < paths.length; a++){
+        var endsA = [paths[a][0], paths[a][paths[a].length - 1]];
+        for(var e = 0; e < 2; e++){
+          var nbs = pfNeighbors(endsA[e], size);
+          for(var k = 0; k < nbs.length; k++){
+            var b = owner[nbs[k]];
+            if(b === undefined || b === a) continue;
+            if(nbs[k] !== paths[b][0] && nbs[k] !== paths[b][paths[b].length - 1]) continue;
+            merges.push([a, b, endsA[e], nbs[k]]);
+          }
+        }
+      }
+      if(!merges.length){ stuck = true; break; }
+      /* 短いパスを含む結合を優先すると単独マスが残りにくい */
+      var short = merges.filter(function(m){ return paths[m[0]].length < 3 || paths[m[1]].length < 3; });
+      var pool = short.length ? short : merges;
+      var pick = pool[Math.floor(Math.random() * pool.length)];
+      var pa = paths[pick[0]].slice(), pb = paths[pick[1]].slice();
+      if(pa[pa.length - 1] !== pick[2]) pa.reverse();
+      if(pb[0] !== pick[3]) pb.reverse();
+      var merged = pa.concat(pb);
+      paths = paths.filter(function(_, idx){ return idx !== pick[0] && idx !== pick[1]; });
+      paths.push(merged);
+    }
+    if(stuck) continue;
+    var okLen = true;
+    for(var q = 0; q < paths.length; q++) if(paths[q].length < minLen) okLen = false;
+    if(!okLen) continue;
+    if(pfVerifySolution(size, paths)) return paths;
+  }
+  return null;
+}
+/* 最終フォールバック：蛇行パスを色数で割った確実な分割 */
+function pfSnakePartition(size, nColors){
+  var order = [];
+  for(var y = 0; y < size; y++){
+    var row = [];
+    for(var x = 0; x < size; x++) row.push(y * size + x);
+    if(y % 2) row.reverse();
+    order = order.concat(row);
+  }
+  var paths = [], per = Math.floor(order.length / nColors);
+  for(var c = 0; c < nColors; c++){
+    var start = c * per, end = (c === nColors - 1) ? order.length : start + per;
+    paths.push(order.slice(start, end));
+  }
+  return paths;
+}
+function pfSetupPuzzle(){
+  var st = PIPE_STAGES[pipeState.stage - 1];
+  pipeState.size = st.size; pipeState.nColors = st.colors;
+  var sol = pfGenPartition(st.size, st.colors);
+  if(!sol || !pfVerifySolution(st.size, sol)) sol = pfSnakePartition(st.size, st.colors);
+  pipeState.solution = sol;
+  pipeState.dots = {}; pipeState.dotAt = {}; pipeState.paths = {};
+  for(var c = 0; c < sol.length; c++){
+    var a = sol[c][0], b = sol[c][sol[c].length - 1];
+    pipeState.dots[c] = [a, b];
+    pipeState.dotAt[a] = c; pipeState.dotAt[b] = c;
+    pipeState.paths[c] = [];
+  }
+  pipeState.drawing = -1;
+  pipeState.clearedNow = false;
+  pipeState.hasPuzzle = true;
+}
+function pfOwnerMap(){
+  var map = {};
+  for(var c = 0; c < pipeState.nColors; c++){
+    var path = pipeState.paths[c] || [];
+    for(var i = 0; i < path.length; i++) map[path[i]] = { color: c, idx: i };
+  }
+  return map;
+}
+function pfConnected(c){
+  var path = pipeState.paths[c], d = pipeState.dots[c];
+  if(!path || !d || path.length < 2) return false;
+  var other = (path[0] === d[0]) ? d[1] : d[0];
+  return path[path.length - 1] === other;
+}
+function pfFilledCount(){
+  var n = 0;
+  for(var c = 0; c < pipeState.nColors; c++) n += (pipeState.paths[c] || []).length;
+  return n;
+}
+/* クリア条件：全色が接続し、かつ全マスが埋まっていること（両方必要） */
+function pfCheckClear(){
+  for(var c = 0; c < pipeState.nColors; c++) if(!pfConnected(c)) return false;
+  return pfFilledCount() === pipeState.size * pipeState.size;
+}
+function pfAfterChange(){
+  if(!pipeState.clearedNow && pfCheckClear()){
+    pipeState.clearedNow = true;
+    if(!save.pipe) save.pipe = { cleared: {} };
+    save.pipe.cleared[pipeState.stage] = true;
+    persist();
+    gsSfx("win");
+  }
+  renderPipe();
+}
+/* ドラッグ開始：点から＝その色を引き直し／線の途中から＝そこまで切り詰めて続きを引く */
+function pfDrawStart(cell){
+  if(pipeState.clearedNow || !pipeState.hasPuzzle) return;
+  var dotColor = pipeState.dotAt[cell];
+  if(dotColor !== undefined){
+    pipeState.paths[dotColor] = [cell];
+    pipeState.drawing = dotColor;
+    pfAfterChange();
+    return;
+  }
+  var own = pfOwnerMap()[cell];
+  if(own){
+    pipeState.paths[own.color] = pipeState.paths[own.color].slice(0, own.idx + 1);
+    pipeState.drawing = own.color;
+    pfAfterChange();
+  }
+}
+function pfDrawMove(cell){
+  var c = pipeState.drawing;
+  if(c < 0 || pipeState.clearedNow) return;
+  var path = pipeState.paths[c];
+  if(!path.length) return;
+  var head = path[path.length - 1];
+  if(cell === head) return;
+  /* 自分の線の上に戻ったら、そこまで切り詰める（逆なぞりの巻き戻しもこれで効く） */
+  var selfIdx = path.indexOf(cell);
+  if(selfIdx >= 0){
+    pipeState.paths[c] = path.slice(0, selfIdx + 1);
+    pfAfterChange();
+    return;
+  }
+  var size = pipeState.size;
+  var hx = head % size, hy = Math.floor(head / size);
+  var cx = cell % size, cy = Math.floor(cell / size);
+  if(Math.abs(hx - cx) + Math.abs(hy - cy) !== 1) return; /* 隣のマスへだけ伸ばせる */
+  var d = pipeState.dots[c];
+  var otherDot = (path[0] === d[0]) ? d[1] : d[0];
+  if(head === otherDot) return; /* 到達済みの点からは伸ばさない */
+  var dotColor = pipeState.dotAt[cell];
+  if(dotColor !== undefined && dotColor !== c) return; /* ほかの色の点には入れない */
+  var own = pfOwnerMap()[cell];
+  if(own && own.color !== c){
+    /* ほかの色の線を横切ったら、その線は横切り位置で切れる */
+    pipeState.paths[own.color] = pipeState.paths[own.color].slice(0, own.idx);
+  }
+  path.push(cell);
+  if(cell === otherDot) gsSfx("place");
+  pfAfterChange();
+}
+function pfDrawEnd(){
+  if(pipeState.drawing < 0) return;
+  pipeState.drawing = -1;
+  renderPipe();
+}
+function pfStartStage(stage){
+  pipeState.stage = stage;
+  pfSetupPuzzle();
+  renderPipe();
+}
+function renderPipeStageRow(){
+  var row = $("pipe-stage-row"); if(!row) return;
+  row.innerHTML = "";
+  for(var s = 1; s <= PIPE_STAGES.length; s++){
+    (function(s){
+      var b = document.createElement("button");
+      b.className = "stage-btn" + (s === pipeState.stage ? " cur" : "");
+      var cleared = save.pipe && save.pipe.cleared[s];
+      b.innerHTML = (cleared ? "✅ " : "") + "ステージ" + s +
+        '<span class="best">' + PIPE_STAGES[s - 1].size + "×" + PIPE_STAGES[s - 1].size + "・" + PIPE_STAGES[s - 1].colors + "色</span>";
+      b.addEventListener("click", function(){ pfStartStage(s); });
+      row.appendChild(b);
+    })(s);
+  }
+}
+function renderPipe(){
+  renderPipeStageRow();
+  var st = PIPE_STAGES[pipeState.stage - 1];
+  $("pipe-stage-name").textContent = "ステージ " + pipeState.stage + "（" + st.size + "×" + st.size + "・" + st.colors + "色）";
+  var connected = 0, c;
+  for(c = 0; c < pipeState.nColors; c++) if(pfConnected(c)) connected++;
+  var total = pipeState.size * pipeState.size;
+  $("pipe-progress").textContent = "つながった " + connected + " / " + pipeState.nColors +
+    " 色 ・ うまった " + Math.floor(pfFilledCount() * 100 / total) + "%";
+  var board = $("pf-board");
+  board.style.gridTemplateColumns = "repeat(" + pipeState.size + ", 1fr)";
+  board.innerHTML = "";
+  var own = pfOwnerMap();
+  var headCell = -1;
+  if(pipeState.drawing >= 0){
+    var dp = pipeState.paths[pipeState.drawing];
+    if(dp && dp.length) headCell = dp[dp.length - 1];
+  }
+  for(var cell = 0; cell < total; cell++){
+    var d = document.createElement("div");
+    d.className = "pf-cell";
+    var o = own[cell];
+    if(o){
+      var col = PIPE_COLORS[o.color];
+      var path = pipeState.paths[o.color];
+      var links = [];
+      if(o.idx > 0) links.push(path[o.idx - 1]);
+      if(o.idx < path.length - 1) links.push(path[o.idx + 1]);
+      for(var li = 0; li < links.length; li++){
+        var nb = links[li];
+        var s = document.createElement("span");
+        s.className = "pf-conn";
+        s.style.background = col;
+        var dx = (nb % pipeState.size) - (cell % pipeState.size);
+        var dy = Math.floor(nb / pipeState.size) - Math.floor(cell / pipeState.size);
+        if(dx === 1){ s.style.left = "50%"; s.style.top = "32%"; s.style.width = "55%"; s.style.height = "36%"; }
+        else if(dx === -1){ s.style.left = "-5%"; s.style.top = "32%"; s.style.width = "55%"; s.style.height = "36%"; }
+        else if(dy === 1){ s.style.left = "32%"; s.style.top = "50%"; s.style.width = "36%"; s.style.height = "55%"; }
+        else if(dy === -1){ s.style.left = "32%"; s.style.top = "-5%"; s.style.width = "36%"; s.style.height = "55%"; }
+        d.appendChild(s);
+      }
+      var core = document.createElement("div");
+      core.className = "pf-core";
+      core.style.background = col;
+      d.appendChild(core);
+      if(cell === headCell) d.classList.add("head");
+    }
+    var dc = pipeState.dotAt[cell];
+    if(dc !== undefined){
+      var dot = document.createElement("div");
+      dot.className = "pf-dot" + (pfConnected(dc) ? " done" : "");
+      dot.style.background = PIPE_COLORS[dc];
+      d.appendChild(dot);
+    }
+    board.appendChild(d);
+  }
+  var clearEl = $("pipe-clear");
+  if(pipeState.clearedNow){
+    clearEl.className = "banner good show";
+    clearEl.innerHTML = "🎉 クリア！ ぜんぶ つながったよ！" +
+      (pipeState.stage < PIPE_STAGES.length
+        ? ' <button id="pipe-next" style="background:#2e9e5b;color:#fff;font-weight:800;padding:10px 18px;font-size:16px;margin-left:6px;">つぎのステージ →</button>'
+        : " ぜんぶのステージ クリア おめでとう！🏆");
+    var nx = $("pipe-next");
+    if(nx) nx.addEventListener("click", function(){ pfStartStage(pipeState.stage + 1); });
+  } else {
+    clearEl.className = "banner good";
+    clearEl.innerHTML = "";
+  }
+}
+/* ポインタ操作：盤の内側（border+padding を除く）をグリッド領域として座標変換する */
+function pfCellFromPoint(clientX, clientY){
+  var board = $("pf-board");
+  var r = board.getBoundingClientRect();
+  var inner = 9; /* border 3px + padding 6px */
+  var w = r.width - inner * 2, h = r.height - inner * 2;
+  if(w <= 0 || h <= 0) return -1;
+  var x = Math.floor((clientX - r.left - inner) / (w / pipeState.size));
+  var y = Math.floor((clientY - r.top - inner) / (h / pipeState.size));
+  if(x < 0 || y < 0 || x >= pipeState.size || y >= pipeState.size) return -1;
+  return y * pipeState.size + x;
+}
+var pfLastPoint = null;
+(function(){
+  var board = $("pf-board");
+  if(!board) return;
+  board.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    var cell = pfCellFromPoint(e.clientX, e.clientY);
+    if(cell < 0) return;
+    try{ board.setPointerCapture(e.pointerId); }catch(err){}
+    pfLastPoint = { x: e.clientX, y: e.clientY };
+    pfDrawStart(cell);
+  });
+  board.addEventListener("pointermove", function(e){
+    if(pipeState.drawing < 0) return;
+    /* 速いドラッグでマスを飛ばさないよう、軌跡を補間して順に処理する */
+    var pts = [{ x: e.clientX, y: e.clientY }];
+    if(pfLastPoint){
+      var dist = Math.max(Math.abs(e.clientX - pfLastPoint.x), Math.abs(e.clientY - pfLastPoint.y));
+      var steps = Math.min(12, Math.floor(dist / 14));
+      pts = [];
+      for(var i = 1; i <= steps + 1; i++){
+        pts.push({
+          x: pfLastPoint.x + (e.clientX - pfLastPoint.x) * i / (steps + 1),
+          y: pfLastPoint.y + (e.clientY - pfLastPoint.y) * i / (steps + 1)
+        });
+      }
+    }
+    pfLastPoint = { x: e.clientX, y: e.clientY };
+    for(var j = 0; j < pts.length; j++){
+      var cell = pfCellFromPoint(pts[j].x, pts[j].y);
+      if(cell >= 0) pfDrawMove(cell);
+    }
+  });
+  board.addEventListener("pointerup", function(){ pfLastPoint = null; pfDrawEnd(); });
+  board.addEventListener("pointercancel", function(){ pfLastPoint = null; pfDrawEnd(); });
+})();
+$("pipe-reset").addEventListener("click", function(){
+  for(var c = 0; c < pipeState.nColors; c++) pipeState.paths[c] = [];
+  pipeState.drawing = -1;
+  pipeState.clearedNow = false;
+  renderPipe();
+});
+$("pipe-new").addEventListener("click", function(){ pfStartStage(pipeState.stage); });
+
 /* ================= NAV / HOME ================= */
 function refreshHome(){
   var clearedCount = Object.keys(save.sort.cleared).length;
   $("home-sort-status").textContent = clearedCount ? "✅ クリア済み " + clearedCount + " / 8 ステージ" : "まだ あそんでいないよ";
+  var pipeSt = $("home-pipe-status");
+  if(pipeSt){
+    var pipeCleared = save.pipe ? Object.keys(save.pipe.cleared).length : 0;
+    pipeSt.textContent = pipeCleared ? "✅ クリア済み " + pipeCleared + " / 8 ステージ" : "まだ あそんでいないよ";
+  }
   var lv = villageLevel();
   $("home-village-status").textContent = "村レベル " + lv + " ・ ロボット " + V.robots + "台" + (V.cleared ? " ・ 🏆クリア済み" : "");
   var dfSt = $("home-df-status");
@@ -7795,6 +8245,10 @@ function refreshHome(){
 $("go-sort").addEventListener("click", function(){
   showScreen("scr-sort");
   if(!sortState.initial.length) startStage(1, true); else renderSort();
+});
+$("go-pipe").addEventListener("click", function(){
+  showScreen("scr-pipe");
+  if(!pipeState.hasPuzzle) pfStartStage(1); else renderPipe();
 });
 $("go-village").addEventListener("click", function(){
   showScreen("scr-village");
