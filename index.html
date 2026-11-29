@@ -1096,7 +1096,7 @@
         <h4>🎯 目的</h4>
         <ul>
           <li>どれかの塔の いちばん上に いる ボス（👑の部屋）を 倒したら クリア！</li>
-          <li>ステージは 全8つ。だんだん 塔が 増えて、高く なっていくよ。</li>
+          <li>ステージは 全8つ。だんだん 塔の数が 増えて、選べる順番が 増えていくよ。数字は 大きくなりすぎないけど、その分、順番が 大事になるよ。</li>
         </ul>
         <h4>⚔️ 攻め方</h4>
         <ul>
@@ -9732,11 +9732,17 @@ $("go-parking").addEventListener("click", function(){
    どれかの塔の最上段のボスを倒したらクリア。
    部屋エンコード：["e",値] 敵 / ["b",値] ボス / ["s",値] 剣 / ["x",値] 魔法の剣 /
    ["p",値] 毒 / ["d",値] 呪い。塔の部屋は「下→上」の順に並べる。
-   難易度設計（ステージ4以降）：塔の数ではなく「クリア可能なルートの少なさ」で
-   難しくしている。twCountRoutes で攻略順序の総数を数え、中盤は3通り以下・
-   終盤は一意解、正解ルートでもボスをわずかに上回るだけ（超過はボスの15%以内）
-   というタイトな数値設計を、3つの単純な貪欲戦略（左の塔から順／倒せる敵の中で
-   一番弱い敵から／一番強い敵から）の全滅とあわせて検証して採用している。
+   難易度設計（ステージ4以降）：塔は本数を多め（5〜7本）・1本は短め（2〜4部屋）
+   にして、数字の規模は小さく（勇者の初期値5〜20、ボスは数百〜数千）抑える。
+   そのうえで「試せる順序は大量にあるのに、クリアできる順序だけがごくわずか」
+   という設計にする。指標は3つ：
+   ・twCountPlayOrders で「最後まで進めたプレイ順序の総数」を数え、十分大きい
+     こと（難しいステージで50通り以上＝分岐が多い）。
+   ・twCountRoutes でクリア可能な順序を数え、中盤は3通り以下・終盤は1通りだけ。
+   ・twMaxHeroAtBoss（到達可能な勇者値の最大）とボス値の差が数点以内＝どの
+     ルートでもギリギリしか届かないタイトさ。
+   あわせて3つの単純な貪欲戦略（左の塔から順／倒せる敵の中で一番弱い敵から／
+   一番強い敵から）が全滅することも検証して採用している。
    ランダムステージも twGenRandomStage が同じ指標で生成・検証する。 */
 var TW_MONSTERS = ["🧌","💀","👻","🦇","🕷️","🐺","👺","🦂","🐗","🧟"];
 var TW_STAGES = [
@@ -9753,39 +9759,49 @@ var TW_STAGES = [
     [["e",15],["s",25],["e",45]],
     [["e",22],["d",2],["x",2],["e",60]]
   ]},
-  { hero: 25, towers: [
-    [["e",20],["s",25],["b",4350]],
-    [["e",185],["d",2],["s",80],["e",400]],
-    [["e",105],["e",360],["e",740]],
-    [["x",2],["p",290],["e",1230],["e",2420]]
+  { hero: 15, towers: [
+    [["p",4],["x",2]],
+    [["e",78],["d",3],["b",995]],
+    [["e",51],["s",28]],
+    [["e",79],["d",2],["e",129]],
+    [["e",20],["e",40]],
+    [["e",245],["e",490]]
   ]},
-  { hero: 30, towers: [
-    [["e",125],["d",2],["e",900],["b",11720]],
-    [["e",70],["e",115],["e",1760]],
-    [["p",185],["e",490],["e",3050],["e",5820]],
-    [["s",10],["x",2],["s",125],["e",345]]
+  { hero: 10, towers: [
+    [["e",46],["s",40]],
+    [["e",109],["e",215]],
+    [["e",127],["p",85],["x",2]],
+    [["e",425],["e",820]],
+    [["e",335],["d",3],["d",2],["b",1683]],
+    [["e",7],["s",7],["e",23]]
   ]},
-  { hero: 35, towers: [
-    [["e",30],["e",215],["e",150]],
-    [["e",120],["e",1190],["e",9050],["s",10650]],
-    [["x",2],["d",3],["b",28070]],
-    [["e",530],["e",180],["s",235],["e",700]],
-    [["p",520],["e",1760],["x",2],["e",2630]]
+  { hero: 11, towers: [
+    [["e",11],["s",10],["e",62]],
+    [["e",235],["d",3],["e",590]],
+    [["e",35],["s",27],["e",122]],
+    [["e",10],["e",155],["e",295]],
+    [["e",1175],["p",645],["x",2]],
+    [["e",92],["d",3],["b",3461]]
   ]},
-  { hero: 40, towers: [
-    [["e",2260],["e",7910],["p",6215],["x",2]],
-    [["e",295],["p",130],["s",180],["x",2]],
-    [["e",35],["d",3],["e",13440],["b",43860]],
-    [["e",65],["e",100],["e",70],["s",50]],
-    [["e",195],["e",1210],["e",3500]]
+  { hero: 10, towers: [
+    [["e",29],["e",345]],
+    [["e",675],["s",765],["s",900]],
+    [["e",6],["e",15]],
+    [["e",57],["e",140]],
+    [["p",40],["x",2]],
+    [["e",275],["d",2],["e",180]],
+    [["e",280],["d",3],["b",3053]]
   ]},
-  { hero: 50, towers: [
-    [["e",4560],["e",10460],["x",2]],
-    [["e",2170],["s",750],["e",4580],["e",5550]],
-    [["e",45],["p",10],["s",25],["e",50]],
-    [["e",135],["e",255],["s",230],["x",2]],
-    [["e",840],["p",1465],["d",2],["b",46820]]
+  { hero: 6, towers: [
+    [["e",22],["e",540],["p",445],["e",655]],
+    [["e",4],["e",11],["e",42]],
+    [["e",435],["d",3],["b",2593]],
+    [["e",84],["d",3],["e",220]],
+    [["e",220],["d",2],["e",1265]],
+    [["p",4],["x",2],["e",285]],
+    [["e",55],["s",34],["s",92]]
   ]}
+
 ];
 var twState = {
   stage: 1, def: null, isRandom: false, seed: 1,
@@ -9861,6 +9877,65 @@ function twCountRoutes(def, cap){
     return total;
   }
   return dfs(def.towers.map(function(){ return 0; }), def.hero);
+}
+/* 試せるプレイ順序の総数を数える。プレイ順序とは「入れる部屋に入る」を繰り返す
+   手順のことで、ボスを倒して終わるか、入れる部屋がなくなって詰んで終わるかの
+   いずれかまで進めた列を1通りと数える（cap で打ち切り）。分岐の多さの指標で、
+   値が大きいほど「選べる順序が多い」ステージになる。同じ状態（進行度＋勇者値）
+   から先の総数は経路によらないのでメモ化できる。 */
+function twCountPlayOrders(def, cap){
+  var boss = twBossInfo(def);
+  if(boss.tower < 0) return 0;
+  var memo = {};
+  function dfs(prog, hero){
+    if(prog[boss.tower] > boss.idx) return 1; /* クリアで終了した順序 */
+    var key = prog.join(",") + "|" + hero;
+    if(memo[key] !== undefined) return memo[key];
+    var total = 0, any = false;
+    for(var t = 0; t < def.towers.length; t++){
+      var idx = prog[t];
+      if(idx >= def.towers[t].length) continue;
+      var nh = twRoomResult(hero, def.towers[t][idx]);
+      if(nh === null) continue;
+      any = true;
+      prog[t]++;
+      total += dfs(prog, nh);
+      prog[t]--;
+      if(total >= cap){ total = cap; break; }
+    }
+    if(!any) total = 1; /* 詰んで終了した順序 */
+    memo[key] = total;
+    return total;
+  }
+  return dfs(def.towers.map(function(){ return 0; }), def.hero);
+}
+/* ボス部屋が「今攻められる部屋」になる状態での、到達可能な勇者値の最大。
+   部屋の効果は全て勇者値に対して単調（大きい方が不利にならない）ので、
+   進行度ごとに最大の勇者値だけを保持する探索で正確に求まる。
+   この最大とボス値の差が小さいほど、どのルートでもギリギリしか届かない。 */
+function twMaxHeroAtBoss(def){
+  var boss = twBossInfo(def);
+  if(boss.tower < 0) return 0;
+  var best = {};
+  var stack = [{ prog: def.towers.map(function(){ return 0; }), hero: def.hero }];
+  var ans = 0;
+  while(stack.length){
+    var st = stack.pop();
+    var key = st.prog.join(",");
+    if(best[key] !== undefined && best[key] >= st.hero) continue;
+    best[key] = st.hero;
+    if(st.prog[boss.tower] === boss.idx && st.hero > ans) ans = st.hero;
+    for(var t = 0; t < def.towers.length; t++){
+      var idx = st.prog[t];
+      if(idx >= def.towers[t].length) continue;
+      if(t === boss.tower && idx === boss.idx) continue; /* ボスを倒したら終わり */
+      var nh = twRoomResult(st.hero, def.towers[t][idx]);
+      if(nh === null) continue;
+      var np = st.prog.slice(); np[t]++;
+      stack.push({ prog: np, hero: nh });
+    }
+  }
+  return ans;
 }
 /* 勝ちルートを列挙する（総数が cap 以下のときだけ routes が返る）。
    各ルートは { path:[塔番号...], heroAtBoss: ボスに挑む直前の勇者値 }。
@@ -9991,151 +10066,229 @@ function twAllEnemiesBeatable(def){
 }
 /* ---------- ランダムステージ生成 ----------
    「意図した攻略順（意図パス）」に沿って値を割り当てるので、候補は必ず解ける。
-   敵の値は意図パスの時点の勇者値に近いタイトな値が中心で、ボスは意図パスで
-   挑む勇者値の 87〜98.5% に置く（＝正解でもギリギリしか届かない）。
-   その上で twGenRandomStage が（ルート数・タイトさ・貪欲全滅・飾りの敵なし）を
-   検証し、通ったものだけを採用する。条件は段階的に緩めるが、最後の段階でも
-   「解あり＋貪欲全滅」は維持する。 */
+   塔は本数多め・低め、数字は小さく、敵の値は意図パスの時点の勇者値に極めて
+   近いタイトな値（0.93〜0.99倍）にし、ボスは意図パスで挑む勇者値の1〜2点下に
+   置く。アイテム（剣・魔法の剣・毒・呪い）は下の部屋と「接着」して意図パスで
+   連続させ、タイミングをずらす余地を減らす。罠は塔の最上段には置かない
+   （踏まずに回避できてしまうため）。呪いは意図パスの中盤に置き、数字の
+   爆発を抑える成長リセットも兼ねる。
+   その上で twGenRandomStage が（クリアルート数・プレイ順序総数・到達可能な
+   最大勇者値とボス値の差・貪欲全滅）を検証し、通ったものだけを採用する。
+   条件は段階的に緩めるが、最後の段階でも「分岐の多さ＋クリアルートの少なさ」
+   の両立と「解あり＋貪欲全滅」は維持する。 */
 function twRnd(a, b){ return a + Math.random() * (b - a); }
 function twRi(a, b){ return Math.floor(twRnd(a, b + 1)); }
 function twNiceFloor(v, step){ return Math.max(step, Math.floor(v / step) * step); }
+function twStepFor(h){ return h < 150 ? 1 : 5; }
+/* 候補を1つ作る。o = { heights:[塔ごとの部屋数], hero, items:{s,x,p,d}, smallBottoms }。
+   戻り値は { def, path（意図パス）, heroAtBoss }、作れなければ null。 */
 function twGenCandidate(o){
   var nt = o.heights.length;
   var bossTower = twRi(0, nt - 1);
-  var types = [];
-  for(var t2 = 0; t2 < nt; t2++){
-    types.push([]);
-    for(var i2 = 0; i2 < o.heights[t2]; i2++) types[t2].push("e");
-  }
-  types[bossTower][o.heights[bossTower] - 1] = "b";
-  /* アイテムを置けるスロット：ボス以外、かつ各塔の一番下は入口の門番として
-     必ず敵にする（アイテムが塔の入口にあると順番の自由度が増えてルートが増える） */
-  var slots = [];
-  for(var t = 0; t < nt; t++) for(var i = 0; i < o.heights[t]; i++){
-    if(t === bossTower && i === o.heights[t] - 1) continue;
-    if(i === 0) continue;
-    slots.push([t, i]);
-  }
-  for(var k = slots.length - 1; k > 0; k--){
-    var j = twRi(0, k), tmp = slots[k]; slots[k] = slots[j]; slots[j] = tmp;
-  }
-  var plan = [];
-  for(var a = 0; a < (o.items.x || 0); a++) plan.push("x");
-  for(var b2 = 0; b2 < (o.items.d || 0); b2++) plan.push("d");
-  for(var c = 0; c < (o.items.p || 0); c++) plan.push("p");
-  for(var d2 = 0; d2 < (o.items.s || 0); d2++) plan.push("s");
-  if(plan.length > slots.length) return null;
-  /* 毒・呪いのどちらか1つはボス塔の途中に置き、必ず踏む罠にする */
-  var hzIdx = -1;
-  for(var hz = 0; hz < plan.length; hz++) if(plan[hz] === "d" || plan[hz] === "p"){ hzIdx = hz; break; }
-  var rest = slots.slice();
-  if(hzIdx >= 0){
-    var bossSlots = rest.filter(function(s){ return s[0] === bossTower; });
-    if(bossSlots.length){
-      var bs = bossSlots[twRi(0, bossSlots.length - 1)];
-      types[bs[0]][bs[1]] = plan[hzIdx];
-      plan.splice(hzIdx, 1);
-      rest = rest.filter(function(s){ return !(s[0] === bs[0] && s[1] === bs[1]); });
+  function H(t){ return o.heights[t]; }
+  function key(t, i){ return t + "," + i; }
+  function isBoss(t, i){ return t === bossTower && i === H(t) - 1; }
+  var types = o.heights.map(function(h){
+    var col = [];
+    for(var i = 0; i < h; i++) col.push("e");
+    return col;
+  });
+  types[bossTower][H(bossTower) - 1] = "b";
+  var glued = {}; /* 部屋 i が i-1 と接着（意図パスで連続させる） */
+  var used = {};
+  var pLeft = o.items.p || 0;
+  /* 魔法の剣の塔：[e,x] / [p,x] / [e,p,x] の形にする。×は直下の部屋と接着 */
+  var xTower = -1;
+  if(o.items.x){
+    var cands = [];
+    for(var t = 0; t < nt; t++) if(t !== bossTower && H(t) >= 2) cands.push(t);
+    if(cands.length){
+      xTower = cands[twRi(0, cands.length - 1)];
+      var xIdx = 1;
+      if(H(xTower) >= 3 && Math.random() < 0.5) xIdx = 2;
+      types[xTower][xIdx] = "x"; used[key(xTower, xIdx)] = 1;
+      glued[key(xTower, xIdx)] = 1;
+      if(pLeft > 0 && Math.random() < 0.85){
+        /* ×の直下に毒を置くと、×を取るには必ず毒を踏むことになる */
+        types[xTower][xIdx - 1] = "p"; used[key(xTower, xIdx - 1)] = 1;
+        if(xIdx - 1 >= 1) glued[key(xTower, xIdx - 1)] = 1;
+        pLeft--;
+      }
     }
   }
-  plan.forEach(function(ty, n){ var s = rest[n]; if(s) types[s[0]][s[1]] = ty; });
-  /* 意図パス：ボス以外の全部屋を塔順を保ってインターリーブし、ボスは最後 */
-  var remain = o.heights.slice();
-  remain[bossTower]--;
-  var totalNonBoss = remain.reduce(function(x, y){ return x + y; }, 0);
-  var path = [];
-  for(var n2 = 0; n2 < totalNonBoss; n2++){
-    var avail = [];
-    for(var t3 = 0; t3 < nt; t3++) if(remain[t3] > 0) avail.push(t3);
-    var pick = avail[twRi(0, avail.length - 1)];
-    path.push(pick); remain[pick]--;
+  /* 中段（最上段でも底でもない）スロットにだけ罠を置く。接着つき */
+  function placeMid(type){
+    var slots = [];
+    for(var t = 0; t < nt; t++) for(var i = 1; i < H(t) - 1; i++){
+      if(used[key(t, i)] || types[t][i] !== "e") continue;
+      slots.push([t, i]);
+    }
+    if(!slots.length) return false;
+    var s = slots[twRi(0, slots.length - 1)];
+    types[s[0]][s[1]] = type; used[key(s[0], s[1])] = 1; glued[key(s[0], s[1])] = 1;
+    return true;
   }
-  path.push(bossTower);
-  var towers = types.map(function(col){ return col.map(function(ty){ return [ty, 0]; }); });
+  for(var k = 0; k < (o.items.d || 0); k++) placeMid("d");
+  for(var k2 = 0; k2 < pLeft; k2++) placeMid("p");
+  /* 剣は最上段でもよい（その塔を登る価値になる）。i>=1、接着つき */
+  for(var k3 = 0; k3 < (o.items.s || 0); k3++){
+    var sslots = [];
+    for(var t2 = 0; t2 < nt; t2++) for(var i2 = 1; i2 < H(t2); i2++){
+      if(isBoss(t2, i2) || used[key(t2, i2)] || types[t2][i2] !== "e") continue;
+      sslots.push([t2, i2]);
+    }
+    if(!sslots.length) break;
+    var ss = sslots[twRi(0, sslots.length - 1)];
+    types[ss[0]][ss[1]] = "s"; used[key(ss[0], ss[1])] = 1; glued[key(ss[0], ss[1])] = 1;
+  }
+  /* ブロック化：接着された部屋は下の部屋と同じブロック。ボスは単独ブロック */
+  var towerBlocks = [];
+  for(var t3 = 0; t3 < nt; t3++){
+    var tb = [];
+    for(var i3 = 0; i3 < H(t3); i3++){
+      if(isBoss(t3, i3)){ tb.push({ t: t3, rooms: [i3], boss: true }); continue; }
+      if(i3 > 0 && glued[key(t3, i3)] && tb.length && !tb[tb.length - 1].boss) tb[tb.length - 1].rooms.push(i3);
+      else tb.push({ t: t3, rooms: [i3] });
+    }
+    towerBlocks.push(tb);
+  }
+  var bossBlock = towerBlocks[bossTower].pop();
+  /* 意図パス：塔内のブロック順を守ってインターリーブし、ボスは最後。
+     呪いを含むブロックは中盤（ブロック順で4番目以降〜最後から2番目）に置く */
+  var pathBlocks = null;
+  for(var attempt = 0; attempt < 60 && !pathBlocks; attempt++){
+    var ptr = towerBlocks.map(function(){ return 0; });
+    var blocks = [];
+    var remain = towerBlocks.reduce(function(a, tb2){ return a + tb2.length; }, 0);
+    while(remain > 0){
+      var avail = [];
+      for(var t4 = 0; t4 < nt; t4++) if(ptr[t4] < towerBlocks[t4].length) avail.push(t4);
+      var pt = avail[twRi(0, avail.length - 1)];
+      blocks.push(towerBlocks[pt][ptr[pt]++]);
+      remain--;
+    }
+    var pathOk = true;
+    blocks.forEach(function(b, bi){
+      var hasCurse = b.rooms.some(function(i){ return types[b.t][i] === "d"; });
+      if(hasCurse && (bi < 3 || bi > blocks.length - 2)) pathOk = false;
+    });
+    if(pathOk) pathBlocks = blocks;
+  }
+  if(!pathBlocks) return null;
+  pathBlocks.push(bossBlock);
+  var path = [];
+  var posOf = {};
+  pathBlocks.forEach(function(b){
+    b.rooms.forEach(function(i){ posOf[key(b.t, i)] = path.length; path.push(b.t); });
+  });
+  /* 小さい底敵（開始直後から倒せる＝初期の選択肢）：意図パスの序盤にある塔だけ */
+  var smallBottom = {};
+  var earlyBottoms = [];
+  for(var t5 = 0; t5 < nt; t5++){
+    if(t5 !== bossTower && types[t5][0] === "e" && posOf[key(t5, 0)] <= 1) earlyBottoms.push(t5);
+  }
+  for(var k4 = earlyBottoms.length - 1; k4 > 0; k4--){
+    var j4 = twRi(0, k4), tmp4 = earlyBottoms[k4]; earlyBottoms[k4] = earlyBottoms[j4]; earlyBottoms[j4] = tmp4;
+  }
+  for(var k5 = 0; k5 < Math.min(o.smallBottoms || 0, earlyBottoms.length); k5++) smallBottom[earlyBottoms[k5]] = 1;
+  /* 意図パスを歩きながら値を割り当てる */
+  var towers = types.map(function(col){
+    return col.map(function(ty){ return [ty, 0]; });
+  });
   var prog = o.heights.map(function(){ return 0; });
-  var h = o.hero;
+  var h = o.hero, heroAtBoss = 0;
   for(var s2 = 0; s2 < path.length; s2++){
     var tt = path[s2], ii = prog[tt]++;
     var ty2 = types[tt][ii], v;
-    var step = h < 400 ? 5 : 10;
+    var step = twStepFor(h);
     if(ty2 === "e"){
-      /* 敵は全て意図パスの勇者値に近いタイトな値にする。弱い敵がいると
-         別ルートが通ってしまう（ルート数を少なく保つための要） */
-      var frac = twRnd(0.80, 0.96);
-      v = twNiceFloor(h * frac, step);
-      if(v >= h) v = twNiceFloor(h * 0.9, step);
-      if(v >= h) v = h - 1;
-      if(v < 1) v = 1;
+      if(ii === 0 && smallBottom[tt]) v = Math.max(3, Math.round(o.hero * twRnd(0.4, 0.7)));
+      else {
+        v = twNiceFloor(h * twRnd(0.93, 0.99), step);
+        if(v >= h) v = h - 1;
+        if(v < 1) v = 1;
+      }
       towers[tt][ii][1] = v; h += v;
     } else if(ty2 === "b"){
-      v = twNiceFloor(h * twRnd(0.87, 0.985), 10);
-      if(v >= h) v = twNiceFloor(h * 0.93, 10);
-      if(v >= h) v = h - 1;
+      heroAtBoss = h;
+      v = Math.max(1, h - twRi(1, 2));
       towers[tt][ii][1] = v; h += v;
     } else if(ty2 === "s"){
-      v = twNiceFloor(h * twRnd(0.15, 0.55), 5);
+      v = Math.max(5, twNiceFloor(h * twRnd(0.25, 0.7), step));
       towers[tt][ii][1] = v; h += v;
     } else if(ty2 === "x"){
-      v = Math.random() < 0.75 ? 2 : 3;
+      v = Math.random() < 0.85 ? 2 : 3;
       towers[tt][ii][1] = v; h *= v;
     } else if(ty2 === "p"){
-      v = twNiceFloor(h * twRnd(0.08, 0.30), 5);
+      v = Math.max(4, twNiceFloor(h * twRnd(0.12, 0.4), step));
       if(v >= h) v = Math.max(1, Math.floor(h / 2));
       towers[tt][ii][1] = v; h = Math.max(1, h - v);
     } else if(ty2 === "d"){
-      v = Math.random() < 0.65 ? 2 : 3;
+      v = Math.random() < 0.7 ? 2 : 3;
       towers[tt][ii][1] = v; h = Math.max(1, Math.ceil(h / v));
     }
   }
-  return { hero: o.hero, towers: towers };
+  return { def: { hero: o.hero, towers: towers }, path: path, heroAtBoss: heroAtBoss };
 }
 function twRandomParams(){
-  var nt = Math.random() < 0.5 ? 4 : 5;
-  var heights = [];
-  for(var t = 0; t < nt; t++) heights.push(3 + Math.floor(Math.random() * 3)); /* 3〜5段 */
+  var nt = Math.random() < 0.2 ? 5 : (Math.random() < 0.6 ? 6 : 7);
+  var heights = [], total = 0;
+  for(var t = 0; t < nt; t++){
+    var r = Math.random();
+    var hh = r < 0.25 ? 2 : (r < 0.75 ? 3 : 4);
+    heights.push(hh); total += hh;
+  }
   return {
     heights: heights,
-    hero: 25 + 5 * Math.floor(Math.random() * 6), /* 25〜50 */
+    hero: twRi(5, 20),
     items: {
-      /* アイテムが多いと順番の自由度が増えてルートが増えるので少なめに */
-      s: 2 + (Math.random() < 0.35 ? 1 : 0),
+      s: twRi(1, 2),
       x: 1,
-      p: 1 + (Math.random() < 0.25 ? 1 : 0),
-      d: 1
-    }
+      p: twRi(1, 2),
+      d: total <= 14 ? twRi(1, 2) : twRi(2, 3)
+    },
+    smallBottoms: twRi(1, 2)
   };
 }
+/* 候補の採用判定：phase ごとに条件を緩める */
+function twStageAccept(def, ph){
+  var boss = twBossInfo(def);
+  if(boss.tower < 0) return false;
+  if(boss.value < 150 || boss.value > 5000) return false;
+  var totalRooms = def.towers.reduce(function(a, tw){ return a + tw.length; }, 0);
+  if(totalRooms < 12 || totalRooms > 24) return false;
+  if(!twSolveStage(def)) return false;
+  if(!twGreedyAllFail(def)) return false;
+  var win = twCountRoutes(def, ph.maxRoutes + 1);
+  if(win < 1 || win > ph.maxRoutes) return false;
+  var orders = twCountPlayOrders(def, ph.minOrders + 1);
+  if(orders < ph.minOrders) return false;
+  var gap = twMaxHeroAtBoss(def) - boss.value;
+  if(gap > ph.maxGap) return false;
+  if(ph.beatable && !twAllEnemiesBeatable(def)) return false;
+  return true;
+}
 function twGenRandomStage(){
-  /* 採用条件は固定ステージと同じ指標：
-     phase 0 = ルート数3以下＋全ルートのボス超過15%以内＋貪欲全滅＋飾りの敵なし
-     phase 1 = ルート数5以下＋超過22%以内＋貪欲全滅（少し緩和）
-     phase 2 = 解あり＋貪欲全滅（最低限の保証は崩さない） */
+  /* 採用条件（固定ステージと同じ指標）：
+     phase 0 = クリアルート3以下＋プレイ順序50以上＋最大勇者値とボス値の差3以内
+               ＋貪欲全滅＋飾りの敵なし
+     phase 1 = ルート5以下＋順序30以上＋差はボス値の15%以内＋貪欲全滅
+     phase 2 = ルート8以下＋順序20以上（分岐の多さとルートの少なさは維持） */
   var phases = [
-    { tries: 500, maxRoutes: 3, maxRatio: 0.15, beatable: true },
-    { tries: 200, maxRoutes: 5, maxRatio: 0.22, beatable: false },
-    { tries: 200, maxRoutes: 0, maxRatio: 0, beatable: false }
+    { tries: 250, maxRoutes: 3, minOrders: 50, maxGap: 3, beatable: true },
+    { tries: 250, maxRoutes: 5, minOrders: 30, maxGap: -0.15, beatable: false },
+    { tries: 300, maxRoutes: 8, minOrders: 20, maxGap: -0.25, beatable: false }
   ];
   for(var phase = 0; phase < phases.length; phase++){
     var ph = phases[phase];
     for(var i = 0; i < ph.tries; i++){
-      var def = twGenCandidate(twRandomParams());
-      if(!def) continue;
-      var sol = twSolveStage(def);
-      if(!sol || sol.length < 12) continue;
-      var maxV = 0;
-      def.towers.forEach(function(tw){
-        tw.forEach(function(r){
-          if(r[0] === "e" || r[0] === "b" || r[0] === "s" || r[0] === "p")
-            maxV = Math.max(maxV, r[1]);
-        });
-      });
-      if(maxV > 20000) continue;
-      if(!twGreedyAllFail(def)) continue;
-      if(ph.maxRoutes > 0){
-        if(!twRoutesTight(def, ph.maxRoutes, ph.maxRatio)) continue;
-        if(ph.beatable && !twAllEnemiesBeatable(def)) continue;
-      }
-      return def;
+      var cand = twGenCandidate(twRandomParams());
+      if(!cand) continue;
+      var def = cand.def;
+      var boss = twBossInfo(def);
+      var phx = { maxRoutes: ph.maxRoutes, minOrders: ph.minOrders, beatable: ph.beatable,
+                  maxGap: ph.maxGap >= 0 ? ph.maxGap : Math.max(3, Math.floor(boss.value * -ph.maxGap)) };
+      if(twStageAccept(def, phx)) return def;
     }
   }
   /* 最終フォールバック（通常は到達しない）：検証済みの固定ステージ6を返す */
