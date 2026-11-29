@@ -332,15 +332,17 @@
   .sg-hand{display:flex; flex-wrap:wrap; gap:6px; align-items:center; min-height:52px; background:var(--panel); border:2px solid var(--line); border-radius:14px; padding:6px 8px; margin-bottom:8px;}
   .sg-hand .sg-hand-label{font-size:13px; font-weight:800; color:var(--sub); margin-right:2px;}
   .sg-hand .sg-none{font-size:13px; color:var(--sub);}
-  .sg-hpiece{min-height:44px; min-width:44px; padding:4px 8px; background:#fdf3d8; border:2px solid #cbbfa5; border-radius:10px; font-size:16px; font-weight:800; color:#3a2c14;}
+  .sg-hpiece{min-height:48px; min-width:52px; padding:12px 12px 6px; background:linear-gradient(180deg,#fdf3d8,#f0d48c); border:none; clip-path:polygon(50% 0%, 100% 25%, 89% 100%, 11% 100%, 0% 25%); font-size:16px; font-weight:800; color:#3a2c14;}
+  .sg-hpiece.gote{clip-path:polygon(11% 0%, 89% 0%, 100% 75%, 50% 100%, 0% 75%); padding:6px 12px 12px;}
   .sg-hpiece .sg-hcount{font-size:12px; color:var(--red); font-weight:900;}
-  .sg-hpiece.sel{border-color:var(--blue); box-shadow:0 0 0 2px var(--blue); transform:translateY(-3px);}
+  .sg-hpiece.sel{background:linear-gradient(180deg,#ffe9a8,#ffd54d); transform:translateY(-3px);}
   .sg-hpiece .sg-flip{display:inline-block; transform:rotate(180deg);}
   .sg-board{display:grid; grid-template-columns:repeat(9,1fr); gap:2px; background:#d9a95c; border:3px solid #a97b2f; border-radius:10px; padding:5px; margin-bottom:8px;}
   .sg-cell{aspect-ratio:1/1.12; min-height:0; height:auto; padding:0; background:#f7e3b0; border-radius:4px; font-size:16px; font-weight:800; display:flex; align-items:center; justify-content:center; line-height:1.05; color:#3a2c14;}
-  .sg-cell .sg-p{display:inline-block; pointer-events:none;}
+  .sg-cell .sg-p{display:flex; align-items:center; justify-content:center; width:96%; height:96%; box-sizing:border-box; padding-top:16%; pointer-events:none; background:linear-gradient(180deg,#fcefc6 0%,#f6dc9a 55%,#eec987 100%); clip-path:polygon(50% 0%, 100% 25%, 89% 100%, 11% 100%, 0% 25%); line-height:1;}
   .sg-cell .sg-p.gote{transform:rotate(180deg); color:#14406e;}
   .sg-cell .sg-p.small{font-size:12px;}
+  .sg-cell .sg-p.pr{color:#b3271e;}
   .sg-cell.sel{background:#ffe082; box-shadow:inset 0 0 0 3px var(--blue);}
   .sg-cell.target{background:#cdeac0; box-shadow:inset 0 0 0 3px var(--accent); cursor:pointer;}
   .sg-cell.last{background:#ffd9a0;}
@@ -349,6 +351,13 @@
   .sg-status .sg-check{color:var(--red);}
   .sg-btns{display:flex; gap:8px; margin-top:10px;}
   .sg-btns button{flex:1; font-size:16px; font-weight:800; padding:12px 4px;}
+  /* 勝敗が決まったときの演出：紙吹雪＋大きな勝者表示 */
+  .sg-winfx{position:fixed; inset:0; pointer-events:none; z-index:55; display:none; overflow:hidden;}
+  .sg-winfx.show{display:block;}
+  .sg-winfx-title{position:absolute; top:30%; left:0; right:0; text-align:center; font-size:42px; font-weight:900; color:#b8860b; text-shadow:0 2px 0 #fff, 0 0 22px #ffe082, 0 0 4px #fff; animation:sgWinPop .55s ease both;}
+  @keyframes sgWinPop{0%{transform:scale(.3) rotate(-4deg); opacity:0;} 60%{transform:scale(1.18) rotate(2deg); opacity:1;} 100%{transform:scale(1) rotate(0deg); opacity:1;}}
+  .sg-confetti{position:absolute; top:-18px; width:10px; height:15px; opacity:.95; animation-name:sgConfFall; animation-timing-function:ease-in; animation-fill-mode:forwards;}
+  @keyframes sgConfFall{to{transform:translateY(108vh) rotate(720deg); opacity:.65;}}
   /* modal */
   .modal-bg{display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:60; align-items:center; justify-content:center; padding:20px;}
   .modal-bg.show{display:flex;}
@@ -1207,9 +1216,11 @@
     <div class="banner clear" id="sg-result"></div>
     <div class="sg-btns">
       <button class="btn-pass" id="sg-resign">🏳️ 投了</button>
-      <button class="btn-restart" id="sg-restart">↩️ はじめから</button>
+      <button class="btn-undo" id="sg-undo">↩️ 待った</button>
+      <button class="btn-restart" id="sg-restart">🔄 はじめから</button>
       <button class="btn-new" id="sg-again" style="display:none;">🔄 もう1回</button>
     </div>
+    <div class="sg-winfx" id="sg-winfx"></div>
 
     <div class="howto-acc" data-howto="shogi">
       <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
@@ -1224,6 +1235,7 @@
           <li>自分の駒を タップ → 光ったマスを タップで 動かせるよ。</li>
           <li>持ち駒は、持ち駒を タップ → 置きたいマスを タップで 打てるよ。</li>
           <li>CPU対戦では 君が 先手、2人対面では 同じ画面で 交代に 打つよ。後手の駒は 逆さまに 表示されるよ。</li>
+          <li>「↩️ 待った」で 直前の手を 取り消せるよ（CPU対戦では 自分の手と CPUの手の 2手分、2人対面では 1手分）。勝負が 決まった後は 使えないよ。</li>
         </ul>
         <h4>⬆️ 成り</h4>
         <ul>
@@ -1577,6 +1589,44 @@ function gsNoiseBurst(delay, dur, vol){
     src.start(t); src.stop(t + dur + 0.05);
   }catch(e){}
 }
+function gsGetNoiseBuf(){
+  var ac = gsAC; if(!ac || !ac.createBuffer) return null;
+  if(!gsNoiseBuf){
+    var len = Math.max(1, Math.floor(ac.sampleRate * 0.5));
+    gsNoiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+    var d = gsNoiseBuf.getChannelData(0);
+    for(var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return gsNoiseBuf;
+}
+/* 将棋駒を盤に置く「パチッ」：短いノイズの破裂音（帯域を絞って鋭く）＋木の胴の共鳴で再現する */
+function gsKomaSound(){
+  var ac = gsAC; if(!ac) return;
+  try{
+    if(!ac.createBufferSource || !ac.createBiquadFilter) return;
+    gsTryResume();
+    var buf = gsGetNoiseBuf(); if(!buf) return;
+    var t = ac.currentTime;
+    var src = ac.createBufferSource(); src.buffer = buf; src.playbackRate.value = 1.35;
+    var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.setValueAtTime(2600, t); bp.Q.value = 0.9;
+    var g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.5, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+    src.connect(bp); bp.connect(g); g.connect(ac.destination);
+    src.start(t); src.stop(t + 0.1);
+    /* 木の胴の「トン」という低い共鳴 */
+    var o = ac.createOscillator(), og = ac.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(620, t);
+    o.frequency.exponentialRampToValueAtTime(235, t + 0.05);
+    og.gain.setValueAtTime(0.0001, t);
+    og.gain.exponentialRampToValueAtTime(0.22, t + 0.005);
+    og.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    o.connect(og); og.connect(ac.destination);
+    o.start(t); o.stop(t + 0.09);
+  }catch(e){}
+}
 var gsMuteDepth = 0; /* 結果までスキップ等の高速シミュレーション中は効果音を鳴らさない */
 function gsSfx(name){
   if(gsMuteDepth > 0) return;
@@ -1588,6 +1638,8 @@ function gsSfx(name){
       gsTone(340, 0, 0.09, "triangle", 0.26, 170); gsTone(680, 0.01, 0.06, "sine", 0.10); break;
     case "place":  /* 七並べでカードを置く：ポン */
       gsTone(620, 0, 0.10, "sine", 0.26, 430); break;
+    case "koma":   /* 将棋駒を打つ：パチッという木の音 */
+      gsKomaSound(); break;
     case "pass":   /* パス：下がる2音 */
       gsTone(392, 0, 0.11, "sine", 0.18); gsTone(311, 0.10, 0.15, "sine", 0.18); break;
     case "win":    /* あがり/勝利：ファンファーレ */
@@ -7203,7 +7255,7 @@ var SG_HAND_VAL = { FU:110, KYO:330, KEI:350, GIN:495, KIN:550, KAKU:880, HI:110
 var SG_PROMO_VAL = { FU:550, KYO:550, KEI:550, GIN:550, KAKU:1150, HI:1350 };
 var SG_NAME = { FU:"歩", KYO:"香", KEI:"桂", GIN:"銀", KIN:"金", KAKU:"角", HI:"飛", OU:"王" };
 function sgPieceName(pc){
-  if(!pc.pr) return pc.t === "OU" ? (pc.o === 0 ? "王将" : "玉将") : SG_NAME[pc.t];
+  if(!pc.pr) return pc.t === "OU" ? (pc.o === 0 ? "王" : "玉") : SG_NAME[pc.t];
   switch(pc.t){
     case "FU": return "と";
     case "KYO": return "成香";
@@ -7388,8 +7440,8 @@ function sgInitialState(){
     put(x, 0, back[x], 1); put(x, 8, back[x], 0);
     put(x, 2, "FU", 1); put(x, 6, "FU", 0);
   }
-  put(1, 1, "KAKU", 1); put(7, 1, "HI", 1);
-  put(1, 7, "KAKU", 0); put(7, 7, "HI", 0);
+  put(1, 1, "HI", 1); put(7, 1, "KAKU", 1); /* 後手：飛車は8八(x=1)、角は2八(x=7) */
+  put(1, 7, "KAKU", 0); put(7, 7, "HI", 0); /* 先手：角は8二(x=1)、飛車は2二(x=7) */
   return { board: board, hands: [sgEmptyHand(), sgEmptyHand()], turn: 0 };
 }
 function sgPosKey(st){
@@ -7494,6 +7546,8 @@ function sgNewGame(mode){
   st.posCounts = {}; st.posCounts[sgPosKey(st)] = 1;
   st.posKeys = [sgPosKey(st)]; /* 局面の履歴（千日手判定用） */
   st.moveChecks = []; /* 各手が王手だったか（連続王手の千日手判定用） */
+  st.history = []; /* 待った用：各手の着手前スナップショット */
+  st.winFxShown = false; /* 勝ち演出は1局に1回だけ */
   st.check = false; st.legalMoves = [];
   sgGame = st; sgSel = null; sgPromoPending = null;
   $("sg-promo-modal").classList.remove("show");
@@ -7510,6 +7564,9 @@ function sgSyncModeBtns(){
 function sgUiApply(mv){
   var st = sgGame;
   if(!st || st.over) return;
+  if(!st.history) st.history = [];
+  var snap = sgClone(st); snap.lastMove = st.lastMove; /* 待った用に着手前を保存 */
+  st.history.push(snap);
   sgDoMove(st, mv);
   st.moveCount++;
   st.lastMove = { from: mv.from, to: mv.to };
@@ -7520,11 +7577,75 @@ function sgUiApply(mv){
   if(!st.moveChecks) st.moveChecks = [];
   st.moveChecks.push(sgInCheck(st, st.turn)); /* turn は受け側に替わっている：その手が王手だったか */
   sgSel = null; sgPromoPending = null;
-  gsSfx("play"); /* 駒を打つ音 */
+  gsSfx("koma"); /* 駒を打つ音：パチッ */
   sgRefresh(st);
   if(st.over && !st.draw) gsSfx("win");
   renderShogi();
   sgMaybeCpu();
+}
+/* ---- 待った ----
+   CPU対戦：自分の手番に戻るまで取り消す（通常は自分の手＋CPUの応手の2手分。
+   CPUの応手待ち中なら自分の手の1手分）。2人対面：1手だけ取り消す。
+   勝敗確定後（詰み・投了・千日手など）は使えない。局面履歴（posKeys / moveChecks /
+   posCounts）も手数に合わせて巻き戻し、千日手判定が壊れないようにする。 */
+function sgUndoCount(){
+  var st = sgGame;
+  if(!st) return 0;
+  if(st.mode === "cpu") return st.turn === 0 ? 2 : 1;
+  return 1;
+}
+function sgCanUndo(){
+  var st = sgGame;
+  if(!st || st.over || sgPromoPending) return false;
+  return (st.history || []).length >= sgUndoCount();
+}
+function sgUndo(){
+  var st = sgGame;
+  if(!sgCanUndo()) return;
+  var n = sgUndoCount();
+  var hist = st.history;
+  var snap = hist[hist.length - n];
+  st.history = hist.slice(0, hist.length - n);
+  clearTimeout(sgTimer);
+  st.board = snap.board; st.hands = snap.hands; st.turn = snap.turn;
+  st.lastMove = snap.lastMove || null;
+  st.moveCount -= n;
+  if(st.posKeys) st.posKeys.length = st.moveCount + 1; /* 初期局面＋手数ぶん */
+  if(st.moveChecks) st.moveChecks.length = st.moveCount;
+  st.posCounts = {};
+  (st.posKeys || []).forEach(function(k){ st.posCounts[k] = (st.posCounts[k] || 0) + 1; });
+  st.over = false; st.draw = false; st.winner = -1; st.endReason = "";
+  sgSel = null; sgPromoPending = null;
+  $("sg-promo-modal").classList.remove("show");
+  gsSfx("pass");
+  sgRefresh(st);
+  renderShogi();
+}
+/* ---- 勝ち演出：紙吹雪＋大きな勝者表示（1局に1回） ---- */
+function sgShowWinFx(st){
+  var fx = $("sg-winfx");
+  if(!fx) return;
+  var who = st.mode === "cpu"
+    ? (st.winner === 0 ? "あなたの勝ち！" : "CPUの勝ち")
+    : (st.winner === 0 ? "先手の勝ち！" : "後手の勝ち！");
+  fx.innerHTML = "";
+  var title = document.createElement("div");
+  title.className = "sg-winfx-title";
+  title.textContent = "🎉 " + who;
+  fx.appendChild(title);
+  var colors = ["#e63946","#3a86ff","#ffb703","#2a9d8f","#8338ec","#fb6f92"];
+  for(var i = 0; i < 42; i++){
+    var s = document.createElement("span");
+    s.className = "sg-confetti";
+    s.style.left = (Math.random() * 100) + "%";
+    s.style.background = colors[i % colors.length];
+    s.style.animationDelay = (Math.random() * 0.6) + "s";
+    s.style.animationDuration = (1.8 + Math.random() * 1.4) + "s";
+    if(i % 3 === 0) s.style.borderRadius = "50%";
+    fx.appendChild(s);
+  }
+  fx.classList.add("show");
+  setTimeout(function(){ fx.classList.remove("show"); }, 3400);
 }
 function sgMaybeCpu(){
   var st = sgGame;
@@ -7550,6 +7671,7 @@ function sgRenderHand(el, st, side){
     any = true;
     var b = document.createElement("button");
     b.className = "sg-hpiece";
+    if(side === 1) b.classList.add("gote"); /* 後手の持ち駒は尖りが下向き */
     if(sgSel && sgSel.kind === "hand" && sgSel.side === side && sgSel.type === t) b.classList.add("sel");
     b.innerHTML = (side === 1 ? '<span class="sg-flip">' + SG_NAME[t] + "</span>" : SG_NAME[t]) +
       (n > 1 ? ' <span class="sg-hcount">×' + n + "</span>" : "");
@@ -7586,7 +7708,7 @@ function renderShogi(){
       if(p){
         var sp = document.createElement("span");
         var nm = sgPieceName(p);
-        sp.className = "sg-p" + (p.o === 1 ? " gote" : "") + (nm.length >= 2 && p.t !== "OU" ? " small" : "");
+        sp.className = "sg-p" + (p.o === 1 ? " gote" : "") + (p.pr ? " pr" : "") + (nm.length >= 2 && p.t !== "OU" ? " small" : "");
         sp.textContent = nm;
         cell.appendChild(sp);
       }
@@ -7611,6 +7733,7 @@ function renderShogi(){
     res.classList.add("show");
     $("sg-again").style.display = "block";
     $("sg-resign").disabled = true;
+    if(!st.draw && !st.winFxShown){ st.winFxShown = true; sgShowWinFx(st); } /* 勝ち演出は1回だけ */
   } else {
     res.classList.remove("show");
     $("sg-again").style.display = "none";
@@ -7620,6 +7743,8 @@ function renderShogi(){
     else turnTxt = st.turn === 0 ? "先手の番だよ" : "後手の番だよ";
     status.innerHTML = (st.check ? '<span class="sg-check">王手！ </span>' : "") + turnTxt;
   }
+  var undoBtn = $("sg-undo");
+  if(undoBtn) undoBtn.disabled = !sgCanUndo(); /* 待った可否（終了後・手数不足は無効） */
 }
 function sgCellTap(i){
   var st = sgGame;
@@ -7681,8 +7806,10 @@ $("sg-resign-yes").addEventListener("click", function(){
   var loser = st.mode === "cpu" ? 0 : st.turn; /* CPU対戦での投了は人間（先手）の負け */
   st.over = true; st.draw = false; st.winner = 1 - loser; st.endReason = "resign";
   sgSel = null;
+  gsSfx("win");
   renderShogi();
 });
+$("sg-undo").addEventListener("click", function(){ sgUndo(); });
 $("sg-again").addEventListener("click", function(){ sgNewGame(sgGame ? sgGame.mode : "cpu"); });
 $("sg-restart").addEventListener("click", function(){ sgNewGame(sgGame ? sgGame.mode : "cpu"); });
 $("sg-mode-cpu").addEventListener("click", function(){
