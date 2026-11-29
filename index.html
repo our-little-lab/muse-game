@@ -66,7 +66,7 @@
   .stage-btn.cur{background:#fff; border-color:var(--blue); color:var(--blue);}
   .stage-btn .best{display:block; font-size:11px; font-weight:400; color:var(--sub);}
   .sort-info{display:flex; justify-content:space-between; align-items:center; font-size:17px; font-weight:700; margin:6px 2px 10px;}
-  .tubes{display:flex; flex-wrap:wrap; gap:10px 8px; justify-content:center; padding:16px 6px 10px;}
+  .tubes{display:flex; flex-wrap:wrap; gap:10px 8px; justify-content:center; padding:16px 6px 10px; position:relative;}
   .tube{
     width:52px; height:196px; border:3px solid #9a8f7d; border-top:none; border-radius:0 0 26px 26px;
     background:rgba(255,255,255,.55); display:flex; flex-direction:column-reverse; padding:5px 5px 7px; gap:0;
@@ -289,6 +289,35 @@
     padding:10px 12px; font-size:15px; font-weight:700; margin-bottom:12px; text-align:center;
   }
   .toast.show{display:block;}
+  /* ---- 確定順位バッジ（大富豪・七並べ 共通） ---- */
+  .rank-badge{display:flex; align-items:center; justify-content:center; gap:4px; font-weight:900; line-height:1.15; border-radius:12px; padding:4px 6px; margin-bottom:4px; white-space:nowrap;}
+  .rank-badge.r1{background:linear-gradient(135deg,#fff6bf,#ffd23f 45%,#ffb703); color:#7a5200; font-size:21px; border:2px solid #e0a800; animation:rankSparkle 1.1s ease-in-out infinite;}
+  .rank-badge.r1 .rb-crown{font-size:30px; line-height:1; display:inline-block; animation:rankCrown 1.1s ease-in-out infinite;}
+  .rank-badge.r1 .rb-spark{font-size:16px; display:inline-block; animation:rankCrown 0.9s ease-in-out infinite reverse;}
+  .rank-badge.r2{background:linear-gradient(135deg,#f8fafc,#cfd8dc 55%,#90a4ae); color:#37474f; font-size:18px; border:2px solid #90a4ae;}
+  .rank-badge.r3{background:linear-gradient(135deg,#ffe3cc,#eda76a 55%,#b87333); color:#5d3312; font-size:18px; border:2px solid #b87333;}
+  .rank-badge.r4{background:#eae4d3; color:#5a5342; font-size:15px; border:2px solid #b8ad92;}
+  @keyframes rankSparkle{0%,100%{box-shadow:0 0 5px rgba(255,190,0,.5); transform:scale(1);}50%{box-shadow:0 0 16px rgba(255,200,0,.95); transform:scale(1.045);}}
+  @keyframes rankCrown{0%,100%{transform:rotate(-7deg) scale(1);}50%{transform:rotate(7deg) scale(1.18);}}
+  .cpu-box.rank1{border-color:#e0a800; box-shadow:0 0 0 2px #ffd23f, 0 0 14px rgba(255,190,0,.75);}
+  .my-rank{display:none; text-align:center; margin-top:8px;}
+  .my-rank.show{display:block;}
+  .my-rank .rank-badge{display:inline-flex; min-width:190px; margin-bottom:0;}
+  .my-rank .rank-badge.r1{font-size:27px; padding:7px 14px;}
+  .my-rank .rank-badge.r1 .rb-crown{font-size:40px;}
+  .my-rank .rank-badge.r2,.my-rank .rank-badge.r3{font-size:22px; padding:6px 12px;}
+  /* ---- いろソート：注ぐときの液体アニメーション ---- */
+  .tube.pouring{z-index:6; transition:transform .38s ease; transform-origin:50% 88%; pointer-events:none;}
+  .sort-stream{position:absolute; width:11px; border-radius:0 0 6px 6px; pointer-events:none; z-index:5; opacity:0; transition:opacity .12s ease;
+    background-image:repeating-linear-gradient(180deg, rgba(255,255,255,.40) 0 7px, rgba(255,255,255,0) 7px 14px); background-size:100% 14px; animation:sortFlow .28s linear infinite;}
+  .sort-stream.on{opacity:.92;}
+  @keyframes sortFlow{from{background-position:0 0;}to{background-position:0 14px;}}
+  .seg.seg-drain{animation:segDrain .34s ease-in forwards;}
+  @keyframes segDrain{from{height:40px;}to{height:0px;}}
+  .seg.seg-grow{animation:segGrow .3s ease-out both;}
+  @keyframes segGrow{from{height:0px;}to{height:40px;}}
+  @media (max-width:380px){ .seg.seg-drain{animation-name:segDrainS;} .seg.seg-grow{animation-name:segGrowS;}
+    @keyframes segDrainS{from{height:36px;}to{height:0px;}} @keyframes segGrowS{from{height:0px;}to{height:36px;}} }
   /* modal */
   .modal-bg{display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:60; align-items:center; justify-content:center; padding:20px;}
   .modal-bg.show{display:flex;}
@@ -308,6 +337,97 @@
   .mp-code{ font-size:44px; font-weight:900; letter-spacing:12px; text-align:center; margin:6px 0 12px; }
   .mp-prow{ display:flex; gap:8px; align-items:center; padding:8px 10px; border:1px solid var(--border,#ddd); border-radius:10px; margin-top:6px; font-size:16px; }
   .mp-prow .mp-conn{ margin-left:auto; font-size:13px; color:var(--sub); }
+  /* ================= 移植ゲーム（うさぎジャンプ／もぐらたたき） =================
+     元の単体HTMLから移植。クラス名は uj- / mt- 接頭辞でスコープし、既存ゲームへ影響させない。
+     フォントはハブのものを継承する（外部フォントは持ち込まない）。 */
+  #scr-usagi{ --uj-ink:#1B4332; --uj-card:#FFFDF7; --uj-accent:#FF6B6B; --uj-accent-dark:#E25555; --uj-gold:#FFC93C; }
+  .uj-stage{ max-width:480px; margin:0 auto; padding:4px 2px; }
+  .uj-hud{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; }
+  .uj-badge{ background:var(--uj-card); border-radius:16px; padding:7px 12px; box-shadow:0 4px 0 rgba(0,0,0,0.12); display:flex; flex-direction:column; align-items:center; min-width:58px; }
+  .uj-badge .uj-label{ font-size:10px; font-weight:800; color:#8a8a7a; letter-spacing:.03em; }
+  .uj-badge .uj-value{ font-size:22px; font-weight:800; color:var(--uj-ink); line-height:1.1; }
+  .uj-badge.uj-time-low .uj-value{ color:var(--uj-accent-dark); }
+  .uj-hearts{ font-size:18px; letter-spacing:2px; }
+  .uj-icon-btn{ background:var(--uj-card); border:none; border-radius:50%; width:40px; height:40px; min-height:40px; box-shadow:0 4px 0 rgba(0,0,0,0.12); font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none; padding:0; }
+  .uj-field{ position:relative; border-radius:24px; overflow:hidden; box-shadow:0 10px 0 rgba(0,0,0,0.15), inset 0 0 0 4px rgba(255,255,255,0.25); line-height:0; }
+  .uj-field canvas{ display:block; width:100%; height:auto; touch-action:manipulation; }
+  .uj-overlay{ position:fixed; inset:0; background:rgba(20,50,30,0.55); display:flex; align-items:center; justify-content:center; padding:20px; z-index:45; }
+  .uj-overlay.uj-hidden{ display:none; }
+  .uj-panel{ background:var(--uj-card); border-radius:26px; padding:30px 26px; text-align:center; width:min(370px, 92vw); box-shadow:0 14px 0 rgba(0,0,0,0.2); max-height:90vh; overflow:auto; line-height:1.5; }
+  .uj-panel h1{ font-size:30px; color:var(--uj-ink); margin:0 0 6px; }
+  .uj-panel p{ color:#5b6b5e; font-weight:700; margin:0 0 14px; line-height:1.55; font-size:14px; }
+  .uj-howto{ text-align:left; background:#F3F0E6; border-radius:14px; padding:10px 14px; margin-bottom:16px; font-size:13px; color:#4a5a4c; font-weight:700; line-height:1.7; }
+  .uj-howto b{ color:var(--uj-ink); }
+  .uj-big-btn{ font-size:22px; font-weight:800; color:#fff; background:var(--uj-accent); border:none; border-radius:18px; padding:14px 30px; box-shadow:0 6px 0 var(--uj-accent-dark); cursor:pointer; width:100%; }
+  .uj-big-btn:active{ box-shadow:0 2px 0 var(--uj-accent-dark); transform:translateY(4px); }
+  .uj-result-score{ font-size:48px; font-weight:800; color:var(--uj-accent-dark); margin:4px 0 2px; }
+  .uj-result-best{ font-size:14px; color:#8a8a7a; font-weight:800; margin-bottom:18px; }
+  .uj-new-best{ color:#d9a400; font-weight:800; font-size:16px; margin-bottom:8px; }
+  .uj-hidden{ display:none; }
+  .uj-bunny-icon{ font-size:64px; line-height:1.2; margin-bottom:6px; }
+  #scr-mogura{ --mt-ink:#1B4332; --mt-card:#FFFDF7; --mt-accent:#FF6B6B; --mt-accent-dark:#E25555; --mt-gold:#FFC93C; --mt-dirt:#7A4A28; --mt-dirt-dark:#5C3618; --mt-mole-body:#A9745B; --mt-mole-belly:#EAD1B0; --mt-mole-nose:#F2A0A0; }
+  .mt-stage{ max-width:480px; margin:0 auto; padding:4px 2px; }
+  .mt-hud{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:10px; }
+  .mt-badge{ background:var(--mt-card); border-radius:18px; padding:8px 16px; box-shadow:0 4px 0 rgba(0,0,0,0.12); display:flex; flex-direction:column; align-items:center; min-width:72px; }
+  .mt-badge .mt-label{ font-size:11px; font-weight:800; color:#8a8a7a; letter-spacing:.05em; }
+  .mt-badge .mt-value{ font-size:26px; font-weight:800; color:var(--mt-ink); line-height:1.1; }
+  .mt-badge .mt-value.mt-negative{ color:var(--mt-accent-dark); }
+  .mt-badge.mt-time-low .mt-value{ color:var(--mt-accent-dark); }
+  .mt-icon-btn{ background:var(--mt-card); border:none; border-radius:50%; width:44px; height:44px; min-height:44px; box-shadow:0 4px 0 rgba(0,0,0,0.12); font-size:20px; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
+  .mt-mode-badge{ border-radius:14px; padding:8px 14px; font-weight:800; color:#fff; box-shadow:0 4px 0 rgba(0,0,0,0.12); font-size:13px; }
+  .mt-field{ position:relative; background:radial-gradient(circle at 50% 20%, #7FD37F 0%, #6FCB6F 45%, #4CA64C 100%); border-radius:24px; padding:22px 16px; box-shadow:0 10px 0 rgba(0,0,0,0.15), inset 0 0 0 4px rgba(255,255,255,0.25); }
+  .mt-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; touch-action:manipulation; }
+  .mt-hole{ position:relative; aspect-ratio:1/0.85; border-radius:50%; background:radial-gradient(ellipse at 50% 40%, var(--mt-dirt) 0%, var(--mt-dirt-dark) 85%); box-shadow:inset 0 8px 14px rgba(0,0,0,0.45), inset 0 -3px 0 rgba(255,255,255,0.08); overflow:hidden; cursor:pointer; touch-action:manipulation; }
+  .mt-tuft{ position:absolute; bottom:-2px; width:22%; height:30%; background:#6FCB6F; border-radius:50% 50% 0 0; }
+  .mt-tuft.l{ left:2%; } .mt-tuft.r{ right:2%; background:#4CA64C; }
+  .mt-mole{ position:absolute; left:50%; bottom:-90%; width:74%; height:78%; transform:translate(-50%, 0); transition:bottom .16s cubic-bezier(.34,1.56,.64,1); }
+  .mt-hole.up .mt-mole{ bottom:6%; }
+  .mt-hole.hit .mt-mole{ transition:transform .12s ease, bottom .12s ease; transform:translate(-50%,0) scaleY(.55); bottom:-10%; }
+  .mt-mole-body{ position:absolute; inset:0; background:var(--mt-mole-body); border-radius:50% 50% 45% 45%; }
+  .mt-mole.golden .mt-mole-body{ background:var(--mt-gold); }
+  .mt-mole-belly{ position:absolute; left:50%; bottom:6%; width:56%; height:42%; transform:translateX(-50%); background:var(--mt-mole-belly); border-radius:50%; }
+  .mt-mole.golden .mt-mole-belly{ background:#FFF1C2; }
+  .mt-eye{ position:absolute; top:26%; width:13%; height:13%; background:#2B2118; border-radius:50%; }
+  .mt-eye.l{ left:26%; } .mt-eye.r{ right:26%; }
+  .mt-nose{ position:absolute; top:44%; left:50%; width:16%; height:11%; background:var(--mt-mole-nose); border-radius:50%; transform:translateX(-50%); }
+  .mt-mole.bad .mt-mole-body{ background:#D6453F; }
+  .mt-mole.bad .mt-mole-belly{ background:#F2B4AE; }
+  .mt-mole.bad .mt-eye{ background:#1a0d0a; }
+  .mt-mole.bad::before{ content:''; position:absolute; top:-16%; left:12%; width:76%; height:24%; background:#2B2118; clip-path:polygon(0% 100%,8% 0%,16% 100%,24% 0%,32% 100%,40% 0%,48% 100%,56% 0%,64% 100%,72% 0%,80% 100%,88% 0%,96% 100%,100% 100%); }
+  .mt-bad-warn{ position:absolute; font-size:20px; transform:translate(-50%,0); pointer-events:none; z-index:24; animation:mtWarnPop .25s ease; filter:drop-shadow(0 2px 1px rgba(0,0,0,0.25)); }
+  @keyframes mtWarnPop{ 0%{ transform:translate(-50%,0) scale(0.3); opacity:0; } 70%{ transform:translate(-50%,0) scale(1.2); opacity:1; } 100%{ transform:translate(-50%,0) scale(1); opacity:1; } }
+  @keyframes mtShockShake{ 0%,100%{ transform:translate(-50%,0); filter:brightness(1); } 15%{ transform:translate(calc(-50% - 4px),0); filter:brightness(2.2); } 30%{ transform:translate(calc(-50% + 4px),0); filter:brightness(1); } 45%{ transform:translate(calc(-50% - 3px),0); filter:brightness(2.2); } 60%{ transform:translate(calc(-50% + 3px),0); filter:brightness(1); } 75%{ transform:translate(calc(-50% - 2px),0); filter:brightness(2); } 100%{ transform:translate(-50%,0); filter:brightness(1); } }
+  .mt-hole.hit .mt-mole.bad{ animation:mtShockShake .4s ease; }
+  .mt-bolt{ position:absolute; width:12px; height:20px; pointer-events:none; background:#FFE45C; clip-path:polygon(40% 0%,100% 0%,45% 45%,80% 45%,20% 100%,35% 50%,0% 50%); animation:mtBoltFlash .4s ease forwards; z-index:6; }
+  @keyframes mtBoltFlash{ 0%{ opacity:1; transform:scale(.5) rotate(var(--rot,0deg)); } 50%{ opacity:1; transform:scale(1.15) rotate(var(--rot,0deg)); } 100%{ opacity:0; transform:scale(1) rotate(var(--rot,0deg)); } }
+  .mt-pop-score{ position:absolute; top:0; left:0; transform:translate(-50%,0); font-weight:800; font-size:24px; color:var(--mt-accent-dark); text-shadow:0 2px 0 #fff, 0 0 6px #fff; pointer-events:none; animation:mtFloatUp .7s ease forwards; z-index:25; white-space:nowrap; }
+  .mt-pop-score.golden{ color:#B8860B; }
+  .mt-pop-score.bad{ color:#B71C1C; }
+  @keyframes mtFloatUp{ 0%{ opacity:1; transform:translate(-50%,0) scale(0.8); } 30%{ transform:translate(-50%,-24px) scale(1.15); } 100%{ opacity:0; transform:translate(-50%,-62px) scale(1); } }
+  .mt-overlay{ position:fixed; inset:0; background:rgba(20,50,30,0.55); display:flex; align-items:center; justify-content:center; padding:20px; z-index:45; }
+  .mt-overlay.mt-hidden{ display:none; }
+  .mt-hidden{ display:none; }
+  .mt-panel{ background:var(--mt-card); border-radius:26px; padding:32px 26px; text-align:center; width:min(360px, 92vw); box-shadow:0 14px 0 rgba(0,0,0,0.2); max-height:90vh; overflow:auto; line-height:1.5; }
+  .mt-panel h1{ font-size:34px; color:var(--mt-ink); margin:0 0 6px; }
+  .mt-panel p{ color:#5b6b5e; font-weight:700; margin:0 0 20px; line-height:1.5; }
+  .mt-mole-icon{ width:100px; height:80px; margin:0 auto 16px; position:relative; }
+  .mt-mole-icon .mt-mole{ bottom:0; }
+  .mt-big-btn{ font-size:22px; font-weight:800; color:#fff; background:var(--mt-accent); border:none; border-radius:18px; padding:14px 30px; box-shadow:0 6px 0 var(--mt-accent-dark); cursor:pointer; width:100%; }
+  .mt-big-btn:active{ box-shadow:0 2px 0 var(--mt-accent-dark); transform:translateY(4px); }
+  .mt-result-score{ font-size:52px; font-weight:800; color:var(--mt-accent-dark); margin:6px 0 2px; }
+  .mt-result-best{ font-size:15px; color:#8a8a7a; font-weight:800; margin-bottom:20px; }
+  .mt-new-best{ color:#d9a400; font-weight:800; font-size:16px; margin-bottom:10px; }
+  .mt-ending{ background:#F3F0E6; border-radius:14px; padding:10px 14px; font-size:13px; color:#4a5a4c; font-weight:700; line-height:1.7; margin:0 0 16px; }
+  .mt-diff-label{ font-size:15px; font-weight:800; color:var(--mt-ink); margin:2px 0 10px; }
+  .mt-diff-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .mt-diff-btn{ font-size:16px; font-weight:800; color:#fff; border:none; border-radius:14px; padding:12px 8px; cursor:pointer; }
+  .mt-diff-btn:active{ transform:translateY(3px); }
+  .mt-diff-btn.easy{ background:#5FBF6B; box-shadow:0 5px 0 #3D9A48; }
+  .mt-diff-btn.normal{ background:#4A90D9; box-shadow:0 5px 0 #2E6FB3; }
+  .mt-diff-btn.hard{ background:#E8934A; box-shadow:0 5px 0 #C06E28; }
+  .mt-diff-btn.expert{ background:#D6453F; box-shadow:0 5px 0 #A62A25; }
+  .mt-diff-btn small{ display:block; font-size:10px; font-weight:700; opacity:.9; margin-top:2px; }
+  @media (prefers-reduced-motion: reduce){ .mt-hole .mt-mole, .mt-big-btn, .mt-pop-score{ transition:none; animation:none; } }
 </style>
 </head>
 <body>
@@ -340,6 +460,18 @@
       <span class="gc-title">🌈 七並べ</span>
       <span class="gc-desc">CPU 3人と 対戦。場の 両端に つながるカードを 置いていこう。置けるカードが 光るよ。</span>
       <span class="gc-status" id="home-sevens-status"></span>
+    </button>
+
+    <button class="game-card" id="go-usagi">
+      <span class="gc-title">🐰 うさぎジャンプ</span>
+      <span class="gc-desc">タップで ジャンプ！ あなや 障害物を よけて、アイテムを 取って 遠くまで 走ろう。60秒で どこまで 行けるかな？</span>
+      <span class="gc-status" id="home-usagi-status"></span>
+    </button>
+
+    <button class="game-card" id="go-mogura">
+      <span class="gc-title">🔨 もぐらたたき</span>
+      <span class="gc-desc">出てきた もぐらを タップ！ 難易度は 4つから 選べるよ。30秒で 何点 取れるかな？</span>
+      <span class="gc-status" id="home-mogura-status"></span>
     </button>
 
     <div class="toggle-row">
@@ -592,6 +724,7 @@
     <div class="coach" id="df-coach"></div>
     <div class="my-low" id="df-my-low" style="display:none;"></div>
     <div class="my-streak" id="df-streak" style="display:none;"></div>
+    <div class="my-rank" id="df-my-rank"></div>
     <div class="hand-row" id="df-hand"></div>
 
     <div class="card-btns">
@@ -718,6 +851,7 @@
       <div class="coach" id="mp-coach"></div>
       <div class="my-low" id="mp-my-low" style="display:none;"></div>
       <div class="my-streak" id="mp-streak" style="display:none;"></div>
+      <div class="my-rank" id="mp-my-rank"></div>
       <div class="hand-row" id="mp-hand"></div>
       <div class="card-btns">
         <button class="btn-play" id="mp-play">カードを出す</button>
@@ -745,6 +879,7 @@
         <div class="action-line" id="mp-sv-action"></div>
       </div>
 
+      <div class="my-rank" id="mp-sv-my-rank"></div>
       <div class="hand-row" id="mp-sv-hand"></div>
 
       <div class="card-btns">
@@ -790,6 +925,7 @@
       <div class="action-line" id="sv-action"></div>
     </div>
 
+    <div class="my-rank" id="sv-my-rank"></div>
     <div class="hand-row" id="sv-hand"></div>
 
     <div class="card-btns">
@@ -842,6 +978,166 @@
 
     <div class="panel result-panel" id="sv-result" style="display:none; margin-top:12px;"></div>
     <button class="again-btn" id="sv-again">🔄 もう1回</button>
+  </section>
+
+  <!-- ============ USAGI JUMP（移植：元「もぐらジャンプ」をウサギに変更） ============ -->
+  <section id="scr-usagi" class="screen">
+    <button class="back-btn" data-back id="uj-back">← ゲーム選択</button>
+    <h1 style="font-size:26px;">🐰 うさぎジャンプ</h1>
+    <p class="lead">タップで ジャンプ！ 60秒で どこまで 遠くまで 走れるかな？</p>
+
+    <div class="uj-stage">
+      <div class="uj-hud">
+        <div class="uj-badge"><div class="uj-label">きょり(m)</div><div class="uj-value" id="uj-dist">0</div></div>
+        <div class="uj-badge"><div class="uj-label">ライフ</div><div class="uj-hearts" id="uj-hearts">❤️❤️❤️</div></div>
+        <button class="uj-icon-btn" id="uj-restart" aria-label="さいしょから やりなおす">🔄</button>
+        <div class="uj-badge" id="uj-time-badge"><div class="uj-label">のこり</div><div class="uj-value" id="uj-time">60</div></div>
+      </div>
+      <div class="uj-field"><canvas id="uj-canvas" width="480" height="300"></canvas></div>
+    </div>
+
+    <div class="howto-acc" data-howto="usagi">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 目的</h4>
+        <ul>
+          <li>60秒で、どこまで 遠くまで 走れるか 競争だよ。</li>
+          <li>ライフは 3つ。なくなったら そこで おしまい。</li>
+        </ul>
+        <h4>👆 操作</h4>
+        <ul>
+          <li>画面を タップすると うさぎが ジャンプするよ。あなあきに 気をつけて。</li>
+          <li>🪶を 取ると、空中でもう1回 ジャンプできるよ（少し加速！）。</li>
+          <li>⭐を 取ると 3秒間 無敵になって 加速するよ。</li>
+          <li>鳥や トンネルは ジャンプせずに 通ろう。</li>
+        </ul>
+        <h4>🔊 音について</h4>
+        <ul>
+          <li>効果音の オン／オフは、ホーム画面の「🔊 効果音」で 切り替えてね。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="uj-overlay" id="uj-start-overlay">
+      <div class="uj-panel">
+        <div class="uj-bunny-icon">🐰</div>
+        <h1>うさぎジャンプ</h1>
+        <div class="uj-howto">
+          <div>👉 <b>タップ</b>でジャンプ、あなあきに気をつけて</div>
+          <div>👉 🪶を取ると<b>空中でもう1回ジャンプ</b>（少し加速！）</div>
+          <div>👉 ⭐を取ると<b>3秒間むてき</b>になって加速！</div>
+          <div>👉 鳥やトンネルは<b>ジャンプせずに</b>通ろう</div>
+          <div>👉 60秒で、どこまで<b>遠くまで走れるか</b>競争！</div>
+          <div>👉 ライフは3つ、なくなったらそこでおしまい</div>
+        </div>
+        <button class="uj-big-btn" id="uj-start-btn">はじめる</button>
+      </div>
+    </div>
+
+    <div class="uj-overlay uj-hidden" id="uj-count-overlay">
+      <div class="uj-panel" style="padding:44px 30px;">
+        <div id="uj-count-text" style="font-size:38px; font-weight:800; color:var(--uj-ink);">よーい...</div>
+      </div>
+    </div>
+
+    <div class="uj-overlay uj-hidden" id="uj-result-overlay">
+      <div class="uj-panel">
+        <h1 id="uj-result-title">おしまい!</h1>
+        <div class="uj-result-score" id="uj-final-dist">0<span style="font-size:20px;">m</span></div>
+        <div class="uj-new-best uj-hidden" id="uj-new-best">✨ さいこうきろく! ✨</div>
+        <div class="uj-result-best" id="uj-best-line">さいこう: 0m</div>
+        <button class="uj-big-btn" id="uj-retry-btn">もういちど</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MOGURA TATAKI（移植） ============ -->
+  <section id="scr-mogura" class="screen">
+    <button class="back-btn" data-back id="mt-back">← ゲーム選択</button>
+    <h1 style="font-size:26px;">🔨 もぐらたたき</h1>
+    <p class="lead">出てきた もぐらを タップしよう！ 30秒で 何点 取れるかな？</p>
+
+    <div class="mt-stage">
+      <div class="mt-hud">
+        <div class="mt-badge">
+          <div class="mt-label">スコア</div>
+          <div class="mt-value" id="mt-score">0</div>
+        </div>
+        <span class="mt-mode-badge" id="mt-mode-badge" style="display:none;"></span>
+        <button class="mt-icon-btn" id="mt-restart" aria-label="さいしょから やりなおす">🔄</button>
+        <div class="mt-badge" id="mt-time-badge">
+          <div class="mt-label">じかん</div>
+          <div class="mt-value" id="mt-time">30</div>
+        </div>
+      </div>
+
+      <div class="mt-field" id="mt-field">
+        <div class="mt-grid" id="mt-grid"></div>
+      </div>
+    </div>
+
+    <div class="howto-acc" data-howto="mogura">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 目的</h4>
+        <ul>
+          <li>30秒のあいだに、出てきた もぐらを タップして スコアを 稼ごう。</li>
+          <li>難易度は 4つ（イージー／ノーマル／ハード／エキスパート）から 選べるよ。</li>
+        </ul>
+        <h4>👆 ルール</h4>
+        <ul>
+          <li>ふつうの もぐらは +1点、金色の もぐらは +3点だよ。</li>
+          <li>ハード以上では、赤い「にせもの」もぐらが 出ることがあるよ。叩くと マイナス点だから 気をつけて。</li>
+          <li>難易度ごとの 最高記録が 残るよ。</li>
+        </ul>
+        <h4>🔊 音について</h4>
+        <ul>
+          <li>効果音の オン／オフは、ホーム画面の「🔊 効果音」で 切り替えてね。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="mt-overlay" id="mt-start-overlay">
+      <div class="mt-panel">
+        <div class="mt-mole-icon">
+          <div class="mt-mole">
+            <div class="mt-mole-body"></div>
+            <div class="mt-mole-belly"></div>
+            <div class="mt-eye l"></div><div class="mt-eye r"></div>
+            <div class="mt-nose"></div>
+          </div>
+        </div>
+        <h1>もぐらたたき</h1>
+        <p>出てきたもぐらを<br>指でタップしよう!</p>
+        <div class="mt-diff-label">難易度を 選んでね</div>
+        <div class="mt-diff-grid">
+          <button class="mt-diff-btn easy" data-diff="easy">🟢 イージー<small>ゆっくり・やさしい</small></button>
+          <button class="mt-diff-btn normal" data-diff="normal">🔵 ノーマル<small>ふつう</small></button>
+          <button class="mt-diff-btn hard" data-diff="hard">🟠 ハード<small>速い・ワナあり</small></button>
+          <button class="mt-diff-btn expert" data-diff="expert">🔴 エキスパート<small>おにモード</small></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-overlay mt-hidden" id="mt-count-overlay">
+      <div class="mt-panel" style="padding:44px 30px;">
+        <div id="mt-count-text" style="font-size:38px; font-weight:800; color:var(--mt-ink);">よーい...</div>
+      </div>
+    </div>
+
+    <div class="mt-overlay mt-hidden" id="mt-result-overlay">
+      <div class="mt-panel">
+        <h1 id="mt-result-title">おわり!</h1>
+        <p id="mt-ending-msg" class="mt-ending mt-hidden"></p>
+        <div class="mt-result-score" id="mt-final-score">0</div>
+        <div class="mt-new-best mt-hidden" id="mt-new-best">✨ さいこうきろく! ✨</div>
+        <div class="mt-result-best" id="mt-best-line">さいこう: 0</div>
+        <button class="mt-big-btn" id="mt-retry-btn">もういちど</button>
+        <div style="margin-top:12px;">
+          <a href="#" id="mt-change-diff" style="font-weight:800; color:#8a8a7a; font-size:13px; text-decoration:underline;">難易度を変える</a>
+        </div>
+      </div>
+    </div>
   </section>
 </div>
 
@@ -945,6 +1241,9 @@
       <button class="btn-cancel" id="sv-exchange-discard">場から捨てる</button>
       <button class="btn-danger" id="sv-exchange-take" style="background:var(--accent);">手札にもらう</button>
     </div>
+    <div class="row">
+      <button class="btn-cancel" id="sv-exchange-cancel">キャンセル（出さない）</button>
+    </div>
   </div>
 </div>
 
@@ -954,6 +1253,9 @@
     <div class="row">
       <button class="btn-cancel" id="mp-sv-exchange-discard">場から捨てる</button>
       <button class="btn-danger" id="mp-sv-exchange-take" style="background:var(--accent);">手札にもらう</button>
+    </div>
+    <div class="row">
+      <button class="btn-cancel" id="mp-sv-exchange-cancel">キャンセル（出さない）</button>
     </div>
   </div>
 </div>
@@ -967,6 +1269,7 @@ function defaultSave(){
   return {
     sort: { cleared: {}, best: {} },
     village: null,
+    arcade: { usagiBestKm: 0, moguraBest: {} }, /* 移植ゲーム（うさぎジャンプ／もぐらたたき）の自己ベスト */
     cards: { daifugo: {wins:0, games:0, streak:0, series:{games:0, firsts:[0,0,0,0], lastRanks:null}}, sevens: {wins:0, games:0},
              settings: { df:{revolution:false, supe3:false, stairs:true, lock:false}, sv:{joker:1, tunnel:false}, audio:{sfx:true, bgm:false} },
              mp: { name: "", roomCode: "", playerId: "" } },
@@ -1006,6 +1309,10 @@ if(!save.cards.settings.audio) save.cards.settings.audio = {sfx:true, bgm:false}
 if(save.cards.settings.audio.sfx === undefined) save.cards.settings.audio.sfx = true;
 if(save.cards.settings.audio.bgm === undefined) save.cards.settings.audio.bgm = false;
 if(!save.cards.mp) save.cards.mp = { name: "", roomCode: "", playerId: "" };
+/* 移植ゲームの記録（旧セーブには無いので補完する） */
+if(!save.arcade) save.arcade = { usagiBestKm: 0, moguraBest: {} };
+if(typeof save.arcade.usagiBestKm !== "number" || !(save.arcade.usagiBestKm >= 0)) save.arcade.usagiBestKm = 0;
+if(!save.arcade.moguraBest) save.arcade.moguraBest = {};
 
 /* ================= HELPERS ================= */
 function $(id){ return document.getElementById(id); }
@@ -1385,7 +1692,8 @@ var PALETTE = [
 ];
 var STAGES = [3,3,4,4,5,5,6,7]; /* 色数 */
 var sortState = {
-  stage: 1, tubes: [], initial: [], history: [], moves: 0, selected: -1, clearedNow: false
+  stage: 1, tubes: [], initial: [], history: [], moves: 0, selected: -1, clearedNow: false,
+  animating: false /* 注ぎアニメーション中は入力をロックする */
 };
 
 function tubeUniform(t){ return t.length>0 && t.every(function(x){return x===t[0];}); }
@@ -1546,6 +1854,7 @@ function renderStageRow(){
       b.innerHTML = (cleared ? "✅ " : "") + "ステージ" + s +
         '<span class="best">' + STAGES[s-1] + "色" + (best ? "・ベスト " + best + "手" : "") + "</span>";
       b.addEventListener("click", function(){
+        if(sortState.animating) return; /* 注ぎアニメーション中はステージ切替もロック */
         sortState.stageChanged = true;
         startStage(s, true);
         sortState.stageChanged = false;
@@ -1597,7 +1906,59 @@ function renderSort(){
   var stuck = !solved && sortState.moves>0 && !hasLegalMove(sortState.tubes);
   $("sort-stuck").className = "banner warn" + (stuck ? " show" : "");
 }
+/* 注ぎアニメーション：注ぐ側の試験管が相手側へ傾き、色の流れ（ストリーム）が見え、
+   注ぐ側の液面が下がり、受け側の液面が増えていく演出を約0.5秒見せてから状態を確定する。
+   確定後の状態は従来の doPour の結果と完全に一致する（見た目だけ先行させる）。 */
+var SORT_POUR_MS = 520;
+function startSortPourAnim(from, to, colIdx, count, commit){
+  sortState.animating = true;
+  sortState.selected = -1;
+  renderSort();
+  var box = $("tubes");
+  var fromEl = box && box.children ? box.children[from] : null;
+  var toEl = box && box.children ? box.children[to] : null;
+  if(!fromEl || !toEl || !box.getBoundingClientRect){ setTimeout(commit, 30); return; }
+  var color = PALETTE[colIdx].c;
+  try{
+    var br = box.getBoundingClientRect();
+    var fr = fromEl.getBoundingClientRect();
+    var tr = toEl.getBoundingClientRect();
+    var dx = (tr.left + tr.width/2) - (fr.left + fr.width/2);
+    var dy = (tr.top - fr.top) - 6;
+    fromEl.classList.add("pouring");
+    /* 傾けは次フレームで適用してトランジションを効かせる */
+    setTimeout(function(){
+      fromEl.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + (dx >= 0 ? 58 : -58) + "deg)";
+    }, 20);
+    /* 注ぐ側：上の色から液面が下がっていく */
+    var fSegs = fromEl.children;
+    for(var i=0;i<count;i++){
+      var fs = fSegs[fSegs.length-1-i];
+      if(fs){ fs.classList.add("seg-drain"); fs.style.animationDelay = (0.05*i) + "s"; }
+    }
+    /* 色の流れ（ストリーム）：受け側の口の上に立てる */
+    var stream = document.createElement("div");
+    stream.className = "sort-stream";
+    stream.style.backgroundColor = color;
+    stream.style.left = (tr.left - br.left + tr.width/2 - 5) + "px";
+    stream.style.top = (tr.top - br.top - 34) + "px";
+    stream.style.height = "42px";
+    box.appendChild(stream);
+    setTimeout(function(){ stream.classList.add("on"); }, 140);
+    /* 受け側：液面が増えていく（仮の層を伸ばす。確定時に本物の層へ置き換わる） */
+    for(var g=0; g<count; g++){
+      var gseg = document.createElement("div");
+      gseg.className = "seg seg-grow";
+      gseg.style.background = color;
+      gseg.style.animationDelay = (0.15 + 0.07*g) + "s";
+      toEl.appendChild(gseg);
+    }
+    gsSfx("place");
+  }catch(e){ /* 演出に失敗しても確定処理は行う */ }
+  setTimeout(commit, SORT_POUR_MS);
+}
 function onTubeTap(idx){
+  if(sortState.animating) return; /* アニメーション中は入力をロック */
   if(isSolved(sortState.tubes) && sortState.moves>0) return;
   if(sortState.selected === -1){
     if(sortState.tubes[idx].length) sortState.selected = idx;
@@ -1607,30 +1968,38 @@ function onTubeTap(idx){
   var from = sortState.selected;
   if(canPour(sortState.tubes, from, idx)){
     sortState.history.push(sortState.tubes.map(function(t){return t.slice();}));
-    doPour(sortState.tubes, from, idx);
-    sortState.moves++;
-    sortState.selected = -1;
-    if(isSolved(sortState.tubes)){
-      var st = sortState.stage;
-      save.sort.cleared[st] = true;
-      if(!save.sort.best[st] || sortState.moves < save.sort.best[st]) save.sort.best[st] = sortState.moves;
-      persist();
-      if(navigator.vibrate) navigator.vibrate(120);
-    }
+    var colIdx = sortState.tubes[from][sortState.tubes[from].length-1];
+    var cnt = Math.min(topRun(sortState.tubes[from]), CAP - sortState.tubes[idx].length);
+    startSortPourAnim(from, idx, colIdx, cnt, function(){
+      doPour(sortState.tubes, from, idx);
+      sortState.moves++;
+      sortState.animating = false;
+      sortState.selected = -1;
+      if(isSolved(sortState.tubes)){
+        var st = sortState.stage;
+        save.sort.cleared[st] = true;
+        if(!save.sort.best[st] || sortState.moves < save.sort.best[st]) save.sort.best[st] = sortState.moves;
+        persist();
+        if(navigator.vibrate) navigator.vibrate(120);
+      }
+      renderSort();
+    });
+    return;
   } else {
     sortState.selected = sortState.tubes[idx].length ? idx : -1;
   }
   renderSort();
 }
 $("sort-undo").addEventListener("click", function(){
+  if(sortState.animating) return;
   if(!sortState.history.length) return;
   sortState.tubes = sortState.history.pop();
   sortState.moves = Math.max(0, sortState.moves-1);
   sortState.selected = -1;
   renderSort();
 });
-$("sort-restart").addEventListener("click", function(){ startStage(sortState.stage, false); });
-$("sort-new").addEventListener("click", function(){ startStage(sortState.stage, true); });
+$("sort-restart").addEventListener("click", function(){ if(sortState.animating) return; startStage(sortState.stage, false); });
+$("sort-new").addEventListener("click", function(){ if(sortState.animating) return; startStage(sortState.stage, true); });
 
 /* ================= VILLAGE GAME ================= */
 var LV_THRESHOLDS = [0,25,55,90,130,175,210,235,250]; /* Lv1..9 */
@@ -2886,9 +3255,39 @@ function cardEl(card, cls, isBtn){
                             : SUITS[card.s] + "<span class='c-rank'>" + rankLabel(card.r) + "</span>";
   return el;
 }
+/* 確定順位（1始まり）。まだ確定していない／反則脱落／七並べ脱落の人は 0 を返す。
+   確定とみなすのは「手札を出し切って あがった人」と「都落ちで抜けた人（手札は除外される）」、
+   および対局終了後の全員（ただし脱落系は既存の脱落表示を優先して常に 0）。 */
+function gsRankOf(st, p){
+  if(!st || !st.finished || !st.finished[p] || !st.ranks || !st.hands || !st.hands[p]) return 0;
+  if(st.foulOut && st.foulOut.indexOf(p) >= 0) return 0;   /* 反則脱落は 🚫 表示のまま */
+  if(st.dropped && st.dropped[p]) return 0;                /* 七並べ脱落は 💥 表示のまま */
+  var idx = st.ranks.indexOf(p);
+  if(idx < 0) return 0;
+  if(st.hands[p].length === 0 || st.miyakoPlayer === p || st.over) return idx + 1;
+  return 0;
+}
+function rankBadgeHtml(rank){
+  if(rank === 1) return '<span class="rank-badge r1"><span class="rb-crown">👑</span>1位！<span class="rb-spark">✨</span></span>';
+  if(rank === 2) return '<span class="rank-badge r2">🥈 2位</span>';
+  if(rank === 3) return '<span class="rank-badge r3">🥉 3位</span>';
+  if(rank >= 4) return '<span class="rank-badge r4">' + rank + '位</span>';
+  return "";
+}
+/* 自分用の順位バッジ置き場（各画面の .my-rank）に表示/消去する */
+function setMyRank(elId, st, seat){
+  var el = $(elId);
+  if(!el) return;
+  var r = gsRankOf(st, seat);
+  if(r > 0){ el.innerHTML = rankBadgeHtml(r); el.classList.add("show"); }
+  else { el.innerHTML = ""; el.classList.remove("show"); }
+}
 function cpuBoxesHtml(st, p, subText){
   var rankTxt;
-  if(st.finished[p] && st.ranks.indexOf(p) >= 0 && (st.over || st.hands[p].length === 0))
+  var rk = gsRankOf(st, p);
+  if(rk > 0)
+    rankTxt = rankBadgeHtml(rk);
+  else if(st.finished[p] && st.ranks.indexOf(p) >= 0 && (st.over || st.hands[p].length === 0))
     rankTxt = '<span class="cpu-rank">' + (st.ranks.indexOf(p)+1) + "位 🏁</span>";
   else
     rankTxt = "🂠 " + st.hands[p].length + "枚";
@@ -3092,7 +3491,8 @@ function renderDaifugo(){
     d.className = "cpu-box" + (st.turn === p && !st.over ? " turn" : "") +
       (st.field && st.fieldPlayer === p ? " last" : "") +
       (st.lowWarn && !st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5 ? " low" : "") +
-      (st.foulOut && st.foulOut.indexOf(p) >= 0 ? " out" : ""); /* 反則離脱だけグレーアウト（通常あがりは付けない） */
+      (st.foulOut && st.foulOut.indexOf(p) >= 0 ? " out" : "") + /* 反則離脱だけグレーアウト（通常あがりは付けない） */
+      (gsRankOf(st, p) === 1 ? " rank1" : "");
     d.innerHTML = cpuBoxesHtml(st, p, "");
     box.appendChild(d);
   }
@@ -3154,6 +3554,7 @@ function renderDaifugo(){
     myStreak.textContent = "🔥 " + save.cards.daifugo.streak + "連勝中！";
     myStreak.style.display = "block";
   } else myStreak.style.display = "none";
+  setMyRank("df-my-rank", st, 0);
   var myLow = $("df-my-low");
   if(!st.over && !st.finished[0] && st.hands[0].length >= 1 && st.hands[0].length <= 5){
     myLow.textContent = st.hands[0].length === 1 ? "🔥 あなたの手札 あと1枚！！" : "⚠️ あなたの手札 あと" + st.hands[0].length + "枚！";
@@ -4363,7 +4764,9 @@ function mpCpuHtml(st, p){
   var pl = room ? mpSeatPlayer(room, p) : null;
   var isCpu = !pl || (st.seatCpu && st.seatCpu[p]);
   var rankTxt;
-  if(st.finished[p] && st.ranks.indexOf(p) >= 0 && (st.over || st.hands[p].length === 0))
+  var rk = gsRankOf(st, p);
+  if(rk > 0) rankTxt = rankBadgeHtml(rk);
+  else if(st.finished[p] && st.ranks.indexOf(p) >= 0 && (st.over || st.hands[p].length === 0))
     rankTxt = '<span class="cpu-rank">' + (st.ranks.indexOf(p) + 1) + "位 🏁</span>";
   else rankTxt = "🂠 " + st.hands[p].length + "枚";
   var lowBadge = "";
@@ -4470,7 +4873,8 @@ function mpRenderGame(){
     d.className = "cpu-box" + (st.turn === p && !st.over ? " turn" : "") +
       (st.field && st.fieldPlayer === p ? " last" : "") +
       (!st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5 ? " low" : "") +
-      (st.foulOut && st.foulOut.indexOf(p) >= 0 ? " out" : ""); /* 反則離脱だけグレーアウト（state の foulOut から全端末で同じ表示） */
+      (st.foulOut && st.foulOut.indexOf(p) >= 0 ? " out" : "") + /* 反則離脱だけグレーアウト（state の foulOut から全端末で同じ表示） */
+      (gsRankOf(st, p) === 1 ? " rank1" : "");
     d.innerHTML = mpCpuHtml(st, p);
     box.appendChild(d);
   }
@@ -4532,6 +4936,7 @@ function mpRenderGame(){
   });
   hb.classList.toggle("last-self", !!(st.field && st.fieldPlayer === seat));
   hb.classList.toggle("out", !!(st.foulOut && st.foulOut.indexOf(seat) >= 0)); /* 自分が反則離脱したら手札エリアもグレーアウト */
+  setMyRank("mp-my-rank", st, seat);
   var mpStreakEl = $("mp-streak");
   if(!st.over && st.winStreaks && (st.winStreaks[seat] || 0) >= 2){
     mpStreakEl.textContent = "🔥 " + st.winStreaks[seat] + "連勝中！";
@@ -4807,7 +5212,9 @@ function mpSvCpuHtml(st, p){
   var pl = room ? mpSeatPlayer(room, p) : null;
   var isCpu = !pl || (st.seatCpu && st.seatCpu[p]);
   var rankTxt;
-  if(st.finished[p] && st.ranks.indexOf(p) >= 0 && (st.over || st.hands[p].length === 0))
+  var rk = gsRankOf(st, p);
+  if(rk > 0) rankTxt = rankBadgeHtml(rk);
+  else if(st.finished[p] && st.ranks.indexOf(p) >= 0 && (st.over || st.hands[p].length === 0))
     rankTxt = '<span class="cpu-rank">' + (st.ranks.indexOf(p) + 1) + "位 🏁</span>";
   else rankTxt = "🂠 " + st.hands[p].length + "枚";
   var sub = st.dropped[p] ? "" : "パス あと" + (3 - st.passUsed[p]) + "回";
@@ -4861,7 +5268,8 @@ function mpRenderSvGame(){
     if(p === seat) continue;
     var d = document.createElement("div");
     d.className = "cpu-box" + (st.turn === p && !st.over ? " turn" : "") +
-      (st.dropped[p] ? " out" : ""); /* 脱落したプレイヤーは対局の間グレーアウト（state の dropped から全端末で同じ表示） */
+      (st.dropped[p] ? " out" : "") + /* 脱落したプレイヤーは対局の間グレーアウト（state の dropped から全端末で同じ表示） */
+      (gsRankOf(st, p) === 1 ? " rank1" : "");
     d.innerHTML = mpSvCpuHtml(st, p);
     box.appendChild(d);
   }
@@ -4949,6 +5357,7 @@ function mpRenderSvGame(){
     tbl.appendChild(row);
   }
   $("mp-sv-action").textContent = st.lastAction || "";
+  setMyRank("mp-sv-my-rank", st, seat);
   var myTurn = st.turn === seat && !st.over && !st.finished[seat] && !st.dropped[seat];
   var playable = myTurn ? svPlayableCards(st, seat) : [];
   var playableIds = {};
@@ -5113,8 +5522,15 @@ $("mp-sv-pass").addEventListener("click", function(){
   if(mp.role === "host") mpSvHostAct("pass", []);
   else mpSendAction("pass", []);
 });
+/* 回収/破棄モーダルのキャンセル：カードは出さず、ホストにも何も送らず、手札の選択状態に戻る */
+function mpSvCancelExchange(){
+  mpSvExchangeCard = null;
+  $("mp-sv-exchange-modal").classList.remove("show");
+  if(mp && mp.game === "sevens") mpRenderSvGame();
+}
 $("mp-sv-exchange-take").addEventListener("click", function(){ mpSvChooseExchange("take"); });
 $("mp-sv-exchange-discard").addEventListener("click", function(){ mpSvChooseExchange("discard"); });
+$("mp-sv-exchange-cancel").addEventListener("click", function(){ mpSvCancelExchange(); });
 $("mp-sv-again").addEventListener("click", function(){
   if(mp && mp.role === "host" && mp.state && mp.state.over) mpHostStart(true);
 });
@@ -5202,7 +5618,8 @@ function renderSevens(){
   for(var p=1;p<4;p++){
     var d = document.createElement("div");
     d.className = "cpu-box" + (st.turn === p && !st.over ? " turn" : "") +
-      (st.dropped[p] ? " out" : ""); /* 脱落したプレイヤーは対局の間グレーアウト */
+      (st.dropped[p] ? " out" : "") + /* 脱落したプレイヤーは対局の間グレーアウト */
+      (gsRankOf(st, p) === 1 ? " rank1" : "");
     var sub = st.dropped[p] ? "脱落" : "パス あと" + (3 - st.passUsed[p]) + "回";
     d.innerHTML = cpuBoxesHtml(st, p, st.finished[p] && st.hands[p].length === 0 ? "" : sub) +
       (st.dropped[p] ? '<span class="cpu-out">💥 脱落</span>' : "");
@@ -5329,6 +5746,7 @@ function renderSevens(){
     hb.appendChild(b);
   });
   hb.classList.toggle("out", !!st.dropped[0]); /* 自分が脱落したら手札エリアもグレーアウト（観戦は続けられる） */
+  setMyRank("sv-my-rank", st, 0);
   /* セット出しの確定バー */
   var setBar = $("sv-setbar");
   if(myTurn && svSetOpt){
@@ -5437,8 +5855,15 @@ $("sv-pass").addEventListener("click", function(){
 });
 $("sv-again").addEventListener("click", startSevens);
 $("sv-set-confirm").addEventListener("click", svConfirmSetPlay);
+/* 回収/破棄モーダルのキャンセル：カードは出さず、ターンも消費せず、手札の選択状態に戻る */
+function svCancelExchange(){
+  svExchangeCard = null;
+  $("sv-exchange-modal").classList.remove("show");
+  renderSevens();
+}
 $("sv-exchange-take").addEventListener("click", function(){ svChooseExchange("take"); });
 $("sv-exchange-discard").addEventListener("click", function(){ svChooseExchange("discard"); });
+$("sv-exchange-cancel").addEventListener("click", function(){ svCancelExchange(); });
 var SV_TOGGLE_LABELS = { tunnel: "🌀 トンネル：" };
 var SV_TOGGLE_IDS = { joker: "sv-opt-joker", tunnel: "sv-opt-tunnel" };
 function syncSvToggles(){
@@ -5493,6 +5918,1097 @@ for(var cb=0; cb<cardBacks.length; cb++){
   cardBacks[cb].addEventListener("click", function(){ clearTimeout(dfTimer); clearTimeout(svTimer); dfPrevRanks = null; });
 }
 
+/* ================= うさぎジャンプ（移植） =================
+   元の単体HTML「もぐらジャンプ」を移植し、キャラクターをウサギに変更したもの。
+   仕組み（ジャンプ操作・障害物・アイテム・スコア）は元のまま。
+   効果音はハブ共通の効果音設定（save.cards.settings.audio.sfx）に連動させ、
+   ハブ共通の AudioContext／gsTone で鳴らす（独自のミュートボタンは廃止）。
+   自己ベストは localStorage の独自キーではなく gameSpaceSaveV1（save.arcade）に統合した
+   （全リセットで一緒に消える・保存先が1つで管理しやすいため）。 */
+var ujApi = (function(){
+  var canvas = $("uj-canvas");
+  var ctx = canvas.getContext("2d");
+  var W = canvas.width, H = canvas.height;
+  var GROUND_Y = H - 56;
+
+  var distVal = $("uj-dist");
+  var heartsVal = $("uj-hearts");
+  var timeVal = $("uj-time");
+  var timeBadge = $("uj-time-badge");
+  var startOverlay = $("uj-start-overlay");
+  var countdownOverlay = $("uj-count-overlay");
+  var countdownText = $("uj-count-text");
+  var resultOverlay = $("uj-result-overlay");
+  var resultTitle = $("uj-result-title");
+  var finalDistance = $("uj-final-dist");
+  var bestLine = $("uj-best-line");
+  var newBestLabel = $("uj-new-best");
+
+  var running = false, raf = null, last = 0;
+
+  /* ---- sound（ハブ共通の効果音設定に連動） ---- */
+  function beep(freq, dur, type, gain, delay){
+    if(!gsAudioSettings().sfx) return;
+    if(!gsEnsureCtx()) return;
+    gsTone(freq, delay || 0, dur, type || "sine", gain || 0.18);
+  }
+  var sfxJump = function(){ beep(500, 0.1, "triangle", 0.15); };
+  var sfxDoubleJump = function(){ beep(700, 0.09, "triangle", 0.15); };
+  var sfxPass = function(){ beep(740, 0.07, "sine", 0.1); };
+  var sfxHit = function(){ beep(170, 0.3, "sawtooth", 0.17); };
+  var sfxItem = function(){ beep(660, 0.08, "sine", 0.16); beep(880, 0.1, "sine", 0.16, 0.08); };
+  var sfxZap = function(){ beep(1000, 0.06, "square", 0.12); beep(1400, 0.08, "square", 0.1, 0.05); };
+  var sfxShieldBlock = function(){ beep(880, 0.05, "sine", 0.16); beep(1200, 0.09, "sine", 0.14, 0.05); };
+  var sfxStart = function(){ beep(392, 0.1, "sine", 0.15); beep(523, 0.12, "sine", 0.15, 0.1); };
+  var sfxTimeUp = function(){ beep(659, 0.1, "sine", 0.18); beep(880, 0.12, "sine", 0.18, 0.1); beep(1046, 0.16, "sine", 0.18, 0.2); };
+  var sfxCount = function(){ beep(440, 0.12, "sine", 0.15); };
+
+  /* ---- physics constants ---- */
+  var GRAVITY = 2000;
+  var JUMP_V = -680;
+  var DOUBLE_JUMP_V = -560;
+  var PX_PER_KMH = 1.7;
+  var TARGET_KMH = 300;
+  var ACCEL_KMH_S = 30;
+  var HIT_SLOWDOWN_MULT = 0.35;
+  var BOOST_KMH = 30;
+  var BOOST_CEILING = TARGET_KMH + BOOST_KMH;
+  var STAR_TARGET_KMH = 500;
+  var STAR_ACCEL_KMH_S = 150;
+  var STAR_DECAY_KMH_S = 67;
+  var FEATHER_BOOST_MS = 2200;
+  var MAX_DJ_CHARGES = 3;
+  var ITEM_SPAWN_COUNT = 3;
+  var STAR_MIN_GAP_MS = 6000;
+  var FEATHER_MIN_GAP_MS = 4000;
+  var INVINCIBLE_MS = 3000;
+  var RUN_TIME_MS = 60000;
+  var ITEM_SCHEDULE_END_MS = RUN_TIME_MS - 10000;
+
+  var usagi, obstacles, items, hills, clouds, speedKmh, distanceKm, lives, invuln;
+  var obsTimer, nextObsIn;
+  var djCharges, djSpawnedCount, starSpawnedCount, invincibleMs, boostMs, extraJumpUsed;
+  var starSchedule, featherSchedule, nextStarIdx, nextFeatherIdx;
+  var particles;
+  var pendingGameOver, gameOverDelay;
+  var timeLeftMs, pendingFinish, finishDelay;
+
+  function buildSpawnSchedule(count, minGap, windowEnd, startMin){
+    var times = [];
+    var prev = startMin - minGap;
+    for(var i = 0; i < count; i++){
+      var remaining = count - i;
+      var latestAllowed = windowEnd - (remaining - 1) * minGap;
+      var earliest = Math.max(startMin, prev + minGap);
+      var span = Math.max(0, latestAllowed - earliest);
+      var t = earliest + Math.random() * span;
+      times.push(t);
+      prev = t;
+    }
+    return times;
+  }
+
+  function resetWorld(){
+    usagi = { x: 90, y: GROUND_Y, vy: 0, r: 20, grounded: true, squash: 0, rot: 0 };
+    obstacles = []; items = []; particles = [];
+    hills = [ {x:0}, {x:W*0.6} ];
+    clouds = [ {x:60,y:40,s:1}, {x:260,y:70,s:0.7}, {x:400,y:30,s:1.2} ];
+    speedKmh = 0; distanceKm = 0; lives = 3; invuln = 0;
+    obsTimer = 0; nextObsIn = 1300;
+    djCharges = 0; djSpawnedCount = 0; starSpawnedCount = 0; invincibleMs = 0; boostMs = 0; extraJumpUsed = false;
+    starSchedule = buildSpawnSchedule(ITEM_SPAWN_COUNT, STAR_MIN_GAP_MS, ITEM_SCHEDULE_END_MS, 4000);
+    featherSchedule = buildSpawnSchedule(ITEM_SPAWN_COUNT, FEATHER_MIN_GAP_MS, ITEM_SCHEDULE_END_MS, 1500);
+    nextStarIdx = 0; nextFeatherIdx = 0;
+    pendingGameOver = false; gameOverDelay = 0;
+    timeLeftMs = RUN_TIME_MS; pendingFinish = false; finishDelay = 0;
+    distVal.textContent = "0";
+    heartsVal.textContent = "❤️❤️❤️";
+    timeVal.textContent = Math.ceil(RUN_TIME_MS/1000);
+    timeBadge.classList.remove("uj-time-low");
+  }
+
+  function stageOf(elapsedSec){
+    if(elapsedSec < 8) return 1;
+    if(elapsedSec < 18) return 2;
+    if(elapsedSec < 28) return 3;
+    if(elapsedSec < 40) return 4;
+    return 5;
+  }
+
+  function pickObstacleKind(){
+    var st = stageOf((RUN_TIME_MS - timeLeftMs)/1000);
+    var pool = ["rock","stump"];
+    if(st >= 2) pool.push("pit");
+    if(st >= 3) pool.push("overhead","overhead");
+    if(st >= 4) pool.push("enemy");
+    if(st >= 5){ if(djCharges > 0) pool.push("widepit"); }
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+
+  function spawnObstacleOfKind(kind){
+    if(kind === "rock"){
+      var w = 26 + Math.random()*8, h = 30 + Math.random()*10;
+      obstacles.push({ kind: kind, x: W+20, y: GROUND_Y-h, w: w, h: h, passed: false });
+    } else if(kind === "stump"){
+      var w2 = 40 + Math.random()*14, h2 = 40 + Math.random()*8;
+      obstacles.push({ kind: kind, x: W+20, y: GROUND_Y-h2, w: w2, h: h2, passed: false });
+    } else if(kind === "pit"){
+      var w3 = 70 + Math.random()*30;
+      obstacles.push({ kind: kind, x: W+20, y: GROUND_Y, w: w3, h: 26, passed: false });
+    } else if(kind === "widepit"){
+      var w4 = 190 + Math.random()*30;
+      obstacles.push({ kind: kind, x: W+20, y: GROUND_Y, w: w4, h: 26, passed: false });
+    } else if(kind === "overhead"){
+      var variant = Math.random() < 0.5 ? "bird" : "tunnel";
+      var w5 = variant === "tunnel" ? 90 + Math.random()*30 : 46;
+      obstacles.push({ kind: kind, variant: variant, x: W+20, y: GROUND_Y-150, w: w5, h: 150, flap: 0, passed: false });
+    } else if(kind === "enemy"){
+      obstacles.push({ kind: kind, x: W+20, y: GROUND_Y-26, w: 30, h: 26, passed: false, alive: true, bob: Math.random()*10 });
+    }
+  }
+
+  var SPAWN_SAFE_GAP = 70;
+  function spawnXIsClear(x){
+    for(var i = 0; i < obstacles.length; i++){ var o = obstacles[i]; if(Math.abs(o.x + o.w/2 - x) < (o.w/2 + SPAWN_SAFE_GAP)) return false; }
+    for(var j = 0; j < items.length; j++){ var it = items[j]; if(Math.abs(it.x - x) < (it.r + SPAWN_SAFE_GAP)) return false; }
+    return true;
+  }
+
+  function spawnItemOfType(type){
+    if(!spawnXIsClear(W+20)) return false;
+    items.push({ type: type, x: W+20, y: GROUND_Y-30, r: 14, bob: Math.random()*10, taken: false, sparkleTimer: 0 });
+    if(type === "dj") djSpawnedCount++; else starSpawnedCount++;
+    return true;
+  }
+
+  function checkScheduledItems(elapsedMs){
+    if(nextStarIdx < starSchedule.length && elapsedMs >= starSchedule[nextStarIdx]){
+      if(spawnItemOfType("star")) nextStarIdx++;
+    }
+    if(nextFeatherIdx < featherSchedule.length && elapsedMs >= featherSchedule[nextFeatherIdx]){
+      if(spawnItemOfType("dj")) nextFeatherIdx++;
+    }
+  }
+
+  function doJump(){
+    if(!running) return;
+    if(usagi.grounded){
+      usagi.vy = JUMP_V; usagi.grounded = false; usagi.squash = 0; extraJumpUsed = false;
+      sfxJump();
+    } else if(!extraJumpUsed && djCharges > 0){
+      djCharges--; extraJumpUsed = true; usagi.vy = DOUBLE_JUMP_V;
+      speedKmh = Math.min(BOOST_CEILING, speedKmh + BOOST_KMH);
+      boostMs = Math.max(boostMs, FEATHER_BOOST_MS);
+      sfxDoubleJump();
+      spawnParticles(usagi.x, usagi.y - usagi.r, "#7EC8FF", 6);
+    }
+  }
+
+  function spawnParticles(x, y, color, n){
+    for(var i = 0; i < n; i++){
+      particles.push({ x: x, y: y, color: color,
+        vx: (Math.random()-0.5)*220, vy: -100-Math.random()*160,
+        life: 400+Math.random()*200, age: 0, star: false });
+    }
+  }
+
+  function spawnSparkle(x, y, color){
+    particles.push({
+      x: x + (Math.random()-0.5)*30,
+      y: y + (Math.random()-0.5)*30,
+      color: color, vx: (Math.random()-0.5)*20, vy: -30-Math.random()*30,
+      life: 350+Math.random()*250, age: 0, star: true, noGravity: true
+    });
+  }
+
+  function loseLife(){
+    if(invuln > 0) return;
+    lives--; invuln = 1100;
+    speedKmh = Math.max(0, speedKmh * HIT_SLOWDOWN_MULT);
+    sfxHit();
+    heartsVal.textContent = "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(3 - Math.max(0, lives));
+    spawnParticles(usagi.x, usagi.y - usagi.r, "#FF6B6B", 8);
+    if(lives <= 0){
+      pendingGameOver = true;
+      gameOverDelay = 1300;
+      usagi.rot = 0;
+      for(var i = 0; i < 6; i++) spawnSparkle(usagi.x, usagi.y - usagi.r*2, "#FFE08A");
+    }
+  }
+
+  function update(dt){
+    if(pendingGameOver){
+      gameOverDelay -= dt;
+      usagi.rot = Math.min(1, usagi.rot + dt/500);
+      for(var i = 0; i < particles.length; i++){ var p = particles[i];
+        p.age += dt; p.x += p.vx*(dt/1000); p.y += p.vy*(dt/1000);
+        if(!p.noGravity) p.vy += 900*(dt/1000);
+      }
+      particles = particles.filter(function(q){ return q.age < q.life; });
+      if(gameOverDelay <= 0) finishRun("gameover");
+      return;
+    }
+    if(pendingFinish){
+      finishDelay -= dt;
+      for(var j = 0; j < particles.length; j++){ var p2 = particles[j];
+        p2.age += dt; p2.x += p2.vx*(dt/1000); p2.y += p2.vy*(dt/1000);
+        if(!p2.noGravity) p2.vy += 900*(dt/1000);
+      }
+      particles = particles.filter(function(q){ return q.age < q.life; });
+      if(finishDelay <= 0) finishRun("timeup");
+      return;
+    }
+
+    timeLeftMs -= dt;
+    var secsLeft = Math.max(0, Math.ceil(timeLeftMs/1000));
+    timeVal.textContent = secsLeft;
+    timeBadge.classList.toggle("uj-time-low", secsLeft <= 10);
+    if(timeLeftMs <= 0){
+      pendingFinish = true; finishDelay = 900;
+      sfxTimeUp();
+      countdownOverlay.classList.remove("uj-hidden");
+      countdownText.textContent = "タイムアップ!";
+      return;
+    }
+
+    if(invincibleMs > 0) invincibleMs = Math.max(0, invincibleMs - dt);
+    if(boostMs > 0) boostMs = Math.max(0, boostMs - dt);
+    var speedTarget, accelRate, decayRate;
+    if(invincibleMs > 0){ speedTarget = STAR_TARGET_KMH; accelRate = STAR_ACCEL_KMH_S; decayRate = STAR_DECAY_KMH_S; }
+    else if(boostMs > 0){ speedTarget = BOOST_CEILING; accelRate = STAR_ACCEL_KMH_S; decayRate = STAR_DECAY_KMH_S; }
+    else { speedTarget = TARGET_KMH; accelRate = ACCEL_KMH_S; decayRate = STAR_DECAY_KMH_S; }
+    if(speedKmh < speedTarget) speedKmh = Math.min(speedTarget, speedKmh + accelRate*(dt/1000));
+    else if(speedKmh > speedTarget) speedKmh = Math.max(speedTarget, speedKmh - decayRate*(dt/1000));
+    distanceKm += speedKmh * (dt/3600000);
+    distVal.textContent = Math.round(distanceKm*1000);
+
+    if(invuln > 0) invuln -= dt;
+
+    usagi.vy += GRAVITY * (dt/1000);
+    usagi.y += usagi.vy * (dt/1000);
+    if(usagi.y >= GROUND_Y){
+      usagi.y = GROUND_Y;
+      if(!usagi.grounded) usagi.squash = 1;
+      usagi.vy = 0; usagi.grounded = true; extraJumpUsed = false;
+    }
+    if(usagi.squash > 0) usagi.squash = Math.max(0, usagi.squash - dt/180);
+
+    obsTimer += dt;
+    if(obsTimer >= nextObsIn){
+      obsTimer = 0;
+      var st = stageOf((RUN_TIME_MS - timeLeftMs)/1000);
+      var kind = pickObstacleKind();
+      var baseMin = Math.max(700, 1250 - st*80);
+      var baseMax = Math.max(1500, 2100 - st*100);
+      var interval = baseMin + Math.random()*(baseMax - baseMin);
+      if(st >= 3 && kind !== "enemy" && Math.random() < 0.22) interval *= 0.6;
+      nextObsIn = interval;
+      if(!items.some(function(it){ return Math.abs(it.x - (W+20)) < (it.r + SPAWN_SAFE_GAP); })){
+        spawnObstacleOfKind(kind);
+      }
+    }
+
+    checkScheduledItems(RUN_TIME_MS - timeLeftMs);
+
+    var dx = (speedKmh * PX_PER_KMH) * (dt/1000);
+    for(var a = 0; a < obstacles.length; a++){ var o = obstacles[a];
+      o.x -= dx;
+      if(o.kind === "overhead") o.flap += dt;
+      if(o.kind === "enemy") o.bob += dt;
+      if(!o.passed && o.x + o.w < usagi.x - usagi.r){ o.passed = true; sfxPass(); }
+    }
+    obstacles = obstacles.filter(function(o){ return o.x + o.w > -20 && (o.kind !== "enemy" || o.alive !== false || o.x > -60); });
+
+    for(var b = 0; b < items.length; b++){ var it = items[b];
+      it.x -= dx; it.bob += dt;
+      it.sparkleTimer += dt;
+      if(it.sparkleTimer > 130){
+        it.sparkleTimer = 0;
+        spawnSparkle(it.x, it.y, it.type === "dj" ? "#B9E3FF" : "#FFE9A8");
+      }
+    }
+    items = items.filter(function(it){ return it.x > -30 && !it.taken; });
+
+    for(var c = 0; c < hills.length; c++){ var h = hills[c]; h.x -= dx*0.35; if(h.x < -W*0.6) h.x += W*1.2; }
+    for(var d = 0; d < clouds.length; d++){ var cl = clouds[d]; cl.x -= dx*0.15; if(cl.x < -60) cl.x = W+60; }
+
+    for(var e = 0; e < particles.length; e++){ var pp = particles[e];
+      pp.age += dt; pp.x += pp.vx*(dt/1000); pp.y += pp.vy*(dt/1000);
+      if(!pp.noGravity) pp.vy += 900*(dt/1000);
+    }
+    particles = particles.filter(function(q){ return q.age < q.life; });
+
+    for(var f = 0; f < items.length; f++){ var it2 = items[f];
+      if(it2.taken) continue;
+      var dxp = usagi.x - it2.x, dyp = (usagi.y - usagi.r) - it2.y;
+      if(Math.hypot(dxp, dyp) < usagi.r + it2.r){
+        it2.taken = true;
+        if(it2.type === "dj"){ djCharges = Math.min(MAX_DJ_CHARGES, djCharges + 1); }
+        else { invincibleMs = INVINCIBLE_MS; speedKmh = Math.min(STAR_TARGET_KMH, speedKmh + BOOST_KMH); }
+        sfxItem();
+        spawnParticles(it2.x, it2.y, it2.type === "dj" ? "#7EC8FF" : "#FFD23F", 8);
+      }
+    }
+
+    if(invuln <= 0){
+      for(var g = 0; g < obstacles.length; g++){ var o2 = obstacles[g];
+        if(o2.kind === "enemy" && o2.alive === false) continue;
+        var hit = false;
+        if(o2.kind === "pit" || o2.kind === "widepit"){
+          if(usagi.grounded && usagi.x + usagi.r*0.5 > o2.x && usagi.x - usagi.r*0.5 < o2.x + o2.w) hit = true;
+        } else if(o2.kind === "overhead"){
+          if(!usagi.grounded && usagi.x + usagi.r > o2.x && usagi.x - usagi.r < o2.x + o2.w) hit = true;
+        } else {
+          var shrink = 6;
+          var mx0 = usagi.x - usagi.r + shrink, mx1 = usagi.x + usagi.r - shrink;
+          var my0 = usagi.y - usagi.r*2 + shrink, my1 = usagi.y - shrink;
+          var ox0 = o2.x + 3, ox1 = o2.x + o2.w - 3, oy0 = o2.y + 3, oy1 = o2.y + o2.h;
+          if(mx1 > ox0 && mx0 < ox1 && my1 > oy0 && my0 < oy1) hit = true;
+        }
+        if(hit){
+          if(invincibleMs > 0){
+            invuln = 300;
+            if(o2.kind === "enemy" && o2.alive !== false){
+              o2.alive = false; o2.passed = true;
+              sfxZap(); spawnParticles(o2.x + o2.w/2, o2.y, "#FFD23F", 10);
+            } else {
+              sfxShieldBlock(); spawnParticles(usagi.x, usagi.y - usagi.r, "#FFD23F", 6);
+            }
+          } else {
+            loseLife();
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  /* ---- drawing ---- */
+  function drawBackgroundSky(){
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#8ECAE6"); g.addColorStop(1, "#DFF6E3");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    for(var i = 0; i < clouds.length; i++){ var c = clouds[i];
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, 26*c.s, 14*c.s, 0, 0, Math.PI*2);
+      ctx.ellipse(c.x + 18*c.s, c.y + 4*c.s, 18*c.s, 11*c.s, 0, 0, Math.PI*2);
+      ctx.ellipse(c.x - 18*c.s, c.y + 4*c.s, 16*c.s, 10*c.s, 0, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+  function drawHills(){
+    ctx.fillStyle = "#7FD37F";
+    for(var i = 0; i < hills.length; i++){ var h = hills[i];
+      ctx.beginPath();
+      ctx.ellipse(h.x + W*0.3, GROUND_Y + 10, W*0.42, 46, 0, Math.PI, 0, true);
+      ctx.fill();
+    }
+  }
+  function drawGround(){
+    ctx.fillStyle = "#4CA64C";
+    ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+    for(var i = 0; i < obstacles.length; i++){ var o = obstacles[i];
+      if(o.kind === "pit" || o.kind === "widepit"){
+        ctx.fillStyle = "#3B2313";
+        ctx.fillRect(o.x, GROUND_Y, o.w, H - GROUND_Y);
+        ctx.fillStyle = "#2A180C";
+        ctx.fillRect(o.x, GROUND_Y, o.w, 6);
+        if(o.kind === "widepit"){
+          ctx.fillStyle = "#FFC93C";
+          ctx.font = "bold 16px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("⚡", o.x + o.w/2, GROUND_Y - 60);
+        }
+      }
+    }
+    ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, GROUND_Y + 2); ctx.lineTo(W, GROUND_Y + 2); ctx.stroke();
+  }
+  function drawObstacle(o){
+    if(o.kind === "pit" || o.kind === "widepit") return;
+    if(o.kind === "rock"){
+      ctx.fillStyle = "#8B8378";
+      ctx.beginPath(); ctx.ellipse(o.x + o.w/2, o.y + o.h*0.55, o.w/2, o.h*0.55, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.25)";
+      ctx.beginPath(); ctx.ellipse(o.x + o.w*0.35, o.y + o.h*0.4, o.w*0.18, o.h*0.16, 0, 0, Math.PI*2); ctx.fill();
+    } else if(o.kind === "stump"){
+      ctx.fillStyle = "#7A4A28"; ctx.fillRect(o.x, o.y, o.w, o.h);
+      ctx.fillStyle = "#5C3618";
+      for(var i = 1; i < 3; i++) ctx.fillRect(o.x, o.y + i*(o.h/3), o.w, 3);
+      ctx.fillStyle = "#9C7A4E";
+      ctx.beginPath(); ctx.ellipse(o.x + o.w/2, o.y, o.w/2, 6, 0, 0, Math.PI*2); ctx.fill();
+    } else if(o.kind === "enemy"){
+      if(o.alive === false) return;
+      var bob = Math.sin(o.bob/140)*4;
+      ctx.fillStyle = "#C15FBE";
+      ctx.beginPath(); ctx.ellipse(o.x + o.w/2, o.y + o.h/2 + bob, o.w/2, o.h/2, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#2B2118";
+      ctx.beginPath(); ctx.arc(o.x + o.w*0.35, o.y + o.h*0.4 + bob, 3, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(o.x + o.w*0.65, o.y + o.h*0.4 + bob, 3, 0, Math.PI*2); ctx.fill();
+    } else if(o.kind === "overhead"){
+      if(o.variant === "tunnel"){
+        ctx.fillStyle = "#6B5B4A";
+        ctx.fillRect(o.x, GROUND_Y - 150, 10, 150);
+        ctx.fillRect(o.x + o.w - 10, GROUND_Y - 150, 10, 150);
+        ctx.fillStyle = "#8A7863";
+        ctx.beginPath();
+        ctx.moveTo(o.x, GROUND_Y - 90);
+        ctx.quadraticCurveTo(o.x + o.w/2, GROUND_Y - 150, o.x + o.w, GROUND_Y - 90);
+        ctx.lineTo(o.x + o.w, GROUND_Y - 70);
+        ctx.quadraticCurveTo(o.x + o.w/2, GROUND_Y - 125, o.x, GROUND_Y - 70);
+        ctx.closePath(); ctx.fill();
+      } else {
+        var fy = GROUND_Y - 100 + Math.sin(o.flap/120)*8;
+        var flap = Math.sin(o.flap/80)*10;
+        ctx.fillStyle = "#4A6FA5";
+        ctx.beginPath(); ctx.ellipse(o.x + o.w/2, fy, 14, 9, 0, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(o.x + o.w/2 - 4, fy); ctx.lineTo(o.x + o.w/2 - 18, fy - flap); ctx.lineTo(o.x + o.w/2 - 4, fy + 4); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(o.x + o.w/2 + 4, fy); ctx.lineTo(o.x + o.w/2 + 18, fy - flap); ctx.lineTo(o.x + o.w/2 + 4, fy + 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#F2A0A0";
+        ctx.beginPath(); ctx.moveTo(o.x + o.w/2 + 10, fy); ctx.lineTo(o.x + o.w/2 + 18, fy + 2); ctx.lineTo(o.x + o.w/2 + 10, fy + 4); ctx.closePath(); ctx.fill();
+      }
+    }
+  }
+  function drawItem(it){
+    var y = it.y + Math.sin(it.bob/160)*6;
+    var pulse = 0.75 + 0.25*Math.sin(it.bob/110);
+    var glowColor = it.type === "dj" ? "rgba(126,200,255,ALPHA)" : "rgba(255,210,63,ALPHA)";
+    ctx.save();
+    var haloR = 24 * pulse;
+    var halo = ctx.createRadialGradient(it.x, y, 0, it.x, y, haloR);
+    halo.addColorStop(0, glowColor.replace("ALPHA", "0.55"));
+    halo.addColorStop(1, glowColor.replace("ALPHA", "0"));
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(it.x, y, haloR, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+    if(it.type === "dj"){
+      ctx.save(); ctx.translate(it.x, y); ctx.rotate(-0.4 + Math.sin(it.bob/300)*0.15);
+      var g = ctx.createLinearGradient(-10, -14, 10, 14);
+      g.addColorStop(0, "#FFFFFF"); g.addColorStop(1, "#7EC8FF");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, -15);
+      ctx.quadraticCurveTo(11, -6, 7, 10);
+      ctx.quadraticCurveTo(3, 15, 0, 15);
+      ctx.quadraticCurveTo(-3, 15, -7, 10);
+      ctx.quadraticCurveTo(-11, -6, 0, -15);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#4A90D9"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(0, 14); ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.save(); ctx.translate(it.x, y); ctx.rotate(it.bob/260);
+      var g2 = ctx.createLinearGradient(0, -15, 0, 15);
+      g2.addColorStop(0, "#FFF1B8"); g2.addColorStop(1, "#FFD23F");
+      ctx.fillStyle = g2;
+      ctx.beginPath();
+      for(var i = 0; i < 5; i++){
+        var a = (Math.PI*2/5)*i - Math.PI/2;
+        var a2 = a + Math.PI/5;
+        ctx.lineTo(Math.cos(a)*15, Math.sin(a)*15);
+        ctx.lineTo(Math.cos(a2)*6.5, Math.sin(a2)*6.5);
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#B8860B"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("✨", it.x + 12, y - 12);
+  }
+  function drawParticles(){
+    for(var i = 0; i < particles.length; i++){ var p = particles[i];
+      var a = 1 - p.age/p.life;
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.fillStyle = p.color;
+      if(p.star){
+        var s = 4 + 2*Math.sin(p.age/60);
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.age/200);
+        ctx.beginPath();
+        for(var k = 0; k < 4; k++){
+          var ang = (Math.PI/2)*k;
+          ctx.lineTo(Math.cos(ang)*s, Math.sin(ang)*s);
+          ctx.lineTo(Math.cos(ang + Math.PI/4)*s*0.35, Math.sin(ang + Math.PI/4)*s*0.35);
+        }
+        ctx.closePath(); ctx.fill(); ctx.restore();
+      } else {
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI*2); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  /* ウサギの描画（元のモグラ描画を置き換え）：白い体・長い耳・ピンクの鼻 */
+  function drawUsagi(){
+    if(!pendingGameOver && invuln > 0 && Math.floor(invuln/90)%2 === 0) return; /* 無敵時間中は点滅 */
+    if(invincibleMs > 0 && !pendingGameOver){
+      var pulse = 0.5 + 0.3*Math.sin(performance.now()/180);
+      var glow = ctx.createRadialGradient(usagi.x, usagi.y - usagi.r*0.4, usagi.r*0.6, usagi.x, usagi.y - usagi.r*0.4, usagi.r*1.7);
+      glow.addColorStop(0, "rgba(255,210,63," + (0.35 + pulse*0.2) + ")");
+      glow.addColorStop(1, "rgba(255,210,63,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(usagi.x, usagi.y - usagi.r*0.4, usagi.r*1.7, 0, Math.PI*2); ctx.fill();
+    }
+    var r = usagi.r;
+    var squashY = 1 - usagi.squash*0.35, squashX = 1 + usagi.squash*0.25;
+    ctx.save(); ctx.translate(usagi.x, usagi.y); ctx.scale(squashX, squashY);
+    if(pendingGameOver) ctx.rotate(usagi.rot * Math.PI * 0.42);
+    /* しっぽ */
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath(); ctx.arc(-r*0.95, -r*0.22, r*0.34, 0, Math.PI*2); ctx.fill();
+    /* みみ（空中では後ろへなびく） */
+    var earTilt = usagi.grounded ? 0 : 0.38;
+    function drawEar(side){
+      ctx.save(); ctx.translate(side*r*0.34, -r*1.12); ctx.rotate(side*0.14 + earTilt);
+      ctx.fillStyle = "#F5EFE6";
+      ctx.beginPath(); ctx.ellipse(0, -r*0.62, r*0.21, r*0.74, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#F6B8C8";
+      ctx.beginPath(); ctx.ellipse(0, -r*0.6, r*0.1, r*0.52, 0, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+    drawEar(-1); drawEar(1);
+    /* あし */
+    if(usagi.grounded){
+      ctx.fillStyle = "#E8DFD2";
+      var t = (performance.now()/90) % (Math.PI*2);
+      var legOffset = Math.sin(t) * 6;
+      ctx.beginPath(); ctx.ellipse(-8, r*0.78, 8, 7 + legOffset*0.3, 0, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(8, r*0.78, 8, 7 - legOffset*0.3, 0, 0, Math.PI*2); ctx.fill();
+    }
+    /* 体 */
+    ctx.fillStyle = "#FBF7EF";
+    ctx.beginPath(); ctx.ellipse(0, -r*0.4, r, r*1.05, 0, 0, Math.PI*2); ctx.fill();
+    /* おなか */
+    ctx.fillStyle = "#FFFDF8";
+    ctx.beginPath(); ctx.ellipse(0, r*0.05, r*0.62, r*0.55, 0, 0, Math.PI*2); ctx.fill();
+    /* 目 */
+    ctx.fillStyle = "#2B2118";
+    ctx.beginPath(); ctx.arc(-r*0.32, -r*0.78, r*0.13, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(r*0.32, -r*0.78, r*0.13, 0, Math.PI*2); ctx.fill();
+    /* 鼻と口 */
+    ctx.fillStyle = "#F28BA8";
+    ctx.beginPath(); ctx.ellipse(0, -r*0.58, r*0.14, r*0.1, 0, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "#C98A9B"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(0, -r*0.5); ctx.quadraticCurveTo(0, -r*0.4, -r*0.12, -r*0.38); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -r*0.5); ctx.quadraticCurveTo(0, -r*0.4, r*0.12, -r*0.38); ctx.stroke();
+    ctx.restore();
+  }
+  function drawSpeedo(){
+    var label = Math.round(speedKmh) + " km/h";
+    ctx.font = "bold 20px sans-serif";
+    var tw = ctx.measureText(label).width;
+    var bx = W - tw - 34, by = 10, bw = tw + 24, bh = 32;
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 12); else ctx.rect(bx, by, bw, bh); ctx.fill();
+    ctx.fillStyle = speedKmh > TARGET_KMH ? "#B8860B" : "#1B4332";
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(label, bx + 12, by + bh/2 + 1);
+    ctx.textBaseline = "alphabetic";
+  }
+  function drawItemBar(){
+    var x = 12, y = 14;
+    if(djCharges > 0){
+      ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(x, y, 58, 26, 10); else ctx.rect(x, y, 58, 26); ctx.fill();
+      ctx.fillStyle = "#4A90D9"; ctx.font = "bold 14px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("🪶x" + djCharges, x + 8, y + 18);
+      x += 66;
+    }
+    if(invincibleMs > 0){
+      var w = 76;
+      ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(x, y, w, 26, 10); else ctx.rect(x, y, w, 26); ctx.fill();
+      ctx.fillStyle = "#B8860B"; ctx.font = "bold 14px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("⭐" + (invincibleMs/1000).toFixed(1) + "s", x + 8, y + 18);
+    }
+  }
+  function drawSpeedLines(){
+    if(invincibleMs <= 0) return;
+    var intensity = Math.max(0, Math.min(1, (speedKmh - TARGET_KMH) / (STAR_TARGET_KMH - TARGET_KMH)));
+    if(intensity <= 0.02) return;
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255," + (0.55*intensity) + ")";
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    var t = performance.now();
+    var rows = 9;
+    for(var i = 0; i < rows; i++){
+      var y = 18 + i*((H - 36)/(rows - 1)) + Math.sin(i*17.3)*4;
+      var len = 46 + (i % 3)*22 + intensity*30;
+      var cycle = W + len + 160;
+      var xEnd = W + 40 - ((t*(1.1 + intensity*0.9) + i*211) % cycle);
+      var xStart = xEnd + len;
+      ctx.beginPath();
+      ctx.moveTo(xStart, y);
+      ctx.lineTo(xEnd, y);
+      ctx.stroke();
+    }
+    var glow = ctx.createRadialGradient(usagi.x, usagi.y - usagi.r, 4, usagi.x, usagi.y - usagi.r, W*0.55);
+    glow.addColorStop(0, "rgba(255,255,255," + (0.12*intensity) + ")");
+    glow.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  function render(){
+    drawBackgroundSky(); drawHills();
+    for(var i = 0; i < obstacles.length; i++) drawObstacle(obstacles[i]);
+    for(var j = 0; j < items.length; j++) drawItem(items[j]);
+    drawGround();
+    drawParticles();
+    drawUsagi();
+    drawSpeedLines();
+    drawItemBar();
+    drawSpeedo();
+  }
+
+  function loop(ts){
+    if(!running) return;
+    if(!last) last = ts;
+    var dt = Math.min(40, ts - last);
+    last = ts;
+    update(dt);
+    render();
+    raf = requestAnimationFrame(loop);
+  }
+
+  var countdownTimer1 = null, countdownTimer2 = null;
+
+  function startGame(){
+    resetWorld();
+    startOverlay.classList.add("uj-hidden"); resultOverlay.classList.add("uj-hidden");
+    countdownOverlay.classList.remove("uj-hidden");
+    countdownText.textContent = "よーい...";
+    sfxCount();
+    clearTimeout(countdownTimer1); clearTimeout(countdownTimer2);
+    countdownTimer1 = setTimeout(function(){
+      countdownText.textContent = "スタート!";
+      sfxStart();
+      countdownTimer2 = setTimeout(function(){
+        countdownOverlay.classList.add("uj-hidden");
+        running = true; last = 0;
+        raf = requestAnimationFrame(loop);
+      }, 480);
+    }, 700);
+  }
+
+  function finishRun(reason){
+    running = false; cancelAnimationFrame(raf);
+    pendingGameOver = false; pendingFinish = false;
+    countdownOverlay.classList.add("uj-hidden");
+
+    var best = Number((save.arcade && save.arcade.usagiBestKm) || 0);
+    var isNewBest = distanceKm > best;
+    if(isNewBest){
+      save.arcade.usagiBestKm = distanceKm;
+      persist();
+      refreshHome();
+    }
+
+    resultTitle.textContent = reason === "timeup" ? "タイムアップ!" : "ぶつかった…";
+    finalDistance.innerHTML = Math.round(distanceKm*1000) + '<span style="font-size:20px;">m</span>';
+    bestLine.textContent = "さいこう: " + Math.round((isNewBest ? distanceKm : best)*1000) + "m";
+    newBestLabel.classList.toggle("uj-hidden", !isNewBest);
+    resultOverlay.classList.remove("uj-hidden");
+  }
+
+  function showStart(){
+    stopRun();
+    resetWorld();
+    render();
+    resultOverlay.classList.add("uj-hidden");
+    countdownOverlay.classList.add("uj-hidden");
+    startOverlay.classList.remove("uj-hidden");
+  }
+  function stopRun(){
+    running = false;
+    if(raf) cancelAnimationFrame(raf);
+    clearTimeout(countdownTimer1); clearTimeout(countdownTimer2);
+  }
+
+  resetWorld(); render();
+
+  $("uj-start-btn").addEventListener("click", function(){ gsEnsureCtx(); startGame(); });
+  $("uj-retry-btn").addEventListener("click", function(){ gsEnsureCtx(); startGame(); });
+  $("uj-restart").addEventListener("click", function(){
+    if(!running) return;
+    cancelAnimationFrame(raf);
+    gsEnsureCtx(); startGame();
+  });
+  $("uj-back").addEventListener("click", function(){ stopRun(); });
+
+  /* ジャンプ操作：このゲーム画面の中のタップだけに反応する（元の document 全体から変更）。
+     ボタン等の操作は元のクリック動作を優先する。 */
+  $("scr-usagi").addEventListener("pointerdown", function(e){
+    if(e.target.closest && e.target.closest("button, a")) return;
+    if(running){
+      e.preventDefault();
+      doJump();
+    }
+  }, { passive: false });
+
+  return { showStart: showStart, stop: stopRun, _test: { doJump: doJump, startGame: startGame,
+    state: function(){ return { running: running, distanceKm: distanceKm, lives: lives, timeLeftMs: timeLeftMs,
+      grounded: usagi ? usagi.grounded : null, y: usagi ? usagi.y : null }; } } };
+})();
+
+/* ================= もぐらたたき（移植） =================
+   元の単体HTML「もぐらたたき」をそのまま移植（キャラクターはモグラのまま）。
+   効果音はハブ共通の効果音設定に連動（独自ミュートボタンは廃止し、共通の
+   AudioContext／gsTone で鳴らす）。自己ベストは難易度ごとに gameSpaceSaveV1
+   （save.arcade.moguraBest）へ統合した。 */
+var mtApi = (function(){
+  var COLS = 3, ROWS = 3, HOLE_COUNT = COLS * ROWS;
+  var ROUND_MS = 30000;
+
+  var DIFFS = {
+    easy:    { label: "🟢 イージー", color: "#5FBF6B", maxConcurrent: 1, upMin: 1000, upMax: 1600, spawnMin: 700,  spawnMax: 1000, golden: 0.20, bad: 0,    badPoints: 0 },
+    normal:  { label: "🔵 ノーマル", color: "#4A90D9", maxConcurrent: 2, upMin: 750,  upMax: 1300, spawnMin: 480,  spawnMax: 860,  golden: 0.15, bad: 0,    badPoints: 0 },
+    hard:    { label: "🟠 ハード",   color: "#E8934A", maxConcurrent: 2, upMin: 550,  upMax: 950,  spawnMin: 380,  spawnMax: 650,  golden: 0.12, bad: 0.15, badPoints: -2 },
+    expert:  { label: "🔴 エキスパート", color: "#D6453F", maxConcurrent: 3, upMin: 420,  upMax: 750,  spawnMin: 260,  spawnMax: 480,  golden: 0.10, bad: 0.25, badPoints: -5 }
+  };
+  var currentDiff = "normal";
+
+  var grid = $("mt-grid");
+  var scoreVal = $("mt-score");
+  var timeVal = $("mt-time");
+  var timeBadge = $("mt-time-badge");
+  var startOverlay = $("mt-start-overlay");
+  var resultOverlay = $("mt-result-overlay");
+  var finalScore = $("mt-final-score");
+  var bestLine = $("mt-best-line");
+  var newBestLabel = $("mt-new-best");
+  var modeBadge = $("mt-mode-badge");
+  var field = $("mt-field");
+  var resultTitle = $("mt-result-title");
+  var endingMsg = $("mt-ending-msg");
+  var countdownOverlay = $("mt-count-overlay");
+  var countdownText = $("mt-count-text");
+  var countdownTimer1 = null, countdownTimer2 = null;
+
+  var holes = [];
+  var score = 0;
+  var timeLeft = ROUND_MS;
+  var running = false;
+  var spawnTimer = null;
+  var tickTimer = null;
+  var lastTick = 0;
+  var badAppeared = 0;
+  var badTapped = 0;
+  var goodAppeared = 0;
+  var goodTapped = 0;
+
+  /* ---- 穴の構築（元の innerHTML テンプレートを createElement 化したもの。中身は同じ） ---- */
+  for(var hi = 0; hi < HOLE_COUNT; hi++){
+    (function(){
+      var hole = document.createElement("div");
+      hole.className = "mt-hole";
+      var tuftL = document.createElement("div"); tuftL.className = "mt-tuft l";
+      var tuftR = document.createElement("div"); tuftR.className = "mt-tuft r";
+      var moleEl = document.createElement("div"); moleEl.className = "mt-mole";
+      var body = document.createElement("div"); body.className = "mt-mole-body";
+      var belly = document.createElement("div"); belly.className = "mt-mole-belly";
+      var eyeL = document.createElement("div"); eyeL.className = "mt-eye l";
+      var eyeR = document.createElement("div"); eyeR.className = "mt-eye r";
+      var nose = document.createElement("div"); nose.className = "mt-nose";
+      moleEl.appendChild(body); moleEl.appendChild(belly);
+      moleEl.appendChild(eyeL); moleEl.appendChild(eyeR); moleEl.appendChild(nose);
+      hole.appendChild(tuftL); hole.appendChild(tuftR); hole.appendChild(moleEl);
+      hole._moleEl = moleEl;
+      hole.dataset.state = "empty";
+      hole.dataset.golden = "false";
+      hole.addEventListener("pointerdown", function(e){ e.preventDefault(); onTap(hole); });
+      grid.appendChild(hole);
+      holes.push(hole);
+    })();
+  }
+
+  /* ---- sound（ハブ共通の効果音設定に連動） ---- */
+  function beep(freq, dur, type, gain, delay){
+    if(!gsAudioSettings().sfx) return;
+    if(!gsEnsureCtx()) return;
+    gsTone(freq, delay || 0, dur, type || "sine", gain || 0.18);
+  }
+  function sfxHit(){ beep(520, 0.12, "triangle", 0.22); }
+  function sfxGolden(){ beep(660, 0.09, "sine", 0.2); beep(880, 0.14, "sine", 0.2, 0.07); }
+  function sfxShock(){ beep(900, 0.04, "sawtooth", 0.25); beep(150, 0.15, "sawtooth", 0.22, 0.04); }
+  function sfxCount(){ beep(440, 0.12, "sine", 0.15); }
+  function sfxStart(){ beep(392, 0.1, "sine", 0.15); beep(523, 0.12, "sine", 0.15, 0.1); }
+  function sfxEnd(){ beep(330, 0.15, "sine", 0.18); beep(220, 0.25, "sine", 0.18, 0.15); }
+
+  $("mt-restart").addEventListener("click", function(){
+    if(!running) return;
+    gsEnsureCtx();
+    startGame(currentDiff);
+  });
+
+  /* ---- game flow ---- */
+  function resetHole(hole){
+    hole.dataset.state = "empty";
+    hole.dataset.variant = "normal";
+    hole.classList.remove("up", "hit");
+    hole._moleEl.classList.remove("golden", "bad");
+    clearTimeout(hole._hideTimer);
+    if(hole._warnEl){ hole._warnEl.remove(); hole._warnEl = null; }
+  }
+
+  function showWarn(hole){
+    var holeRect = hole.getBoundingClientRect();
+    var fieldRect = field.getBoundingClientRect();
+    var warn = document.createElement("div");
+    warn.className = "mt-bad-warn";
+    warn.textContent = "⚠️";
+    warn.style.left = (holeRect.left - fieldRect.left + holeRect.width / 2) + "px";
+    warn.style.top = (holeRect.top - fieldRect.top - 22) + "px";
+    field.appendChild(warn);
+    hole._warnEl = warn;
+  }
+
+  function popMole(hole){
+    if(!running) return;
+    if(hole.dataset.state !== "empty") return;
+    var cfg = DIFFS[currentDiff];
+    var r = Math.random();
+    var variant = "normal";
+    if(r < cfg.bad) variant = "bad";
+    else if(r < cfg.bad + cfg.golden) variant = "golden";
+
+    hole.dataset.state = "up";
+    hole.dataset.variant = variant;
+    hole.classList.add("up");
+    if(variant === "bad"){ badAppeared++; showWarn(hole); }
+    else { goodAppeared++; }
+    var moleEl = hole._moleEl;
+    moleEl.classList.toggle("golden", variant === "golden");
+    moleEl.classList.toggle("bad", variant === "bad");
+    var upTime = cfg.upMin + Math.random() * (cfg.upMax - cfg.upMin);
+    hole._hideTimer = setTimeout(function(){
+      if(hole.dataset.state === "up") resetHole(hole);
+    }, upTime);
+  }
+
+  function showPop(hole, text, cls){
+    var holeRect = hole.getBoundingClientRect();
+    var fieldRect = field.getBoundingClientRect();
+    var pop = document.createElement("div");
+    pop.className = "mt-pop-score" + (cls ? " " + cls : "");
+    pop.textContent = text;
+    pop.style.left = (holeRect.left - fieldRect.left + holeRect.width / 2) + "px";
+    pop.style.top = (holeRect.top - fieldRect.top) + "px";
+    field.appendChild(pop);
+    setTimeout(function(){ pop.remove(); }, 700);
+  }
+
+  function showShock(hole){
+    var holeRect = hole.getBoundingClientRect();
+    var fieldRect = field.getBoundingClientRect();
+    var cx = holeRect.left - fieldRect.left + holeRect.width / 2;
+    var cy = holeRect.top - fieldRect.top + holeRect.height * 0.35;
+    for(var i = 0; i < 3; i++){
+      (function(i){
+        var bolt = document.createElement("div");
+        bolt.className = "mt-bolt";
+        var angle = -50 + i * 50 + (Math.random() * 16 - 8);
+        var dist = 22 + Math.random() * 8;
+        bolt.style.left = (cx + Math.cos(angle * Math.PI/180) * dist - 6) + "px";
+        bolt.style.top = (cy - Math.sin(angle * Math.PI/180) * dist - 10) + "px";
+        bolt.style.setProperty("--rot", (angle + 90) + "deg");
+        field.appendChild(bolt);
+        setTimeout(function(){ bolt.remove(); }, 420);
+      })(i);
+    }
+  }
+
+  function onTap(hole){
+    if(!running) return;
+    if(hole.dataset.state !== "up") return;
+    var variant = hole.dataset.variant;
+    var cfg = DIFFS[currentDiff];
+    var points = variant === "golden" ? 3 : (variant === "bad" ? cfg.badPoints : 1);
+    score += points;
+    scoreVal.textContent = score;
+    scoreVal.classList.toggle("mt-negative", score < 0);
+
+    showPop(hole, (points > 0 ? "+" : "") + points, variant === "golden" ? "golden" : (variant === "bad" ? "bad" : ""));
+
+    hole.classList.add("hit");
+    if(variant === "golden"){ goodTapped++; sfxGolden(); }
+    else if(variant === "bad"){ badTapped++; sfxShock(); showShock(hole); }
+    else { goodTapped++; sfxHit(); }
+    clearTimeout(hole._hideTimer);
+    setTimeout(function(){ resetHole(hole); }, 140);
+  }
+
+  function spawnLoop(){
+    if(!running) return;
+    var cfg = DIFFS[currentDiff];
+    var activeCount = holes.filter(function(h){ return h.dataset.state === "up"; }).length;
+    if(activeCount < cfg.maxConcurrent && Math.random() < 0.85){
+      var empties = holes.filter(function(h){ return h.dataset.state === "empty"; });
+      if(empties.length){
+        var h = empties[Math.floor(Math.random() * empties.length)];
+        popMole(h);
+      }
+    }
+    spawnTimer = setTimeout(spawnLoop, cfg.spawnMin + Math.random() * (cfg.spawnMax - cfg.spawnMin));
+  }
+
+  function tick(ts){
+    if(!running) return;
+    if(!lastTick) lastTick = ts;
+    var dt = ts - lastTick;
+    lastTick = ts;
+    timeLeft -= dt;
+    var secs = Math.max(0, Math.ceil(timeLeft / 1000));
+    timeVal.textContent = secs;
+    timeBadge.classList.toggle("mt-time-low", secs <= 10);
+    if(timeLeft <= 0){
+      timeUp();
+      return;
+    }
+    tickTimer = requestAnimationFrame(tick);
+  }
+
+  function timeUp(){
+    running = false;
+    clearTimeout(spawnTimer);
+    cancelAnimationFrame(tickTimer);
+    holes.forEach(resetHole);
+    countdownOverlay.classList.remove("mt-hidden");
+    countdownText.textContent = "じかんぎれ!";
+    sfxCount();
+    setTimeout(function(){
+      countdownOverlay.classList.add("mt-hidden");
+      endGame();
+    }, 900);
+  }
+
+  function prepRound(diff){
+    if(diff) currentDiff = diff;
+    var cfg = DIFFS[currentDiff];
+    modeBadge.textContent = cfg.label;
+    modeBadge.style.background = cfg.color;
+    modeBadge.style.display = "block";
+
+    score = 0;
+    scoreVal.textContent = "0";
+    scoreVal.classList.remove("mt-negative");
+    badAppeared = 0;
+    badTapped = 0;
+    goodAppeared = 0;
+    goodTapped = 0;
+    timeLeft = ROUND_MS;
+    timeVal.textContent = Math.ceil(ROUND_MS/1000);
+    timeBadge.classList.remove("mt-time-low");
+    holes.forEach(resetHole);
+  }
+
+  function beginRound(){
+    running = true;
+    lastTick = 0;
+    spawnLoop();
+    tickTimer = requestAnimationFrame(tick);
+  }
+
+  function startGame(diff){
+    prepRound(diff);
+    startOverlay.classList.add("mt-hidden");
+    resultOverlay.classList.add("mt-hidden");
+    countdownOverlay.classList.remove("mt-hidden");
+    countdownText.textContent = "よーい...";
+    sfxCount();
+    clearTimeout(countdownTimer1);
+    clearTimeout(countdownTimer2);
+    countdownTimer1 = setTimeout(function(){
+      countdownText.textContent = "スタート!";
+      sfxStart();
+      countdownTimer2 = setTimeout(function(){
+        countdownOverlay.classList.add("mt-hidden");
+        beginRound();
+      }, 480);
+    }, 700);
+  }
+
+  function endGame(){
+    running = false;
+    clearTimeout(spawnTimer);
+    cancelAnimationFrame(tickTimer);
+    holes.forEach(resetHole);
+
+    var ending = "normal";
+    var caughtAllGood = goodAppeared > 0 && goodTapped === goodAppeared;
+    var zappedAllBad = badAppeared > 0 && badTapped === badAppeared;
+    if(badAppeared > 0 && badTapped === 0 && caughtAllGood) ending = "true";
+    else if(zappedAllBad && goodTapped === 0 && goodAppeared > 0) ending = "hidden";
+
+    if(ending === "true"){
+      sfxGolden();
+      resultTitle.textContent = "🌿 みんなともだち";
+      endingMsg.textContent = "じつは たたいた もぐらたちは、かくれんぼで かくれていた ともだちだったんだ。にせもの(あかい もぐら)には だまされず、ほんもの だけを ぜんいん みつけてあげたね!";
+      endingMsg.classList.remove("mt-hidden");
+    } else if(ending === "hidden"){
+      sfxGolden();
+      resultTitle.textContent = "👑 わんぱくキング";
+      endingMsg.textContent = "にせものだって わかってて、ぜんぶ わざと からかっちゃった!? きみは もう こわいものなし!";
+      endingMsg.classList.remove("mt-hidden");
+    } else {
+      sfxEnd();
+      resultTitle.textContent = "おわり!";
+      endingMsg.classList.add("mt-hidden");
+    }
+
+    if(!save.arcade.moguraBest) save.arcade.moguraBest = {};
+    var best = Number(save.arcade.moguraBest[currentDiff] || 0);
+    var isNewBest = score > best;
+    if(isNewBest){
+      save.arcade.moguraBest[currentDiff] = score;
+      persist();
+      refreshHome();
+    }
+
+    finalScore.textContent = score;
+    finalScore.style.color = score < 0 ? "#E25555" : "";
+    bestLine.textContent = DIFFS[currentDiff].label + " さいこう: " + (isNewBest ? score : best);
+    newBestLabel.classList.toggle("mt-hidden", !isNewBest);
+    resultOverlay.classList.remove("mt-hidden");
+  }
+
+  function showStart(){
+    stopRun();
+    holes.forEach(resetHole);
+    resultOverlay.classList.add("mt-hidden");
+    countdownOverlay.classList.add("mt-hidden");
+    startOverlay.classList.remove("mt-hidden");
+  }
+  function stopRun(){
+    running = false;
+    clearTimeout(spawnTimer);
+    cancelAnimationFrame(tickTimer);
+    clearTimeout(countdownTimer1); clearTimeout(countdownTimer2);
+    holes.forEach(resetHole);
+  }
+
+  var diffBtns = document.querySelectorAll(".mt-diff-btn");
+  for(var db = 0; db < diffBtns.length; db++){
+    (function(btn){
+      btn.addEventListener("click", function(){ gsEnsureCtx(); startGame(btn.dataset.diff); });
+    })(diffBtns[db]);
+  }
+  $("mt-retry-btn").addEventListener("click", function(){ gsEnsureCtx(); startGame(); });
+  $("mt-change-diff").addEventListener("click", function(e){
+    e.preventDefault();
+    resultOverlay.classList.add("mt-hidden");
+    startOverlay.classList.remove("mt-hidden");
+  });
+  $("mt-back").addEventListener("click", function(){ stopRun(); });
+
+  /* 連続タップ時のズーム・選択防止は、このゲーム画面の中だけに限定する */
+  $("scr-mogura").addEventListener("dblclick", function(e){ e.preventDefault(); }, { passive: false });
+
+  return { showStart: showStart, stop: stopRun, _test: { startGame: startGame, holes: holes,
+    state: function(){ return { running: running, score: score, timeLeft: timeLeft, diff: currentDiff }; } } };
+})();
+
+
 /* ================= NAV / HOME ================= */
 function refreshHome(){
   var clearedCount = Object.keys(save.sort.cleared).length;
@@ -5507,6 +7023,16 @@ function refreshHome(){
   }
   var svSt = $("home-sevens-status");
   if(svSt && save.cards) svSt.textContent = save.cards.sevens.games ? "🏆 " + save.cards.sevens.wins + "勝 ／ " + save.cards.sevens.games + "ゲーム" : "まだ あそんでいないよ";
+  var ujSt = $("home-usagi-status");
+  if(ujSt) ujSt.textContent = (save.arcade && save.arcade.usagiBestKm > 0) ? "🏆 さいこう " + Math.round(save.arcade.usagiBestKm * 1000) + "m" : "まだ あそんでいないよ";
+  var mtSt = $("home-mogura-status");
+  if(mtSt){
+    var mb = (save.arcade && save.arcade.moguraBest) || {};
+    var mtLabels = { easy: "イージー", normal: "ノーマル", hard: "ハード", expert: "エキスパート" };
+    var mtParts = [];
+    ["easy","normal","hard","expert"].forEach(function(d){ if(mb[d] !== undefined) mtParts.push(mtLabels[d] + " " + mb[d] + "点"); });
+    mtSt.textContent = mtParts.length ? "🏆 さいこう：" + mtParts.join(" ／ ") : "まだ あそんでいないよ";
+  }
 }
 $("go-sort").addEventListener("click", function(){
   showScreen("scr-sort");
@@ -5516,6 +7042,14 @@ $("go-village").addEventListener("click", function(){
   showScreen("scr-village");
   lastTick = Date.now();
   renderVillage();
+});
+$("go-usagi").addEventListener("click", function(){
+  showScreen("scr-usagi");
+  ujApi.showStart();
+});
+$("go-mogura").addEventListener("click", function(){
+  showScreen("scr-mogura");
+  mtApi.showStart();
 });
 var backs = document.querySelectorAll("[data-back]");
 for(var bi=0; bi<backs.length; bi++) backs[bi].addEventListener("click", function(){ persist(); showScreen("scr-home"); });
