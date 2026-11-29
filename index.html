@@ -123,6 +123,62 @@
     width:26%; height:26%; background:#fff;
     box-shadow:0 0 0 3px rgba(255,255,255,.45);
   }
+  /* ---- sokoban (うさぎ倉庫番) ---- */
+  .sk-board{
+    display:grid; gap:3px; margin:6px auto 2px; width:min(100%,430px);
+    background:#8a6b46; border:3px solid #6f4520; border-radius:14px; padding:6px;
+    touch-action:none; user-select:none; -webkit-user-select:none;
+  }
+  .sk-cell{
+    position:relative; aspect-ratio:1/1; border-radius:6px;
+    background:linear-gradient(145deg,#a9db72,#8cc654);
+  }
+  .sk-cell.alt{background:linear-gradient(145deg,#9fd363,#82bd4c);}
+  /* 壁：木の柵（縦板＋木目） */
+  .sk-cell.wall{
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 3px, rgba(255,255,255,.05) 3px 5px, transparent 5px 16px),
+      linear-gradient(#b57f47, #96622f);
+    box-shadow:inset 0 3px 0 rgba(255,255,255,.28), inset 0 -4px 0 rgba(0,0,0,.20);
+  }
+  /* ゴール：光る金の的 */
+  .sk-cell.goal{
+    background:radial-gradient(circle at 50% 50%, #ffef9e 0%, #ffd94d 58%, #f2b21e 100%);
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.6), inset 0 0 12px rgba(255,170,0,.55);
+  }
+  .sk-cell.goal::after{
+    content:""; position:absolute; left:50%; top:50%; width:54%; height:54%;
+    transform:translate(-50%,-50%); border:3px solid rgba(206,110,0,.8); border-radius:50%;
+  }
+  /* にんじん箱：木の箱。ゴールに乗ると金色に光る */
+  .sk-box{
+    position:absolute; inset:7%; z-index:2; border-radius:8px;
+    background:linear-gradient(#d99a4e,#b97a33);
+    border:3px solid #8a5a24;
+    display:flex; align-items:center; justify-content:center;
+    font-size:calc(var(--sk-fs,28px) * .68); line-height:1;
+    box-shadow:0 2px 3px rgba(0,0,0,.25), inset 0 2px 0 rgba(255,255,255,.3);
+  }
+  .sk-box.on-goal{
+    background:linear-gradient(#eec25e,#d29a35);
+    border-color:#e8a100;
+    box-shadow:0 0 0 3px rgba(255,215,0,.85), 0 2px 3px rgba(0,0,0,.25);
+  }
+  .sk-rabbit{
+    position:absolute; inset:0; z-index:3;
+    display:flex; align-items:center; justify-content:center;
+    font-size:var(--sk-fs,28px); line-height:1;
+    filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));
+  }
+  .sk-dpad{
+    display:grid; grid-template-columns:repeat(3,62px); gap:6px;
+    justify-content:center; margin:12px auto 0;
+  }
+  .sk-dpad button{
+    font-size:23px; font-weight:800; padding:11px 0;
+    background:#efe7d6; border:2px solid var(--line); border-radius:14px; color:var(--ink);
+  }
+  .sk-dpad button:active{background:#e0d0a8;}
   .howto{font-size:14px; color:var(--sub); margin:8px 2px 0;}
   /* 遊び方・ルールのアコーディオン（初期は閉。開閉は .open クラスで切り替え、状態はJS変数で保持） */
   .howto-acc{margin:10px 0 4px; border:2px solid var(--line); border-radius:14px; background:#fffdf4; overflow:hidden;}
@@ -531,6 +587,12 @@
       <span class="gc-status" id="home-pipe-status"></span>
     </button>
 
+    <button class="game-card" id="go-sokoban">
+      <span class="gc-title">🐰 うさぎ倉庫番</span>
+      <span class="gc-desc">うさぎが にんじん箱を 押して、光る的の マスまで 運ぶパズル。角に 押し込まないように 気をつけて。全8ステージ。</span>
+      <span class="gc-status" id="home-sokoban-status"></span>
+    </button>
+
     <button class="game-card" id="go-village">
       <span class="gc-title">🌲 森の村オートメーション</span>
       <span class="gc-desc">タップで 資源を 集めて、ロボットを 雇って 自動化。村レベル9が クリア目標だよ。</span>
@@ -680,6 +742,55 @@
           <li>「ぜんぶ消す」で 線を 全部 消して 最初から やり直せるよ。</li>
           <li>「ちがう問題」で 同じステージの 別の問題に 変えられるよ。</li>
           <li>ステージは 全8つ。だんだん 盤が 大きく、色も 増えていくよ。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SOKOBAN ============ -->
+  <section id="scr-sokoban" class="screen">
+    <button class="back-btn" data-back>← ゲーム選択</button>
+    <h1 style="font-size:26px;">🐰 うさぎ倉庫番</h1>
+    <p class="lead">うさぎを うごかして、にんじん箱🥕を ぜんぶ 光る的の マスに のせよう。箱は 押すだけ（引けないよ）。</p>
+
+    <div class="stage-row" id="sk-stage-row"></div>
+
+    <div class="banner good" id="sk-clear"></div>
+
+    <div class="panel">
+      <div class="sort-info">
+        <span id="sk-stage-name">ステージ 1</span>
+        <span id="sk-info"></span>
+      </div>
+      <div class="sk-board" id="sk-board"></div>
+      <div class="sk-dpad">
+        <span></span><button id="sk-up" type="button" aria-label="うえ">⬆</button><span></span>
+        <button id="sk-left" type="button" aria-label="ひだり">⬅</button><button id="sk-down" type="button" aria-label="した">⬇</button><button id="sk-right" type="button" aria-label="みぎ">➡</button>
+      </div>
+    </div>
+
+    <div class="sort-btns">
+      <button class="btn-undo" id="sk-undo">↩️ 1手もどす</button>
+      <button class="btn-restart" id="sk-restart">🔄 はじめから</button>
+    </div>
+    <div class="howto-acc" data-howto="sokoban">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 目的</h4>
+        <ul>
+          <li>にんじん箱🥕を ぜんぶ、光る的の マスに のせたら クリア！</li>
+          <li>ステージは 全8つ。だんだん 盤が 大きく、箱も 増えていくよ。</li>
+        </ul>
+        <h4>🐰 うごかし方</h4>
+        <ul>
+          <li>盤の上を スワイプ（指で さっと なでる）か、⬆⬇⬅➡ボタンで うさぎが 1マス うごくよ。パソコンでは 矢印キーでも うごくよ。</li>
+          <li>箱は うさぎが 押すと 1マス 進むよ。引くことは できないよ。</li>
+          <li>箱を 2つ 並べて 押すことは できないよ。壁や 箱の 先にも 押せないよ。</li>
+        </ul>
+        <h4>↩️ こまったら</h4>
+        <ul>
+          <li>箱を 角に 押し込むと 出せなくなっちゃう。そうなっても「1手もどす」で 戻れるから 大丈夫。</li>
+          <li>「はじめから」で そのステージを 最初から やり直せるよ。</li>
         </ul>
       </div>
     </div>
@@ -1566,6 +1677,7 @@ function defaultSave(){
   return {
     sort: { cleared: {}, best: {} },
     pipe: { cleared: {} },
+    sokoban: { cleared: {} },
     village: null,
     arcade: { usagiBestKm: 0, moguraBest: {} }, /* 移植ゲーム（うさぎジャンプ／もぐらたたき）の自己ベスト */
     cards: { daifugo: {wins:0, games:0, streak:0, series:{games:0, firsts:[0,0,0,0], lastRanks:null}}, sevens: {wins:0, games:0},
@@ -1614,6 +1726,9 @@ if(!save.arcade.moguraBest) save.arcade.moguraBest = {};
 /* パイプつなぎの記録（旧セーブには無いので補完する） */
 if(!save.pipe) save.pipe = { cleared: {} };
 if(!save.pipe.cleared) save.pipe.cleared = {};
+/* うさぎ倉庫番の記録（旧セーブには無いので補完する） */
+if(!save.sokoban) save.sokoban = { cleared: {} };
+if(!save.sokoban.cleared) save.sokoban.cleared = {};
 
 /* ================= HELPERS ================= */
 function $(id){ return document.getElementById(id); }
@@ -8221,6 +8336,349 @@ $("pipe-reset").addEventListener("click", function(){
 });
 $("pipe-new").addEventListener("click", function(){ pfStartStage(pipeState.stage); });
 
+/* ================= SOKOBAN（うさぎ倉庫番） =================
+   ウサギがにんじん箱を押して、全部の箱を的（ゴール）に乗せたらクリア。
+   箱は引けない・2個同時押し不可・壁や箱の先には押せない（倉庫番の基本ルール）。
+   行き詰まっても「1手もどす」「はじめから」で復帰できる。
+   レベルは固定8ステージで、全て同梱のBFSソルバー（skSolve）で解の存在を検証済み。
+   盤面は cell = y*w+x。walls/goals は {cell:true}、boxes は cell の配列、player は cell。
+   描画ロジック（skTryMove 等）は DOM から切り離してある。 */
+var SK_LEVELS = [
+  [ "######",
+    "#    #",
+    "# @$.#",
+    "# $ .#",
+    "#    #",
+    "######" ],
+  [ "#######",
+    "#     #",
+    "# @$. #",
+    "#  $$ #",
+    "#  .. #",
+    "#######" ],
+  [ "#######",
+    "#     #",
+    "# . . #",
+    "# $$$ #",
+    "#  .  #",
+    "#  @  #",
+    "#######" ],
+  [ "########",
+    "# ..   #",
+    "# $$   #",
+    "# @ $ .#",
+    "#      #",
+    "########" ],
+  [ "########",
+    "# ..   #",
+    "# $$   #",
+    "#  ..  #",
+    "#  $$@ #",
+    "#      #",
+    "########" ],
+  [ "#########",
+    "#       #",
+    "# .$  . #",
+    "#  ##   #",
+    "# .$  $ #",
+    "# $ @  .#",
+    "#########" ],
+  [ "#########",
+    "#       #",
+    "# .$  $.#",
+    "# .$    #",
+    "# .$    #",
+    "#   @ $.#",
+    "#########" ],
+  [ "##########",
+    "#        #",
+    "# .$  #  #",
+    "# .$  #$.#",
+    "#  @     #",
+    "# .$  #$.#",
+    "#     #  #",
+    "##########" ]
+];
+var skState = {
+  stage: 1, w: 0, h: 0, walls: {}, goals: {}, boxes: [], player: -1,
+  moves: 0, history: [], clearedNow: false, hasPuzzle: false
+};
+function skParseLevel(rows){
+  var h = rows.length, w = rows[0].length;
+  var walls = {}, goals = {}, boxes = [], player = -1;
+  for(var y = 0; y < h; y++){
+    for(var x = 0; x < w; x++){
+      var c = rows[y].charAt(x), i = y * w + x;
+      if(c === "#") walls[i] = true;
+      else if(c === ".") goals[i] = true;
+      else if(c === "$") boxes.push(i);
+      else if(c === "*"){ boxes.push(i); goals[i] = true; }
+      else if(c === "@") player = i;
+      else if(c === "+"){ player = i; goals[i] = true; }
+    }
+  }
+  return { w: w, h: h, walls: walls, goals: goals, boxes: boxes, player: player };
+}
+/* 解検証ソルバー（push-based BFS）：解ければ最小の「押す回数」、
+   解けなければ -1、探索上限を超えたら -2 を返す */
+function skSolve(rows, maxStates){
+  var L = skParseLevel(rows);
+  var w = L.w, h = L.h;
+  var DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+  function reach(player, boxSet){
+    var seen = {}, q = [player];
+    seen[player] = true;
+    while(q.length){
+      var p = q.pop(), px = p % w, py = Math.floor(p / w);
+      for(var d = 0; d < 4; d++){
+        var nx = px + DIRS[d][0], ny = py + DIRS[d][1];
+        if(nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        var n = ny * w + nx;
+        if(L.walls[n] || boxSet[n] || seen[n]) continue;
+        seen[n] = true; q.push(n);
+      }
+    }
+    return seen;
+  }
+  function keyOf(player, boxes){
+    var boxSet = {};
+    boxes.forEach(function(b){ boxSet[b] = true; });
+    var r = reach(player, boxSet), canon = Infinity;
+    for(var k in r){ var kn = +k; if(kn < canon) canon = kn; }
+    return canon + "|" + boxes.slice().sort(function(a, b){ return a - b; }).join(",");
+  }
+  function allOnGoal(boxes){
+    for(var i = 0; i < boxes.length; i++) if(!L.goals[boxes[i]]) return false;
+    return boxes.length > 0;
+  }
+  var start = L.boxes.slice().sort(function(a, b){ return a - b; });
+  if(allOnGoal(start)) return 0;
+  var visited = {};
+  visited[keyOf(L.player, start)] = true;
+  var frontier = [{ player: L.player, boxes: start, pushes: 0 }];
+  var states = 0, limit = maxStates || 600000;
+  while(frontier.length){
+    var next = [];
+    for(var s = 0; s < frontier.length; s++){
+      var st = frontier[s];
+      states++;
+      if(states > limit) return -2;
+      var boxSet = {};
+      st.boxes.forEach(function(b){ boxSet[b] = true; });
+      var r = reach(st.player, boxSet);
+      for(var bi = 0; bi < st.boxes.length; bi++){
+        var b = st.boxes[bi], bx = b % w, by = Math.floor(b / w);
+        for(var d2 = 0; d2 < 4; d2++){
+          var dx = DIRS[d2][0], dy = DIRS[d2][1];
+          var behindX = bx - dx, behindY = by - dy;
+          var beyondX = bx + dx, beyondY = by + dy;
+          if(behindX < 0 || behindY < 0 || behindX >= w || behindY >= h) continue;
+          if(beyondX < 0 || beyondY < 0 || beyondX >= w || beyondY >= h) continue;
+          var behind = behindY * w + behindX, beyond = beyondY * w + beyondX;
+          if(!r[behind]) continue;
+          if(L.walls[beyond] || boxSet[beyond]) continue;
+          var nb = st.boxes.map(function(x){ return x === b ? beyond : x; })
+                           .sort(function(a, b2){ return a - b2; });
+          var k = keyOf(b, nb);
+          if(visited[k]) continue;
+          visited[k] = true;
+          if(allOnGoal(nb)) return st.pushes + 1;
+          next.push({ player: b, boxes: nb, pushes: st.pushes + 1 });
+        }
+      }
+    }
+    frontier = next;
+  }
+  return -1;
+}
+function skStartStage(stage){
+  skState.stage = stage;
+  var L = skParseLevel(SK_LEVELS[stage - 1]);
+  skState.w = L.w; skState.h = L.h;
+  skState.walls = L.walls; skState.goals = L.goals;
+  skState.boxes = L.boxes.slice();
+  skState.player = L.player;
+  skState.moves = 0;
+  skState.history = [];
+  skState.clearedNow = false;
+  skState.hasPuzzle = true;
+  skRender();
+}
+function skCheckClear(){
+  if(!skState.boxes.length) return false;
+  for(var i = 0; i < skState.boxes.length; i++) if(!skState.goals[skState.boxes[i]]) return false;
+  return true;
+}
+function skAfterMove(){
+  if(!skState.clearedNow && skCheckClear()){
+    skState.clearedNow = true;
+    if(!save.sokoban) save.sokoban = { cleared: {} };
+    if(!save.sokoban.cleared) save.sokoban.cleared = {};
+    save.sokoban.cleared[skState.stage] = true;
+    persist();
+    gsSfx("win");
+  }
+  skRender();
+}
+/* 移動（dx,dy は4方向の単位ベクトル）。動けたら true、押せない・動けない場合は false */
+function skTryMove(dx, dy){
+  if(!skState.hasPuzzle || skState.clearedNow) return false;
+  var w = skState.w, h = skState.h;
+  var px = skState.player % w, py = Math.floor(skState.player / w);
+  var nx = px + dx, ny = py + dy;
+  if(nx < 0 || ny < 0 || nx >= w || ny >= h) return false;
+  var n = ny * w + nx;
+  if(skState.walls[n]) return false;
+  var bi = skState.boxes.indexOf(n);
+  if(bi >= 0){
+    var bx = nx + dx, by = ny + dy;
+    if(bx < 0 || by < 0 || bx >= w || by >= h) return false;
+    var bn = by * w + bx;
+    if(skState.walls[bn] || skState.boxes.indexOf(bn) >= 0) return false;
+    skState.history.push({ player: skState.player, boxes: skState.boxes.slice(), moves: skState.moves });
+    skState.boxes[bi] = bn;
+    skState.player = n;
+    skState.moves++;
+    gsSfx("place");
+  } else {
+    skState.history.push({ player: skState.player, boxes: skState.boxes.slice(), moves: skState.moves });
+    skState.player = n;
+    skState.moves++;
+  }
+  if(skState.history.length > 1000) skState.history.splice(0, skState.history.length - 1000);
+  skAfterMove();
+  return true;
+}
+function skUndo(){
+  if(!skState.hasPuzzle || skState.clearedNow) return false;
+  var prev = skState.history.pop();
+  if(!prev) return false;
+  skState.player = prev.player;
+  skState.boxes = prev.boxes;
+  skState.moves = prev.moves;
+  skRender();
+  return true;
+}
+function skRestart(){
+  if(!skState.hasPuzzle) return;
+  skStartStage(skState.stage);
+}
+function skRenderStageRow(){
+  var row = $("sk-stage-row");
+  if(!row) return;
+  row.innerHTML = "";
+  for(var s = 1; s <= SK_LEVELS.length; s++){
+    (function(s){
+      var b = document.createElement("button");
+      b.className = "stage-btn" + (s === skState.stage ? " cur" : "");
+      var cleared = save.sokoban && save.sokoban.cleared[s];
+      var L = skParseLevel(SK_LEVELS[s - 1]);
+      b.innerHTML = (cleared ? "✅ " : "") + "ステージ" + s +
+        '<span class="best">' + L.w + "×" + L.h + "・箱" + L.boxes.length + "こ</span>";
+      b.addEventListener("click", function(){ skStartStage(s); });
+      row.appendChild(b);
+    })(s);
+  }
+}
+function skRender(){
+  skRenderStageRow();
+  $("sk-stage-name").textContent = "ステージ " + skState.stage;
+  var onGoal = 0, i;
+  for(i = 0; i < skState.boxes.length; i++) if(skState.goals[skState.boxes[i]]) onGoal++;
+  $("sk-info").textContent = skState.moves + " 手 ・ 的にのった箱 " + onGoal + " / " + skState.boxes.length + " こ";
+  var board = $("sk-board");
+  board.style.gridTemplateColumns = "repeat(" + skState.w + ", 1fr)";
+  board.innerHTML = "";
+  var total = skState.w * skState.h;
+  for(var cell = 0; cell < total; cell++){
+    var d = document.createElement("div");
+    var x = cell % skState.w, y = Math.floor(cell / skState.w);
+    if(skState.walls[cell]){
+      d.className = "sk-cell wall";
+    } else {
+      d.className = "sk-cell" + (((x + y) % 2) ? " alt" : "") + (skState.goals[cell] ? " goal" : "");
+      if(skState.boxes.indexOf(cell) >= 0){
+        var box = document.createElement("div");
+        box.className = "sk-box" + (skState.goals[cell] ? " on-goal" : "");
+        box.textContent = "🥕";
+        d.appendChild(box);
+      }
+      if(cell === skState.player){
+        var rb = document.createElement("div");
+        rb.className = "sk-rabbit";
+        rb.textContent = "🐰";
+        d.appendChild(rb);
+      }
+    }
+    board.appendChild(d);
+  }
+  /* 絵文字サイズをマス幅に合わせる（実ブラウザのみ。スタブ環境では CSS の既定値を使う） */
+  if(board.style && typeof board.style.setProperty === "function"){
+    var bw = board.clientWidth || 0;
+    if(bw > 0){
+      var cellPx = (bw - 18 - (skState.w - 1) * 3) / skState.w;
+      board.style.setProperty("--sk-fs", Math.max(13, Math.floor(cellPx * 0.74)) + "px");
+    }
+  }
+  var clearEl = $("sk-clear");
+  if(skState.clearedNow){
+    clearEl.className = "banner good show";
+    clearEl.innerHTML = "🎉 クリア！ ぜんぶの箱が 的に のったよ！（" + skState.moves + "手）" +
+      (skState.stage < SK_LEVELS.length
+        ? ' <button id="sk-next" style="background:#2e9e5b;color:#fff;font-weight:800;padding:10px 18px;font-size:16px;margin-left:6px;">つぎのステージ →</button>'
+        : " ぜんぶのステージ クリア おめでとう！🏆");
+    var nx = $("sk-next");
+    if(nx) nx.addEventListener("click", function(){ skStartStage(skState.stage + 1); });
+  } else {
+    clearEl.className = "banner good";
+    clearEl.innerHTML = "";
+  }
+  var undoBtn = $("sk-undo");
+  if(undoBtn) undoBtn.disabled = !skState.history.length || skState.clearedNow;
+}
+$("sk-undo").addEventListener("click", function(){ skUndo(); });
+$("sk-restart").addEventListener("click", function(){ skRestart(); });
+$("sk-up").addEventListener("click", function(){ skTryMove(0, -1); });
+$("sk-down").addEventListener("click", function(){ skTryMove(0, 1); });
+$("sk-left").addEventListener("click", function(){ skTryMove(-1, 0); });
+$("sk-right").addEventListener("click", function(){ skTryMove(1, 0); });
+/* スワイプ操作：盤をなぞった方向に1マス進む（十字ボタンと併用） */
+(function(){
+  var board = $("sk-board");
+  if(!board) return;
+  var sx = 0, sy = 0, tracking = false;
+  board.addEventListener("pointerdown", function(e){
+    sx = e.clientX; sy = e.clientY; tracking = true;
+  });
+  board.addEventListener("pointerup", function(e){
+    if(!tracking) return;
+    tracking = false;
+    var dx = e.clientX - sx, dy = e.clientY - sy;
+    if(Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    if(Math.abs(dx) > Math.abs(dy)) skTryMove(dx > 0 ? 1 : -1, 0);
+    else skTryMove(0, dy > 0 ? 1 : -1);
+  });
+  board.addEventListener("pointercancel", function(){ tracking = false; });
+})();
+/* キーボード矢印（うさぎ倉庫番の画面が開いているときだけ有効） */
+if(typeof document.addEventListener === "function"){
+  document.addEventListener("keydown", function(e){
+    var scr = $("scr-sokoban");
+    if(!scr || !scr.classList || !scr.classList.contains("on")) return;
+    var used = true;
+    if(e.key === "ArrowUp") skTryMove(0, -1);
+    else if(e.key === "ArrowDown") skTryMove(0, 1);
+    else if(e.key === "ArrowLeft") skTryMove(-1, 0);
+    else if(e.key === "ArrowRight") skTryMove(1, 0);
+    else used = false;
+    if(used && e.preventDefault) e.preventDefault();
+  });
+}
+$("go-sokoban").addEventListener("click", function(){
+  showScreen("scr-sokoban");
+  if(!skState.hasPuzzle) skStartStage(1); else skRender();
+});
+
 /* ================= NAV / HOME ================= */
 function refreshHome(){
   var clearedCount = Object.keys(save.sort.cleared).length;
@@ -8229,6 +8687,11 @@ function refreshHome(){
   if(pipeSt){
     var pipeCleared = save.pipe ? Object.keys(save.pipe.cleared).length : 0;
     pipeSt.textContent = pipeCleared ? "✅ クリア済み " + pipeCleared + " / 8 ステージ" : "まだ あそんでいないよ";
+  }
+  var skSt = $("home-sokoban-status");
+  if(skSt){
+    var skCleared = save.sokoban ? Object.keys(save.sokoban.cleared).length : 0;
+    skSt.textContent = skCleared ? "✅ クリア済み " + skCleared + " / 8 ステージ" : "まだ あそんでいないよ";
   }
   var lv = villageLevel();
   $("home-village-status").textContent = "村レベル " + lv + " ・ ロボット " + V.robots + "台" + (V.cleared ? " ・ 🏆クリア済み" : "");
