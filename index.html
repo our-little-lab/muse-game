@@ -327,6 +327,28 @@
   @keyframes segGrow{from{height:0px;}to{height:40px;}}
   @media (max-width:380px){ .seg.seg-drain{animation-name:segDrainS;} .seg.seg-grow{animation-name:segGrowS;}
     @keyframes segDrainS{from{height:36px;}to{height:0px;}} @keyframes segGrowS{from{height:0px;}to{height:36px;}} }
+  /* ---- shogi ---- */
+  .sg-wrap{max-width:440px; margin:0 auto;}
+  .sg-hand{display:flex; flex-wrap:wrap; gap:6px; align-items:center; min-height:52px; background:var(--panel); border:2px solid var(--line); border-radius:14px; padding:6px 8px; margin-bottom:8px;}
+  .sg-hand .sg-hand-label{font-size:13px; font-weight:800; color:var(--sub); margin-right:2px;}
+  .sg-hand .sg-none{font-size:13px; color:var(--sub);}
+  .sg-hpiece{min-height:44px; min-width:44px; padding:4px 8px; background:#fdf3d8; border:2px solid #cbbfa5; border-radius:10px; font-size:16px; font-weight:800; color:#3a2c14;}
+  .sg-hpiece .sg-hcount{font-size:12px; color:var(--red); font-weight:900;}
+  .sg-hpiece.sel{border-color:var(--blue); box-shadow:0 0 0 2px var(--blue); transform:translateY(-3px);}
+  .sg-hpiece .sg-flip{display:inline-block; transform:rotate(180deg);}
+  .sg-board{display:grid; grid-template-columns:repeat(9,1fr); gap:2px; background:#d9a95c; border:3px solid #a97b2f; border-radius:10px; padding:5px; margin-bottom:8px;}
+  .sg-cell{aspect-ratio:1/1.12; min-height:0; height:auto; padding:0; background:#f7e3b0; border-radius:4px; font-size:16px; font-weight:800; display:flex; align-items:center; justify-content:center; line-height:1.05; color:#3a2c14;}
+  .sg-cell .sg-p{display:inline-block; pointer-events:none;}
+  .sg-cell .sg-p.gote{transform:rotate(180deg); color:#14406e;}
+  .sg-cell .sg-p.small{font-size:12px;}
+  .sg-cell.sel{background:#ffe082; box-shadow:inset 0 0 0 3px var(--blue);}
+  .sg-cell.target{background:#cdeac0; box-shadow:inset 0 0 0 3px var(--accent); cursor:pointer;}
+  .sg-cell.last{background:#ffd9a0;}
+  .sg-cell.kingcheck{background:#ffc9c9; box-shadow:inset 0 0 0 3px var(--red);}
+  .sg-status{text-align:center; font-size:17px; font-weight:800; min-height:26px; margin:4px 0 8px;}
+  .sg-status .sg-check{color:var(--red);}
+  .sg-btns{display:flex; gap:8px; margin-top:10px;}
+  .sg-btns button{flex:1; font-size:16px; font-weight:800; padding:12px 4px;}
   /* modal */
   .modal-bg{display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:60; align-items:center; justify-content:center; padding:20px;}
   .modal-bg.show{display:flex;}
@@ -481,6 +503,12 @@
       <span class="gc-title">🔨 もぐらたたき</span>
       <span class="gc-desc">出てきた もぐらを タップ！ 難易度は 4つから 選べるよ。30秒で 何点 取れるかな？</span>
       <span class="gc-status" id="home-mogura-status"></span>
+    </button>
+
+    <button class="game-card" id="go-shogi">
+      <span class="gc-title">♟️ 将棋</span>
+      <span class="gc-desc">CPUと 対戦、または 同じ画面で 2人対面。動けるマスが 光るから、初めてでも 遊べるよ。</span>
+      <span class="gc-status" id="home-shogi-status"></span>
     </button>
 
     <div class="toggle-row">
@@ -705,7 +733,7 @@
         </ul>
         <h4>🤖 おまかせアシスト</h4>
         <ul>
-          <li>オンにすると、おすすめの手に ⭐ が付いて、危ない出し方には 警告が 出るよ（対戦では 自分の画面だけに 出るよ）。</li>
+          <li>オンにすると、CPUと 同じ考え方で 選んだ おすすめの手に ⭐ が付いて、危ない出し方には 警告が 出るよ（対戦では 自分の画面だけに 出るよ）。</li>
         </ul>
         <h4>⚙️ 設定</h4>
         <ul>
@@ -1154,6 +1182,93 @@
         <button class="mt-big-btn" id="mt-retry-btn">もういちど</button>
         <div style="margin-top:12px;">
           <a href="#" id="mt-change-diff" style="font-weight:800; color:#8a8a7a; font-size:13px; text-decoration:underline;">難易度を変える</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SHOGI ============ -->
+  <section id="scr-shogi" class="screen">
+    <button class="back-btn" data-back>← ゲーム選択</button>
+    <h1 style="font-size:26px;">♟️ 将棋</h1>
+    <p class="lead">自分の駒を タップすると、動けるマスが 光るよ。取った駒は 持ち駒として 使えるよ。</p>
+
+    <div class="toggle-row">
+      <button class="toggle-btn on" id="sg-mode-cpu">🤖 CPUと対戦</button>
+      <button class="toggle-btn" id="sg-mode-2p">👬 2人で対面</button>
+    </div>
+
+    <div class="sg-wrap">
+      <div class="sg-hand" id="sg-hand-gote"></div>
+      <div class="sg-board" id="sg-board"></div>
+      <div class="sg-hand" id="sg-hand-sente"></div>
+    </div>
+    <div class="sg-status" id="sg-status"></div>
+    <div class="banner clear" id="sg-result"></div>
+    <div class="sg-btns">
+      <button class="btn-pass" id="sg-resign">🏳️ 投了</button>
+      <button class="btn-restart" id="sg-restart">↩️ はじめから</button>
+      <button class="btn-new" id="sg-again" style="display:none;">🔄 もう1回</button>
+    </div>
+
+    <div class="howto-acc" data-howto="shogi">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 目的</h4>
+        <ul>
+          <li>相手の 王（玉）を 詰ませたら 勝ちだよ。王手が かかると「王手！」と 出るよ。</li>
+          <li>打てる手が なくなったら 負けだよ。</li>
+        </ul>
+        <h4>👆 操作</h4>
+        <ul>
+          <li>自分の駒を タップ → 光ったマスを タップで 動かせるよ。</li>
+          <li>持ち駒は、持ち駒を タップ → 置きたいマスを タップで 打てるよ。</li>
+          <li>CPU対戦では 君が 先手、2人対面では 同じ画面で 交代に 打つよ。後手の駒は 逆さまに 表示されるよ。</li>
+        </ul>
+        <h4>⬆️ 成り</h4>
+        <ul>
+          <li>相手側の 3段目まで 入るとき・出るときに「成る」か 選べるよ（歩・香・桂・銀・角・飛）。</li>
+          <li>成らないと もう動けなくなる場所では、自動で 成るよ。</li>
+        </ul>
+        <h4>🚫 できないこと</h4>
+        <ul>
+          <li>二歩：同じ列に 自分の歩は 1枚までだよ。</li>
+          <li>打ち歩詰め：歩を 打って 詰ませることは できないよ。</li>
+          <li>行き場の なくなるマス（いちばん奥の段への 歩・香、奥から2段目までの 桂）には 打てないよ。</li>
+          <li>できない手は 光らないよ。</li>
+        </ul>
+        <h4>🤝 千日手・引き分け</h4>
+        <ul>
+          <li>同じ場面（盤・持ち駒・手番）が 4回 出たら 千日手で 引き分けだよ。</li>
+          <li>ただし、千日手になるまで ずっと王手を かけ続けていた人は 負けだよ（連続王手の千日手）。</li>
+          <li>300手を 超えたら 引き分けだよ（持将棋の 簡単な ルールだよ）。</li>
+        </ul>
+        <h4>🤖 CPUについて</h4>
+        <ul>
+          <li>CPUは 駒の 取り合いが 中心の 素直な 相手だよ。少し ランダムに 打つから、勝てることも あるよ。</li>
+        </ul>
+        <h4>🔊 音について</h4>
+        <ul>
+          <li>効果音の オン／オフは、ホーム画面の「🔊 効果音」で 切り替えてね。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="sg-promo-modal">
+      <div class="modal">
+        <p><b>駒を 成りますか？</b></p>
+        <div class="row">
+          <button class="btn-cancel" id="sg-promo-no">成らない</button>
+          <button class="btn-play" id="sg-promo-yes">成る</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-bg" id="sg-resign-modal">
+      <div class="modal">
+        <p><b>本当に 投了しますか？</b><br>この勝負は 負けに なっちゃうよ。</p>
+        <div class="row">
+          <button class="btn-cancel" id="sg-resign-no">やめる</button>
+          <button class="btn-danger" id="sg-resign-yes">投了する</button>
         </div>
       </div>
     </div>
@@ -2655,70 +2770,14 @@ function dfLeavesOnlyForbidden(st, hand, combo){
   if(!rest.length) return false;
   return rest.every(function(c){ return dfIsForbiddenCard(st, c); });
 }
-/* 孤立カード：同じ数字が1枚だけで、同スートで強さが隣り合う数字のカードもない実カード。
-   ペアにも階段にも組み込めないカード。 */
-function dfIsolatedCards(st, hand){
-  var byRank = {};
-  hand.forEach(function(c){ if(!c.joker) byRank[c.r] = (byRank[c.r] || 0) + 1; });
-  return hand.filter(function(c){
-    if(c.joker || byRank[c.r] !== 1) return false;
-    var cs = dfStrength(c.r);
-    return !hand.some(function(o){ return o !== c && !o.joker && o.s === c.s && Math.abs(dfStrength(o.r) - cs) === 1; });
-  });
-}
-/* ペア（同数字）や階段のつながりを崩す手か：出したカードと同数字、または同スートで
-   強さが隣り合うカードが、手札に残っている場合に崩すとみなす。 */
-function dfBreaksGroup(st, hand, combo){
-  var inIds = {};
-  combo.forEach(function(c){ inIds[c.id] = 1; });
-  var rest = hand.filter(function(c){ return !inIds[c.id]; });
-  return combo.some(function(c){
-    if(c.joker) return false;
-    if(rest.some(function(o){ return !o.joker && o.r === c.r; })) return true;
-    var cs = dfStrength(c.r);
-    return rest.some(function(o){ return !o.joker && o.s === c.s && Math.abs(dfStrength(o.r) - cs) === 1; });
-  });
-}
-/* おすすめの手：{type:"play", combo, reason} または {type:"pass", combo:null, reason} */
+/* おすすめの手：CPU（dfCpuChoice）ならどう出すかを、そのままおすすめにする。
+   {type:"play", combo} または {type:"pass", combo:null} を返す。理由文は付けない。
+   dfCpuChoice はパスすべき局面（出せる手がない／反則あがりしかないフォロー等）で
+   null を返すので、その場合はおすすめもパスになる。 */
 function dfRecommend(st, p){
-  var hand = st.hands[p];
-  var legal = dfLegalCombos(st, p);
-  if(!legal.length) return { type: "pass", combo: null, reason: "出せるカードが ないから パスしよう。" };
-  /* a. 反則でないあがり手が最優先 */
-  var finish = legal.filter(function(cb){ return cb.length === hand.length && !dfIsFoulCombo(st, hand, cb); });
-  if(finish.length) return { type: "play", combo: finish[0], reason: "あがれるよ！ その手を 出そう！" };
-  /* b. 反則あがり手は、他に合法手が何もない場合だけ候補にする */
-  var pool = legal.filter(function(cb){ return !dfIsFoulCombo(st, hand, cb); });
-  if(!pool.length) pool = legal.slice();
-  /* c. 出した後に反則カードだけの手札になる手は、代替があれば避ける */
-  var safe = pool.filter(function(cb){ return !dfLeavesOnlyForbidden(st, hand, cb); });
-  if(safe.length) pool = safe;
-  function weakKey(cb){
-    var cs = dfComboPower(st, cb);
-    if(cs === 99) return 1000;
-    return st.revolution ? -cs : cs;
-  }
-  function byWeak(a, b){ var d = weakKey(a) - weakKey(b); return d !== 0 ? d : a.length - b.length; }
-  /* d. 孤立カードを含む手を優先（その中で弱い順） */
-  var isoIds = {};
-  dfIsolatedCards(st, hand).forEach(function(c){ isoIds[c.id] = 1; });
-  var withIso = pool.filter(function(cb){ return cb.some(function(c){ return isoIds[c.id]; }); });
-  if(withIso.length){
-    withIso.sort(byWeak);
-    var cb0 = withIso[0];
-    if(dfIsFoulCombo(st, hand, cb0))
-      return { type: "play", combo: cb0, reason: "⚠️ 出せるのは 反則あがりに なる手だけだよ。出すと 最下位に なっちゃう。パスも 考えてね。" };
-    var isoCard = cb0.filter(function(c){ return isoIds[c.id]; })[0];
-    return { type: "play", combo: cb0, reason: cardLabel(isoCard) + " は ペアにも 階段にも ならないから、早めに 切るのが おすすめ。" };
-  }
-  /* e. ペア・階段を崩す手は、代替があれば避ける。残りは最も弱い手 */
-  var noBreak = pool.filter(function(cb){ return !dfBreaksGroup(st, hand, cb); });
-  if(noBreak.length) pool = noBreak;
-  pool.sort(byWeak);
-  var best = pool[0];
-  if(dfIsFoulCombo(st, hand, best))
-    return { type: "play", combo: best, reason: "⚠️ 出せるのは 反則あがりに なる手だけだよ。出すと 最下位に なっちゃう。パスも 考えてね。" };
-  return { type: "play", combo: best, reason: "いちばん弱い手から 出すのが おすすめ。" };
+  var choice = dfCpuChoice(st, p);
+  if(!choice) return { type: "pass", combo: null };
+  return { type: "play", combo: choice };
 }
 
 /* ---- 献上ヘルパー ---- */
@@ -3659,8 +3718,6 @@ function renderDaifugo(){
     rb.textContent = dfRec.type === "pass" ? "⭐ おすすめはパス" : "⭐ おすすめを出す";
     if(sel.length && ev.ok && !ev.foul && dfLeavesOnlyForbidden(st, st.hands[0], sel))
       $("df-coach").textContent = "⚠️ この出し方だと、残りが 反則あがりに なるカードだけに なっちゃうよ！";
-    else if(!sel.length)
-      $("df-coach").textContent = "🤖 おすすめ：" + dfRec.reason;
   } else rb.style.display = "none";
   $("df-coach").style.cursor = st.over ? "pointer" : "";
   $("df-coach").style.textDecoration = st.over ? "underline" : "";
@@ -5057,8 +5114,6 @@ function mpRenderGame(){
     if(!(ev.ok && ev.foul)){
       if(sel.length && ev.ok && dfLeavesOnlyForbidden(st, st.hands[seat], sel))
         $("mp-coach").textContent = "⚠️ この出し方だと、残りが 反則あがりに なるカードだけに なっちゃうよ！";
-      else if(!sel.length)
-        $("mp-coach").textContent = "🤖 おすすめ：" + mpRec.reason;
     }
   } else mrb.style.display = "none";
   var res = $("mp-result");
@@ -7128,6 +7183,515 @@ $("go-usagi").addEventListener("click", function(){
 $("go-mogura").addEventListener("click", function(){
   showScreen("scr-mogura");
   mtApi.showStart();
+});
+$("go-shogi").addEventListener("click", function(){
+  showScreen("scr-shogi");
+  if(!sgGame) sgNewGame("cpu"); else { renderShogi(); sgMaybeCpu(); }
+});
+
+/* ================= 将棋 =================
+   標準将棋：全駒の合法手生成（王手を回避できない手は除外）、成り（任意／強制）、
+   持ち駒の打ち込み（二歩・打ち歩詰め・行き場のない位置への打ちは禁止）、
+   王手表示、詰み判定、投了を実装する。
+   千日手（同一局面4回）は引き分け。ただし連続王手の千日手は、王手をかけ続けた側の
+   負けにする（公式ルールどおり）。300手超えは引き分けにする簡易扱い（持将棋・入玉も同様）。
+   盤面は board[y*9+x]（x=0 が9筋、y=0 が後手側の一段目）。駒は {t, o, pr}、
+   o=0 が先手（下段から上へ進む）／ o=1 が後手。手は {from, to, promote, drop, piece}。 */
+var SG_TYPES = ["FU","KYO","KEI","GIN","KIN","KAKU","HI","OU"];
+var SG_VAL = { FU:100, KYO:300, KEI:320, GIN:450, KIN:500, KAKU:800, HI:1000, OU:100000 };
+var SG_HAND_VAL = { FU:110, KYO:330, KEI:350, GIN:495, KIN:550, KAKU:880, HI:1100, OU:0 };
+var SG_PROMO_VAL = { FU:550, KYO:550, KEI:550, GIN:550, KAKU:1150, HI:1350 };
+var SG_NAME = { FU:"歩", KYO:"香", KEI:"桂", GIN:"銀", KIN:"金", KAKU:"角", HI:"飛", OU:"王" };
+function sgPieceName(pc){
+  if(!pc.pr) return pc.t === "OU" ? (pc.o === 0 ? "王将" : "玉将") : SG_NAME[pc.t];
+  switch(pc.t){
+    case "FU": return "と";
+    case "KYO": return "成香";
+    case "KEI": return "成桂";
+    case "GIN": return "成銀";
+    case "KAKU": return "馬";
+    case "HI": return "龍";
+  }
+  return SG_NAME[pc.t];
+}
+function sgPromotable(t){ return t === "FU" || t === "KYO" || t === "KEI" || t === "GIN" || t === "KAKU" || t === "HI"; }
+function sgEmptyHand(){ var h = {}; SG_TYPES.forEach(function(t){ h[t] = 0; }); return h; }
+/* 駒の動き（先手視点で定義し、後手は dy を反転する）。成った歩兵系は金の動きになる */
+function sgMoveDirs(pc){
+  var steps = [], slides = [];
+  var t = pc.t;
+  if(pc.pr && (t === "FU" || t === "KYO" || t === "KEI" || t === "GIN")) t = "KIN";
+  switch(t){
+    case "FU": steps = [[0,-1]]; break;
+    case "KYO": slides = [[0,-1]]; break;
+    case "KEI": steps = [[-1,-2],[1,-2]]; break;
+    case "GIN": steps = [[0,-1],[-1,-1],[1,-1],[-1,1],[1,1]]; break;
+    case "KIN": steps = [[0,-1],[-1,-1],[1,-1],[-1,0],[1,0],[0,1]]; break;
+    case "KAKU": slides = [[-1,-1],[1,-1],[-1,1],[1,1]]; if(pc.pr) steps = [[0,-1],[0,1],[-1,0],[1,0]]; break;
+    case "HI": slides = [[0,-1],[0,1],[-1,0],[1,0]]; if(pc.pr) steps = [[-1,-1],[1,-1],[-1,1],[1,1]]; break;
+    case "OU": steps = [[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]]; break;
+  }
+  if(pc.o === 1){
+    steps = steps.map(function(d){ return [d[0], -d[1]]; });
+    slides = slides.map(function(d){ return [d[0], -d[1]]; });
+  }
+  return { steps: steps, slides: slides };
+}
+function sgInZone(side, y){ return side === 0 ? y <= 2 : y >= 6; }
+function sgMustPromote(pc, toY){
+  if(pc.o === 0){
+    if((pc.t === "FU" || pc.t === "KYO") && toY === 0) return true;
+    if(pc.t === "KEI" && toY <= 1) return true;
+  } else {
+    if((pc.t === "FU" || pc.t === "KYO") && toY === 8) return true;
+    if(pc.t === "KEI" && toY >= 7) return true;
+  }
+  return false;
+}
+function sgPushBoardMoves(moves, pc, from, to){
+  var toY = (to / 9) | 0, fromY = (from / 9) | 0;
+  var canPromo = !pc.pr && sgPromotable(pc.t) && (sgInZone(pc.o, toY) || sgInZone(pc.o, fromY));
+  if(canPromo && sgMustPromote(pc, toY)){
+    moves.push({ from: from, to: to, promote: true, drop: false });
+  } else if(canPromo){
+    moves.push({ from: from, to: to, promote: true, drop: false });
+    moves.push({ from: from, to: to, promote: false, drop: false });
+  } else {
+    moves.push({ from: from, to: to, promote: false, drop: false });
+  }
+}
+function sgDropOk(st, side, t, x, y){
+  if(side === 0){
+    if((t === "FU" || t === "KYO") && y === 0) return false;
+    if(t === "KEI" && y <= 1) return false;
+  } else {
+    if((t === "FU" || t === "KYO") && y === 8) return false;
+    if(t === "KEI" && y >= 7) return false;
+  }
+  if(t === "FU"){ /* 二歩 */
+    for(var yy = 0; yy < 9; yy++){
+      var p = st.board[yy * 9 + x];
+      if(p && p.o === side && p.t === "FU" && !p.pr) return false;
+    }
+  }
+  return true;
+}
+function sgPseudoMoves(st, side){
+  var moves = [];
+  for(var i = 0; i < 81; i++){
+    var pc = st.board[i];
+    if(!pc || pc.o !== side) continue;
+    var x = i % 9, y = (i / 9) | 0;
+    var dirs = sgMoveDirs(pc);
+    dirs.steps.forEach(function(d){
+      var nx = x + d[0], ny = y + d[1];
+      if(nx < 0 || nx > 8 || ny < 0 || ny > 8) return;
+      var tp = st.board[ny * 9 + nx];
+      if(tp && tp.o === side) return;
+      sgPushBoardMoves(moves, pc, i, ny * 9 + nx);
+    });
+    dirs.slides.forEach(function(d){
+      var nx = x, ny = y;
+      while(true){
+        nx += d[0]; ny += d[1];
+        if(nx < 0 || nx > 8 || ny < 0 || ny > 8) break;
+        var tp2 = st.board[ny * 9 + nx];
+        if(tp2 && tp2.o === side) break;
+        sgPushBoardMoves(moves, pc, i, ny * 9 + nx);
+        if(tp2) break;
+      }
+    });
+  }
+  var hand = st.hands[side];
+  SG_TYPES.forEach(function(t){
+    if(t === "OU" || !hand[t]) return;
+    for(var j = 0; j < 81; j++){
+      if(st.board[j]) continue;
+      if(!sgDropOk(st, side, t, j % 9, (j / 9) | 0)) continue;
+      moves.push({ from: -1, to: j, piece: t, promote: false, drop: true });
+    }
+  });
+  return moves;
+}
+function sgClone(st){
+  return {
+    board: st.board.map(function(p){ return p ? { t: p.t, o: p.o, pr: p.pr } : null; }),
+    hands: [Object.assign({}, st.hands[0]), Object.assign({}, st.hands[1])],
+    turn: st.turn
+  };
+}
+function sgDoMove(st, mv){
+  var side = st.turn;
+  if(mv.drop){
+    st.board[mv.to] = { t: mv.piece, o: side, pr: false };
+    st.hands[side][mv.piece]--;
+  } else {
+    var pc = st.board[mv.from];
+    var cap = st.board[mv.to];
+    if(cap) st.hands[side][cap.t] = (st.hands[side][cap.t] || 0) + 1; /* 取った駒は成りを戻して持ち駒に */
+    st.board[mv.to] = pc;
+    st.board[mv.from] = null;
+    if(mv.promote) pc.pr = true;
+  }
+  st.turn = 1 - side;
+}
+function sgKingIdx(st, side){
+  for(var i = 0; i < 81; i++){ var p = st.board[i]; if(p && p.t === "OU" && p.o === side) return i; }
+  return -1;
+}
+function sgAttacked(st, idx, bySide){
+  if(idx < 0) return false;
+  var tx = idx % 9, ty = (idx / 9) | 0;
+  for(var i = 0; i < 81; i++){
+    var pc = st.board[i];
+    if(!pc || pc.o !== bySide) continue;
+    var x = i % 9, y = (i / 9) | 0;
+    var dirs = sgMoveDirs(pc);
+    var hit = false;
+    dirs.steps.forEach(function(d){ if(x + d[0] === tx && y + d[1] === ty) hit = true; });
+    if(hit) return true;
+    for(var s = 0; s < dirs.slides.length; s++){
+      var d2 = dirs.slides[s], nx = x, ny = y;
+      while(true){
+        nx += d2[0]; ny += d2[1];
+        if(nx < 0 || nx > 8 || ny < 0 || ny > 8) break;
+        if(nx === tx && ny === ty) return true;
+        if(st.board[ny * 9 + nx]) break;
+      }
+    }
+  }
+  return false;
+}
+function sgInCheck(st, side){ return sgAttacked(st, sgKingIdx(st, side), 1 - side); }
+function sgLegalMovesInner(st, side, checkUchifu){
+  var pseudo = sgPseudoMoves(st, side);
+  var out = [];
+  pseudo.forEach(function(mv){
+    var c = sgClone(st); c.turn = side;
+    sgDoMove(c, mv);
+    if(sgInCheck(c, side)) return; /* 自分の王が王手のままになる手は打てない */
+    if(checkUchifu && mv.drop && mv.piece === "FU" && sgInCheck(c, 1 - side)){
+      /* 打ち歩詰め：歩を打って王手にし、相手に逃げ手が一切ない場合は禁じ手 */
+      if(sgLegalMovesInner(c, 1 - side, false).length === 0) return;
+    }
+    out.push(mv);
+  });
+  return out;
+}
+function sgLegalMoves(st, side){ return sgLegalMovesInner(st, side, true); }
+function sgInitialState(){
+  var board = [];
+  for(var i = 0; i < 81; i++) board.push(null);
+  function put(x, y, t, o){ board[y * 9 + x] = { t: t, o: o, pr: false }; }
+  var back = ["KYO","KEI","GIN","KIN","OU","KIN","GIN","KEI","KYO"];
+  for(var x = 0; x < 9; x++){
+    put(x, 0, back[x], 1); put(x, 8, back[x], 0);
+    put(x, 2, "FU", 1); put(x, 6, "FU", 0);
+  }
+  put(1, 1, "KAKU", 1); put(7, 1, "HI", 1);
+  put(1, 7, "KAKU", 0); put(7, 7, "HI", 0);
+  return { board: board, hands: [sgEmptyHand(), sgEmptyHand()], turn: 0 };
+}
+function sgPosKey(st){
+  var s = st.turn + "|";
+  for(var i = 0; i < 81; i++){
+    var p = st.board[i];
+    s += p ? (p.o + p.t + (p.pr ? "+" : "")) : ".";
+    s += ",";
+  }
+  for(var sd = 0; sd < 2; sd++) SG_TYPES.forEach(function(t){ s += (st.hands[sd][t] || 0) + ","; });
+  return s;
+}
+/* ---- CPU：駒の価値を読む2手読み（自分の手＋相手の最善応手）。最善付近からランダムに選ぶ ---- */
+function sgEval(st, side){
+  var score = 0, i, p;
+  for(i = 0; i < 81; i++){
+    p = st.board[i]; if(!p) continue;
+    var v = p.pr ? (SG_PROMO_VAL[p.t] || SG_VAL[p.t]) : SG_VAL[p.t];
+    score += p.o === side ? v : -v;
+  }
+  SG_TYPES.forEach(function(t){
+    score += (st.hands[side][t] || 0) * SG_HAND_VAL[t];
+    score -= (st.hands[1 - side][t] || 0) * SG_HAND_VAL[t];
+  });
+  return score;
+}
+function sgCpuPick(st){
+  var side = st.turn;
+  var moves = (st.legalMoves && st.legalMoves.length) ? st.legalMoves : sgLegalMoves(st, side);
+  if(!moves.length) return null;
+  var best = -Infinity, scored = [];
+  moves.forEach(function(mv){
+    var c = sgClone(st); sgDoMove(c, mv);
+    var oppMoves = sgLegalMoves(c, 1 - side);
+    var val;
+    if(!oppMoves.length){
+      val = 1000000; /* 詰ませた */
+    } else {
+      var worst = Infinity;
+      oppMoves.forEach(function(om){
+        var c2 = sgClone(c); sgDoMove(c2, om);
+        var e = sgEval(c2, side);
+        if(e < worst) worst = e;
+      });
+      val = worst;
+    }
+    scored.push({ mv: mv, val: val });
+    if(val > best) best = val;
+  });
+  var near = scored.filter(function(s){ return s.val >= best - 80; });
+  return near[Math.floor(Math.random() * near.length)].mv;
+}
+/* ---- 対局の進行・描画 ---- */
+var sgGame = null, sgSel = null, sgPromoPending = null, sgTimer = null;
+function sgHumanTurn(){
+  if(!sgGame || sgGame.over) return false;
+  if(sgGame.mode === "2p") return true;
+  return sgGame.turn === 0;
+}
+/* 千日手の判定：同一局面が4回現れたら成立。成立までの流れの中で、一方の側が
+   自分の手をすべて王手にしていた場合（連続王手の千日手）は、その側の負けになる
+   （公式ルールどおり）。戻り値 {draw:true} または {draw:false, winner}。 */
+function sgJudgeRepetition(st){
+  var keys = st.posKeys || [];
+  var checks = st.moveChecks || [];
+  var first = keys.indexOf(sgPosKey(st));
+  var n = keys.length - 1; /* 打たれた手数。keys[i] は i 手目を打った後の局面 */
+  if(first < 0) return { draw: true };
+  var perpetual = [];
+  for(var s = 0; s < 2; s++){
+    var has = false, all = true;
+    for(var i = first; i < n; i++){
+      if(i % 2 !== s) continue; /* i 手目の手番は先手(0)から交互。keys[first] の手番と i の偶奇は一致する */
+      has = true;
+      if(!checks[i]){ all = false; break; }
+    }
+    if(has && all) perpetual.push(s);
+  }
+  if(perpetual.length === 1) return { draw: false, winner: 1 - perpetual[0] };
+  return { draw: true };
+}
+function sgRefresh(st){
+  st.check = sgInCheck(st, st.turn);
+  st.legalMoves = sgLegalMoves(st, st.turn);
+  if(st.over) return;
+  if(!st.legalMoves.length){ st.over = true; st.winner = 1 - st.turn; st.endReason = "mate"; return; }
+  if((st.posCounts[sgPosKey(st)] || 0) >= 4){
+    var judge = sgJudgeRepetition(st);
+    st.over = true;
+    if(judge.draw){ st.draw = true; st.endReason = "rep"; }
+    else { st.winner = judge.winner; st.endReason = "repcheck"; }
+    return;
+  }
+  if(st.moveCount >= 300){ st.over = true; st.draw = true; st.endReason = "long"; }
+}
+function sgNewGame(mode){
+  clearTimeout(sgTimer);
+  var st = sgInitialState();
+  st.mode = mode || (sgGame ? sgGame.mode : "cpu");
+  st.over = false; st.winner = -1; st.draw = false; st.endReason = "";
+  st.lastMove = null; st.moveCount = 0;
+  st.posCounts = {}; st.posCounts[sgPosKey(st)] = 1;
+  st.posKeys = [sgPosKey(st)]; /* 局面の履歴（千日手判定用） */
+  st.moveChecks = []; /* 各手が王手だったか（連続王手の千日手判定用） */
+  st.check = false; st.legalMoves = [];
+  sgGame = st; sgSel = null; sgPromoPending = null;
+  $("sg-promo-modal").classList.remove("show");
+  $("sg-resign-modal").classList.remove("show");
+  sgSyncModeBtns();
+  sgRefresh(st);
+  renderShogi();
+}
+function sgSyncModeBtns(){
+  var cpu = !sgGame || sgGame.mode !== "2p";
+  $("sg-mode-cpu").classList.toggle("on", cpu);
+  $("sg-mode-2p").classList.toggle("on", !cpu);
+}
+function sgUiApply(mv){
+  var st = sgGame;
+  if(!st || st.over) return;
+  sgDoMove(st, mv);
+  st.moveCount++;
+  st.lastMove = { from: mv.from, to: mv.to };
+  var key = sgPosKey(st);
+  st.posCounts[key] = (st.posCounts[key] || 0) + 1;
+  if(!st.posKeys) st.posKeys = [];
+  st.posKeys.push(key);
+  if(!st.moveChecks) st.moveChecks = [];
+  st.moveChecks.push(sgInCheck(st, st.turn)); /* turn は受け側に替わっている：その手が王手だったか */
+  sgSel = null; sgPromoPending = null;
+  gsSfx("play"); /* 駒を打つ音 */
+  sgRefresh(st);
+  if(st.over && !st.draw) gsSfx("win");
+  renderShogi();
+  sgMaybeCpu();
+}
+function sgMaybeCpu(){
+  var st = sgGame;
+  if(!st || st.over || st.mode !== "cpu" || st.turn !== 1) return;
+  clearTimeout(sgTimer);
+  sgTimer = setTimeout(function(){
+    if(sgGame !== st || st.over) return;
+    if(!$("scr-shogi").classList.contains("on")) return; /* 画面を離れていたら、戻ったときに sgMaybeCpu が再予約する */
+    var mv = sgCpuPick(st);
+    if(mv) sgUiApply(mv);
+  }, 350);
+}
+function sgRenderHand(el, st, side){
+  el.innerHTML = "";
+  var label = document.createElement("span");
+  label.className = "sg-hand-label";
+  label.textContent = side === 0 ? "先手の持ち駒" : "後手の持ち駒";
+  el.appendChild(label);
+  var any = false;
+  SG_TYPES.forEach(function(t){
+    var n = st.hands[side][t] || 0;
+    if(!n) return;
+    any = true;
+    var b = document.createElement("button");
+    b.className = "sg-hpiece";
+    if(sgSel && sgSel.kind === "hand" && sgSel.side === side && sgSel.type === t) b.classList.add("sel");
+    b.innerHTML = (side === 1 ? '<span class="sg-flip">' + SG_NAME[t] + "</span>" : SG_NAME[t]) +
+      (n > 1 ? ' <span class="sg-hcount">×' + n + "</span>" : "");
+    b.disabled = !(sgHumanTurn() && st.turn === side);
+    b.addEventListener("click", function(){ sgHandTap(side, t); });
+    el.appendChild(b);
+  });
+  if(!any){
+    var none = document.createElement("span");
+    none.className = "sg-none";
+    none.textContent = "なし";
+    el.appendChild(none);
+  }
+}
+function renderShogi(){
+  var st = sgGame;
+  if(!st) return;
+  sgRenderHand($("sg-hand-gote"), st, 1);
+  sgRenderHand($("sg-hand-sente"), st, 0);
+  var targets = {};
+  if(sgSel && !st.over && sgHumanTurn()){
+    st.legalMoves.forEach(function(mv){
+      if(sgSel.kind === "board" && mv.from === sgSel.idx) targets[mv.to] = true;
+      if(sgSel.kind === "hand" && mv.drop && mv.piece === sgSel.type) targets[mv.to] = true;
+    });
+  }
+  var bd = $("sg-board");
+  bd.innerHTML = "";
+  for(var i = 0; i < 81; i++){
+    (function(idx){
+      var cell = document.createElement("button");
+      cell.className = "sg-cell";
+      var p = st.board[idx];
+      if(p){
+        var sp = document.createElement("span");
+        var nm = sgPieceName(p);
+        sp.className = "sg-p" + (p.o === 1 ? " gote" : "") + (nm.length >= 2 && p.t !== "OU" ? " small" : "");
+        sp.textContent = nm;
+        cell.appendChild(sp);
+      }
+      if(sgSel && sgSel.kind === "board" && sgSel.idx === idx) cell.classList.add("sel");
+      if(targets[idx]) cell.classList.add("target");
+      if(st.lastMove && (st.lastMove.to === idx || st.lastMove.from === idx)) cell.classList.add("last");
+      if(p && p.t === "OU" && p.o === st.turn && st.check) cell.classList.add("kingcheck");
+      cell.addEventListener("click", function(){ sgCellTap(idx); });
+      bd.appendChild(cell);
+    })(i);
+  }
+  var status = $("sg-status");
+  var res = $("sg-result");
+  if(st.over){
+    var txt;
+    if(st.draw) txt = "🤝 引き分けだよ（" + (st.endReason === "rep" ? "千日手：同じ場面が 4回" : "300手を 超えた") + "）";
+    else if(st.mode === "cpu") txt = st.winner === 0 ? "🎉 あなたの勝ち！" : "CPUの勝ち";
+    else txt = st.winner === 0 ? "🎉 先手の勝ち！" : "🎉 後手の勝ち！";
+    if(!st.draw && st.endReason === "repcheck") txt += "（連続王手の千日手だよ）";
+    status.textContent = txt;
+    res.textContent = txt + " 「もう1回」で また 遊べるよ。";
+    res.classList.add("show");
+    $("sg-again").style.display = "block";
+    $("sg-resign").disabled = true;
+  } else {
+    res.classList.remove("show");
+    $("sg-again").style.display = "none";
+    $("sg-resign").disabled = false;
+    var turnTxt;
+    if(st.mode === "cpu") turnTxt = st.turn === 0 ? "あなたの番（先手）だよ" : "CPUが 考え中…（後手）";
+    else turnTxt = st.turn === 0 ? "先手の番だよ" : "後手の番だよ";
+    status.innerHTML = (st.check ? '<span class="sg-check">王手！ </span>' : "") + turnTxt;
+  }
+}
+function sgCellTap(i){
+  var st = sgGame;
+  if(!st || st.over || sgPromoPending) return;
+  if(!sgHumanTurn()) return;
+  if(sgSel){
+    var cands = st.legalMoves.filter(function(mv){
+      if(sgSel.kind === "board") return mv.from === sgSel.idx && mv.to === i;
+      return mv.drop && mv.piece === sgSel.type && mv.to === i;
+    });
+    if(cands.length === 1){ sgUiApply(cands[0]); return; }
+    if(cands.length >= 2){ /* 成る／成らないの選択が必要 */
+      sgPromoPending = cands;
+      $("sg-promo-modal").classList.add("show");
+      return;
+    }
+  }
+  var p = st.board[i];
+  if(p && p.o === st.turn){
+    if(sgSel && sgSel.kind === "board" && sgSel.idx === i) sgSel = null;
+    else sgSel = { kind: "board", idx: i };
+  } else sgSel = null;
+  renderShogi();
+}
+function sgHandTap(side, t){
+  var st = sgGame;
+  if(!st || st.over || sgPromoPending) return;
+  if(!sgHumanTurn() || st.turn !== side) return;
+  if(sgSel && sgSel.kind === "hand" && sgSel.side === side && sgSel.type === t) sgSel = null;
+  else sgSel = { kind: "hand", side: side, type: t };
+  renderShogi();
+}
+$("sg-promo-yes").addEventListener("click", function(){
+  $("sg-promo-modal").classList.remove("show");
+  if(!sgPromoPending) return;
+  var mv = null;
+  sgPromoPending.forEach(function(m){ if(m.promote) mv = m; });
+  sgPromoPending = null;
+  if(mv) sgUiApply(mv);
+});
+$("sg-promo-no").addEventListener("click", function(){
+  $("sg-promo-modal").classList.remove("show");
+  if(!sgPromoPending) return;
+  var mv = null;
+  sgPromoPending.forEach(function(m){ if(!m.promote) mv = m; });
+  sgPromoPending = null;
+  if(mv) sgUiApply(mv);
+});
+$("sg-resign").addEventListener("click", function(){
+  if(!sgGame || sgGame.over) return;
+  $("sg-resign-modal").classList.add("show");
+});
+$("sg-resign-no").addEventListener("click", function(){ $("sg-resign-modal").classList.remove("show"); });
+$("sg-resign-yes").addEventListener("click", function(){
+  $("sg-resign-modal").classList.remove("show");
+  var st = sgGame;
+  if(!st || st.over) return;
+  clearTimeout(sgTimer);
+  var loser = st.mode === "cpu" ? 0 : st.turn; /* CPU対戦での投了は人間（先手）の負け */
+  st.over = true; st.draw = false; st.winner = 1 - loser; st.endReason = "resign";
+  sgSel = null;
+  renderShogi();
+});
+$("sg-again").addEventListener("click", function(){ sgNewGame(sgGame ? sgGame.mode : "cpu"); });
+$("sg-restart").addEventListener("click", function(){ sgNewGame(sgGame ? sgGame.mode : "cpu"); });
+$("sg-mode-cpu").addEventListener("click", function(){
+  if(sgGame && sgGame.mode === "cpu") return;
+  sgNewGame("cpu");
+});
+$("sg-mode-2p").addEventListener("click", function(){
+  if(sgGame && sgGame.mode === "2p") return;
+  sgNewGame("2p");
 });
 var backs = document.querySelectorAll("[data-back]");
 for(var bi=0; bi<backs.length; bi++) backs[bi].addEventListener("click", function(){ persist(); showScreen("scr-home"); });
