@@ -255,8 +255,10 @@
   .tw-room.sword .tw-num{color:#1565c0;}
   .tw-room.magic{background:linear-gradient(#d9c8f2,#b39ddb); border-color:#6a4a9e;}
   .tw-room.magic .tw-num{color:#6a1b9a;}
-  .tw-room.potion .tw-num{color:#ad1457;}
-  /* 呪いの剣（÷）：暗い紫で危険な見た目にして、プラスの剣と一目で区別する */
+  /* 毒（−）：毒々しい緑で、くらうと力が減ることが分かる見た目にする */
+  .tw-room.poison{background:linear-gradient(#c5e1a5,#7cb342); border-color:#33691e;}
+  .tw-room.poison .tw-num{color:#1b5e20;}
+  /* 呪い（÷）：暗い紫で危険な見た目にして、プラスの剣と一目で区別する */
   .tw-room.divide{background:linear-gradient(#5b4670,#3a2a52); border-color:#241733;}
   .tw-room.divide .tw-num{color:#ffab91;}
   .tw-room.boss{background:linear-gradient(#eec3da,#cf93b4); border-color:#7d4a6d;}
@@ -1102,19 +1104,19 @@
           <li>敵の部屋は、勇者の数字が 敵より 大きいときだけ 倒せるよ。倒すと、勇者の数字に 敵の数字が 増えるよ。同じ数字では 負けちゃうから ダメだよ。</li>
           <li>今は 勝てない敵は 暗く なっているよ。タップしても「今は勝てない」と 教えてくれるよ。</li>
         </ul>
-        <h4>🎁 アイテムの部屋</h4>
+        <h4>🎁 アイテムと 罠の部屋</h4>
         <ul>
           <li>剣🗡️（+数字）：入ると 勇者が その分 強くなるよ。</li>
           <li>魔法の剣✨（×数字）：入ると 勇者の数字が その倍に なるよ。数字が 大きくなってから 取ると おトク！</li>
-          <li>ポーション🧪（−数字）：入ると 勇者が その分 弱く なっちゃう。塔の 途中に あると、通らなきゃ いけないことも あるよ（1より 小さくは ならないよ）。</li>
-          <li>呪いの剣🗡️（÷数字）：暗い紫の部屋。入ると 勇者の数字が その数で 割られちゃう（割り切れないときは 切り上げ、1より 小さくは ならないよ）。数字が 小さいうちに 踏むと ダメージが 小さいよ。</li>
+          <li>毒☠️（−数字）：毒々しい緑の部屋。入ると 毒を くらって、勇者が その分 弱く なっちゃう。塔の 途中に あると、通らなきゃ いけないことも あるよ（1より 小さくは ならないよ）。</li>
+          <li>呪い🧿（÷数字）：暗い紫の部屋。入ると 呪いで 勇者の数字が その数で 割られちゃう（割り切れないときは 切り上げ、1より 小さくは ならないよ）。数字が 小さいうちに 踏むと ダメージが 小さいよ。</li>
         </ul>
         <h4>↩️ こまったら</h4>
         <ul>
           <li>「1手もどす」で 勇者の数字と 部屋の状態を 1つ前に 戻せるよ。</li>
           <li>攻められる部屋が どこにも なくなると「つんだ！」と 表示されるよ。もどすか、はじめから やり直そう。</li>
           <li>どのステージも、かならず ボスを 倒せる順番が あるように 作っているよ。塔を 行ったり来たりして、強くなる順番を 考えてみよう。</li>
-          <li>ステージ4からは、光っている部屋を 適当に 攻めるだけでは クリアできないよ。×の剣を 取るタイミングや、÷・−の部屋を いつ踏むかを よく考えよう。</li>
+          <li>ステージ4からは、光っている部屋を 適当に 攻めるだけでは クリアできないよ。クリアできる順番は ほんの少しだけ。×の剣を 取るタイミングや、毒・呪いの部屋を いつ踏むかを よく考えよう。順番を 間違えると、あと少しのところで 数字が 届かなくなるよ。</li>
           <li>「🎲 ランダム」を押すと、そのたびに 新しいステージが 作られるよ。クリアした回数も 記録されるよ。</li>
         </ul>
       </div>
@@ -9726,15 +9728,16 @@ $("go-parking").addEventListener("click", function(){
 /* ================= TOWER（タワーパズル） =================
    塔攻略の数字パズル：各塔は下から順にしか攻められない。勇者の数字が敵より
    大きいときだけ倒せて、倒すと敵の数字が勇者に加わる。剣（+N）・魔法の剣（×N）・
-   ポーション（−N、下限1）・呪いの剣（÷N、切り上げ・下限1）の部屋もある。
+   毒（−N、下限1）・呪い（÷N、切り上げ・下限1）の部屋もある。
    どれかの塔の最上段のボスを倒したらクリア。
    部屋エンコード：["e",値] 敵 / ["b",値] ボス / ["s",値] 剣 / ["x",値] 魔法の剣 /
-   ["p",値] ポーション / ["d",値] 呪いの剣。塔の部屋は「下→上」の順に並べる。
-   固定ステージは twSolveStage（内部ソルバー）で解けることを検証済みで、さらに
-   ステージ4以降は3つの単純な貪欲戦略（左の塔から順／倒せる敵の中で一番弱い敵から／
-   一番強い敵から）が全て失敗することも検証して採用している
-   （＝順番を考えないとクリアできない設計）。
-   ランダムステージも twGenRandomStage が同じ条件で生成・検証する。 */
+   ["p",値] 毒 / ["d",値] 呪い。塔の部屋は「下→上」の順に並べる。
+   難易度設計（ステージ4以降）：塔の数ではなく「クリア可能なルートの少なさ」で
+   難しくしている。twCountRoutes で攻略順序の総数を数え、中盤は3通り以下・
+   終盤は一意解、正解ルートでもボスをわずかに上回るだけ（超過はボスの15%以内）
+   というタイトな数値設計を、3つの単純な貪欲戦略（左の塔から順／倒せる敵の中で
+   一番弱い敵から／一番強い敵から）の全滅とあわせて検証して採用している。
+   ランダムステージも twGenRandomStage が同じ指標で生成・検証する。 */
 var TW_MONSTERS = ["🧌","💀","👻","🦇","🕷️","🐺","👺","🦂","🐗","🧟"];
 var TW_STAGES = [
   { hero: 10, towers: [
@@ -9750,36 +9753,38 @@ var TW_STAGES = [
     [["e",15],["s",25],["e",45]],
     [["e",22],["d",2],["x",2],["e",60]]
   ]},
-  { hero: 20, towers: [
-    [["e",35],["e",45],["p",95],["b",360]],
-    [["x",2],["e",25],["s",50],["e",240]],
-    [["s",20],["d",3],["e",15],["e",95]]
-  ]},
   { hero: 25, towers: [
-    [["e",10],["e",25],["x",2],["e",825]],
-    [["e",20],["e",25],["e",105],["s",125]],
-    [["p",5],["e",295],["e",435]],
-    [["d",2],["e",920],["s",1260],["b",3490]]
+    [["e",20],["s",25],["b",4350]],
+    [["e",185],["d",2],["s",80],["e",400]],
+    [["e",105],["e",360],["e",740]],
+    [["x",2],["p",290],["e",1230],["e",2420]]
   ]},
   { hero: 30, towers: [
-    [["s",10],["e",35],["x",2],["s",685],["e",2970]],
-    [["e",240],["d",3],["e",3615],["b",6160]],
-    [["e",20],["e",140],["x",2],["e",1980]],
-    [["e",75],["e",140],["p",130],["e",160]]
+    [["e",125],["d",2],["e",900],["b",11720]],
+    [["e",70],["e",115],["e",1760]],
+    [["p",185],["e",490],["e",3050],["e",5820]],
+    [["s",10],["x",2],["s",125],["e",345]]
+  ]},
+  { hero: 35, towers: [
+    [["e",30],["e",215],["e",150]],
+    [["e",120],["e",1190],["e",9050],["s",10650]],
+    [["x",2],["d",3],["b",28070]],
+    [["e",530],["e",180],["s",235],["e",700]],
+    [["p",520],["e",1760],["x",2],["e",2630]]
   ]},
   { hero: 40, towers: [
-    [["e",25],["e",55],["e",90],["e",100]],
-    [["p",75],["e",160],["e",1435],["e",2140]],
-    [["s",10],["x",2],["e",145],["s",545]],
-    [["e",50],["d",2],["x",2],["e",430]],
-    [["d",2],["s",610],["e",3790],["b",8130]]
+    [["e",2260],["e",7910],["p",6215],["x",2]],
+    [["e",295],["p",130],["s",180],["x",2]],
+    [["e",35],["d",3],["e",13440],["b",43860]],
+    [["e",65],["e",100],["e",70],["s",50]],
+    [["e",195],["e",1210],["e",3500]]
   ]},
   { hero: 50, towers: [
-    [["s",15],["e",75],["e",135],["e",625],["x",2]],
-    [["e",40],["e",115],["e",2620],["e",9850],["x",3]],
-    [["s",10],["e",95],["d",2],["e",185]],
-    [["p",100],["e",125],["e",240],["e",350],["s",1455]],
-    [["d",2],["p",270],["e",4725],["b",15520]]
+    [["e",4560],["e",10460],["x",2]],
+    [["e",2170],["s",750],["e",4580],["e",5550]],
+    [["e",45],["p",10],["s",25],["e",50]],
+    [["e",135],["e",255],["s",230],["x",2]],
+    [["e",840],["p",1465],["d",2],["b",46820]]
   ]}
 ];
 var twState = {
@@ -9828,6 +9833,75 @@ function twSolveStage(def){
   }
   var prog0 = def.towers.map(function(){ return 0; });
   return dfs(prog0, def.hero) ? path.slice() : null;
+}
+/* クリア可能なルート（攻略順序）の総数を数える。cap で打ち切り
+   （戻り値が cap に達したら「cap 以上ある」という意味）。
+   状態は「各塔の進行度＋勇者の数字」で、同じ状態からの勝ちルート数は
+   それまでの経路によらないのでメモ化できる。 */
+function twCountRoutes(def, cap){
+  var boss = twBossInfo(def);
+  if(boss.tower < 0) return 0;
+  var memo = {};
+  function dfs(prog, hero){
+    if(prog[boss.tower] > boss.idx) return 1;
+    var key = prog.join(",") + "|" + hero;
+    if(memo[key] !== undefined) return memo[key];
+    var total = 0;
+    for(var t = 0; t < def.towers.length; t++){
+      var idx = prog[t];
+      if(idx >= def.towers[t].length) continue;
+      var nh = twRoomResult(hero, def.towers[t][idx]);
+      if(nh === null) continue;
+      prog[t]++;
+      total += dfs(prog, nh);
+      prog[t]--;
+      if(total >= cap){ total = cap; break; }
+    }
+    memo[key] = total;
+    return total;
+  }
+  return dfs(def.towers.map(function(){ return 0; }), def.hero);
+}
+/* 勝ちルートを列挙する（総数が cap 以下のときだけ routes が返る）。
+   各ルートは { path:[塔番号...], heroAtBoss: ボスに挑む直前の勇者値 }。
+   ボス超過のタイトさ（heroAtBoss がボスをどれだけ上回るか）の検証に使う。 */
+function twWinningRoutes(def, cap){
+  var boss = twBossInfo(def);
+  var cnt = twCountRoutes(def, cap + 1);
+  if(cnt > cap) return { count: cnt, capped: true, routes: null };
+  var routes = [];
+  var lastHeroAtBoss = 0;
+  function dfs(prog, hero, path){
+    if(prog[boss.tower] > boss.idx){
+      routes.push({ path: path.slice(), heroAtBoss: lastHeroAtBoss });
+      return;
+    }
+    for(var t = 0; t < def.towers.length; t++){
+      var idx = prog[t];
+      if(idx >= def.towers[t].length) continue;
+      var nh = twRoomResult(hero, def.towers[t][idx]);
+      if(nh === null) continue;
+      var saved = lastHeroAtBoss;
+      if(t === boss.tower && idx === boss.idx) lastHeroAtBoss = hero;
+      prog[t]++; path.push(t);
+      dfs(prog, nh, path);
+      path.pop(); prog[t]--;
+      lastHeroAtBoss = saved;
+    }
+  }
+  dfs(def.towers.map(function(){ return 0; }), def.hero, []);
+  return { count: routes.length, capped: false, routes: routes };
+}
+/* 全ての勝ちルートで、ボスに挑む勇者値の超過率が maxRatio 以内か
+   （＝正解でもギリギリ、惜しい別ルートでは届かないタイトさの検証） */
+function twRoutesTight(def, maxRoutes, maxRatio){
+  var wr = twWinningRoutes(def, maxRoutes);
+  if(wr.capped || !wr.routes || !wr.routes.length) return false;
+  var boss = twBossInfo(def);
+  for(var i = 0; i < wr.routes.length; i++){
+    if((wr.routes[i].heroAtBoss - boss.value) / boss.value > maxRatio) return false;
+  }
+  return true;
 }
 /* 貪欲シミュレータ：単純な戦略でクリアできるかを試す。
    mode "left"   = 入れる部屋の中で一番左の塔から順に攻める
@@ -9917,68 +9991,95 @@ function twAllEnemiesBeatable(def){
 }
 /* ---------- ランダムステージ生成 ----------
    「意図した攻略順（意図パス）」に沿って値を割り当てるので、候補は必ず解ける。
-   その上で（解の長さ・数値の大きさ・貪欲全滅・飾りの敵なし）を検証し、
-   通ったものだけを採用する。条件は段階的に緩めるが、通常は最初の条件で見つかる。 */
+   敵の値は意図パスの時点の勇者値に近いタイトな値が中心で、ボスは意図パスで
+   挑む勇者値の 87〜98.5% に置く（＝正解でもギリギリしか届かない）。
+   その上で twGenRandomStage が（ルート数・タイトさ・貪欲全滅・飾りの敵なし）を
+   検証し、通ったものだけを採用する。条件は段階的に緩めるが、最後の段階でも
+   「解あり＋貪欲全滅」は維持する。 */
 function twRnd(a, b){ return a + Math.random() * (b - a); }
 function twRi(a, b){ return Math.floor(twRnd(a, b + 1)); }
 function twNiceFloor(v, step){ return Math.max(step, Math.floor(v / step) * step); }
 function twGenCandidate(o){
   var nt = o.heights.length;
   var bossTower = twRi(0, nt - 1);
-  var slots = [];
-  for(var t = 0; t < nt; t++) for(var i = 0; i < o.heights[t]; i++){
-    if(t === bossTower && i === o.heights[t] - 1) continue;
-    slots.push([t, i]);
-  }
-  for(var k = slots.length - 1; k > 0; k--){
-    var j = twRi(0, k), tmp = slots[k]; slots[k] = slots[j]; slots[j] = tmp;
-  }
   var types = [];
   for(var t2 = 0; t2 < nt; t2++){
     types.push([]);
     for(var i2 = 0; i2 < o.heights[t2]; i2++) types[t2].push("e");
   }
   types[bossTower][o.heights[bossTower] - 1] = "b";
+  /* アイテムを置けるスロット：ボス以外、かつ各塔の一番下は入口の門番として
+     必ず敵にする（アイテムが塔の入口にあると順番の自由度が増えてルートが増える） */
+  var slots = [];
+  for(var t = 0; t < nt; t++) for(var i = 0; i < o.heights[t]; i++){
+    if(t === bossTower && i === o.heights[t] - 1) continue;
+    if(i === 0) continue;
+    slots.push([t, i]);
+  }
+  for(var k = slots.length - 1; k > 0; k--){
+    var j = twRi(0, k), tmp = slots[k]; slots[k] = slots[j]; slots[j] = tmp;
+  }
   var plan = [];
   for(var a = 0; a < (o.items.x || 0); a++) plan.push("x");
   for(var b2 = 0; b2 < (o.items.d || 0); b2++) plan.push("d");
   for(var c = 0; c < (o.items.p || 0); c++) plan.push("p");
   for(var d2 = 0; d2 < (o.items.s || 0); d2++) plan.push("s");
   if(plan.length > slots.length) return null;
-  plan.forEach(function(ty, n){ var s = slots[n]; types[s[0]][s[1]] = ty; });
-  /* 意図パス：塔順を保つランダムなインターリーブ */
+  /* 毒・呪いのどちらか1つはボス塔の途中に置き、必ず踏む罠にする */
+  var hzIdx = -1;
+  for(var hz = 0; hz < plan.length; hz++) if(plan[hz] === "d" || plan[hz] === "p"){ hzIdx = hz; break; }
+  var rest = slots.slice();
+  if(hzIdx >= 0){
+    var bossSlots = rest.filter(function(s){ return s[0] === bossTower; });
+    if(bossSlots.length){
+      var bs = bossSlots[twRi(0, bossSlots.length - 1)];
+      types[bs[0]][bs[1]] = plan[hzIdx];
+      plan.splice(hzIdx, 1);
+      rest = rest.filter(function(s){ return !(s[0] === bs[0] && s[1] === bs[1]); });
+    }
+  }
+  plan.forEach(function(ty, n){ var s = rest[n]; if(s) types[s[0]][s[1]] = ty; });
+  /* 意図パス：ボス以外の全部屋を塔順を保ってインターリーブし、ボスは最後 */
   var remain = o.heights.slice();
+  remain[bossTower]--;
+  var totalNonBoss = remain.reduce(function(x, y){ return x + y; }, 0);
   var path = [];
-  var totalRooms = o.heights.reduce(function(x, y){ return x + y; }, 0);
-  for(var n2 = 0; n2 < totalRooms; n2++){
+  for(var n2 = 0; n2 < totalNonBoss; n2++){
     var avail = [];
     for(var t3 = 0; t3 < nt; t3++) if(remain[t3] > 0) avail.push(t3);
     var pick = avail[twRi(0, avail.length - 1)];
     path.push(pick); remain[pick]--;
   }
+  path.push(bossTower);
   var towers = types.map(function(col){ return col.map(function(ty){ return [ty, 0]; }); });
   var prog = o.heights.map(function(){ return 0; });
   var h = o.hero;
   for(var s2 = 0; s2 < path.length; s2++){
     var tt = path[s2], ii = prog[tt]++;
     var ty2 = types[tt][ii], v;
+    var step = h < 400 ? 5 : 10;
     if(ty2 === "e"){
-      v = twNiceFloor(h * twRnd(0.45, 0.88), 5);
-      if(v >= h) v = twNiceFloor(h * 0.8, 5);
-      if(v < 5) v = Math.max(1, Math.min(h - 1, 3));
+      /* 敵は全て意図パスの勇者値に近いタイトな値にする。弱い敵がいると
+         別ルートが通ってしまう（ルート数を少なく保つための要） */
+      var frac = twRnd(0.80, 0.96);
+      v = twNiceFloor(h * frac, step);
+      if(v >= h) v = twNiceFloor(h * 0.9, step);
+      if(v >= h) v = h - 1;
+      if(v < 1) v = 1;
       towers[tt][ii][1] = v; h += v;
     } else if(ty2 === "b"){
-      v = twNiceFloor(h * twRnd(0.62, 0.95), 10);
-      if(v >= h) v = twNiceFloor(h * 0.9, 10);
+      v = twNiceFloor(h * twRnd(0.87, 0.985), 10);
+      if(v >= h) v = twNiceFloor(h * 0.93, 10);
+      if(v >= h) v = h - 1;
       towers[tt][ii][1] = v; h += v;
     } else if(ty2 === "s"){
-      v = twNiceFloor(h * twRnd(0.18, 0.6), 5);
+      v = twNiceFloor(h * twRnd(0.15, 0.55), 5);
       towers[tt][ii][1] = v; h += v;
     } else if(ty2 === "x"){
-      v = Math.random() < 0.7 ? 2 : 3;
+      v = Math.random() < 0.75 ? 2 : 3;
       towers[tt][ii][1] = v; h *= v;
     } else if(ty2 === "p"){
-      v = twNiceFloor(h * twRnd(0.1, 0.32), 5);
+      v = twNiceFloor(h * twRnd(0.08, 0.30), 5);
       if(v >= h) v = Math.max(1, Math.floor(h / 2));
       towers[tt][ii][1] = v; h = Math.max(1, h - v);
     } else if(ty2 === "d"){
@@ -9996,17 +10097,27 @@ function twRandomParams(){
     heights: heights,
     hero: 25 + 5 * Math.floor(Math.random() * 6), /* 25〜50 */
     items: {
-      s: 2 + Math.floor(Math.random() * 2),
-      x: 1 + Math.floor(Math.random() * 2),
-      p: 1 + Math.floor(Math.random() * 2),
-      d: 1 + Math.floor(Math.random() * 2)
+      /* アイテムが多いと順番の自由度が増えてルートが増えるので少なめに */
+      s: 2 + (Math.random() < 0.35 ? 1 : 0),
+      x: 1,
+      p: 1 + (Math.random() < 0.25 ? 1 : 0),
+      d: 1
     }
   };
 }
 function twGenRandomStage(){
-  for(var phase = 0; phase < 3; phase++){
-    var tries = phase === 0 ? 300 : 100;
-    for(var i = 0; i < tries; i++){
+  /* 採用条件は固定ステージと同じ指標：
+     phase 0 = ルート数3以下＋全ルートのボス超過15%以内＋貪欲全滅＋飾りの敵なし
+     phase 1 = ルート数5以下＋超過22%以内＋貪欲全滅（少し緩和）
+     phase 2 = 解あり＋貪欲全滅（最低限の保証は崩さない） */
+  var phases = [
+    { tries: 500, maxRoutes: 3, maxRatio: 0.15, beatable: true },
+    { tries: 200, maxRoutes: 5, maxRatio: 0.22, beatable: false },
+    { tries: 200, maxRoutes: 0, maxRatio: 0, beatable: false }
+  ];
+  for(var phase = 0; phase < phases.length; phase++){
+    var ph = phases[phase];
+    for(var i = 0; i < ph.tries; i++){
       var def = twGenCandidate(twRandomParams());
       if(!def) continue;
       var sol = twSolveStage(def);
@@ -10019,14 +10130,10 @@ function twGenRandomStage(){
         });
       });
       if(maxV > 20000) continue;
-      if(phase === 0){
-        if(!twGreedyAllFail(def)) continue;
-        if(!twAllEnemiesBeatable(def)) continue;
-      } else if(phase === 1){
-        var fails = (twGreedyRun(def, "left") ? 0 : 1) +
-                    (twGreedyRun(def, "weak") ? 0 : 1) +
-                    (twGreedyRun(def, "strong") ? 0 : 1);
-        if(fails < 2) continue;
+      if(!twGreedyAllFail(def)) continue;
+      if(ph.maxRoutes > 0){
+        if(!twRoutesTight(def, ph.maxRoutes, ph.maxRatio)) continue;
+        if(ph.beatable && !twAllEnemiesBeatable(def)) continue;
       }
       return def;
     }
@@ -10112,11 +10219,11 @@ function twAttack(t){
   } else if(type === "p"){
     twState.hero = Math.max(1, twState.hero - v);
     gsSfx("pass");
-    twState.msg = "🧪 ポーション… つよさが " + fmtFull(v) + " 下がっちゃった";
+    twState.msg = "☠️ 毒を くらった… つよさが " + fmtFull(v) + " 下がっちゃった";
   } else if(type === "d"){
     twState.hero = Math.max(1, Math.ceil(twState.hero / v));
     gsSfx("pass");
-    twState.msg = "🗡️ 呪いの剣… つよさが " + v + "分の1に なっちゃった";
+    twState.msg = "🧿 呪い… つよさが " + v + "分の1に なっちゃった";
   }
   twState.prog[t]++;
   if(type === "b"){
@@ -10196,7 +10303,7 @@ function twRender(){
         var cls = "tw-room";
         if(r[0] === "s") cls += " sword";
         else if(r[0] === "x") cls += " magic";
-        else if(r[0] === "p") cls += " potion";
+        else if(r[0] === "p") cls += " poison";
         else if(r[0] === "d") cls += " divide";
         else if(r[0] === "b") cls += " boss";
         var state = i < twState.prog[t] ? "done" : (i === twState.prog[t] ? "now" : "locked");
@@ -10220,8 +10327,8 @@ function twRender(){
         else if(r[0] === "b") ico.textContent = "👹";
         else if(r[0] === "s") ico.textContent = "🗡️";
         else if(r[0] === "x") ico.textContent = "✨🗡️";
-        else if(r[0] === "d") ico.textContent = "🗡️";
-        else ico.textContent = "🧪";
+        else if(r[0] === "d") ico.textContent = "🧿";
+        else ico.textContent = "☠️";
         d.appendChild(ico);
         d.addEventListener("click", function(){
           if(i === twState.prog[t]) twAttack(t);
