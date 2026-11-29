@@ -39,6 +39,15 @@
     box-shadow:0 3px 0 var(--line);
   }
   .game-card .gc-title{font-size:24px; font-weight:800; display:block;}
+  /* 将棋のマーク：五角形の駒に「将」の字（チェスの駒は使わない） */
+  .sg-piece{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:1.28em; height:1.34em; margin-right:.14em; vertical-align:-.22em;
+    background:linear-gradient(#f8e7b6,#eecf87);
+    clip-path:polygon(50% 0,100% 27%,87% 100%,13% 100%,0 27%);
+    color:#5a3a12; font-size:.8em; font-weight:900; line-height:1;
+    text-shadow:0 1px 0 rgba(255,255,255,.5);
+  }
   .game-card .gc-desc{font-size:15px; color:var(--sub); display:block; margin-top:4px;}
   .game-card .gc-status{font-size:14px; color:var(--accent); font-weight:700; display:block; margin-top:6px;}
   .note-box{
@@ -211,6 +220,13 @@
   .pk-cargo.cl{right:3%; top:11%; width:52%; height:78%;}
   .pk-cargo.cd{top:3%; left:11%; width:78%; height:52%;}
   .pk-cargo.cu{bottom:3%; left:11%; width:78%; height:52%;}
+  /* バス（4マス）：窓がずらっと並ぶ帯でバスらしく見せる */
+  .pk-car.bus{border-radius:7px;}
+  .pk-buswin{position:absolute; pointer-events:none; border:1px solid rgba(0,0,0,.22); border-radius:3px;}
+  .pk-buswin.bwh{left:5%; top:15%; width:90%; height:32%;
+    background:repeating-linear-gradient(to right,#e6f6ff 0 11%, #6d9dbd 11% 14%);}
+  .pk-buswin.bwv{top:5%; left:15%; height:90%; width:32%;
+    background:repeating-linear-gradient(to bottom,#e6f6ff 0 11%, #6d9dbd 11% 14%);}
   /* 向きを示す矢印 */
   .pk-arrow{
     position:absolute; left:50%; top:50%; font-size:15px; line-height:1;
@@ -788,7 +804,7 @@
     </button>
 
     <button class="game-card" id="go-shogi">
-      <span class="gc-title">♟️ 将棋</span>
+      <span class="gc-title"><span class="sg-piece">将</span>将棋</span>
       <span class="gc-desc">CPUと 対戦、または この端末で 2人対戦。動けるマスが 光るから、初めてでも 遊べるよ。</span>
       <span class="gc-status" id="home-shogi-status"></span>
     </button>
@@ -1381,7 +1397,7 @@
       <div class="toggle-row">
         <button class="toggle-btn on" id="mp-game-df">🃏 大富豪</button>
         <button class="toggle-btn" id="mp-game-sv">🌈 七並べ</button>
-        <button class="toggle-btn" id="mp-game-sg">♟️ 将棋</button>
+        <button class="toggle-btn" id="mp-game-sg"><span class="sg-piece">将</span>将棋</button>
       </div>
       <button class="btn-play" id="mp-create" style="width:100%; margin-top:10px;">🏠 部屋を作る</button>
       <div class="field-label" style="margin-top:16px;">部屋に入る（番号を教えてもらったら）</div>
@@ -1399,7 +1415,7 @@
       <div class="field-label">参加者</div>
       <div id="mp-lobby-players"></div>
       <div class="field-label" style="margin-top:12px;" id="mp-opts-label">ルール設定（ホストだけ変えられるよ）</div>
-      <div id="mp-sg-opts" style="display:none; font-size:14px; margin-top:4px;">♟️ 将棋は 2人専用だよ。設定は 特にないよ（ホストが先手、ゲストが後手）。</div>
+      <div id="mp-sg-opts" style="display:none; font-size:14px; margin-top:4px;"><span class="sg-piece">将</span>将棋は 2人専用だよ。設定は 特にないよ（ホストが先手、ゲストが後手）。</div>
       <div class="toggle-row" id="mp-df-opts">
         <button class="toggle-btn" id="mp-opt-rev">🔄 革命：オフ</button>
         <button class="toggle-btn" id="mp-opt-supe3">♠ スペ3：オフ</button>
@@ -1786,7 +1802,7 @@
   <!-- ============ SHOGI ============ -->
   <section id="scr-shogi" class="screen">
     <button class="back-btn" data-back>← ゲーム選択</button>
-    <h1 style="font-size:26px;">♟️ 将棋</h1>
+    <h1 style="font-size:26px;"><span class="sg-piece">将</span>将棋</h1>
     <p class="lead">自分の駒を タップすると、動けるマスが 光るよ。取った駒は 持ち駒として 使えるよ。</p>
 
     <div class="toggle-row">
@@ -4730,7 +4746,7 @@ function mpDefaultSvSettings(){
   var ssv = (save.cards && save.cards.settings && save.cards.settings.sv) || {};
   return { joker: svJokerCount(ssv), tunnel: !!ssv.tunnel };
 }
-function mpGameLabel(game){ return game === "sevens" ? "🌈 七並べ" : (game === "shogi" ? "♟️ 将棋" : "🃏 大富豪"); }
+function mpGameLabel(game){ return game === "sevens" ? "🌈 七並べ" : (game === "shogi" ? "将棋" : "🃏 大富豪"); }
 function mpNewId(){ return "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e9).toString(36); }
 function mpRoomPath(){ return "rooms/" + mp.code; }
 function mpError(msg){
@@ -6527,7 +6543,7 @@ function mpHostStartSg(again){
   st.undoReq = null; st.undoResult = null;
   st.leftSeat = -1;
   st.seatCpu = [false, false];
-  st.lastAction = "♟️ " + names[0] + "（先手） vs " + names[1] + "（後手）。" + names[0] + " の番から スタート！";
+  st.lastAction = names[0] + "（先手） vs " + names[1] + "（後手）。" + names[0] + " の番から スタート！";
   st.updatedAt = Date.now();
   mp.state = st;
   mpSgFxReset(null);
@@ -9454,24 +9470,30 @@ $("go-sudoku").addEventListener("click", function(){
    車は「出る」以外に動かないので、出せる車を繰り返し出す貪欲ソルバーで
    解の存在を完全に判定できる（pkSolveStage）。ステージは逆生成（その時点で
    出られる車を1台ずつ入れていく方式）で作り、全ステージ検証済み。
+   ステージ3以降は車両が密集した設計：pkStageMetrics で占有率・初期に
+   出られる台数・依存の深さ（waves）を計測し、後半は「占有率6割超え・
+   初期に出られるのは1〜2台・深さ7以上」を採用条件にしている。
+   退出アニメーション中の車は、進路判定では「もう空いた」扱いにし、
+   他の車を続けて出せる（複数台の同時退出が可能）。
    車は {x, y, len, dir, color, out, leaving}。x,y は車の左上端マス、
    dir は "U"/"R"/"D"/"L"（向いている方向＝進める方向）。
+   len は 2=普通車 / 3=トラック / 4=バス（窓が並ぶ見た目）。
    描画ロジック（pkTapCar 等）は DOM から切り離してある。 */
 var PK_COLORS = ["#e63946","#3a86ff","#ffb703","#2a9d8f","#8338ec","#fb6f92","#ff7b00","#4cc9f0","#80b918","#00b4d8","#ffd60a","#6a4c93"];
 var PK_DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
 var PK_STAGES = [
   { w:6, h:5, cones:[], cars:[[0,2,2,"D",9],[4,1,2,"L",2],[2,0,2,"U",8],[3,2,2,"U",5]] },
   { w:6, h:6, cones:[], cars:[[0,4,2,"U",0],[1,0,2,"R",6],[2,3,2,"D",5],[3,0,2,"D",9],[0,1,2,"U",1]] },
-  { w:7, h:6, cones:[], cars:[[3,1,2,"D",9],[0,1,2,"D",3],[3,4,2,"R",1],[6,4,2,"U",4],[5,0,3,"D",9],[0,3,2,"L",0]] },
-  { w:7, h:7, cones:[[2,0]], cars:[[5,3,3,"D",2],[0,1,2,"R",4],[5,6,2,"L",6],[1,4,2,"L",3],[4,1,2,"R",4],[6,0,2,"U",3],[3,5,2,"D",10]] },
-  { w:8, h:7, cones:[[1,3]], cars:[[5,2,2,"U",0],[0,1,2,"D",3],[4,3,2,"U",9],[0,6,2,"R",7],[5,0,2,"U",3],[7,3,2,"D",9],[4,5,3,"L",8],[3,6,3,"R",11]] },
-  { w:8, h:8, cones:[[2,3],[1,2]], cars:[[5,5,3,"D",7],[5,0,2,"L",5],[7,4,2,"U",6],[1,5,2,"D",2],[4,4,3,"L",10],[6,2,2,"R",9],[3,4,2,"U",8],[3,6,2,"D",7],[3,0,2,"L",8]] },
-  { w:9, h:8, cones:[[8,7],[4,7]], cars:[[3,1,3,"L",1],[1,2,2,"L",6],[1,0,2,"U",1],[2,3,2,"L",5],[2,4,2,"L",11],[1,3,2,"D",4],[7,1,2,"D",1],[0,5,2,"L",9],[6,0,3,"R",7],[6,4,3,"D",1]] },
-  { w:9, h:9, cones:[[5,0],[1,0],[1,2]], cars:[[4,3,2,"U",8],[7,7,2,"L",10],[5,2,2,"D",10],[3,5,2,"D",6],[5,6,2,"D",10],[3,8,3,"R",7],[2,0,3,"D",5],[6,6,3,"D",2],[2,7,2,"D",11],[7,0,2,"R",0],[1,3,2,"L",2],[0,4,2,"U",0]] }
+  { w:7, h:7, cones:[], cars:[[3,4,2,"U",9],[2,2,4,"R",2],[0,0,4,"R",7],[3,3,2,"L",0],[0,3,3,"D",5],[6,0,4,"D",10],[5,5,2,"R",3],[2,1,3,"L",8]] },
+  { w:8, h:8, cones:[], cars:[[5,3,2,"U",0],[3,2,3,"L",5],[1,1,2,"U",10],[2,1,3,"U",3],[0,2,4,"D",8],[4,0,3,"R",1],[2,4,3,"D",6],[0,7,4,"L",11],[6,2,4,"D",4],[5,1,2,"R",9],[7,0,2,"D",2],[7,3,4,"D",7],[4,3,3,"D",0],[6,7,2,"L",5],[1,0,2,"R",10]] },
+  { w:8, h:8, cones:[], cars:[[6,4,2,"L",3],[3,1,4,"U",8],[4,2,3,"U",1],[1,2,3,"U",6],[5,3,3,"D",11],[3,0,3,"L",4],[5,6,2,"L",9],[4,1,3,"R",2],[0,0,3,"L",7],[2,4,2,"D",0],[1,6,4,"L",5],[7,1,3,"U",10],[0,3,4,"D",3],[0,7,4,"L",8],[6,0,2,"L",1]] },
+  { w:9, h:9, cones:[], cars:[[4,2,4,"U",6],[5,0,3,"R",11],[8,0,3,"D",4],[5,8,4,"L",9],[7,7,2,"L",2],[3,6,3,"D",7],[2,6,3,"U",0],[1,7,2,"U",5],[1,0,3,"L",10],[1,4,3,"L",3],[1,2,2,"L",8],[0,2,4,"D",1],[0,6,3,"D",6],[4,1,2,"L",11],[1,1,3,"L",4],[4,6,2,"R",9],[0,0,2,"D",2],[6,4,3,"U",7]] },
+  { w:9, h:9, cones:[], cars:[[5,1,2,"L",9],[1,0,2,"D",2],[3,0,2,"D",7],[0,8,4,"R",0],[3,6,2,"L",5],[2,4,3,"R",10],[0,5,4,"R",3],[1,7,3,"R",8],[7,4,4,"D",1],[8,4,2,"D",6],[5,8,4,"R",11],[3,3,3,"L",4],[1,6,2,"L",9],[0,3,2,"U",2],[6,3,2,"R",7],[0,2,4,"R",0],[6,0,2,"R",5],[8,0,2,"D",10],[0,6,2,"U",3],[8,2,2,"D",8]] },
+  { w:10, h:9, cones:[], cars:[[2,4,3,"U",0],[1,0,2,"R",5],[6,0,2,"R",10],[2,2,3,"R",3],[6,2,2,"D",8],[3,5,4,"R",1],[3,6,4,"R",6],[9,0,2,"D",11],[9,4,3,"D",4],[8,5,2,"D",9],[6,7,4,"L",2],[2,7,2,"L",7],[7,8,2,"R",0],[1,1,4,"L",5],[5,1,2,"U",10],[0,0,4,"D",3],[4,8,3,"L",8],[1,3,4,"D",1],[0,5,4,"D",6],[1,8,2,"L",11],[4,0,2,"R",4]] }
 ];
 var pkState = {
   stage: 1, w: 0, h: 0, cones: {}, cars: [],
-  animating: false, shakeIdx: -1, clearedNow: false, hasPuzzle: false
+  shakeIdx: -1, clearedNow: false, hasPuzzle: false
 };
 function pkCarCells(car){
   var cells = [], horiz = car.dir === "R" || car.dir === "L";
@@ -9498,7 +9520,8 @@ function pkOccupied(exceptIdx){
   var occ = {}, k;
   for(k in pkState.cones) occ[k] = true;
   pkState.cars.forEach(function(c, i){
-    if(i === exceptIdx || c.out) return;
+    /* 退出中の車は「もう空いた」ものとして扱う（後続の車が続けて出られる） */
+    if(i === exceptIdx || c.out || c.leaving) return;
     pkCarCells(c).forEach(function(cell){ occ[cell[1] * pkState.w + cell[0]] = true; });
   });
   return occ;
@@ -9533,6 +9556,52 @@ function pkSolveStage(def){
   }
   return remaining === 0;
 }
+/* ステージの詰み具合を計測する（ステージ採用条件の検証用）。
+   occupancy=車両＋コーンの占有率、initial=初期状態で出られる車の台数、
+   waves=「出られる車を全部出す」を繰り返したときの波の数（依存の深さ）。 */
+function pkStageMetrics(def){
+  var w = def.w, h = def.h, cones = {};
+  def.cones.forEach(function(c){ cones[c[1] * w + c[0]] = true; });
+  var cars = def.cars.map(function(c){ return { x: c[0], y: c[1], len: c[2], dir: c[3], out: false }; });
+  var filled = def.cones.length;
+  def.cars.forEach(function(c){ filled += c[2]; });
+  function exitableCount(){
+    var occ = {}, k;
+    for(k in cones) occ[k] = true;
+    cars.forEach(function(c){
+      if(c.out) return;
+      pkCarCells(c).forEach(function(cell){ occ[cell[1] * w + cell[0]] = true; });
+    });
+    var n = 0;
+    cars.forEach(function(c){
+      if(c.out) return;
+      /* 前方セルは自車のセルと重ならないので occ のままで判定できる */
+      if(pkPathClear(c, occ, w, h)) n++;
+    });
+    return n;
+  }
+  var initial = exitableCount(), waves = 0, remaining = cars.length, solvable = true;
+  while(remaining > 0){
+    var idxs = [];
+    cars.forEach(function(c, i){
+      if(!c.out && pkCanExitSim(cars, cones, i, w, h)) idxs.push(i);
+    });
+    if(!idxs.length){ solvable = false; break; }
+    idxs.forEach(function(i){ cars[i].out = true; remaining--; });
+    waves++;
+  }
+  return { occupancy: filled / (w * h), initial: initial, waves: waves, solvable: solvable };
+}
+/* pkStageMetrics 用：車リスト＋コーンでの退出可否（pkState に依存しない） */
+function pkCanExitSim(cars, cones, idx, w, h){
+  var occ = {}, k;
+  for(k in cones) occ[k] = true;
+  cars.forEach(function(c, j){
+    if(j === idx || c.out) return;
+    pkCarCells(c).forEach(function(cell){ occ[cell[1] * w + cell[0]] = true; });
+  });
+  return pkPathClear(cars[idx], occ, w, h);
+}
 function pkStartStage(stage){
   pkState.stage = stage;
   var def = PK_STAGES[stage - 1];
@@ -9542,16 +9611,16 @@ function pkStartStage(stage){
   pkState.cars = def.cars.map(function(c){
     return { x: c[0], y: c[1], len: c[2], dir: c[3], color: c[4], out: false, leaving: false };
   });
-  pkState.animating = false;
   pkState.shakeIdx = -1;
   pkState.clearedNow = false;
   pkState.hasPuzzle = true;
   pkRender();
 }
-/* 車をタップ：出られれば走って出ていく（アニメ中は操作ロック）。
+/* 車をタップ：出られれば走って出ていく。他の車が退出アニメーション中でも
+   次々にタップして出せる（退出中の車のマスは空いたものとして進路判定する）。
    戻り値 "exit" / "blocked" / "ignored" はテスト用 */
 function pkTapCar(idx){
-  if(!pkState.hasPuzzle || pkState.clearedNow || pkState.animating) return "ignored";
+  if(!pkState.hasPuzzle || pkState.clearedNow) return "ignored";
   var car = pkState.cars[idx];
   if(!car || car.out || car.leaving) return "ignored";
   if(!pkCanExit(idx)){
@@ -9564,7 +9633,6 @@ function pkTapCar(idx){
     return "blocked";
   }
   car.leaving = true;
-  pkState.animating = true;
   gsSfx("drive");
   pkRender(); /* 現在位置で要素を作る（car.el に保持される） */
   /* 次のフレームで transform を掛けると CSS transition が効いて滑って見える。
@@ -9589,7 +9657,6 @@ function pkTapCar(idx){
     car.out = true;
     car.leaving = false;
     car.el = null;
-    pkState.animating = false;
     pkAfterChange();
   }, 750);
   return "exit";
@@ -9667,7 +9734,7 @@ function pkRender(){
     }
     var horiz = car.dir === "R" || car.dir === "L";
     var d = document.createElement("div");
-    d.className = "pk-car" + (car.len >= 3 ? " truck" : "") + (car.leaving ? " leaving" : "") +
+    d.className = "pk-car" + (car.len >= 4 ? " bus" : (car.len >= 3 ? " truck" : "")) + (car.leaving ? " leaving" : "") +
       (pkState.shakeIdx === idx ? (horiz ? " shake-x" : " shake-y") : "");
     car.el = car.leaving ? d : null;
     d.style.backgroundColor = PK_COLORS[car.color % PK_COLORS.length];
@@ -9682,7 +9749,11 @@ function pkRender(){
       d.style.width = "calc(" + cellW + "% - 6px)";
       d.style.height = "calc(" + (car.len * cellH) + "% - 6px)";
     }
-    if(car.len >= 3){
+    if(car.len >= 4){
+      var buswin = document.createElement("span");
+      buswin.className = "pk-buswin bw" + (horiz ? "h" : "v");
+      d.appendChild(buswin);
+    } else if(car.len >= 3){
       var cargo = document.createElement("span");
       cargo.className = "pk-cargo c" + car.dir.toLowerCase();
       d.appendChild(cargo);
