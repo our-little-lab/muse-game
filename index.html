@@ -76,12 +76,13 @@
   .tube::before{content:""; position:absolute; top:-3px; left:-5px; right:-5px; height:8px; border:3px solid #9a8f7d; border-radius:6px; background:#fff;}
   .tube.sel{transform:translateY(-12px); border-color:var(--blue);}
   .tube.sel::before{border-color:var(--blue);}
-  /* 液体の層：隙間なくつなげ、左右にガラス越しのツヤを入れる */
-  .seg{height:40px; border-radius:0; display:flex; align-items:center; justify-content:center; font-size:17px; color:rgba(255,255,255,.92); text-shadow:0 1px 2px rgba(0,0,0,.35); box-shadow:inset 3px 0 4px rgba(255,255,255,.18), inset -3px 0 4px rgba(0,0,0,.10);}
+  /* 液体の層：影や境界表現は付けず、同じ色が続く部分は1つの液体の塊としてつながって見せる。
+     層同士の継ぎ目に髪の毛ほどの隙間（背景の透け）が見えないよう、1pxだけ重ねる */
+  .seg{height:40px; border-radius:0; display:flex; align-items:center; justify-content:center; font-size:17px; color:rgba(255,255,255,.92); text-shadow:0 1px 2px rgba(0,0,0,.35); margin-top:-1px; flex:none;}
   /* 一番下の層だけ、試験管の底のカーブに合わせて丸くする */
   .seg-bottom{border-radius:2px 2px 20px 20px;}
   /* 一番上の層（液体の表面）：少し丸み＋上からのハイライトで表面らしく */
-  .seg-top{border-radius:6px 6px 0 0; box-shadow:inset 0 5px 6px rgba(255,255,255,.55), inset 3px 0 4px rgba(255,255,255,.18), inset -3px 0 4px rgba(0,0,0,.10);}
+  .seg-top{border-radius:6px 6px 0 0; box-shadow:inset 0 5px 6px rgba(255,255,255,.55);}
   .seg-bottom.seg-top{border-radius:6px 6px 20px 20px;}
   .sort-btns{display:flex; gap:8px; flex-wrap:wrap;}
   .sort-btns button{flex:1 1 30%; font-size:16px; font-weight:700; padding:12px 4px;}
@@ -307,7 +308,7 @@
   .my-rank .rank-badge.r1 .rb-crown{font-size:40px;}
   .my-rank .rank-badge.r2,.my-rank .rank-badge.r3{font-size:22px; padding:6px 12px;}
   /* ---- いろソート：注ぐときの液体アニメーション ---- */
-  .tube.pouring{z-index:6; transition:transform .38s ease; transform-origin:50% 88%; pointer-events:none;}
+  .tube.pouring{z-index:6; pointer-events:none;}
   .sort-stream{position:absolute; width:11px; border-radius:0 0 6px 6px; pointer-events:none; z-index:5; opacity:0; transition:opacity .12s ease;
     background-image:repeating-linear-gradient(180deg, rgba(255,255,255,.40) 0 7px, rgba(255,255,255,0) 7px 14px); background-size:100% 14px; animation:sortFlow .28s linear infinite;}
   .sort-stream.on{opacity:.92;}
@@ -1906,7 +1907,7 @@ function renderSort(){
   var stuck = !solved && sortState.moves>0 && !hasLegalMove(sortState.tubes);
   $("sort-stuck").className = "banner warn" + (stuck ? " show" : "");
 }
-/* 注ぎアニメーション：注ぐ側の試験管が相手側へ傾き、色の流れ（ストリーム）が見え、
+/* 注ぎアニメーション：試験管は傾けず、色の流れ（ストリーム）が見え、
    注ぐ側の液面が下がり、受け側の液面が増えていく演出を約0.5秒見せてから状態を確定する。
    確定後の状態は従来の doPour の結果と完全に一致する（見た目だけ先行させる）。 */
 var SORT_POUR_MS = 520;
@@ -1921,15 +1922,9 @@ function startSortPourAnim(from, to, colIdx, count, commit){
   var color = PALETTE[colIdx].c;
   try{
     var br = box.getBoundingClientRect();
-    var fr = fromEl.getBoundingClientRect();
     var tr = toEl.getBoundingClientRect();
-    var dx = (tr.left + tr.width/2) - (fr.left + fr.width/2);
-    var dy = (tr.top - fr.top) - 6;
+    /* 試験管は傾けない。注ぐ側はその場で液面だけが下がっていく */
     fromEl.classList.add("pouring");
-    /* 傾けは次フレームで適用してトランジションを効かせる */
-    setTimeout(function(){
-      fromEl.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + (dx >= 0 ? 58 : -58) + "deg)";
-    }, 20);
     /* 注ぐ側：上の色から液面が下がっていく */
     var fSegs = fromEl.children;
     for(var i=0;i<count;i++){
@@ -1944,13 +1939,13 @@ function startSortPourAnim(from, to, colIdx, count, commit){
     stream.style.top = (tr.top - br.top - 34) + "px";
     stream.style.height = "42px";
     box.appendChild(stream);
-    setTimeout(function(){ stream.classList.add("on"); }, 140);
+    setTimeout(function(){ stream.classList.add("on"); }, 60);
     /* 受け側：液面が増えていく（仮の層を伸ばす。確定時に本物の層へ置き換わる） */
     for(var g=0; g<count; g++){
       var gseg = document.createElement("div");
       gseg.className = "seg seg-grow";
       gseg.style.background = color;
-      gseg.style.animationDelay = (0.15 + 0.07*g) + "s";
+      gseg.style.animationDelay = (0.08 + 0.07*g) + "s";
       toEl.appendChild(gseg);
     }
     gsSfx("place");
