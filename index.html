@@ -236,6 +236,40 @@
   .pk-arrow.aR{transform:translate(-50%,-50%) rotate(90deg);}
   .pk-arrow.aD{transform:translate(-50%,-50%) rotate(180deg);}
   .pk-arrow.aL{transform:translate(-50%,-50%) rotate(270deg);}
+  /* ---- color blocks (カラーブロック) ---- */
+  .cb-board{
+    position:relative; margin:6px auto 2px; width:min(100%,430px);
+    background:linear-gradient(145deg,#93a3b8,#71809a);
+    border:3px solid #46536a; border-radius:14px; overflow:hidden;
+    touch-action:none; user-select:none; -webkit-user-select:none;
+  }
+  /* 外周の出口（ゲート）：同じ色のブロックだけがここから出られる */
+  .cb-gate{position:absolute; z-index:1; opacity:.92; pointer-events:none;
+    box-shadow:0 0 7px 1px rgba(255,255,255,.35), inset 0 0 0 2px rgba(255,255,255,.35);}
+  .cb-gate.gT{top:0; height:10px; border-radius:0 0 6px 6px;
+    background-image:repeating-linear-gradient(to right, rgba(255,255,255,.65) 0 5px, transparent 5px 11px);}
+  .cb-gate.gB{bottom:0; height:10px; border-radius:6px 6px 0 0;
+    background-image:repeating-linear-gradient(to right, rgba(255,255,255,.65) 0 5px, transparent 5px 11px);}
+  .cb-gate.gL{left:0; width:10px; border-radius:0 6px 6px 0;
+    background-image:repeating-linear-gradient(to bottom, rgba(255,255,255,.65) 0 5px, transparent 5px 11px);}
+  .cb-gate.gR{right:0; width:10px; border-radius:6px 0 0 6px;
+    background-image:repeating-linear-gradient(to bottom, rgba(255,255,255,.65) 0 5px, transparent 5px 11px);}
+  .cb-block{position:absolute; z-index:2; cursor:pointer;
+    transition:left .2s ease-out, top .2s ease-out;}
+  .cb-block.sel{z-index:3; filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 2px #fff);}
+  .cb-block.exiting{z-index:6; transition:transform .3s ease-in;}
+  .cb-cell{position:absolute; box-sizing:border-box; border-radius:24%;
+    border:2px solid rgba(0,0,0,.22);
+    box-shadow:inset 0 3px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(0,0,0,.15);}
+  .cb-block.shake-x{animation:pkShakeX .32s ease;}
+  .cb-block.shake-y{animation:pkShakeY .32s ease;}
+  /* ブロックの目（画像の雰囲気に寄せた白目＋黒目） */
+  .cb-eyes{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    display:flex; gap:calc(var(--cb-fs,28px) * .07); pointer-events:none; z-index:2;}
+  .cb-eye{position:relative; width:calc(var(--cb-fs,28px) * .30); height:calc(var(--cb-fs,28px) * .36);
+    background:#fff; border-radius:50%; box-shadow:0 1px 2px rgba(0,0,0,.25);}
+  .cb-eye::after{content:""; position:absolute; left:50%; top:56%; width:46%; height:46%;
+    background:#22242a; border-radius:50%; transform:translate(-50%,-50%);}
   /* 退出中の車：要素は作り直さず transform で盤の外まで滑らせる */
   .pk-car.leaving{transition:transform .7s ease-in; z-index:6;}
   /* 出られない車は少し揺れる */
@@ -767,6 +801,12 @@
       <span class="gc-status" id="home-parking-status"></span>
     </button>
 
+    <button class="game-card" id="go-cblocks">
+      <span class="gc-title">🌈 カラーブロック</span>
+      <span class="gc-desc">色ブロックを スワイプで すべらせて、同じ色の 出口から 外へ 出そう。ぜんぶ 出せたら クリア！ 全8ステージ。</span>
+      <span class="gc-status" id="home-cblocks-status"></span>
+    </button>
+
     <button class="game-card" id="go-tower">
       <span class="gc-title">🗼 タワーパズル</span>
       <span class="gc-desc">勇者より 弱い敵を 倒すと、その分 強くなるよ。剣や 魔法の剣で 強くなって、塔の いちばん上の ボスを 倒そう。全8ステージ。</span>
@@ -1070,6 +1110,62 @@
         <h4>↩️ こまったら</h4>
         <ul>
           <li>「はじめから」で 出ていった車も ぜんぶ 戻って、最初から やり直せるよ。</li>
+          <li>どのステージも、かならず ぜんぶ 出せるように 作っているよ。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ============ COLOR BLOCKS ============ -->
+  <section id="scr-cblocks" class="screen">
+    <button class="back-btn" data-back>← ゲーム選択</button>
+    <h1 style="font-size:26px;">🌈 カラーブロック</h1>
+    <p class="lead">ブロックを タップして えらび、スワイプか ⬆⬇⬅➡ボタンで スーッと すべらせよう。まわりの 出口（ゲート）と 同じ色の ブロックだけが 外に 出られるよ。ぜんぶ 出せたら クリア！</p>
+
+    <div class="stage-row" id="cb-stage-row"></div>
+
+    <div class="banner good" id="cb-clear"></div>
+
+    <div class="panel">
+      <div class="sort-info">
+        <span id="cb-stage-name">ステージ 1</span>
+        <span id="cb-info"></span>
+      </div>
+      <div class="cb-board" id="cb-board"></div>
+      <div class="sk-dpad">
+        <span></span><button id="cb-up" type="button" aria-label="うえ">⬆</button><span></span>
+        <button id="cb-left" type="button" aria-label="ひだり">⬅</button><button id="cb-down" type="button" aria-label="した">⬇</button><button id="cb-right" type="button" aria-label="みぎ">➡</button>
+      </div>
+    </div>
+
+    <div class="sort-btns">
+      <button class="btn-undo" id="cb-undo">↩️ 1手もどす</button>
+      <button class="btn-restart" id="cb-restart">🔄 はじめから</button>
+    </div>
+    <div class="howto-acc" data-howto="cblocks">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 目的</h4>
+        <ul>
+          <li>色のついた ブロックを ぜんぶ 盤の 外に 出せたら クリア！</li>
+          <li>ステージは 全8つ。だんだん 盤が 大きく、ブロックも 増えていくよ。</li>
+        </ul>
+        <h4>👆 うごかし方</h4>
+        <ul>
+          <li>ブロックを タップして えらび、盤の上を スワイプ（指で さっと なでる）か、⬆⬇⬅➡ボタンで すべらせよう。パソコンでは 矢印キーでも すべらせるよ。</li>
+          <li>ブロックは、壁や ほかのブロックに ぶつかるまで まっすぐ すべるよ。途中で 止めることは できないよ。</li>
+        </ul>
+        <h4>🚪 出口（ゲート）のルール</h4>
+        <ul>
+          <li>盤の まわりには 色のついた 出口が あるよ。ブロックは、自分の色と 同じ色の 出口からだけ 外に 出られるよ。</li>
+          <li>ちがう色の 出口は 壁と 同じで、ぶつかって 止まるよ。</li>
+          <li>ブロックの 形によっては、出口の むきに 合わせて 場所を 調整しないと 出られないことが あるよ。</li>
+        </ul>
+        <h4>↩️ こまったら</h4>
+        <ul>
+          <li>「1手もどす」で 1つ前の 状態に 戻れるよ。出ていった ブロックも 戻ってくるよ。</li>
+          <li>「はじめから」で そのステージを 最初から やり直せるよ。</li>
           <li>どのステージも、かならず ぜんぶ 出せるように 作っているよ。</li>
         </ul>
       </div>
@@ -2023,6 +2119,7 @@ function defaultSave(){
     sokoban: { cleared: {} },
     sudoku: { cleared: {} },
     parking: { cleared: {} },
+    cblocks: { cleared: {} },
     tower: { cleared: {}, randomClears: 0 },
     village: null,
     arcade: { usagiBestKm: 0, moguraBest: {} }, /* 移植ゲーム（うさぎジャンプ／もぐらたたき）の自己ベスト */
@@ -2081,6 +2178,9 @@ if(!save.sudoku.cleared) save.sudoku.cleared = {};
 /* パーキングパズルの記録（旧セーブには無いので補完する） */
 if(!save.parking) save.parking = { cleared: {} };
 if(!save.parking.cleared) save.parking.cleared = {};
+/* カラーブロックの記録（旧セーブには無いので補完する） */
+if(!save.cblocks) save.cblocks = { cleared: {} };
+if(!save.cblocks.cleared) save.cblocks.cleared = {};
 /* タワーパズルの記録（旧セーブには無いので補完する） */
 if(!save.tower) save.tower = { cleared: {}, randomClears: 0 };
 if(!save.tower.cleared) save.tower.cleared = {};
@@ -2283,6 +2383,8 @@ function gsSfx(name){
       gsTone(140, 0, 0.42, "sawtooth", 0.08, 560); gsTone(70, 0, 0.42, "triangle", 0.14, 280); break;
     case "bump":   /* パーキング：出られない車がぶつかる低いドン */
       gsTone(130, 0, 0.13, "square", 0.16, 65); gsTone(98, 0.02, 0.10, "sine", 0.18, 55); break;
+    case "slide":  /* カラーブロック：ブロックが滑るシュッという音 */
+      gsTone(280, 0, 0.16, "sine", 0.13, 660); break;
   }
 }
 /* ---- 共通の勝利・クリア演出：紙吹雪＋大きな表示 ----
@@ -2375,14 +2477,22 @@ function gsSynthBgmStop(){
    読み込めない環境（ローカルの単体HTMLだけ等）では、上の合成BGMにフォールバックする。
    曲は OpenGameArt のフリー素材（5曲が CC0、Shinrin-Yoku のみ CC-BY 4.0）：
    クレジットはホーム画面下部に記載。 */
+/* gain は曲ごとの再生音量係数（2026-11-30 実測で決定）。各曲の統合ラウドネス
+   (LUFS) と RMS を ffmpeg で計測し、最も小さい bgm4 を 1.00 の基準として
+   他の曲を下げ方向で揃えた（LUFS と RMS の平均 dB で換算）。
+   実測値 [LUFS / RMS dB]：bgm1 -17.8/-16.1, bgm2 -14.8/-16.8, bgm3 -15.5/-18.5,
+   bgm4 -18.6/-20.7, bgm5 -16.0/-18.1, bgm6 -12.1/-15.0。
+   特に和風2曲目 Shinrin-Yoku (bgm6) が飛び抜けて大きく、係数 0.50 で抑える。
+   係数適用後の実効レベル差は LUFS・RMS とも最大約 2.4dB（適用前は約 6.5dB）。 */
 var GS_BGM_TRACKS = [
-  { file:"bgm1.js", key:"BGM_DATA_1", title:"Happy Adventure (Loop)", artist:"TinyWorlds" },
-  { file:"bgm2.js", key:"BGM_DATA_2", title:"Story Time", artist:"Augmentality" },
-  { file:"bgm3.js", key:"BGM_DATA_3", title:"Pixel Sprinter (Loop)", artist:"Zane Little Music" },
-  { file:"bgm4.js", key:"BGM_DATA_4", title:"Happy Ukelele Island Surfing Theme", artist:"Tarush Singhal" },
-  { file:"bgm5.js", key:"BGM_DATA_5", title:"Hot Springs Town", artist:"Kistol" },
-  { file:"bgm6.js", key:"BGM_DATA_6", title:"Shinrin-Yoku", artist:"Patrick de Arteaga" }
+  { file:"bgm1.js", key:"BGM_DATA_1", title:"Happy Adventure (Loop)", artist:"TinyWorlds", gain:0.73 },
+  { file:"bgm2.js", key:"BGM_DATA_2", title:"Story Time", artist:"Augmentality", gain:0.64 },
+  { file:"bgm3.js", key:"BGM_DATA_3", title:"Pixel Sprinter (Loop)", artist:"Zane Little Music", gain:0.74 },
+  { file:"bgm4.js", key:"BGM_DATA_4", title:"Happy Ukelele Island Surfing Theme", artist:"Tarush Singhal", gain:1.00 },
+  { file:"bgm5.js", key:"BGM_DATA_5", title:"Hot Springs Town", artist:"Kistol", gain:0.74 },
+  { file:"bgm6.js", key:"BGM_DATA_6", title:"Shinrin-Yoku", artist:"Patrick de Arteaga", gain:0.50 }
 ];
+var GS_BGM_BASE_VOLUME = 0.45; /* 従来の固定音量。実際の再生音量はこれ×曲ごとの gain */
 var gsBgmAudio = null;        /* 再生中の Audio 要素（曲モード） */
 var gsBgmMode = null;         /* null | "track" | "synth" */
 var gsBgmTrackIdx = -1;       /* 再生中/直近の曲インデックス */
@@ -2462,7 +2572,8 @@ function gsBgmPlayUri(idx, uri, token){
     if(gsBgmAudio){ try{ gsBgmAudio.pause(); }catch(e){} gsBgmAudio = null; }
     var au = new Audio();
     au.src = uri;
-    au.volume = 0.45;
+    /* 曲ごとの音量係数を掛けて、曲が切り替わっても聞こえる大きさが揃うようにする */
+    au.volume = Math.min(1, GS_BGM_BASE_VOLUME * (tr.gain || 1));
     au.addEventListener("ended", function(){
       if(token !== gsBgmPlayToken) return;
       if(!gsAudioSettings().bgm){ gsBgmStop(); return; }
@@ -9475,6 +9586,8 @@ $("go-sudoku").addEventListener("click", function(){
    初期に出られるのは1〜2台・深さ7以上」を採用条件にしている。
    退出アニメーション中の車は、進路判定では「もう空いた」扱いにし、
    他の車を続けて出せる（複数台の同時退出が可能）。
+   退出中の車の DOM 要素は再描画でも盤から外さない（外すと WebKit で
+   transition が取り消され、車が滑らず消えて見えるため。pkRender 参照）。
    車は {x, y, len, dir, color, out, leaving}。x,y は車の左上端マス、
    dir は "U"/"R"/"D"/"L"（向いている方向＝進める方向）。
    len は 2=普通車 / 3=トラック / 4=バス（窓が並ぶ見た目）。
@@ -9649,6 +9762,7 @@ function pkTapCar(idx){
     else dy = -(ch * (car.y + car.len) + 24);
     car.el.style.transform = "translate(" + dx + "px," + dy + "px)";
   };
+  car.startLeave = startLeave; /* pkRender 側で要素の付け直しが必要になった場合に使えるよう保持 */
   if(typeof requestAnimationFrame === "function")
     requestAnimationFrame(function(){ requestAnimationFrame(startLeave); });
   else setTimeout(startLeave, 30);
@@ -9711,7 +9825,18 @@ function pkRender(){
     "linear-gradient(to right, rgba(255,255,255,.30) 2px, transparent 2px)," +
     "linear-gradient(to bottom, rgba(255,255,255,.30) 2px, transparent 2px)";
   board.style.backgroundSize = (100 / pkState.w) + "% " + (100 / pkState.h) + "%";
-  board.innerHTML = "";
+  /* 退出中の車の要素は盤から絶対に外さない。innerHTML="" でまとめて消すと、
+     要素が一瞬ドキュメントから外れ、WebKit（iPhone）では走行中の CSS
+     transition が取り消されて、付け直した瞬間に盤外の最終位置へ飛ぶ
+     （＝車が滑らず消えて見える）。同時退出や揺れ演出で再描画が頻繁に起きる
+     ようになり、大きなバスで特に目立っていたのがこの不具合。
+     退出中の要素だけを残し、それ以外の子要素だけを取り除く。 */
+  var keepEls = [];
+  pkState.cars.forEach(function(c){ if(c.leaving && c.el) keepEls.push(c.el); });
+  var oldNodes = Array.prototype.slice.call(board.childNodes);
+  for(var on = 0; on < oldNodes.length; on++){
+    if(keepEls.indexOf(oldNodes[on]) < 0) board.removeChild(oldNodes[on]);
+  }
   var cellW = 100 / pkState.w, cellH = 100 / pkState.h, k;
   for(k in pkState.cones){
     var cell = parseInt(k, 10);
@@ -9726,10 +9851,20 @@ function pkRender(){
   }
   pkState.cars.forEach(function(car, idx){
     if(car.out) return;
-    /* 退出中の車の要素は作り直さない（作り直すと transition が走らず一瞬で消えて見える）。
-       同じ要素を再アタッチし、transform とアニメーションをそのまま保つ */
+    /* 退出中の車の要素は作り直さない＆盤に残したまま一切触らない
+       （作り直しや付け替えで transition が止まると一瞬で消えて見える）。
+       万一要素が盤から外れていたら、transform を戻して付け直し滑走をやり直す */
     if(car.leaving && car.el){
-      board.appendChild(car.el);
+      if(car.el.parentNode !== board){
+        car.el.style.transform = "";
+        board.appendChild(car.el);
+        if(car.startLeave){
+          var restartLeave = car.startLeave;
+          if(typeof requestAnimationFrame === "function")
+            requestAnimationFrame(function(){ requestAnimationFrame(restartLeave); });
+          else setTimeout(restartLeave, 30);
+        }
+      }
       return;
     }
     var horiz = car.dir === "R" || car.dir === "L";
@@ -9796,6 +9931,396 @@ $("go-parking").addEventListener("click", function(){
   if(!pkState.hasPuzzle) pkStartStage(1); else pkRender();
 });
 
+
+/* ================= COLOR BLOCKS（カラーブロック） =================
+   色付きのポリオミノ・ブロックを上下左右に滑らせ（障害物にぶつかるまで
+   止まらない）、盤の外周にある「同じ色の出口（ゲート）」からだけ外へ
+   出すパズル。全ブロックを出せたらクリア。
+   ゲートは {edge, at, len, color}：edge は "T"/"B"/"L"/"R"、at/len は
+   その辺に沿った開始位置と長さ（マス単位）。ブロックが辺を越える瞬間、
+   盤外へ出る全セルが同色ゲートの範囲内に収まっているときだけ退出できる。
+   違う色のゲートや、ゲートの無い場所は壁と同じに止まる。
+   解の存在は BFS ソルバー cbSolveStage で完全判定でき、全ステージ
+   検証を通った固定問題だけを採用している。
+   描画ロジック（cbSlide 等）は DOM から切り離してある。 */
+var CB_COLORS = ["#e63946","#ff7b00","#ffb703","#37b24d","#00b4d8","#3a86ff","#8338ec","#fb6f92","#868e96"];
+var CB_SHAPES = {
+  i2h: [[0,0],[1,0]],
+  i2v: [[0,0],[0,1]],
+  i3h: [[0,0],[1,0],[2,0]],
+  i3v: [[0,0],[0,1],[0,2]],
+  i4h: [[0,0],[1,0],[2,0],[3,0]],
+  i4v: [[0,0],[0,1],[0,2],[0,3]],
+  sq:  [[0,0],[1,0],[0,1],[1,1]],
+  l3:  [[0,0],[0,1],[1,1]],
+  l3b: [[0,0],[1,0],[0,1]],
+  l4:  [[0,0],[0,1],[0,2],[1,2]],
+  l4b: [[0,0],[1,0],[1,1],[1,2]],
+  t4:  [[0,0],[1,0],[2,0],[1,1]],
+  t4u: [[1,0],[0,1],[1,1],[2,1]],
+  z4:  [[0,0],[1,0],[1,1],[2,1]],
+  s4:  [[1,0],[2,0],[0,1],[1,1]],
+  plus:[[1,0],[0,1],[1,1],[2,1],[1,2]],
+  u5:  [[0,0],[2,0],[0,1],[1,1],[2,1]],
+  p5:  [[0,0],[1,0],[0,1],[1,1],[1,2]]
+};
+var CB_DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
+/* ステージ定義：gates=[辺,開始,長さ,色]、blocks=[形,x,y,色]（色は CB_COLORS の番号） */
+var CB_STAGES = [
+  { w:5, h:5, gates:[["R",1,4,0],["L",2,3,1]], blocks:[["sq",2,1,0],["i2h",2,0,1]] },
+  { w:5, h:5, gates:[["L",1,3,3],["T",0,3,1],["R",1,3,4]], blocks:[["i3h",0,4,3],["i4v",1,0,1],["l4b",3,2,4]] },
+  { w:6, h:6, gates:[["T",2,4,0],["B",3,3,1],["L",0,3,2]], blocks:[["u5",1,0,0],["z4",0,4,1],["i2v",5,1,2]] },
+  { w:6, h:6, gates:[["T",3,3,0],["L",1,4,3],["B",0,4,7],["T",0,3,5]], blocks:[["plus",1,1,0],["i3v",3,3,3],["i2v",0,2,7],["i2v",4,3,5]] },
+  { w:7, h:7, gates:[["R",0,4,5],["T",0,3,2],["T",3,4,3],["L",0,4,0],["R",4,3,7]], blocks:[["l4",5,3,5],["u5",2,2,2],["l3",2,5,3],["z4",4,0,0],["i4h",0,1,7]] },
+  { w:7, h:7, gates:[["T",4,3,7],["R",1,3,0],["T",0,3,8],["B",4,3,3],["L",1,4,5],["B",1,3,4]], blocks:[["t4u",1,4,7],["z4",2,2,0],["t4u",3,0,8],["z4",0,2,3],["i4h",2,6,5],["sq",1,0,4]] },
+  { w:8, h:8, gates:[["B",0,3,4],["L",4,4,1],["T",4,3,2],["T",1,3,3],["R",3,4,8],["B",3,4,7],["L",0,3,0]], blocks:[["t4u",0,5,4],["u5",4,6,1],["t4",2,1,2],["z4",1,4,3],["l4b",6,5,8],["i4v",0,2,7],["t4u",5,2,0]] },
+  { w:8, h:8, gates:[["B",0,3,4],["L",4,4,1],["T",4,3,2],["T",1,3,3],["R",3,4,8],["B",3,4,7],["L",0,3,0],["R",0,3,5]], blocks:[["t4u",0,5,4],["u5",4,6,1],["t4",2,1,2],["z4",1,4,3],["l4b",6,5,8],["i4v",0,2,7],["t4u",5,2,0],["l3b",5,1,5]] }
+];
+var cbState = {
+  stage: 1, w: 0, h: 0, gates: [], blocks: [],
+  sel: -1, moves: 0, history: [], clearedNow: false, hasPuzzle: false, animating: false
+};
+function cbBlockCells(b){
+  var cells = CB_SHAPES[b.shape], out = [];
+  for(var i = 0; i < cells.length; i++) out.push([cells[i][0] + b.x, cells[i][1] + b.y]);
+  return out;
+}
+function cbShapeSize(shape){
+  var cells = CB_SHAPES[shape], mx = 0, my = 0;
+  for(var i = 0; i < cells.length; i++){ if(cells[i][0] > mx) mx = cells[i][0]; if(cells[i][1] > my) my = cells[i][1]; }
+  return { w: mx + 1, h: my + 1 };
+}
+/* ゲートが (edge, coord) をその色でカバーしているか。coord は T/B なら x、L/R なら y */
+function cbGateCovers(gates, edge, coord, color){
+  for(var i = 0; i < gates.length; i++){
+    var g = gates[i];
+    if(g.edge === edge && g.color === color && coord >= g.at && coord < g.at + g.len) return true;
+  }
+  return false;
+}
+/* 1ブロックを dir へ滑らせるシミュレーション（blocks は書き換えない）。
+   戻り値： {type:"exit"} | {type:"move", x, y} | {type:"stay"} */
+function cbSimSlide(blocks, gates, w, h, idx, dir){
+  var b = blocks[idx];
+  if(!b || b.out) return { type: "stay" };
+  var d = CB_DIRS[dir];
+  var occ = {};
+  blocks.forEach(function(o, j){
+    if(j === idx || o.out) return;
+    cbBlockCells(o).forEach(function(c){ occ[c[1] * w + c[0]] = true; });
+  });
+  var cx = b.x, cy = b.y;
+  var lastX = cx, lastY = cy; /* 最後に「全セルが盤内」だった位置 */
+  while(true){
+    var nx = cx + d[0], ny = cy + d[1];
+    var cells = cbBlockCells({ shape: b.shape, x: nx, y: ny });
+    var outside = [], blocked = false, exitOk = true;
+    for(var i = 0; i < cells.length; i++){
+      var c = cells[i];
+      if(c[0] < 0 || c[0] >= w || c[1] < 0 || c[1] >= h){
+        outside.push(c);
+        var edge = d[1] < 0 ? "T" : d[1] > 0 ? "B" : d[0] < 0 ? "L" : "R";
+        var coord = (edge === "T" || edge === "B") ? c[0] : c[1];
+        if(!cbGateCovers(gates, edge, coord, b.color)) exitOk = false;
+      } else if(occ[c[1] * w + c[0]]){
+        blocked = true;
+      }
+    }
+    if(outside.length === cells.length && exitOk && !blocked) return { type: "exit" };
+    if(outside.length){
+      /* 一部が盤外に出るステップ：ゲートで覆われていればそのまま進み、
+         全セルが外に出るまで確認を続ける。途中で覆われないセルが出たら
+         「全セルが盤内だった最後の位置」で止まる（中途半端な位置には止まらない） */
+      if(exitOk && !blocked){ cx = nx; cy = ny; continue; }
+      break;
+    }
+    if(blocked) break;
+    cx = nx; cy = ny; lastX = cx; lastY = cy;
+  }
+  if(lastX === b.x && lastY === b.y) return { type: "stay" };
+  return { type: "move", x: lastX, y: lastY };
+}
+/* ステージ定義が解けるか（全ブロックを出せるか）を BFS で検証する（採用条件の検証用） */
+function cbSolveStage(def){
+  var w = def.w, h = def.h;
+  var gates = def.gates.map(function(g){ return { edge: g[0], at: g[1], len: g[2], color: g[3] }; });
+  var start = def.blocks.map(function(b){ return { shape: b[0], x: b[1], y: b[2], color: b[3], out: false }; });
+  function key(bs){ return bs.map(function(b){ return b.out ? "out" : b.x + "," + b.y; }).join("|"); }
+  function allOut(bs){ return bs.every(function(b){ return b.out; }); }
+  if(allOut(start)) return true;
+  var seen = new Set(); seen.add(key(start));
+  var queue = [start], dirs = ["U", "R", "D", "L"], head = 0;
+  while(head < queue.length){
+    var cur = queue[head++];
+    for(var i = 0; i < cur.length; i++){
+      if(cur[i].out) continue;
+      for(var di = 0; di < 4; di++){
+        var r = cbSimSlide(cur, gates, w, h, i, dirs[di]);
+        if(r.type === "stay") continue;
+        var nb = cur.map(function(b){ return { shape: b.shape, x: b.x, y: b.y, color: b.color, out: b.out }; });
+        if(r.type === "exit") nb[i].out = true; else { nb[i].x = r.x; nb[i].y = r.y; }
+        var k = key(nb);
+        if(seen.has(k)) continue;
+        if(allOut(nb)) return true;
+        seen.add(k);
+        if(seen.size > 4000000) return false; /* 大きすぎる探索は不合格扱い（採用ステージでは起きない） */
+        queue.push(nb);
+      }
+    }
+  }
+  return false;
+}
+function cbStartStage(stage){
+  cbState.stage = stage;
+  var def = CB_STAGES[stage - 1];
+  cbState.w = def.w; cbState.h = def.h;
+  cbState.gates = def.gates.map(function(g){ return { edge: g[0], at: g[1], len: g[2], color: g[3] }; });
+  cbState.blocks = def.blocks.map(function(b){
+    return { shape: b[0], x: b[1], y: b[2], color: b[3], out: false, el: null };
+  });
+  cbState.sel = cbState.blocks.length ? 0 : -1;
+  cbState.moves = 0;
+  cbState.history = [];
+  cbState.clearedNow = false;
+  cbState.animating = false;
+  cbState.hasPuzzle = true;
+  cbRender();
+}
+function cbSnapshot(){
+  return {
+    pos: cbState.blocks.map(function(b){ return b.out ? null : [b.x, b.y]; }),
+    moves: cbState.moves, sel: cbState.sel
+  };
+}
+/* ブロックを滑らせる。戻り値 "exit" / "move" / "stay" / "ignored" はテスト用 */
+function cbSlide(idx, dir){
+  if(!cbState.hasPuzzle || cbState.clearedNow || cbState.animating) return "ignored";
+  var b = cbState.blocks[idx];
+  if(!b || b.out) return "ignored";
+  var r = cbSimSlide(cbState.blocks, cbState.gates, cbState.w, cbState.h, idx, dir);
+  if(r.type === "stay"){
+    gsSfx("bump");
+    if(b.el){
+      var cls = (dir === "L" || dir === "R") ? " shake-x" : " shake-y";
+      b.el.className += cls;
+      setTimeout(function(){ cbRender(); }, 340);
+    }
+    return "stay";
+  }
+  cbState.history.push(cbSnapshot());
+  cbState.sel = idx;
+  cbState.moves++;
+  var board = $("cb-board");
+  var cellPx = (board && board.clientWidth) ? board.clientWidth / cbState.w : 60;
+  if(r.type === "exit"){
+    gsSfx("joker");
+    cbState.animating = true;
+    if(b.el){
+      var sz = cbShapeSize(b.shape);
+      var dx = 0, dy = 0;
+      if(dir === "R") dx = cellPx * (cbState.w - b.x + 0.4);
+      else if(dir === "L") dx = -cellPx * (b.x + sz.w + 0.4);
+      else if(dir === "D") dy = cellPx * (cbState.h - b.y + 0.4);
+      else dy = -cellPx * (b.y + sz.h + 0.4);
+      b.el.classList.add("exiting");
+      b.el.style.transform = "translate(" + dx + "px," + dy + "px)";
+    }
+    setTimeout(function(){
+      if(cbState.blocks.indexOf(b) < 0) return; /* リスタート等で盤面が差し替わっていたら何もしない */
+      b.out = true;
+      b.el = null;
+      cbState.animating = false;
+      if(cbState.sel === idx){
+        cbState.sel = -1;
+        for(var i = 0; i < cbState.blocks.length; i++) if(!cbState.blocks[i].out){ cbState.sel = i; break; }
+      }
+      cbAfterChange();
+    }, 320);
+    return "exit";
+  }
+  /* 通常のスライド：行き先を先に確定させ、要素は left/top の transition で滑らせる */
+  b.x = r.x; b.y = r.y;
+  gsSfx("slide");
+  cbState.animating = true;
+  cbRender();
+  setTimeout(function(){ cbState.animating = false; }, 210);
+  return "move";
+}
+function cbCheckClear(){
+  if(!cbState.blocks.length) return false;
+  for(var i = 0; i < cbState.blocks.length; i++) if(!cbState.blocks[i].out) return false;
+  return true;
+}
+function cbAfterChange(){
+  if(!cbState.clearedNow && cbCheckClear()){
+    cbState.clearedNow = true;
+    if(!save.cblocks) save.cblocks = { cleared: {} };
+    if(!save.cblocks.cleared) save.cblocks.cleared = {};
+    save.cblocks.cleared[cbState.stage] = true;
+    persist();
+    gsSfx("win");
+    gsCelebrate("🎉 クリア！", "ぜんぶのブロックを 出せたよ！");
+  }
+  cbRender();
+}
+function cbUndo(){
+  if(!cbState.hasPuzzle || cbState.clearedNow || cbState.animating) return false;
+  var snap = cbState.history.pop();
+  if(!snap) return false;
+  cbState.blocks.forEach(function(b, i){
+    var p = snap.pos[i];
+    if(p === null){ b.out = true; b.el = null; }
+    else { b.out = false; b.x = p[0]; b.y = p[1]; }
+  });
+  cbState.moves = snap.moves;
+  cbState.sel = snap.sel;
+  cbRender();
+  return true;
+}
+function cbRestart(){
+  if(!cbState.hasPuzzle) return;
+  cbStartStage(cbState.stage);
+}
+function cbRenderStageRow(){
+  var row = $("cb-stage-row");
+  if(!row) return;
+  row.innerHTML = "";
+  for(var s = 1; s <= CB_STAGES.length; s++){
+    (function(s){
+      var b = document.createElement("button");
+      b.className = "stage-btn" + (s === cbState.stage ? " cur" : "");
+      var cleared = save.cblocks && save.cblocks.cleared[s];
+      b.innerHTML = (cleared ? "✅ " : "") + "ステージ" + s +
+        '<span class="best">ブロック' + CB_STAGES[s - 1].blocks.length + "個</span>";
+      b.addEventListener("click", function(){ cbStartStage(s); });
+      row.appendChild(b);
+    })(s);
+  }
+}
+function cbRender(){
+  cbRenderStageRow();
+  $("cb-stage-name").textContent = "ステージ " + cbState.stage + "（" + cbState.w + "×" + cbState.h + "）";
+  var remain = 0, i;
+  for(i = 0; i < cbState.blocks.length; i++) if(!cbState.blocks[i].out) remain++;
+  $("cb-info").textContent = cbState.clearedNow ? "クリア！"
+    : "のこり " + remain + " 個 ・ " + cbState.moves + " 手";
+  var undoBtn = $("cb-undo");
+  if(undoBtn) undoBtn.disabled = !cbState.history.length || cbState.clearedNow;
+  var board = $("cb-board");
+  board.style.aspectRatio = cbState.w + " / " + cbState.h;
+  board.style.backgroundImage =
+    "linear-gradient(to right, rgba(255,255,255,.28) 2px, transparent 2px)," +
+    "linear-gradient(to bottom, rgba(255,255,255,.28) 2px, transparent 2px)";
+  board.style.backgroundSize = (100 / cbState.w) + "% " + (100 / cbState.h) + "%";
+  /* ブロックの要素は作り直さず使い回す（盤から外して付け直すと、滑走中の
+     left/top transition が WebKit で取り消されて滑って見えなくなるため。
+     パーキングの退出と同じ対策）。ゲートだけは毎回作り直してよい */
+  var keepEls = [];
+  cbState.blocks.forEach(function(b){ if(!b.out && b.el) keepEls.push(b.el); });
+  var oldNodes = Array.prototype.slice.call(board.childNodes);
+  for(var on = 0; on < oldNodes.length; on++){
+    if(keepEls.indexOf(oldNodes[on]) < 0) board.removeChild(oldNodes[on]);
+  }
+  var cellW = 100 / cbState.w, cellH = 100 / cbState.h;
+  /* ゲート（外周の出口） */
+  cbState.gates.forEach(function(g){
+    var d = document.createElement("div");
+    d.className = "cb-gate g" + g.edge;
+    d.style.backgroundColor = CB_COLORS[g.color % CB_COLORS.length];
+    if(g.edge === "T" || g.edge === "B"){ d.style.left = (g.at * cellW) + "%"; d.style.width = (g.len * cellW) + "%"; }
+    else { d.style.top = (g.at * cellH) + "%"; d.style.height = (g.len * cellH) + "%"; }
+    board.appendChild(d);
+  });
+  /* ブロック */
+  cbState.blocks.forEach(function(b, idx){
+    if(b.out){ b.el = null; return; }
+    var sz = cbShapeSize(b.shape);
+    var d = b.el;
+    if(!d){
+      d = document.createElement("div");
+      var col = CB_COLORS[b.color % CB_COLORS.length];
+      CB_SHAPES[b.shape].forEach(function(c){
+        var cell = document.createElement("div");
+        cell.className = "cb-cell";
+        cell.style.backgroundColor = col;
+        cell.style.left = (c[0] * 100 / sz.w) + "%";
+        cell.style.top = (c[1] * 100 / sz.h) + "%";
+        cell.style.width = (100 / sz.w) + "%";
+        cell.style.height = (100 / sz.h) + "%";
+        d.appendChild(cell);
+      });
+      var eyes = document.createElement("div");
+      eyes.className = "cb-eyes";
+      var e1 = document.createElement("span"); e1.className = "cb-eye";
+      var e2 = document.createElement("span"); e2.className = "cb-eye";
+      eyes.appendChild(e1); eyes.appendChild(e2);
+      d.appendChild(eyes);
+      d.addEventListener("pointerdown", function(ev){
+        cbSwipeStart = { x: ev.clientX, y: ev.clientY, idx: idx };
+        if(cbState.sel !== idx){ cbState.sel = idx; cbRender(); }
+      });
+      b.el = d;
+    }
+    d.className = "cb-block" + (cbState.sel === idx ? " sel" : "") + (d.classList.contains("exiting") ? " exiting" : "");
+    d.style.left = (b.x * cellW) + "%";
+    d.style.top = (b.y * cellH) + "%";
+    d.style.width = (sz.w * cellW) + "%";
+    d.style.height = (sz.h * cellH) + "%";
+    if(d.parentNode !== board) board.appendChild(d);
+  });
+  if(board.style && typeof board.style.setProperty === "function"){
+    var bw = board.clientWidth || 0;
+    if(bw > 0) board.style.setProperty("--cb-fs", Math.max(14, Math.floor(bw / cbState.w * 0.9)) + "px");
+  }
+  var clearEl = $("cb-clear");
+  if(cbState.clearedNow){
+    clearEl.className = "banner good show";
+    clearEl.innerHTML = "🎉 クリア！ ぜんぶのブロックが 出ていったよ！" +
+      (cbState.stage < CB_STAGES.length
+        ? ' <button id="cb-next" style="background:#2e9e5b;color:#fff;font-weight:800;padding:10px 18px;font-size:16px;margin-left:6px;">つぎのステージ →</button>'
+        : " ぜんぶのステージ クリア おめでとう！🏆");
+    var nx = $("cb-next");
+    if(nx) nx.addEventListener("click", function(){ cbStartStage(cbState.stage + 1); });
+  } else {
+    clearEl.className = "banner good";
+    clearEl.innerHTML = "";
+  }
+}
+/* スワイプ操作：ブロック上で指を滑らせた方向へ、そのブロックを滑らせる */
+var cbSwipeStart = null;
+(function(){
+  var board = $("cb-board");
+  if(!board) return;
+  board.addEventListener("pointerdown", function(ev){
+    if(!cbSwipeStart) cbSwipeStart = { x: ev.clientX, y: ev.clientY, idx: cbState.sel };
+  });
+  board.addEventListener("pointerup", function(ev){
+    if(!cbSwipeStart) return;
+    var s = cbSwipeStart; cbSwipeStart = null;
+    var dx = ev.clientX - s.x, dy = ev.clientY - s.y;
+    if(Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; /* タップ（選択だけ） */
+    var dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U");
+    var idx = (s.idx !== null && s.idx !== undefined) ? s.idx : cbState.sel;
+    if(idx >= 0) cbSlide(idx, dir);
+  });
+  board.addEventListener("pointercancel", function(){ cbSwipeStart = null; });
+})();
+$("cb-undo").addEventListener("click", function(){ cbUndo(); });
+$("cb-restart").addEventListener("click", function(){ cbRestart(); });
+$("cb-up").addEventListener("click", function(){ if(cbState.sel >= 0) cbSlide(cbState.sel, "U"); });
+$("cb-down").addEventListener("click", function(){ if(cbState.sel >= 0) cbSlide(cbState.sel, "D"); });
+$("cb-left").addEventListener("click", function(){ if(cbState.sel >= 0) cbSlide(cbState.sel, "L"); });
+$("cb-right").addEventListener("click", function(){ if(cbState.sel >= 0) cbSlide(cbState.sel, "R"); });
+document.addEventListener("keydown", function(ev){
+  var scr = $("scr-cblocks");
+  if(!scr || !scr.classList.contains("on")) return;
+  var dir = { ArrowUp: "U", ArrowDown: "D", ArrowLeft: "L", ArrowRight: "R" }[ev.key];
+  if(dir && cbState.sel >= 0){ ev.preventDefault(); cbSlide(cbState.sel, dir); }
+});
+$("go-cblocks").addEventListener("click", function(){
+  showScreen("scr-cblocks");
+  if(!cbState.hasPuzzle) cbStartStage(1); else cbRender();
+});
 /* ================= TOWER（タワーパズル） =================
    塔攻略の数字パズル：各塔は下から順にしか攻められない。勇者の数字が敵より
    大きいときだけ倒せて、倒すと敵の数字が勇者に加わる。剣（+N）・魔法の剣（×N）・
@@ -10625,6 +11150,11 @@ function refreshHome(){
   if(pkSt){
     var pkCleared = save.parking ? Object.keys(save.parking.cleared).length : 0;
     pkSt.textContent = pkCleared ? "✅ クリア済み " + pkCleared + " / 8 ステージ" : "まだ あそんでいないよ";
+  }
+  var cbSt = $("home-cblocks-status");
+  if(cbSt){
+    var cbCleared = save.cblocks ? Object.keys(save.cblocks.cleared).length : 0;
+    cbSt.textContent = cbCleared ? "✅ クリア済み " + cbCleared + " / 8 ステージ" : "まだ あそんでいないよ";
   }
   var twSt = $("home-tower-status");
   if(twSt){
