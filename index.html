@@ -346,10 +346,16 @@
       <button class="toggle-btn on" id="set-sfx">🔊 効果音：オン</button>
       <button class="toggle-btn" id="set-bgm">🎵 BGM：オフ</button>
     </div>
+    <div id="bgm-now" style="text-align:center;font-size:13px;color:var(--sub);min-height:18px;margin:2px 0 0;"></div>
 
     <div class="note-box">
       <p style="margin:0 0 6px;">💾 進み具合はこの端末のブラウザに保存されます。ブラウザのデータを消すとリセットされます。</p>
-      <p style="margin:0;">📱 ホーム画面に 入れたいときは、ブラウザの メニューから「ホーム画面に追加」を えらんでね。</p>
+      <p style="margin:0 0 6px;">📱 ホーム画面に 入れたいときは、ブラウザの メニューから「ホーム画面に追加」を えらんでね。</p>
+      <p style="margin:0;font-size:12px;">🎵 BGMの曲（すべて CC0 / OpenGameArt）：<br>
+        「<a href="https://opengameart.org/content/happy-adventure-loop" target="_blank" rel="noopener">Happy Adventure (Loop)</a>」TinyWorlds／
+        「<a href="https://opengameart.org/content/story-time" target="_blank" rel="noopener">Story Time</a>」Augmentality／
+        「<a href="https://opengameart.org/content/pixel-sprinter" target="_blank" rel="noopener">Pixel Sprinter (Loop)</a>」Zane Little Music／
+        「<a href="https://opengameart.org/content/happy-ukelele-island-surfing-theme" target="_blank" rel="noopener">Happy Ukelele Island Surfing Theme</a>」Tarush Singhal</p>
       <button class="reset-btn" id="btn-reset-all">さいしょから（全リセット）</button>
     </div>
   </section>
@@ -1182,7 +1188,7 @@ function gsBgmSchedule(){
     gsBgmNext += GS_BGM_STEP_DUR; gsBgmStep++;
   }
 }
-function gsBgmStart(){
+function gsSynthBgmStart(){
   var ac = gsEnsureCtx(); if(!ac) return;
   if(gsBgmTimer) return;
   if(!gsBgmGain){ gsBgmGain = ac.createGain(); gsBgmGain.gain.value = 1.0; gsBgmGain.connect(ac.destination); }
@@ -1190,9 +1196,131 @@ function gsBgmStart(){
   gsBgmTimer = setInterval(gsBgmSchedule, 120);
   gsBgmSchedule();
 }
-function gsBgmStop(){
+function gsSynthBgmStop(){
   if(gsBgmTimer){ clearInterval(gsBgmTimer); gsBgmTimer = null; }
   if(gsBgmGain){ try{ gsBgmGain.disconnect(); }catch(e){} gsBgmGain = null; }
+}
+/* ===== BGM：フリー素材4曲のシャッフル再生 =====
+   曲データは index.html と同じ場所に置かれた bgm1.js〜bgm4.js（各ファイルが
+   window["BGM_DATA_N"] に data URI 文字列を定義する）を動的に読み込んで使う。
+   読み込めない環境（ローカルの単体HTMLだけ等）では、上の合成BGMにフォールバックする。
+   曲はすべて CC0（OpenGameArt）：クレジットはホーム画面下部に記載。 */
+var GS_BGM_TRACKS = [
+  { file:"bgm1.js", key:"BGM_DATA_1", title:"Happy Adventure (Loop)", artist:"TinyWorlds" },
+  { file:"bgm2.js", key:"BGM_DATA_2", title:"Story Time", artist:"Augmentality" },
+  { file:"bgm3.js", key:"BGM_DATA_3", title:"Pixel Sprinter (Loop)", artist:"Zane Little Music" },
+  { file:"bgm4.js", key:"BGM_DATA_4", title:"Happy Ukelele Island Surfing Theme", artist:"Tarush Singhal" }
+];
+var gsBgmAudio = null;        /* 再生中の Audio 要素（曲モード） */
+var gsBgmMode = null;         /* null | "track" | "synth" */
+var gsBgmTrackIdx = -1;       /* 再生中/直近の曲インデックス */
+var gsBgmScriptState = {};    /* file -> "loading" | "ok" | "ng" */
+var gsBgmPlayToken = 0;       /* 読み込み競合・停止後の遅延コールバック無効化用 */
+function gsBgmPickNext(prev){
+  if(GS_BGM_TRACKS.length <= 1) return 0;
+  var n;
+  do { n = Math.floor(Math.random() * GS_BGM_TRACKS.length); } while(n === prev);
+  return n;
+}
+function gsBgmShowTitle(text){
+  var el = $("bgm-now");
+  if(el) el.textContent = text || "";
+}
+function gsBgmStart(){
+  if(!gsAudioSettings().bgm) return;
+  if(gsBgmMode === "track"){
+    /* 自動再生ブロック等で止まっていたら、次のタップ（ジェスチャ）で再開する */
+    if(gsBgmAudio && gsBgmAudio.paused){
+      var p = gsBgmAudio.play();
+      if(p && p.catch) p.catch(function(){});
+    }
+    return;
+  }
+  if(gsBgmMode === "synth") return;
+  gsBgmPlayTrack(gsBgmPickNext(gsBgmTrackIdx));
+}
+function gsBgmPlayTrack(idx){
+  var tr = GS_BGM_TRACKS[idx]; if(!tr) { gsBgmFallbackSynth(); return; }
+  gsBgmTrackIdx = idx;
+  var token = ++gsBgmPlayToken;
+  var begin = function(){
+    if(token !== gsBgmPlayToken || !gsAudioSettings().bgm) return;
+    var uri = null;
+    try{ uri = window[tr.key]; }catch(e){}
+    if(typeof uri !== "string" || uri.indexOf("data:") !== 0){ gsBgmFallbackSynth(); return; }
+    gsBgmPlayUri(idx, uri, token);
+  };
+  if(gsBgmScriptState[tr.file] === "ok"){ begin(); return; }
+  if(gsBgmScriptState[tr.file] === "ng"){ gsBgmFallbackSynth(); return; }
+  gsBgmLoadScript(tr, token, begin);
+}
+function gsBgmLoadScript(tr, token, done){
+  if(gsBgmScriptState[tr.file] === "loading"){
+    /* 読み込み中の二重リクエストは少し待って状態を見直す */
+    setTimeout(function(){
+      if(token !== gsBgmPlayToken || !gsAudioSettings().bgm) return;
+      if(gsBgmScriptState[tr.file] === "ok") done();
+      else if(gsBgmScriptState[tr.file] === "ng") gsBgmFallbackSynth();
+      else gsBgmLoadScript(tr, token, done);
+    }, 300);
+    return;
+  }
+  gsBgmScriptState[tr.file] = "loading";
+  var settled = false;
+  var finish = function(ok){
+    if(settled) return; settled = true;
+    gsBgmScriptState[tr.file] = ok ? "ok" : "ng";
+    if(token !== gsBgmPlayToken || !gsAudioSettings().bgm) return;
+    if(ok) done(); else gsBgmFallbackSynth();
+  };
+  try{
+    var sc = document.createElement("script");
+    sc.src = tr.file;
+    sc.onload = function(){ finish(true); };
+    sc.onerror = function(){ finish(false); };
+    (document.head || document.documentElement).appendChild(sc);
+    /* ハング対策：6秒応答がなければ失敗扱い（遅れて成功しても token で無効化される） */
+    setTimeout(function(){ finish(false); }, 6000);
+  }catch(e){ finish(false); }
+}
+function gsBgmPlayUri(idx, uri, token){
+  var tr = GS_BGM_TRACKS[idx];
+  try{
+    if(typeof Audio === "undefined") throw new Error("no Audio");
+    if(gsBgmAudio){ try{ gsBgmAudio.pause(); }catch(e){} gsBgmAudio = null; }
+    var au = new Audio();
+    au.src = uri;
+    au.volume = 0.45;
+    au.addEventListener("ended", function(){
+      if(token !== gsBgmPlayToken) return;
+      if(!gsAudioSettings().bgm){ gsBgmStop(); return; }
+      /* 曲が終わったら、直前と違う曲をランダムに選んで次へ */
+      gsBgmPlayTrack(gsBgmPickNext(idx));
+    });
+    au.addEventListener("error", function(){
+      if(token === gsBgmPlayToken && gsAudioSettings().bgm) gsBgmFallbackSynth();
+    });
+    gsBgmAudio = au;
+    gsBgmMode = "track";
+    gsBgmShowTitle("🎵 " + tr.title);
+    var p = au.play();
+    if(p && p.catch) p.catch(function(){ /* ブロック時は次のタップで gsBgmStart が再開する */ });
+  }catch(e){ gsBgmFallbackSynth(); }
+}
+function gsBgmFallbackSynth(){
+  if(!gsAudioSettings().bgm) return;
+  if(gsBgmMode === "synth") return;
+  if(gsBgmAudio){ try{ gsBgmAudio.pause(); }catch(e){} gsBgmAudio = null; }
+  gsBgmMode = "synth";
+  gsBgmShowTitle("🎵 BGM（内蔵の曲）");
+  gsSynthBgmStart();
+}
+function gsBgmStop(){
+  gsBgmPlayToken++;
+  if(gsBgmAudio){ try{ gsBgmAudio.pause(); }catch(e){} gsBgmAudio = null; }
+  gsSynthBgmStop();
+  gsBgmMode = null;
+  gsBgmShowTitle("");
 }
 /* 設定トグル（ホーム画面） */
 function syncAudioToggles(){
@@ -1448,7 +1576,7 @@ function renderSort(){
       } else {
         seg.style.background = PALETTE[col].c;
       }
-      seg.textContent = PALETTE[col].s;
+      /* 層は色だけで表示する（記号・絵文字は付けない） */
       d.appendChild(seg);
     });
     d.addEventListener("click", function(){ onTubeTap(idx); });
