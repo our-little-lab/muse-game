@@ -307,6 +307,14 @@
   .my-rank .rank-badge.r1{font-size:27px; padding:7px 14px;}
   .my-rank .rank-badge.r1 .rb-crown{font-size:40px;}
   .my-rank .rank-badge.r2,.my-rank .rank-badge.r3{font-size:22px; padding:6px 12px;}
+  /* ---- 前回の役職ラベル（大富豪・連戦2戦目以降のみ。確定順位バッジとは別デザイン） ---- */
+  .prev-role{display:inline-block; font-size:12.5px; font-weight:800; line-height:1.2; border-radius:999px; padding:2px 9px; margin:1px 0 3px; border:1.5px solid #cbbfa5; background:#f5efe0; color:#6b5d3f; white-space:nowrap;}
+  .prev-role.pr1{background:#fff3bf; border-color:#e0a800; color:#7a5200;}
+  .prev-role.pr2{background:#eef2f4; border-color:#90a4ae; color:#37474f;}
+  .prev-role.pr3{background:#fdeedd; border-color:#c97b3f; color:#5d3312;}
+  .prev-role.pr4{background:#e9e4d8; border-color:#b8ad92; color:#5a5342;}
+  .my-prev{text-align:center; margin-top:6px;}
+  .my-prev:empty{display:none;}
   /* ---- いろソート：注ぐときの液体アニメーション ---- */
   .tube.pouring{z-index:6; pointer-events:none;}
   .sort-stream{position:absolute; width:11px; border-radius:0 0 6px 6px; pointer-events:none; z-index:5; opacity:0; transition:opacity .12s ease;
@@ -727,6 +735,7 @@
     <div class="coach" id="df-coach"></div>
     <div class="my-low" id="df-my-low" style="display:none;"></div>
     <div class="my-streak" id="df-streak" style="display:none;"></div>
+    <div class="my-prev" id="df-my-prev"></div>
     <div class="my-rank" id="df-my-rank"></div>
     <div class="hand-row" id="df-hand"></div>
 
@@ -854,6 +863,7 @@
       <div class="coach" id="mp-coach"></div>
       <div class="my-low" id="mp-my-low" style="display:none;"></div>
       <div class="my-streak" id="mp-streak" style="display:none;"></div>
+      <div class="my-prev" id="mp-my-prev"></div>
       <div class="my-rank" id="mp-my-rank"></div>
       <div class="hand-row" id="mp-hand"></div>
       <div class="card-btns">
@@ -3274,6 +3284,25 @@ function rankBadgeHtml(rank){
   if(rank >= 4) return '<span class="rank-badge r4">' + rank + '位</span>';
   return "";
 }
+/* 前回の役職（連戦2戦目以降）。st.prevRanks は「順位→席」の配列で [0]=大富豪の席 … [3]=大貧民の席。
+   1戦目（prevRanks なし）は 0 を返す。役職名は献上まわりで使う対応（1位=大富豪, 2位=富豪, 3位=貧民, 4位=大貧民）と同じ。 */
+var DF_ROLE_NAMES = ["大富豪", "富豪", "貧民", "大貧民"];
+function dfPrevRoleOf(st, p){
+  if(!st || !st.prevRanks || st.prevRanks.length !== 4) return 0;
+  var idx = st.prevRanks.indexOf(p);
+  return idx >= 0 ? idx + 1 : 0;
+}
+function dfPrevRoleHtml(st, p){
+  var r = dfPrevRoleOf(st, p);
+  if(!r) return "";
+  return '<span class="prev-role pr' + r + '">前回 ' + (r === 1 ? "👑" : "") + DF_ROLE_NAMES[r - 1] + "</span>";
+}
+/* 自分用の前回役職ラベル置き場（各画面の .my-prev）に表示/消去する */
+function setMyPrevRole(elId, st, seat){
+  var el = $(elId);
+  if(!el) return;
+  el.innerHTML = dfPrevRoleHtml(st, seat);
+}
 /* 自分用の順位バッジ置き場（各画面の .my-rank）に表示/消去する */
 function setMyRank(elId, st, seat){
   var el = $(elId);
@@ -3295,7 +3324,7 @@ function cpuBoxesHtml(st, p, subText){
   if(st.lowWarn && !st.finished[p] && !(st.dropped && st.dropped[p]) && st.hands[p].length >= 1 && st.hands[p].length <= 5)
     lowBadge = '<span class="cpu-low">あと' + st.hands[p].length + '枚！</span>';
   var outBadge = (st.foulOut && st.foulOut.indexOf(p) >= 0) ? '<span class="cpu-out">🚫 反則で脱落</span>' : "";
-  return '<span class="cpu-name">🤖 ' + dfName(st, p) + '</span>' + rankTxt + lowBadge + outBadge +
+  return '<span class="cpu-name">🤖 ' + dfName(st, p) + '</span>' + dfPrevRoleHtml(st, p) + rankTxt + lowBadge + outBadge +
     (subText ? '<span class="cpu-sub">' + subText + '</span>' : "") +
     (st.turn === p && !st.over ? '<span class="cpu-think">考え中…</span>' : "");
 }
@@ -3555,6 +3584,7 @@ function renderDaifugo(){
     myStreak.style.display = "block";
   } else myStreak.style.display = "none";
   setMyRank("df-my-rank", st, 0);
+  setMyPrevRole("df-my-prev", st, 0);
   var myLow = $("df-my-low");
   if(!st.over && !st.finished[0] && st.hands[0].length >= 1 && st.hands[0].length <= 5){
     myLow.textContent = st.hands[0].length === 1 ? "🔥 あなたの手札 あと1枚！！" : "⚠️ あなたの手札 あと" + st.hands[0].length + "枚！";
@@ -3971,6 +4001,8 @@ function mpNormalizeState(st){
   st.finished = mpAsArr(st.finished);
   st.seatCpu = mpAsArr(st.seatCpu);
   st.ranks = mpAsArr(st.ranks);
+  if(st.prevRanks){ st.prevRanks = mpAsArr(st.prevRanks); if(st.prevRanks.length !== 4) st.prevRanks = null; }
+  else st.prevRanks = null;
   st.lockSuits = mpAsArr(st.lockSuits);
   st.foulOut = mpAsArr(st.foulOut);
   st.winStreaks = mpAsArr(st.winStreaks);
@@ -4774,7 +4806,7 @@ function mpCpuHtml(st, p){
     lowBadge = '<span class="cpu-low">あと' + st.hands[p].length + '枚！</span>';
   var sub = pl && st.seatCpu && st.seatCpu[p] ? '<span class="cpu-sub">CPU代行中</span>' : "";
   var outBadge = (st.foulOut && st.foulOut.indexOf(p) >= 0) ? '<span class="cpu-out">🚫 反則で脱落</span>' : "";
-  return '<span class="cpu-name">' + (isCpu ? "🤖 " : "👤 ") + dfName(st, p) + '</span>' + rankTxt + lowBadge + outBadge + sub +
+  return '<span class="cpu-name">' + (isCpu ? "🤖 " : "👤 ") + dfName(st, p) + '</span>' + dfPrevRoleHtml(st, p) + rankTxt + lowBadge + outBadge + sub +
     (st.turn === p && !st.over ? '<span class="cpu-think">考え中…</span>' : "");
 }
 var mpPassFxId = 0, mpPassFxSeat = -1, mpPassFxUntil = 0, mpPassFxStart = 0, mpPassFxTarget = null;
@@ -4937,6 +4969,7 @@ function mpRenderGame(){
   hb.classList.toggle("last-self", !!(st.field && st.fieldPlayer === seat));
   hb.classList.toggle("out", !!(st.foulOut && st.foulOut.indexOf(seat) >= 0)); /* 自分が反則離脱したら手札エリアもグレーアウト */
   setMyRank("mp-my-rank", st, seat);
+  setMyPrevRole("mp-my-prev", st, seat);
   var mpStreakEl = $("mp-streak");
   if(!st.over && st.winStreaks && (st.winStreaks[seat] || 0) >= 2){
     mpStreakEl.textContent = "🔥 " + st.winStreaks[seat] + "連勝中！";
