@@ -179,6 +179,34 @@
     background:#efe7d6; border:2px solid var(--line); border-radius:14px; color:var(--ink);
   }
   .sk-dpad button:active{background:#e0d0a8;}
+  /* ---- sudoku (絵数独) ---- */
+  .sd-board{
+    display:grid; gap:2px; margin:6px auto 2px; width:min(100%,430px);
+    background:#fdfaf0; border:3px solid #8a6b46; border-radius:12px; padding:6px;
+    user-select:none; -webkit-user-select:none;
+  }
+  .sd-cell{
+    aspect-ratio:1/1; background:#fff; border:1px solid #d8cdb4; border-radius:5px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:var(--sd-fs,26px); line-height:1; cursor:pointer;
+  }
+  .sd-cell.brd-r{border-right:3px solid #8a6b46;}
+  .sd-cell.brd-b{border-bottom:3px solid #8a6b46;}
+  .sd-cell.given{background:#e8f1fb;}
+  .sd-cell.same{background:#fff3c4;}
+  .sd-cell.sel{box-shadow:inset 0 0 0 3px var(--blue); background:#eaf4ff;}
+  /* 重なっているマスは赤く光らせる（.sel より後に置いて両方付いたとき赤を優先） */
+  .sd-cell.conflict{background:#ffe1e1; box-shadow:inset 0 0 0 3px #e63946;}
+  .sd-palette{
+    display:flex; flex-wrap:wrap; gap:6px; justify-content:center;
+    margin:10px auto 0; max-width:430px;
+  }
+  .sd-pal-btn{
+    font-size:24px; padding:8px 10px; background:#fffdf4; line-height:1;
+    border:2px solid var(--line); border-radius:12px; cursor:pointer;
+  }
+  .sd-pal-btn:active{background:#efe7d6;}
+  .sd-pal-btn.erase{font-size:15px; font-weight:800; color:#b3261e; background:#fdecec;}
   .howto{font-size:14px; color:var(--sub); margin:8px 2px 0;}
   /* 遊び方・ルールのアコーディオン（初期は閉。開閉は .open クラスで切り替え、状態はJS変数で保持） */
   .howto-acc{margin:10px 0 4px; border:2px solid var(--line); border-radius:14px; background:#fffdf4; overflow:hidden;}
@@ -595,6 +623,12 @@
       <span class="gc-status" id="home-sokoban-status"></span>
     </button>
 
+    <button class="game-card" id="go-sudoku">
+      <span class="gc-title">🔢 絵数独</span>
+      <span class="gc-desc">数字の かわりに 絵を 置く数独。タテ・ヨコ・太わくの ブロックに 同じ絵が 重ならないように そろえよう。全8ステージ。</span>
+      <span class="gc-status" id="home-sudoku-status"></span>
+    </button>
+
     <button class="game-card" id="go-village">
       <span class="gc-title">🌲 森の村オートメーション</span>
       <span class="gc-desc">タップで 資源を 集めて、ロボットを 雇って 自動化。村レベル9が クリア目標だよ。</span>
@@ -793,6 +827,57 @@
         <ul>
           <li>箱を 角に 押し込むと 出せなくなっちゃう。そうなっても「1手もどす」で 戻れるから 大丈夫。</li>
           <li>「はじめから」で そのステージを 最初から やり直せるよ。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SUDOKU ============ -->
+  <section id="scr-sudoku" class="screen">
+    <button class="back-btn" data-back>← ゲーム選択</button>
+    <h1 style="font-size:26px;">🔢 絵数独</h1>
+    <p class="lead">マスを タップして えらんで、下の 絵を タップして 置こう。タテ・ヨコ・太わくの ブロックに 同じ絵が 重ならないように、ぜんぶの マスを うめよう。</p>
+
+    <div class="stage-row" id="sd-stage-row"></div>
+
+    <div class="banner good" id="sd-clear"></div>
+
+    <div class="panel">
+      <div class="sort-info">
+        <span id="sd-stage-name">ステージ 1</span>
+        <span id="sd-info"></span>
+      </div>
+      <div class="sd-board" id="sd-board"></div>
+      <div class="sd-palette" id="sd-palette"></div>
+    </div>
+
+    <div class="sort-btns">
+      <button class="btn-restart" id="sd-restart">🔄 はじめから</button>
+      <button class="btn-new" id="sd-new">🎲 ちがう問題</button>
+    </div>
+    <div class="howto-acc" data-howto="sudoku">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 目的</h4>
+        <ul>
+          <li>タテの 列・ヨコの 行・太わくの ブロックの どれにも、同じ絵が 2つ 入らないように、ぜんぶの マスに 絵を 置いたら クリア！</li>
+          <li>ステージは 全8つ。4×4から 始まって、6×6、9×9と だんだん 大きくなるよ。ステージごとに 絵の テーマが 変わるよ。</li>
+        </ul>
+        <h4>👆 置き方</h4>
+        <ul>
+          <li>空いている マスを タップして えらんで、下の 絵の ボタンを タップすると その絵が 置けるよ。</li>
+          <li>まちがえたら、その マスを えらんで「✖ 消す」で 消せるよ。</li>
+          <li>最初から 置いてある 薄い青の マスは ヒント。変えることは できないよ。</li>
+        </ul>
+        <h4>⚠️ 重なったら</h4>
+        <ul>
+          <li>同じ 行・列・ブロックに 同じ絵が 重なると、その マスが 赤く 光るよ。赤い マスを 直そう。</li>
+          <li>赤く 光らなければ 重なっていない証拠。でも 正解の 組み合わせかどうかは 自分で 考えてね。</li>
+        </ul>
+        <h4>↩️ こまったら</h4>
+        <ul>
+          <li>「はじめから」で 今の 問題を 最初から やり直せるよ。</li>
+          <li>「ちがう問題」で 同じステージの 別の問題に 変えられるよ。問題は いつも 答えが 1つだけに なるように 作っているよ。</li>
         </ul>
       </div>
     </div>
@@ -1681,6 +1766,7 @@ function defaultSave(){
     sort: { cleared: {}, best: {} },
     pipe: { cleared: {} },
     sokoban: { cleared: {} },
+    sudoku: { cleared: {} },
     village: null,
     arcade: { usagiBestKm: 0, moguraBest: {} }, /* 移植ゲーム（うさぎジャンプ／もぐらたたき）の自己ベスト */
     cards: { daifugo: {wins:0, games:0, streak:0, series:{games:0, firsts:[0,0,0,0], lastRanks:null}}, sevens: {wins:0, games:0},
@@ -1732,6 +1818,9 @@ if(!save.pipe.cleared) save.pipe.cleared = {};
 /* うさぎ倉庫番の記録（旧セーブには無いので補完する） */
 if(!save.sokoban) save.sokoban = { cleared: {} };
 if(!save.sokoban.cleared) save.sokoban.cleared = {};
+/* 絵数独の記録（旧セーブには無いので補完する） */
+if(!save.sudoku) save.sudoku = { cleared: {} };
+if(!save.sudoku.cleared) save.sudoku.cleared = {};
 
 /* ================= HELPERS ================= */
 function $(id){ return document.getElementById(id); }
@@ -8731,6 +8820,306 @@ $("go-sokoban").addEventListener("click", function(){
   if(!skState.hasPuzzle) skStartStage(1); else skRender();
 });
 
+/* ================= SUDOKU（絵数独） =================
+   数字の代わりに絵柄を使う子ども向け数独。行・列・ブロックに同じ絵が
+   重ならないように全マスを埋めたらクリア。
+   問題は「完成盤面を生成 → 穴あけ → 一意解検証（sdCountSolutions）」で作り、
+   解がちょうど1つある問題だけを採用する。ステージごとにヒント数（最初から
+   埋まっているマス数）の目安を持たせる。
+   盤面は cell = y*size+x、値は 0=空き・1〜size=絵柄番号。given[cell] が true のマスは固定。
+   生成・検証・重なり検出のロジックは DOM から切り離してある。 */
+var SD_STAGES = [
+  { size:4, bh:2, bw:2, givens:8,  name:"どうぶつ",       theme:["🐶","🐱","🐰","🦊"] },
+  { size:4, bh:2, bw:2, givens:7,  name:"くだもの",       theme:["🍎","🍊","🍇","🍓"] },
+  { size:6, bh:2, bw:3, givens:18, name:"うみの いきもの", theme:["🐳","🐙","🦀","🐠","🐢","🦐"] },
+  { size:6, bh:2, bw:3, givens:16, name:"おやつ",         theme:["🍩","🍦","🍰","🍪","🍮","🍬"] },
+  { size:6, bh:2, bw:3, givens:15, name:"のりもの",       theme:["🚗","🚕","🚌","🚓","🚑","🚒"] },
+  { size:9, bh:3, bw:3, givens:38, name:"どうぶつ2",      theme:["🐶","🐱","🐰","🦊","🐼","🦁","🐯","🐸","🐵"] },
+  { size:9, bh:3, bw:3, givens:34, name:"くだもの2",      theme:["🍎","🍊","🍇","🍓","🍌","🍑","🍒","🥝","🍍"] },
+  { size:9, bh:3, bw:3, givens:30, name:"いろいろ",       theme:["🌟","🌙","☀️","🌈","🍀","🎵","⚽","🚀","🎈"] }
+];
+var sdState = {
+  stage: 1, size: 4, bh: 2, bw: 2, theme: [],
+  grid: [], given: {}, solution: [],
+  selected: -1, clearedNow: false, hasPuzzle: false
+};
+/* そのマスに入れられる絵柄番号の一覧（行・列・ブロックで未使用のもの） */
+function sdCandidatesList(grid, size, bh, bw, cell){
+  var x = cell % size, y = Math.floor(cell / size);
+  var used = {}, i, v;
+  for(i = 0; i < size; i++){
+    v = grid[y * size + i]; if(v) used[v] = true;
+    v = grid[i * size + x]; if(v) used[v] = true;
+  }
+  var bx = Math.floor(x / bw) * bw, by = Math.floor(y / bh) * bh;
+  for(var yy = by; yy < by + bh; yy++)
+    for(var xx = bx; xx < bx + bw; xx++){
+      v = grid[yy * size + xx]; if(v) used[v] = true;
+    }
+  var out = [];
+  for(v = 1; v <= size; v++) if(!used[v]) out.push(v);
+  return out;
+}
+/* 完成盤面の生成（候補が一番少ないマスから埋める＋候補シャッフルでランダム化） */
+function sdFullGrid(size, bh, bw){
+  var total = size * size, g = [], i;
+  for(i = 0; i < total; i++) g.push(0);
+  function fill(){
+    var best = -1, bestCands = null;
+    for(var i2 = 0; i2 < total; i2++){
+      if(g[i2] === 0){
+        var cands = sdCandidatesList(g, size, bh, bw, i2);
+        if(!cands.length) return false;
+        if(bestCands === null || cands.length < bestCands.length){
+          best = i2; bestCands = cands;
+          if(cands.length === 1) break;
+        }
+      }
+    }
+    if(best < 0) return true;
+    var cs = bestCands.slice();
+    for(var s = cs.length - 1; s > 0; s--){
+      var r = Math.floor(Math.random() * (s + 1)), tmp = cs[s]; cs[s] = cs[r]; cs[r] = tmp;
+    }
+    for(var k = 0; k < cs.length; k++){
+      g[best] = cs[k];
+      if(fill()) return true;
+      g[best] = 0;
+    }
+    return false;
+  }
+  fill();
+  return g;
+}
+/* 解の数を数える（limit に達したら打ち切る）。一意解の検証に使う */
+function sdCountSolutions(grid, size, bh, bw, limit){
+  var g = grid.slice(), count = 0;
+  function solve(){
+    if(count >= limit) return;
+    var best = -1, bestCands = null;
+    for(var i = 0; i < g.length; i++){
+      if(g[i] === 0){
+        var cands = sdCandidatesList(g, size, bh, bw, i);
+        if(!cands.length) return;
+        if(bestCands === null || cands.length < bestCands.length){
+          best = i; bestCands = cands;
+          if(cands.length === 1) break;
+        }
+      }
+    }
+    if(best < 0){ count++; return; }
+    for(var k = 0; k < bestCands.length; k++){
+      g[best] = bestCands[k];
+      solve();
+      g[best] = 0;
+      if(count >= limit) return;
+    }
+  }
+  solve();
+  return count;
+}
+/* 問題生成：完成盤面からマスを抜き、抜くたびに「解が1つだけ」を保てるか検証する。
+   目安のヒント数まで抜けたら（または抜けるマスが無くなったら）確定する */
+function sdGeneratePuzzle(def){
+  var size = def.size, total = size * size;
+  var solution = sdFullGrid(size, def.bh, def.bw);
+  var puzzle = solution.slice();
+  var order = [], i;
+  for(i = 0; i < total; i++) order.push(i);
+  for(var s = total - 1; s > 0; s--){
+    var r = Math.floor(Math.random() * (s + 1)), tmp = order[s]; order[s] = order[r]; order[r] = tmp;
+  }
+  var givens = total, changed = true;
+  while(givens > def.givens && changed){
+    changed = false;
+    for(var oi = 0; oi < order.length && givens > def.givens; oi++){
+      var cell = order[oi];
+      if(puzzle[cell] === 0) continue;
+      var backup = puzzle[cell];
+      puzzle[cell] = 0;
+      if(sdCountSolutions(puzzle, size, def.bh, def.bw, 2) === 1){ givens--; changed = true; }
+      else puzzle[cell] = backup;
+    }
+  }
+  return { puzzle: puzzle, solution: solution };
+}
+/* 重なり検出：行・列・ブロックのどれかで同じ絵が2つ以上あるマスを {cell:true} で返す */
+function sdConflicts(grid, size, bh, bw){
+  var bad = {};
+  function markUnit(cells){
+    var byVal = {}, j;
+    for(j = 0; j < cells.length; j++){
+      var c = cells[j];
+      if(grid[c]){ (byVal[grid[c]] = byVal[grid[c]] || []).push(c); }
+    }
+    for(var v in byVal)
+      if(byVal[v].length > 1)
+        for(j = 0; j < byVal[v].length; j++) bad[byVal[v][j]] = true;
+  }
+  var x, y, b, cells;
+  for(y = 0; y < size; y++){ cells = []; for(x = 0; x < size; x++) cells.push(y * size + x); markUnit(cells); }
+  for(x = 0; x < size; x++){ cells = []; for(y = 0; y < size; y++) cells.push(y * size + x); markUnit(cells); }
+  var blocksPerRow = size / bw, nb = blocksPerRow * (size / bh);
+  for(b = 0; b < nb; b++){
+    cells = [];
+    var bx = (b % blocksPerRow) * bw, by = Math.floor(b / blocksPerRow) * bh;
+    for(var yy = 0; yy < bh; yy++) for(var xx = 0; xx < bw; xx++) cells.push((by + yy) * size + bx + xx);
+    markUnit(cells);
+  }
+  return bad;
+}
+function sdStartStage(stage){
+  sdState.stage = stage;
+  var def = SD_STAGES[stage - 1];
+  sdState.size = def.size; sdState.bh = def.bh; sdState.bw = def.bw; sdState.theme = def.theme;
+  var gen = sdGeneratePuzzle(def);
+  sdState.solution = gen.solution;
+  sdState.grid = gen.puzzle.slice();
+  sdState.given = {};
+  for(var i = 0; i < gen.puzzle.length; i++) if(gen.puzzle[i]) sdState.given[i] = true;
+  sdState.selected = -1;
+  sdState.clearedNow = false;
+  sdState.hasPuzzle = true;
+  sdRender();
+}
+function sdRestart(){
+  if(!sdState.hasPuzzle) return;
+  for(var i = 0; i < sdState.grid.length; i++)
+    sdState.grid[i] = sdState.given[i] ? sdState.solution[i] : 0;
+  sdState.selected = -1;
+  sdState.clearedNow = false;
+  sdRender();
+}
+function sdCheckClear(){
+  if(!sdState.hasPuzzle) return false;
+  for(var i = 0; i < sdState.grid.length; i++) if(!sdState.grid[i]) return false;
+  var bad = sdConflicts(sdState.grid, sdState.size, sdState.bh, sdState.bw);
+  for(var k in bad) return false;
+  return true;
+}
+function sdAfterChange(){
+  if(!sdState.clearedNow && sdCheckClear()){
+    sdState.clearedNow = true;
+    if(!save.sudoku) save.sudoku = { cleared: {} };
+    if(!save.sudoku.cleared) save.sudoku.cleared = {};
+    save.sudoku.cleared[sdState.stage] = true;
+    persist();
+    gsSfx("win");
+    gsCelebrate("🎉 クリア！", "ぜんぶの マスに 絵を そろえたよ！");
+  }
+  sdRender();
+}
+function sdSelect(cell){
+  if(!sdState.hasPuzzle || sdState.clearedNow) return;
+  sdState.selected = cell;
+  sdRender();
+}
+/* 選んだマスに絵柄番号 v（0=消す）を置く。固定マス・未選択・クリア後は false */
+function sdPlace(v){
+  if(!sdState.hasPuzzle || sdState.clearedNow) return false;
+  if(sdState.selected < 0) return false;
+  if(sdState.given[sdState.selected]) return false;
+  if(sdState.grid[sdState.selected] === v){ sdRender(); return true; }
+  sdState.grid[sdState.selected] = v;
+  if(v) gsSfx("place");
+  sdAfterChange();
+  return true;
+}
+function sdRenderStageRow(){
+  var row = $("sd-stage-row");
+  if(!row) return;
+  row.innerHTML = "";
+  for(var s = 1; s <= SD_STAGES.length; s++){
+    (function(s){
+      var def = SD_STAGES[s - 1];
+      var b = document.createElement("button");
+      b.className = "stage-btn" + (s === sdState.stage ? " cur" : "");
+      var cleared = save.sudoku && save.sudoku.cleared[s];
+      b.innerHTML = (cleared ? "✅ " : "") + "ステージ" + s +
+        '<span class="best">' + def.size + "×" + def.size + "・" + def.name + "</span>";
+      b.addEventListener("click", function(){ sdStartStage(s); });
+      row.appendChild(b);
+    })(s);
+  }
+}
+function sdRender(){
+  sdRenderStageRow();
+  var def = SD_STAGES[sdState.stage - 1];
+  $("sd-stage-name").textContent = "ステージ " + sdState.stage + "（" + def.size + "×" + def.size + "・" + def.name + "）";
+  var empty = 0, i;
+  for(i = 0; i < sdState.grid.length; i++) if(!sdState.grid[i]) empty++;
+  var bad = sdConflicts(sdState.grid, sdState.size, sdState.bh, sdState.bw);
+  var badCount = Object.keys(bad).length;
+  $("sd-info").textContent = sdState.clearedNow ? "クリア！"
+    : (badCount ? "⚠️ おなじ絵が かさなっている マスが あるよ"
+    : (empty ? "あと " + empty + " マス" : ""));
+  var selVal = sdState.selected >= 0 ? sdState.grid[sdState.selected] : 0;
+  var board = $("sd-board");
+  board.style.gridTemplateColumns = "repeat(" + sdState.size + ", 1fr)";
+  board.innerHTML = "";
+  for(i = 0; i < sdState.grid.length; i++){
+    (function(cell){
+      var d = document.createElement("div");
+      var x = cell % sdState.size, y = Math.floor(cell / sdState.size);
+      var cls = "sd-cell";
+      if(sdState.given[cell]) cls += " given";
+      if(bad[cell]) cls += " conflict";
+      else if(selVal && sdState.grid[cell] === selVal) cls += " same";
+      if(cell === sdState.selected) cls += " sel";
+      if(x % sdState.bw === sdState.bw - 1 && x !== sdState.size - 1) cls += " brd-r";
+      if(y % sdState.bh === sdState.bh - 1 && y !== sdState.size - 1) cls += " brd-b";
+      d.className = cls;
+      d.textContent = sdState.grid[cell] ? sdState.theme[sdState.grid[cell] - 1] : "";
+      d.addEventListener("click", function(){ sdSelect(cell); });
+      board.appendChild(d);
+    })(i);
+  }
+  /* 絵文字サイズをマス幅に合わせる（実ブラウザのみ。スタブ環境では CSS の既定値を使う） */
+  if(board.style && typeof board.style.setProperty === "function"){
+    var bw2 = board.clientWidth || 0;
+    if(bw2 > 0){
+      var cellPx = (bw2 - 18 - (sdState.size - 1) * 2) / sdState.size;
+      board.style.setProperty("--sd-fs", Math.max(12, Math.floor(cellPx * 0.72)) + "px");
+    }
+  }
+  /* 絵柄パレット（テーマの絵＋消すボタン） */
+  var pal = $("sd-palette");
+  pal.innerHTML = "";
+  sdState.theme.forEach(function(em, idx){
+    var b = document.createElement("button");
+    b.className = "sd-pal-btn";
+    b.type = "button";
+    b.textContent = em;
+    b.addEventListener("click", function(){ sdPlace(idx + 1); });
+    pal.appendChild(b);
+  });
+  var er = document.createElement("button");
+  er.className = "sd-pal-btn erase";
+  er.type = "button";
+  er.textContent = "✖ 消す";
+  er.addEventListener("click", function(){ sdPlace(0); });
+  pal.appendChild(er);
+  var clearEl = $("sd-clear");
+  if(sdState.clearedNow){
+    clearEl.className = "banner good show";
+    clearEl.innerHTML = "🎉 クリア！ タテ・ヨコ・ブロック ぜんぶ そろったよ！" +
+      (sdState.stage < SD_STAGES.length
+        ? ' <button id="sd-next" style="background:#2e9e5b;color:#fff;font-weight:800;padding:10px 18px;font-size:16px;margin-left:6px;">つぎのステージ →</button>'
+        : " ぜんぶのステージ クリア おめでとう！🏆");
+    var nx = $("sd-next");
+    if(nx) nx.addEventListener("click", function(){ sdStartStage(sdState.stage + 1); });
+  } else {
+    clearEl.className = "banner good";
+    clearEl.innerHTML = "";
+  }
+}
+$("sd-restart").addEventListener("click", function(){ sdRestart(); });
+$("sd-new").addEventListener("click", function(){ if(sdState.hasPuzzle) sdStartStage(sdState.stage); });
+$("go-sudoku").addEventListener("click", function(){
+  showScreen("scr-sudoku");
+  if(!sdState.hasPuzzle) sdStartStage(1); else sdRender();
+});
+
 /* ================= NAV / HOME ================= */
 function refreshHome(){
   var clearedCount = Object.keys(save.sort.cleared).length;
@@ -8744,6 +9133,11 @@ function refreshHome(){
   if(skSt){
     var skCleared = save.sokoban ? Object.keys(save.sokoban.cleared).length : 0;
     skSt.textContent = skCleared ? "✅ クリア済み " + skCleared + " / 8 ステージ" : "まだ あそんでいないよ";
+  }
+  var sdSt = $("home-sudoku-status");
+  if(sdSt){
+    var sdCleared = save.sudoku ? Object.keys(save.sudoku.cleared).length : 0;
+    sdSt.textContent = sdCleared ? "✅ クリア済み " + sdCleared + " / 8 ステージ" : "まだ あそんでいないよ";
   }
   var lv = villageLevel();
   $("home-village-status").textContent = "村レベル " + lv + " ・ ロボット " + V.robots + "台" + (V.cleared ? " ・ 🏆クリア済み" : "");
