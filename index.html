@@ -739,6 +739,9 @@
     <div class="my-rank" id="df-my-rank"></div>
     <div class="hand-row" id="df-hand"></div>
 
+    <div class="card-btns" style="margin-top:8px;">
+      <button class="btn-pass" id="df-pass2">パス</button>
+    </div>
     <div class="card-btns">
       <button class="btn-play" id="df-play">カードを出す</button>
       <button class="btn-pass" id="df-pass">パス</button>
@@ -866,6 +869,9 @@
       <div class="my-prev" id="mp-my-prev"></div>
       <div class="my-rank" id="mp-my-rank"></div>
       <div class="hand-row" id="mp-hand"></div>
+      <div class="card-btns" style="margin-top:8px;">
+        <button class="btn-pass" id="mp-pass2">パス</button>
+      </div>
       <div class="card-btns">
         <button class="btn-play" id="mp-play">カードを出す</button>
         <button class="btn-pass" id="mp-pass">パス</button>
@@ -2633,6 +2639,13 @@ function dfEvaluateSelection(st, hand, sel){
 function dfIsForbiddenCard(st, c){
   return !!c.joker || c.r === dfForbiddenRank(st) || c.r === 8;
 }
+/* 反則あがりの原因カード表示（dfApplyPlay が st.foulInfo[p] にラベルを記録する）。
+   例：「（♠2 であがったため）」「（♠2・🃏 であがったため）」。記録が無ければ空文字。 */
+function dfFoulCauseText(st, p){
+  var info = st && st.foulInfo ? st.foulInfo[p] : null;
+  if(!info || !info.length) return "";
+  return "（" + info.join("・") + " であがったため）";
+}
 /* combo を出した後の残り手札が反則カードだけで構成されるか。
    残り0枚（あがり）の場合は対象外。 */
 function dfLeavesOnlyForbidden(st, hand, combo){
@@ -2771,7 +2784,7 @@ function dfNewGame(settings, prevRanks, opts){
     prevRanks: (prevRanks && prevRanks.length === 4) ? prevRanks.slice() : null,
     tributePending: null, tributePendings: [], tributeLog: [], miyakoOchi: false, miyakoPlayer: -1,
     miyakoResolved: false, lockSuits: [], gifted: [{},{},{},{}], giftGlowUntil: 0, lowWarn: true,
-    passEvent: null, passSeq: 0, foulOut: [], foulSeat: -1,
+    passEvent: null, passSeq: 0, foulOut: [], foulSeat: -1, foulInfo: {},
     boomEvent: null, boomSeq: 0,
     winStreaks: [0, 0, 0, 0], streakDone: false /* 対人の連戦シリーズ用：席ごとの連勝数（ホストが結果確定時に更新） */
   };
@@ -2892,10 +2905,15 @@ function dfApplyPlay(st, p, combo){
   combo.forEach(function(c){ ids[c.id] = 1; });
   st.hands[p] = st.hands[p].filter(function(c){ return !ids[c.id]; });
   dfSortHand(st.hands[p]);
-  /* 反則あがり（2・ジョーカー・8含みの手で上がる）は場に出さず、最下位で抜ける */
+  /* 反則あがり（2・ジョーカー・8含みの手で上がる）は場に出さず、最下位で抜ける。
+     原因カード（その時点で反則対象のカード：最強の数字・ジョーカー・8）は
+     st.foulInfo[p] にラベルで記録し、バナー／ログの表示に使う（対人では state 経由で全端末一致）。 */
   if(st.hands[p].length === 0 && dfIsForbiddenFinish(st, combo)){
+    var foulCards = combo.filter(function(c){ return dfIsForbiddenCard(st, c); }).map(cardLabel);
+    if(!st.foulInfo) st.foulInfo = {};
+    st.foulInfo[p] = foulCards;
     dfFoulFinish(st, p);
-    return {eightCut: false, foul: true};
+    return {eightCut: false, foul: true, foulCards: foulCards};
   }
   if(typeof gsSfx === "function") gsSfx("play");
   /* スペ3返し：スペ3設定ONで、ジョーカー単体に♠3単体で勝ったら、その手で場は即座に流れ、
@@ -2966,7 +2984,28 @@ function dfCpuChoice(st, p){
      反則あがりで抜ける（詰み回避）。 */
   var normal = combos.filter(function(cb){ return !dfIsFoulCombo(st, st.hands[p], cb); });
   if(!normal.length) return st.field ? null : combos[0];
-  combos = normal;
+  /* 即リード・トラップ回避：8切り／スペ3返しは出した直後に自分のリードへ戻る。
+     その手で残り手札が反則カード（最強の数字・ジョーカー・8）だけになると、
+     次のリードで反則あがりが確定して自滅する（例：リードで [♠8,♥2] から ♠8 を出す）。
+     トラップでない手があればそちらを使い、フォローで全手トラップならパスして逃げる。
+     リードで全手トラップの詰み（例：[♠8,♥8]）は従来どおり出すしかない。 */
+  function dfCpuIsTrap(cb){
+    var ids = {};
+    cb.forEach(function(c){ ids[c.id] = 1; });
+    var rest = st.hands[p].filter(function(c){ return !ids[c.id]; });
+    if(!rest.length) return false; /* あがり手はトラップではない（反則あがり手は normal から除外済み） */
+    if(!dfLeavesOnlyForbidden(st, st.hands[p], cb)) return false;
+    var eight = cb.some(function(c){ return !c.joker && c.r === 8; });
+    var supe3Ret = !!(st.settings.supe3 && st.field && st.field.jokerSingle &&
+      cb.length === 1 && !cb[0].joker && cb[0].s === 0 && cb[0].r === 3);
+    return eight || supe3Ret;
+  }
+  var nonTrap = normal.filter(function(cb){ return !dfCpuIsTrap(cb); });
+  if(!nonTrap.length && st.field) return null; /* フォローで全手トラップならパス（リードではパスできない） */
+  combos = nonTrap.length ? nonTrap : normal;
+  /* 残りが反則カードだけになる手は、代替があれば避ける（おまかせアシストと同じ考え方） */
+  var safe = combos.filter(function(cb){ return !dfLeavesOnlyForbidden(st, st.hands[p], cb); });
+  if(safe.length) combos = safe;
   var handSize = st.hands[p].length;
   function closeness(cb){
     var cs = dfComboPower(st, cb);
@@ -3537,7 +3576,7 @@ function renderDaifugo(){
   $("df-field-panel").classList.toggle("field-panel-locked", dfLocked);
   var dfFb = $("df-foul-banner");
   if(st.foulOut && st.foulOut.length){
-    dfFb.textContent = st.foulOut.map(function(pp){ return "🚫 " + PLAYER_NAMES[pp] + " 反則あがり！最下位だよ"; }).join("／");
+    dfFb.textContent = st.foulOut.map(function(pp){ return "🚫 " + PLAYER_NAMES[pp] + " 反則あがり！" + dfFoulCauseText(st, pp) + "最下位だよ"; }).join("／");
     dfFb.style.display = "block";
   } else dfFb.style.display = "none";
   $("df-miyako-banner").style.display = st.miyakoOchi ? "block" : "none";
@@ -3612,6 +3651,7 @@ function renderDaifugo(){
   $("df-play").textContent = (myTurn && ev.ok && ev.foul) ? "⚠️ カードを出す（反則あがり）" : "カードを出す";
   $("df-play").classList.toggle("btn-danger", !!(myTurn && ev.ok && ev.foul));
   $("df-pass").disabled = !(myTurn && (st.field || legal.length === 0));
+  $("df-pass2").disabled = $("df-pass").disabled; /* 手札の隣のパスボタンも同じ条件で無効化 */
   $("df-coach").textContent = dfCoachText(st, sel, ev, legal);
   var rb = $("df-rec");
   if(dfAssistOn() && myTurn && dfRec){
@@ -3629,7 +3669,7 @@ function renderDaifugo(){
     var html = "<b>🏁 結果</b><br>";
     if((save.cards.daifugo.streak || 0) >= 2) html += '<span class="streak-big">🔥 ' + save.cards.daifugo.streak + "連勝中！</span>";
     if(st.miyakoOchi) html += '<span style="color:var(--red);font-weight:800;">🏯 都落ち！ ' + PLAYER_NAMES[st.miyakoPlayer] + " は 前の 大富豪だったけど 1位に なれなかったので 4位（大貧民）に なったよ</span><br>";
-    st.ranks.forEach(function(pp, i){ html += (i+1) + "位：" + PLAYER_NAMES[pp] + (pp === 0 ? " 🎉" : "") + (st.foulOut && st.foulOut.indexOf(pp) >= 0 ? "（🚫反則あがり）" : "") + "<br>"; });
+    st.ranks.forEach(function(pp, i){ html += (i+1) + "位：" + PLAYER_NAMES[pp] + (pp === 0 ? " 🎉" : "") + (st.foulOut && st.foulOut.indexOf(pp) >= 0 ? "（🚫反則あがり）" + dfFoulCauseText(st, pp) : "") + "<br>"; });
     html += "通算 " + save.cards.daifugo.wins + "勝 ／ " + save.cards.daifugo.games + "ゲーム<br>";
     var S = save.cards.daifugo.series;
     if(S.games) html += "📚 シリーズ " + S.games + "戦 ・ 1位の回数：" + PLAYER_NAMES.map(function(nm, pi){ return nm + " " + S.firsts[pi] + "回"; }).join(" ／ ");
@@ -3654,7 +3694,7 @@ function driveDaifugo(){
     var choice = dfCpuChoice(st, p);
     if(choice){
       var res = dfApplyPlay(st, p, choice);
-      if(res.foul) dfLastAction = "🚫 🤖 " + PLAYER_NAMES[p] + " は 反則あがり！最下位だよ";
+      if(res.foul) dfLastAction = "🚫 🤖 " + PLAYER_NAMES[p] + " は 反則あがり！" + dfFoulCauseText(st, p) + "最下位だよ";
       else {
         dfLastAction = "🤖 " + PLAYER_NAMES[p] + " は " + choice.map(cardLabel).join(" ") + " を出したよ" +
           (res.eightCut ? "（8切り！）" : "") +
@@ -3697,7 +3737,7 @@ function dfDoPlay(){
   $("df-trap-modal").classList.remove("show");
   var res = dfApplyPlay(st, 0, sel);
   dfSelected = {};
-  dfLastAction = res.foul ? "🚫 あなたは 反則あがり！最下位だよ"
+  dfLastAction = res.foul ? "🚫 あなたは 反則あがり！" + dfFoulCauseText(st, 0) + "最下位だよ"
     : "あなたは " + sel.map(cardLabel).join(" ") + " を出したよ" +
       (res.eightCut ? "（8切り！）" : "") +
       (res.supe3 ? "（♠ スペ3返し！場が流れたよ）" : "") +
@@ -3776,6 +3816,7 @@ function dfSkipToResult(){
   renderDaifugo();
 }
 $("df-pass").addEventListener("click", dfRequestPass);
+$("df-pass2").addEventListener("click", dfRequestPass); /* 手札の隣のパスボタン：既存パスと完全に同じ処理 */
 $("df-pass-yes").addEventListener("click", dfDoPass);
 $("df-pass-no").addEventListener("click", function(){
   dfPassConfirmOpen = false;
@@ -4005,6 +4046,8 @@ function mpNormalizeState(st){
   else st.prevRanks = null;
   st.lockSuits = mpAsArr(st.lockSuits);
   st.foulOut = mpAsArr(st.foulOut);
+  if(st.foulInfo && typeof st.foulInfo === "object") Object.keys(st.foulInfo).forEach(function(k){ st.foulInfo[k] = mpAsArr(st.foulInfo[k]); });
+  else st.foulInfo = {};
   st.winStreaks = mpAsArr(st.winStreaks);
   for(var w = 0; w < 4; w++){ if(typeof st.winStreaks[w] !== "number") st.winStreaks[w] = 0; }
   if(st.streakDone === undefined) st.streakDone = false;
@@ -4233,7 +4276,7 @@ function mpApplyAction(st, act, room){
     var ev = dfEvaluateSelection(st, st.hands[seat], cards);
     if(!ev.ok) return { ok: false, reason: DF_REASON_TEXT[ev.reason] || "そのカードは 出せないよ" };
     var res = dfApplyPlay(st, seat, cards);
-    if(res.foul) mpSetLast(st, "🚫 " + nm + " は 反則あがり！最下位だよ");
+    if(res.foul) mpSetLast(st, "🚫 " + nm + " は 反則あがり！" + dfFoulCauseText(st, seat) + "最下位だよ");
     else mpSetLast(st, nm + " は " + cards.map(cardLabel).join(" ") + " を出したよ" +
       (res.eightCut ? "（8切り！）" : "") +
       (res.supe3 ? "（♠ スペ3返し！場が流れたよ）" : "") +
@@ -4263,7 +4306,7 @@ function mpCpuStep(st, room){
   var choice = dfCpuChoice(st, p);
   if(choice){
     var res = dfApplyPlay(st, p, choice);
-    if(res.foul) mpSetLast(st, "🚫 " + dfName(st, p) + " は 反則あがり！最下位だよ");
+    if(res.foul) mpSetLast(st, "🚫 " + dfName(st, p) + " は 反則あがり！" + dfFoulCauseText(st, p) + "最下位だよ");
     else mpSetLast(st, dfName(st, p) + " は " + choice.map(cardLabel).join(" ") + " を出したよ" +
       (res.eightCut ? "（8切り！）" : "") +
       (res.supe3 ? "（♠ スペ3返し！場が流れたよ）" : "") +
@@ -4922,7 +4965,7 @@ function mpRenderGame(){
   $("mp-field-panel").classList.toggle("field-panel-locked", mpLocked);
   var mpFb = $("mp-foul-banner");
   if(st.foulOut && st.foulOut.length){
-    mpFb.textContent = st.foulOut.map(function(pp){ return "🚫 " + dfName(st, pp) + " 反則あがり！最下位だよ"; }).join("／");
+    mpFb.textContent = st.foulOut.map(function(pp){ return "🚫 " + dfName(st, pp) + " 反則あがり！" + dfFoulCauseText(st, pp) + "最下位だよ"; }).join("／");
     mpFb.style.display = "block";
   } else mpFb.style.display = "none";
   $("mp-miyako-banner").style.display = st.miyakoOchi ? "block" : "none";
@@ -5004,6 +5047,7 @@ function mpRenderGame(){
   $("mp-play").textContent = (myTurn && ev.ok && ev.foul) ? "⚠️ カードを出す（反則あがり）" : "カードを出す";
   $("mp-play").classList.toggle("btn-danger", !!(myTurn && ev.ok && ev.foul));
   $("mp-pass").disabled = !(myTurn && (st.field || legal.length === 0));
+  $("mp-pass2").disabled = $("mp-pass").disabled; /* 手札の隣のパスボタンも同じ条件で無効化 */
   $("mp-coach").textContent = mpCoachText(st, seat);
   if(myTurn && ev.ok && ev.foul) $("mp-coach").textContent = "⚠️ そのカードで あがると 反則あがりで 最下位に なっちゃうよ！（" + dfFoulRuleLabel(st) + "・ジョーカー・8で あがると 反則だよ）本当に 出すなら「カードを出す」を 押してね（確認が 出るよ）。";
   var mrb = $("mp-rec");
@@ -5028,7 +5072,7 @@ function mpRenderGame(){
       /* 連勝表示は人間席のみ（CPU代行席・CPU席には付けない） */
       if(st.winStreaks && (st.winStreaks[pp] || 0) >= 2 && !(st.seatCpu && st.seatCpu[pp]))
         streakBadge = ' <span class="streak-badge">🔥 ' + st.winStreaks[pp] + "連勝</span>";
-      html += (i + 1) + "位：" + dfName(st, pp) + (pp === seat ? " 🎉" : "") + (st.foulOut && st.foulOut.indexOf(pp) >= 0 ? "（🚫反則あがり）" : "") + streakBadge + "<br>";
+      html += (i + 1) + "位：" + dfName(st, pp) + (pp === seat ? " 🎉" : "") + (st.foulOut && st.foulOut.indexOf(pp) >= 0 ? "（🚫反則あがり）" + dfFoulCauseText(st, pp) : "") + streakBadge + "<br>";
     });
     res.innerHTML = html;
     res.style.display = "block";
@@ -5118,6 +5162,7 @@ $("mp-play").addEventListener("click", mpDoPlay);
 $("mp-foul-yes").addEventListener("click", mpDoPlayConfirmed);
 $("mp-foul-no").addEventListener("click", function(){ $("mp-foul-modal").classList.remove("show"); });
 $("mp-pass").addEventListener("click", mpRequestPass);
+$("mp-pass2").addEventListener("click", mpRequestPass); /* 手札の隣のパスボタン：既存パスと完全に同じ処理 */
 $("mp-pass-yes").addEventListener("click", mpDoPass);
 $("mp-pass-no").addEventListener("click", function(){ $("mp-pass-modal").classList.remove("show"); });
 $("mp-return").addEventListener("click", function(){
