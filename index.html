@@ -87,6 +87,8 @@
   .sort-btns{display:flex; gap:8px; flex-wrap:wrap;}
   .sort-btns button{flex:1 1 30%; font-size:16px; font-weight:700; padding:12px 4px;}
   .btn-undo{background:#dbeafe; color:#1d4ed8;}
+  .btn-hint{background:#fde68a; color:#7a5200;}
+  button:disabled{opacity:.45;}
   .btn-restart{background:#fde68a; color:#7a5200;}
   .btn-new{background:#d9f2e2; color:#14632f;}
   /* ---- pipe (パイプつなぎ) ---- */
@@ -218,6 +220,8 @@
   .pk-arrow.aR{transform:translate(-50%,-50%) rotate(90deg);}
   .pk-arrow.aD{transform:translate(-50%,-50%) rotate(180deg);}
   .pk-arrow.aL{transform:translate(-50%,-50%) rotate(270deg);}
+  /* 退出中の車：要素は作り直さず transform で盤の外まで滑らせる */
+  .pk-car.leaving{transition:transform .7s ease-in; z-index:6;}
   /* 出られない車は少し揺れる */
   .pk-car.shake-x{animation:pkShakeX .32s ease;}
   .pk-car.shake-y{animation:pkShakeY .32s ease;}
@@ -237,6 +241,8 @@
   .sd-cell.brd-r{border-right:3px solid #8a6b46;}
   .sd-cell.brd-b{border-bottom:3px solid #8a6b46;}
   .sd-cell.given{background:#e8f1fb;}
+  /* ヒントで埋まったマス：固定マスと分かるよう緑色にする */
+  .sd-cell.hinted{background:#dcf2dc;}
   .sd-cell.same{background:#fff3c4;}
   .sd-cell.sel{box-shadow:inset 0 0 0 3px var(--blue); background:#eaf4ff;}
   /* 重なっているマスは赤く光らせる（.sel より後に置いて両方付いたとき赤を優先） */
@@ -915,9 +921,12 @@
     </div>
 
     <div class="sort-btns">
+      <button class="btn-undo" id="sd-undo">↩️ もどす</button>
+      <button class="btn-hint" id="sd-hint">💡 ヒント</button>
       <button class="btn-restart" id="sd-restart">🔄 はじめから</button>
       <button class="btn-new" id="sd-new">🎲 ちがう問題</button>
     </div>
+    <p class="howto" id="sd-hint-count" style="text-align:center;">💡 ヒント： 0回</p>
     <div class="howto-acc" data-howto="sudoku">
       <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
       <div class="howto-body">
@@ -939,6 +948,8 @@
         </ul>
         <h4>↩️ こまったら</h4>
         <ul>
+          <li>「↩️ もどす」で 直前に 置いたり 消したりした 操作を 1つ 取り消せるよ。</li>
+          <li>「💡 ヒント」を 押すと、空いている マス（なければ まちがっている マス）を 1つ 正しい絵で うめてくれるよ。ヒントで うまった マスは 緑色になって、変えられなくなるよ。</li>
           <li>「はじめから」で 今の 問題を 最初から やり直せるよ。</li>
           <li>「ちがう問題」で 同じステージの 別の問題に 変えられるよ。問題は いつも 答えが 1つだけに なるように 作っているよ。</li>
         </ul>
@@ -1676,7 +1687,6 @@
       <button class="btn-new" id="sg-again" style="display:none;">🔄 もう1回</button>
     </div>
     <div class="sg-winfx" id="sg-winfx"></div>
-    <div class="sg-winfx" id="gs-winfx"></div>
 
     <div class="howto-acc" data-howto="shogi">
       <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
@@ -8960,7 +8970,10 @@ var SD_STAGES = [
 var sdState = {
   stage: 1, size: 4, bh: 2, bw: 2, theme: [],
   grid: [], given: {}, solution: [],
-  selected: -1, clearedNow: false, hasPuzzle: false
+  selected: -1, clearedNow: false, hasPuzzle: false,
+  history: [],   /* もどす用：{cell, prev} の積み重ね */
+  hinted: {},    /* ヒントで埋まったマス（固定マス扱い） */
+  hintsUsed: 0
 };
 /* そのマスに入れられる絵柄番号の一覧（行・列・ブロックで未使用のもの） */
 function sdCandidatesList(grid, size, bh, bw, cell){
@@ -9099,6 +9112,9 @@ function sdStartStage(stage){
   sdState.selected = -1;
   sdState.clearedNow = false;
   sdState.hasPuzzle = true;
+  sdState.history = [];
+  sdState.hinted = {};
+  sdState.hintsUsed = 0;
   sdRender();
 }
 function sdRestart(){
@@ -9107,6 +9123,9 @@ function sdRestart(){
     sdState.grid[i] = sdState.given[i] ? sdState.solution[i] : 0;
   sdState.selected = -1;
   sdState.clearedNow = false;
+  sdState.history = [];
+  sdState.hinted = {};
+  sdState.hintsUsed = 0;
   sdRender();
 }
 function sdCheckClear(){
@@ -9133,14 +9152,48 @@ function sdSelect(cell){
   sdState.selected = cell;
   sdRender();
 }
-/* 選んだマスに絵柄番号 v（0=消す）を置く。固定マス・未選択・クリア後は false */
+/* 選んだマスに絵柄番号 v（0=消す）を置く。固定マス（ヒントで埋まったマス含む）・未選択・クリア後は false */
 function sdPlace(v){
   if(!sdState.hasPuzzle || sdState.clearedNow) return false;
   if(sdState.selected < 0) return false;
-  if(sdState.given[sdState.selected]) return false;
+  if(sdState.given[sdState.selected] || sdState.hinted[sdState.selected]) return false;
   if(sdState.grid[sdState.selected] === v){ sdRender(); return true; }
+  sdState.history.push({ cell: sdState.selected, prev: sdState.grid[sdState.selected] });
   sdState.grid[sdState.selected] = v;
   if(v) gsSfx("place");
+  sdAfterChange();
+  return true;
+}
+/* 直前の配置・消去を1つ取り消す。クリア確定後・履歴なし・固定マスは対象外 */
+function sdUndo(){
+  if(!sdState.hasPuzzle || sdState.clearedNow) return false;
+  var h = sdState.history.pop();
+  if(!h) return false;
+  if(sdState.given[h.cell] || sdState.hinted[h.cell]) return sdUndo(); /* 念のため固定マスは飛ばす */
+  sdState.grid[h.cell] = h.prev;
+  sdState.selected = h.cell;
+  sdRender();
+  return true;
+}
+/* ヒント：空きマス（なければ間違っているマス）を1つ正解で埋め、固定マス扱いにする */
+function sdHint(){
+  if(!sdState.hasPuzzle || sdState.clearedNow) return false;
+  var empties = [], wrongs = [], i;
+  for(i = 0; i < sdState.grid.length; i++){
+    if(sdState.given[i] || sdState.hinted[i]) continue;
+    if(sdState.grid[i] === 0) empties.push(i);
+    else if(sdState.grid[i] !== sdState.solution[i]) wrongs.push(i);
+  }
+  var pool = empties.length ? empties : wrongs;
+  if(!pool.length) return false;
+  var cell = pool[Math.floor(Math.random() * pool.length)];
+  sdState.grid[cell] = sdState.solution[cell];
+  sdState.hinted[cell] = true;
+  sdState.hintsUsed++;
+  /* ヒントで固定されたマスの過去の操作は、もどす対象から外す */
+  sdState.history = sdState.history.filter(function(h){ return h.cell !== cell; });
+  sdState.selected = cell;
+  gsSfx("place");
   sdAfterChange();
   return true;
 }
@@ -9182,6 +9235,7 @@ function sdRender(){
       var x = cell % sdState.size, y = Math.floor(cell / sdState.size);
       var cls = "sd-cell";
       if(sdState.given[cell]) cls += " given";
+      if(sdState.hinted[cell]) cls += " hinted";
       if(bad[cell]) cls += " conflict";
       else if(selVal && sdState.grid[cell] === selVal) cls += " same";
       if(cell === sdState.selected) cls += " sel";
@@ -9233,6 +9287,13 @@ function sdRender(){
   er.textContent = "✖ 消す";
   er.addEventListener("click", function(){ sdPlace(0); });
   pal.appendChild(er);
+  /* もどす／ヒントの状態表示 */
+  var undoBtn = $("sd-undo");
+  if(undoBtn) undoBtn.disabled = !sdState.history.length || sdState.clearedNow;
+  var hintBtn = $("sd-hint");
+  if(hintBtn) hintBtn.disabled = sdState.clearedNow;
+  var hintCount = $("sd-hint-count");
+  if(hintCount) hintCount.textContent = "💡 ヒント： " + sdState.hintsUsed + "回";
   var clearEl = $("sd-clear");
   if(sdState.clearedNow){
     clearEl.className = "banner good show";
@@ -9247,6 +9308,8 @@ function sdRender(){
     clearEl.innerHTML = "";
   }
 }
+$("sd-undo").addEventListener("click", function(){ sdUndo(); });
+$("sd-hint").addEventListener("click", function(){ sdHint(); });
 $("sd-restart").addEventListener("click", function(){ sdRestart(); });
 $("sd-new").addEventListener("click", function(){ if(sdState.hasPuzzle) sdStartStage(sdState.stage); });
 $("go-sudoku").addEventListener("click", function(){
@@ -9372,14 +9435,32 @@ function pkTapCar(idx){
   car.leaving = true;
   pkState.animating = true;
   gsSfx("drive");
-  pkRender();
+  pkRender(); /* 現在位置で要素を作る（car.el に保持される） */
+  /* 次のフレームで transform を掛けると CSS transition が効いて滑って見える。
+     要素は作り直さないので、途中で再描画されてもアニメーションは途切れない */
+  var startLeave = function(){
+    if(pkState.cars.indexOf(car) < 0 || !car.leaving || !car.el) return;
+    var board = $("pk-board");
+    var cw = (board && board.clientWidth) ? board.clientWidth / pkState.w : 60;
+    var ch = (board && board.clientHeight) ? board.clientHeight / pkState.h : 60;
+    var dx = 0, dy = 0;
+    if(car.dir === "R") dx = cw * (pkState.w - car.x) + 24;
+    else if(car.dir === "L") dx = -(cw * (car.x + car.len) + 24);
+    else if(car.dir === "D") dy = ch * (pkState.h - car.y) + 24;
+    else dy = -(ch * (car.y + car.len) + 24);
+    car.el.style.transform = "translate(" + dx + "px," + dy + "px)";
+  };
+  if(typeof requestAnimationFrame === "function")
+    requestAnimationFrame(function(){ requestAnimationFrame(startLeave); });
+  else setTimeout(startLeave, 30);
   setTimeout(function(){
     if(pkState.cars.indexOf(car) < 0) return; /* リスタート等で盤面が差し替わっていたら何もしない */
     car.out = true;
     car.leaving = false;
+    car.el = null;
     pkState.animating = false;
     pkAfterChange();
-  }, 500);
+  }, 750);
   return "exit";
 }
 function pkCheckClear(){
@@ -9447,10 +9528,17 @@ function pkRender(){
   }
   pkState.cars.forEach(function(car, idx){
     if(car.out) return;
+    /* 退出中の車の要素は作り直さない（作り直すと transition が走らず一瞬で消えて見える）。
+       同じ要素を再アタッチし、transform とアニメーションをそのまま保つ */
+    if(car.leaving && car.el){
+      board.appendChild(car.el);
+      return;
+    }
     var horiz = car.dir === "R" || car.dir === "L";
     var d = document.createElement("div");
-    d.className = "pk-car" + (car.len >= 3 ? " truck" : "") +
+    d.className = "pk-car" + (car.len >= 3 ? " truck" : "") + (car.leaving ? " leaving" : "") +
       (pkState.shakeIdx === idx ? (horiz ? " shake-x" : " shake-y") : "");
+    car.el = car.leaving ? d : null;
     d.style.backgroundColor = PK_COLORS[car.color % PK_COLORS.length];
     if(horiz){
       d.style.left = "calc(" + (car.x * cellW) + "% + 3px)";
@@ -9462,13 +9550,6 @@ function pkRender(){
       d.style.top = "calc(" + (car.y * cellH) + "% + 3px)";
       d.style.width = "calc(" + cellW + "% - 6px)";
       d.style.height = "calc(" + (car.len * cellH) + "% - 6px)";
-    }
-    /* 出ていく途中：盤の外まで座標を進める（CSS transition で滑って見える） */
-    if(car.leaving){
-      if(car.dir === "R") d.style.left = "calc(100% + 16px)";
-      else if(car.dir === "L") d.style.left = "calc(" + (-car.len * cellW) + "% - 16px)";
-      else if(car.dir === "D") d.style.top = "calc(100% + 16px)";
-      else d.style.top = "calc(" + (-car.len * cellH) + "% - 16px)";
     }
     if(car.len >= 3){
       var cargo = document.createElement("span");
@@ -10165,5 +10246,8 @@ $("reset-ok").addEventListener("click", function(){
 refreshHome();
 persist();
 </script>
+<!-- 共通の勝利・クリア演出オーバーレイ。必ず body 直下に置くこと：
+     .screen の中に入れると、その画面が display:none の間は position:fixed でも描画されない -->
+<div class="sg-winfx" id="gs-winfx"></div>
 </body>
 </html>
