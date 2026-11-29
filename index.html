@@ -254,8 +254,8 @@
     background-image:repeating-linear-gradient(to bottom, rgba(255,255,255,.65) 0 5px, transparent 5px 11px);}
   .cb-gate.gR{right:0; width:10px; border-radius:6px 0 0 6px;
     background-image:repeating-linear-gradient(to bottom, rgba(255,255,255,.65) 0 5px, transparent 5px 11px);}
-  .cb-block{position:absolute; z-index:2; cursor:pointer;
-    transition:left .2s ease-out, top .2s ease-out;}
+  .cb-block{position:absolute; z-index:2; cursor:grab;
+    transition:left .15s ease-out, top .15s ease-out;}
   .cb-block.sel{z-index:3; filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 2px #fff);}
   .cb-block.exiting{z-index:6; transition:transform .3s ease-in;}
   .cb-cell{position:absolute; box-sizing:border-box; border-radius:24%;
@@ -822,7 +822,7 @@
 
     <button class="game-card" id="go-cblocks">
       <span class="gc-title">🌈 カラーブロック</span>
-      <span class="gc-desc">色ブロックを スワイプで すべらせて、同じ色の 出口から 外へ 出そう。ぜんぶ 出せたら クリア！ 全8ステージ。</span>
+      <span class="gc-desc">色ブロックを ドラッグで 自由に うごかして、同じ色の 出口から 外へ 出そう。ぜんぶ 出せたら クリア！ 全8ステージ。</span>
       <span class="gc-status" id="home-cblocks-status"></span>
     </button>
 
@@ -1143,7 +1143,7 @@
   <section id="scr-cblocks" class="screen">
     <button class="back-btn" data-back>← ゲーム選択</button>
     <h1 style="font-size:26px;">🌈 カラーブロック</h1>
-    <p class="lead">ブロックを タップして えらび、スワイプか ⬆⬇⬅➡ボタンで スーッと すべらせよう。まわりの 出口（ゲート）と 同じ色の ブロックだけが 外に 出られるよ。ぜんぶ 出せたら クリア！</p>
+    <p class="lead">ブロックを ドラッグすると 指に ついて 1マスずつ うごくよ。好きな 場所で 止められるよ。まわりの 出口（ゲート）と 同じ色の ブロックだけが 外に 出られるよ。ぜんぶ 出せたら クリア！</p>
 
     <div class="stage-row" id="cb-stage-row"></div>
 
@@ -1175,8 +1175,10 @@
         </ul>
         <h4>👆 うごかし方</h4>
         <ul>
-          <li>ブロックを タップして えらび、盤の上を スワイプ（指で さっと なでる）か、⬆⬇⬅➡ボタンで すべらせよう。パソコンでは 矢印キーでも すべらせるよ。</li>
-          <li>ブロックは、壁や ほかのブロックに ぶつかるまで まっすぐ すべるよ。途中で 止めることは できないよ。</li>
+          <li>ブロックを ドラッグ（指で つかんで 動かす）と、指に ついて 1マスずつ うごくよ。途中の 好きな 場所で 止められるよ。</li>
+          <li>ブロックを タップして えらんでから、⬆⬇⬅➡ボタンや パソコンの 矢印キーでも 1マスずつ うごかせるよ。</li>
+          <li>壁や ほかのブロックが ある 方向には 進めないよ。</li>
+          <li>「1手」は、1回の ドラッグ（つかんで 離すまで）か、ボタン 1回分だよ。</li>
         </ul>
         <h4>🚪 出口（ゲート）のルール</h4>
         <ul>
@@ -9970,18 +9972,22 @@ $("go-parking").addEventListener("click", function(){
 
 
 /* ================= COLOR BLOCKS（カラーブロック） =================
-   色付きのポリオミノ・ブロックを上下左右に滑らせ（障害物にぶつかるまで
-   止まらない）、盤の外周にある「同じ色の出口（ゲート）」からだけ外へ
-   出すパズル。全ブロックを出せたらクリア。
+   色付きのポリオミノ・ブロックを、ドラッグや方向ボタンで1マスずつ
+   自由に動かし（途中の好きな位置で止められる）、盤の外周にある
+   「同じ色の出口（ゲート）」からだけ外へ出すパズル。
+   全ブロックを出せたらクリア。
    ゲートは {edge, at, len, color}：edge は "T"/"B"/"L"/"R"、at/len は
-   その辺に沿った開始位置と長さ（マス単位）。ブロックが辺を越える瞬間、
-   盤外へ出る全セルが同色ゲートの範囲内に収まっているときだけ退出できる。
-   違う色のゲートや、ゲートの無い場所は壁と同じに止まる。
-   解の存在は BFS ソルバー cbSolveStage で完全判定でき、全ステージ
-   検証を通った固定問題だけを採用している。
-   描画ロジック（cbSlide 等）は DOM から切り離してある。 */
+   その辺に沿った開始位置と長さ（マス単位）。ブロックがゲートのある辺を
+   越えて外へ出ようとするとき、ブロックの全セルの辺方向の座標が同色
+   ゲートの範囲内に収まっている（＝ブロックの幅全体がゲートに収まる）
+   ときだけ退出できる。違う色のゲートや、ゲートの無い場所は壁と同じ。
+   「1手」は、1回のドラッグ（つかんで離すまで）または方向ボタン1回。
+   解の存在は A* ソルバー cbSolveStage（1マス移動の状態探索）で
+   完全判定でき、全ステージ検証を通った固定問題だけを採用している。
+   描画ロジック（cbTryStep 等）は DOM から切り離してある。 */
 var CB_COLORS = ["#e63946","#ff7b00","#ffb703","#37b24d","#00b4d8","#3a86ff","#8338ec","#fb6f92","#868e96"];
 var CB_SHAPES = {
+  dot: [[0,0]],
   i2h: [[0,0],[1,0]],
   i2v: [[0,0],[0,1]],
   i3h: [[0,0],[1,0],[2,0]],
@@ -9991,6 +9997,8 @@ var CB_SHAPES = {
   sq:  [[0,0],[1,0],[0,1],[1,1]],
   l3:  [[0,0],[0,1],[1,1]],
   l3b: [[0,0],[1,0],[0,1]],
+  l3c: [[0,0],[1,0],[1,1]],
+  l3d: [[1,0],[0,1],[1,1]],
   l4:  [[0,0],[0,1],[0,2],[1,2]],
   l4b: [[0,0],[1,0],[1,1],[1,2]],
   t4:  [[0,0],[1,0],[2,0],[1,1]],
@@ -10003,15 +10011,19 @@ var CB_SHAPES = {
 };
 var CB_DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
 /* ステージ定義：gates=[辺,開始,長さ,色]、blocks=[形,x,y,色]（色は CB_COLORS の番号） */
+/* 全8ステージ：逆向き構成法（ゲート脇の退出可能位置に置いてからランダムに
+   散らす）で生成し、A* ソルバー cbSolveInfo で「解けること・最短手数」を
+   検証したものだけを採用。占有率は序盤 0.32〜0.36、中盤以降 0.56〜0.75。
+   1マス（dot）と十字（plus）を含むステージあり。 */
 var CB_STAGES = [
-  { w:5, h:5, gates:[["R",1,4,0],["L",2,3,1]], blocks:[["sq",2,1,0],["i2h",2,0,1]] },
-  { w:5, h:5, gates:[["L",1,3,3],["T",0,3,1],["R",1,3,4]], blocks:[["i3h",0,4,3],["i4v",1,0,1],["l4b",3,2,4]] },
-  { w:6, h:6, gates:[["T",2,4,0],["B",3,3,1],["L",0,3,2]], blocks:[["u5",1,0,0],["z4",0,4,1],["i2v",5,1,2]] },
-  { w:6, h:6, gates:[["T",3,3,0],["L",1,4,3],["B",0,4,7],["T",0,3,5]], blocks:[["plus",1,1,0],["i3v",3,3,3],["i2v",0,2,7],["i2v",4,3,5]] },
-  { w:7, h:7, gates:[["R",0,4,5],["T",0,3,2],["T",3,4,3],["L",0,4,0],["R",4,3,7]], blocks:[["l4",5,3,5],["u5",2,2,2],["l3",2,5,3],["z4",4,0,0],["i4h",0,1,7]] },
-  { w:7, h:7, gates:[["T",4,3,7],["R",1,3,0],["T",0,3,8],["B",4,3,3],["L",1,4,5],["B",1,3,4]], blocks:[["t4u",1,4,7],["z4",2,2,0],["t4u",3,0,8],["z4",0,2,3],["i4h",2,6,5],["sq",1,0,4]] },
-  { w:8, h:8, gates:[["B",0,3,4],["L",4,4,1],["T",4,3,2],["T",1,3,3],["R",3,4,8],["B",3,4,7],["L",0,3,0]], blocks:[["t4u",0,5,4],["u5",4,6,1],["t4",2,1,2],["z4",1,4,3],["l4b",6,5,8],["i4v",0,2,7],["t4u",5,2,0]] },
-  { w:8, h:8, gates:[["B",0,3,4],["L",4,4,1],["T",4,3,2],["T",1,3,3],["R",3,4,8],["B",3,4,7],["L",0,3,0],["R",0,3,5]], blocks:[["t4u",0,5,4],["u5",4,6,1],["t4",2,1,2],["z4",1,4,3],["l4b",6,5,8],["i4v",0,2,7],["t4u",5,2,0],["l3b",5,1,5]] }
+  { w:5, h:5, gates:[["L",0,4,0],["T",1,4,1],["T",2,3,2]], blocks:[["dot",3,2,2],["s4",0,1,1],["i2h",3,0,0],["dot",1,0,1]] },
+  { w:5, h:5, gates:[["T",1,4,0],["T",2,3,1],["T",1,4,2],["T",0,3,3]], blocks:[["dot",0,1,0],["z4",1,0,3],["dot",4,4,0],["i2v",3,2,2],["dot",4,0,1]] },
+  { w:6, h:6, gates:[["T",2,4,0],["L",2,3,1],["B",1,3,2],["T",0,4,3]], blocks:[["plus",1,0,1],["dot",4,4,3],["plus",0,3,2],["i2h",3,3,0],["i3v",5,2,0],["sq",4,0,0]] },
+  { w:6, h:6, gates:[["R",1,3,0],["T",2,4,1],["B",2,4,2],["L",1,3,3],["T",3,3,4]], blocks:[["plus",1,3,4],["i3v",4,3,0],["z4",0,1,1],["i3v",3,1,1],["i3h",0,0,4],["i4v",5,0,2]] },
+  { w:7, h:7, gates:[["R",3,3,0],["B",0,3,1],["B",1,4,2],["B",3,3,3],["R",3,4,4]], blocks:[["plus",4,2,3],["dot",3,4,2],["t4",2,2,1],["t4u",1,4,4],["i3h",3,6,0],["l3c",5,5,4],["i4v",1,0,1],["i4v",0,1,1],["dot",6,4,4],["i2h",0,6,2]] },
+  { w:7, h:7, gates:[["R",3,3,0],["T",3,4,1],["B",0,3,2],["B",0,4,3],["T",3,3,4]], blocks:[["plus",2,4,1],["l3b",3,1,0],["i3v",5,0,4],["i3v",5,4,1],["i3v",2,1,3],["l4",1,4,2],["i3v",0,1,3],["i3v",6,1,0],["i3v",0,4,3],["dot",4,0,1],["dot",2,0,1],["i2v",6,5,0]] },
+  { w:8, h:8, gates:[["B",3,3,0],["R",3,3,1],["R",2,4,2],["R",4,3,3],["T",4,3,4],["L",3,4,5]], blocks:[["plus",1,2,1],["dot",4,4,3],["p5",1,5,5],["plus",4,1,2],["i4h",4,7,2],["i3v",3,5,0],["s4",4,4,1],["i3h",0,1,4],["i3h",0,0,4],["l3d",5,5,1],["i4v",0,2,5],["i2v",7,5,2],["l3c",6,0,4]] },
+  { w:8, h:8, gates:[["B",0,3,0],["L",1,4,1],["B",5,3,2],["L",4,4,3],["T",2,3,4],["B",1,4,5]], blocks:[["plus",5,0,2],["l3",1,2,4],["sq",4,6,3],["p5",1,4,5],["l4",0,4,0],["i3h",1,0,1],["i4v",3,2,4],["l4",4,1,2],["l3b",0,1,1],["sq",4,4,2],["l3b",6,4,2],["l3b",6,6,2],["i2h",0,7,3],["dot",4,0,4]] }
 ];
 var cbState = {
   stage: 1, w: 0, h: 0, gates: [], blocks: [],
@@ -10035,77 +10047,189 @@ function cbGateCovers(gates, edge, coord, color){
   }
   return false;
 }
-/* 1ブロックを dir へ滑らせるシミュレーション（blocks は書き換えない）。
-   戻り値： {type:"exit"} | {type:"move", x, y} | {type:"stay"} */
-function cbSimSlide(blocks, gates, w, h, idx, dir){
+/* 1ブロックを dir へ1マス動かす試行（blocks は書き換えない）。
+   戻り値： {type:"exit"} | {type:"move", x, y} | {type:"stay"}
+   ・盤内に収まる移動は、他のブロックと重ならなければ "move"。
+   ・一部でも盤外へ出る移動は「退出の試み」：ブロックの全セルの辺方向の
+     座標が同色ゲートに覆われていて、かつ盤内に残るセルが他のブロックと
+     重ならないときだけ "exit"。それ以外は壁と同じで "stay"。 */
+function cbTryStep(blocks, gates, w, h, idx, dir){
   var b = blocks[idx];
   if(!b || b.out) return { type: "stay" };
   var d = CB_DIRS[dir];
+  var nx = b.x + d[0], ny = b.y + d[1];
+  var cells = cbBlockCells({ shape: b.shape, x: nx, y: ny });
+  var i, c, outside = 0;
+  for(i = 0; i < cells.length; i++){
+    c = cells[i];
+    if(c[0] < 0 || c[0] >= w || c[1] < 0 || c[1] >= h) outside++;
+  }
+  /* 盤内に残るセルが他のブロックと重なれば、どちらの場合も進めない */
   var occ = {};
   blocks.forEach(function(o, j){
     if(j === idx || o.out) return;
-    cbBlockCells(o).forEach(function(c){ occ[c[1] * w + c[0]] = true; });
+    cbBlockCells(o).forEach(function(cc){ occ[cc[1] * w + cc[0]] = true; });
   });
-  var cx = b.x, cy = b.y;
-  var lastX = cx, lastY = cy; /* 最後に「全セルが盤内」だった位置 */
-  while(true){
-    var nx = cx + d[0], ny = cy + d[1];
-    var cells = cbBlockCells({ shape: b.shape, x: nx, y: ny });
-    var outside = [], blocked = false, exitOk = true;
-    for(var i = 0; i < cells.length; i++){
-      var c = cells[i];
-      if(c[0] < 0 || c[0] >= w || c[1] < 0 || c[1] >= h){
-        outside.push(c);
-        var edge = d[1] < 0 ? "T" : d[1] > 0 ? "B" : d[0] < 0 ? "L" : "R";
-        var coord = (edge === "T" || edge === "B") ? c[0] : c[1];
-        if(!cbGateCovers(gates, edge, coord, b.color)) exitOk = false;
-      } else if(occ[c[1] * w + c[0]]){
-        blocked = true;
-      }
-    }
-    if(outside.length === cells.length && exitOk && !blocked) return { type: "exit" };
-    if(outside.length){
-      /* 一部が盤外に出るステップ：ゲートで覆われていればそのまま進み、
-         全セルが外に出るまで確認を続ける。途中で覆われないセルが出たら
-         「全セルが盤内だった最後の位置」で止まる（中途半端な位置には止まらない） */
-      if(exitOk && !blocked){ cx = nx; cy = ny; continue; }
-      break;
-    }
-    if(blocked) break;
-    cx = nx; cy = ny; lastX = cx; lastY = cy;
+  for(i = 0; i < cells.length; i++){
+    c = cells[i];
+    if(c[0] >= 0 && c[0] < w && c[1] >= 0 && c[1] < h && occ[c[1] * w + c[0]])
+      return { type: "stay" };
   }
-  if(lastX === b.x && lastY === b.y) return { type: "stay" };
-  return { type: "move", x: lastX, y: lastY };
+  if(outside === 0) return { type: "move", x: nx, y: ny };
+  /* 退出の試み：ブロックの幅全体が同色ゲートに収まっているか */
+  var edge = d[1] < 0 ? "T" : d[1] > 0 ? "B" : d[0] < 0 ? "L" : "R";
+  var myCells = cbBlockCells(b);
+  for(i = 0; i < myCells.length; i++){
+    var coord = (edge === "T" || edge === "B") ? myCells[i][0] : myCells[i][1];
+    if(!cbGateCovers(gates, edge, coord, b.color)) return { type: "stay" };
+  }
+  return { type: "exit" };
 }
-/* ステージ定義が解けるか（全ブロックを出せるか）を BFS で検証する（採用条件の検証用） */
-function cbSolveStage(def){
-  var w = def.w, h = def.h;
+/* ステージ定義が解けるか（全ブロックを出せるか）を、1マス移動の状態探索
+   （A*）で検証する。ヒューリスティクスは「各ブロックが単独で（他の
+   ブロックを無視して）出るまでの最短ステップ数」の合計で、1手では
+   1ブロックしか動かせないため真の最短手数を下回らない（許容的）。
+   そのため返る minSteps は本当の最短手数。cbSolveInfo は探索した
+   状態数も返す（ステージ設計・テスト用）。展開数が上限を超えたら
+   不合格扱い（採用ステージでは起きない）。 */
+function cbSolveInfo(def){
+  var w = def.w, h = def.h, W = w * h;
   var gates = def.gates.map(function(g){ return { edge: g[0], at: g[1], len: g[2], color: g[3] }; });
-  var start = def.blocks.map(function(b){ return { shape: b[0], x: b[1], y: b[2], color: b[3], out: false }; });
-  function key(bs){ return bs.map(function(b){ return b.out ? "out" : b.x + "," + b.y; }).join("|"); }
-  function allOut(bs){ return bs.every(function(b){ return b.out; }); }
-  if(allOut(start)) return true;
-  var seen = new Set(); seen.add(key(start));
-  var queue = [start], dirs = ["U", "R", "D", "L"], head = 0;
-  while(head < queue.length){
-    var cur = queue[head++];
-    for(var i = 0; i < cur.length; i++){
-      if(cur[i].out) continue;
+  var n = def.blocks.length;
+  var offs = def.blocks.map(function(b){ return CB_SHAPES[b[0]]; });
+  var rel = def.blocks.map(function(b){ /* アンカーからの相対セルindex（高速化用） */
+    return CB_SHAPES[b[0]].map(function(c){ return c[1] * w + c[0]; });
+  });
+  var colors = def.blocks.map(function(b){ return b[3]; });
+  var DIRS = [[0, -1, "T"], [1, 0, "R"], [0, 1, "B"], [-1, 0, "L"]];
+  function allOutPos(pos){ for(var i = 0; i < n; i++) if(pos[i] >= 0) return false; return true; }
+  var start = def.blocks.map(function(b){ return b[2] * w + b[1]; }); /* pos = y*w+x、out は -1 */
+  if(allOutPos(start)) return { solvable: true, minSteps: 0, visited: 1 };
+  /* ブロック単独での「出るまでの最短ステップ数」表 dist[i][pos]（到達不可は Infinity） */
+  var dist = [];
+  for(var bi = 0; bi < n; bi++){
+    var cells = offs[bi], szw = 0, szh = 0;
+    for(var ci = 0; ci < cells.length; ci++){ if(cells[ci][0] + 1 > szw) szw = cells[ci][0] + 1; if(cells[ci][1] + 1 > szh) szh = cells[ci][1] + 1; }
+    var d = new Float64Array(W);
+    for(var fi = 0; fi < W; fi++) d[fi] = Infinity;
+    var q = [];
+    for(var yy = 0; yy + szh <= h; yy++) for(var xx = 0; xx + szw <= w; xx++){
+      for(var di2 = 0; di2 < 4; di2++){
+        var edge2 = DIRS[di2][2];
+        if(edge2 === "T" && yy !== 0) continue;
+        if(edge2 === "B" && yy + szh !== h) continue;
+        if(edge2 === "L" && xx !== 0) continue;
+        if(edge2 === "R" && xx + szw !== w) continue;
+        var ok2 = true;
+        for(var m2 = 0; m2 < cells.length; m2++){
+          var coord2 = (edge2 === "T" || edge2 === "B") ? xx + cells[m2][0] : yy + cells[m2][1];
+          if(!cbGateCovers(gates, edge2, coord2, colors[bi])){ ok2 = false; break; }
+        }
+        if(ok2){ var p2 = yy * w + xx; if(d[p2] > 1){ d[p2] = 1; q.push(p2); } }
+      }
+    }
+    var qh = 0;
+    while(qh < q.length){
+      var cp = q[qh++], cpx = cp % w, cpy = Math.floor(cp / w);
+      for(var di3 = 0; di3 < 4; di3++){
+        var nx3 = cpx + DIRS[di3][0], ny3 = cpy + DIRS[di3][1];
+        if(nx3 < 0 || ny3 < 0 || nx3 + szw > w || ny3 + szh > h) continue;
+        var np3 = ny3 * w + nx3;
+        if(d[np3] > d[cp] + 1){ d[np3] = d[cp] + 1; q.push(np3); }
+      }
+    }
+    dist.push(d);
+  }
+  function heur(pos){
+    var s = 0;
+    for(var i = 0; i < n; i++){
+      if(pos[i] < 0) continue;
+      var dv = dist[i][pos[i]];
+      if(!isFinite(dv)) return Infinity;
+      s += dv;
+    }
+    return s;
+  }
+  if(!isFinite(heur(start))) return { solvable: false, minSteps: -1, visited: 0 };
+  function keyOf(pos){ var s = ""; for(var i = 0; i < n; i++) s += String.fromCharCode(pos[i] + 1); return s; }
+  /* 優先度付きキュー（二分ヒープ）：要素は [f, g, pos] */
+  var heap = [];
+  function hpush(item){
+    heap.push(item);
+    var i = heap.length - 1;
+    while(i > 0){ var p = (i - 1) >> 1; if(heap[p][0] <= heap[i][0]) break; var t = heap[p]; heap[p] = heap[i]; heap[i] = t; i = p; }
+  }
+  function hpop(){
+    var top = heap[0], last = heap.pop();
+    if(heap.length){
+      heap[0] = last;
+      var i = 0;
+      for(;;){
+        var l = 2 * i + 1, r = l + 1, m = i;
+        if(l < heap.length && heap[l][0] < heap[m][0]) m = l;
+        if(r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if(m === i) break;
+        var t = heap[m]; heap[m] = heap[i]; heap[i] = t; i = m;
+      }
+    }
+    return top;
+  }
+  var gBest = new Map();
+  gBest.set(keyOf(start), 0);
+  hpush([heur(start), 0, start]);
+  var occ = new Int16Array(W);
+  var expanded = 0;
+  while(heap.length){
+    var item = hpop();
+    var g = item[1], cur = item[2];
+    var known = gBest.get(keyOf(cur));
+    if(known !== undefined && g > known) continue;
+    expanded++;
+    if(expanded > 3000000) return { solvable: false, minSteps: -1, visited: expanded, capped: true };
+    occ.fill(0);
+    for(var bj = 0; bj < n; bj++){
+      if(cur[bj] < 0) continue;
+      var rcj = rel[bj];
+      for(var cj = 0; cj < rcj.length; cj++) occ[cur[bj] + rcj[cj]] = bj + 1;
+    }
+    for(var i = 0; i < n; i++){
+      if(cur[i] < 0) continue;
+      var x = cur[i] % w, y = Math.floor(cur[i] / w), cellsI = offs[i], rci = rel[i];
       for(var di = 0; di < 4; di++){
-        var r = cbSimSlide(cur, gates, w, h, i, dirs[di]);
-        if(r.type === "stay") continue;
-        var nb = cur.map(function(b){ return { shape: b.shape, x: b.x, y: b.y, color: b.color, out: b.out }; });
-        if(r.type === "exit") nb[i].out = true; else { nb[i].x = r.x; nb[i].y = r.y; }
-        var k = key(nb);
-        if(seen.has(k)) continue;
-        if(allOut(nb)) return true;
-        seen.add(k);
-        if(seen.size > 4000000) return false; /* 大きすぎる探索は不合格扱い（採用ステージでは起きない） */
-        queue.push(nb);
+        var dx = DIRS[di][0], dy = DIRS[di][1], edge = DIRS[di][2];
+        var delta = dy * w + dx, outside = 0, blocked = false;
+        for(var k = 0; k < cellsI.length; k++){
+          var cx = x + dx + cellsI[k][0], cy = y + dy + cellsI[k][1];
+          if(cx < 0 || cx >= w || cy < 0 || cy >= h){ outside++; continue; }
+          var ov = occ[cur[i] + rci[k] + delta];
+          if(ov !== 0 && ov !== i + 1){ blocked = true; break; }
+        }
+        if(blocked) continue;
+        var np;
+        if(outside === 0){
+          np = cur.slice(); np[i] = cur[i] + delta;
+        } else {
+          /* 退出：ブロックの幅全体が同色ゲートに収まっているときだけ */
+          var exitOk = true;
+          for(var m = 0; m < cellsI.length; m++){
+            var coord = (edge === "T" || edge === "B") ? x + cellsI[m][0] : y + cellsI[m][1];
+            if(!cbGateCovers(gates, edge, coord, colors[i])){ exitOk = false; break; }
+          }
+          if(!exitOk) continue;
+          np = cur.slice(); np[i] = -1;
+        }
+        if(allOutPos(np)) return { solvable: true, minSteps: g + 1, visited: expanded };
+        var hv = heur(np);
+        if(!isFinite(hv)) continue;
+        var ng = g + 1, k2 = keyOf(np), prev = gBest.get(k2);
+        if(prev === undefined || ng < prev){ gBest.set(k2, ng); hpush([ng + hv, ng, np]); }
       }
     }
   }
-  return false;
+  return { solvable: false, minSteps: -1, visited: expanded };
+}
+function cbSolveStage(def){
+  return cbSolveInfo(def).solvable;
 }
 function cbStartStage(stage){
   cbState.stage = stage;
@@ -10129,12 +10253,51 @@ function cbSnapshot(){
     moves: cbState.moves, sel: cbState.sel
   };
 }
-/* ブロックを滑らせる。戻り値 "exit" / "move" / "stay" / "ignored" はテスト用 */
-function cbSlide(idx, dir){
+/* 試行結果を盤面へ反映する（位置の更新 or 退出アニメーション）。
+   履歴と手数の記録は呼び出し側（cbStep / cbDragStep）が済ませてある前提。 */
+function cbApplyStep(idx, r, dir){
+  var b = cbState.blocks[idx];
+  if(r.type === "move"){
+    b.x = r.x; b.y = r.y;
+    gsSfx("slide");
+    cbRender();
+    return;
+  }
+  /* exit：要素は作り直さず transform で盤の外まで滑らせてから確定させる */
+  gsSfx("joker");
+  cbState.animating = true;
+  if(cbDrag && cbDrag.idx === idx) cbDrag = null; /* 退出したらそのドラッグは終わり */
+  var board = $("cb-board");
+  var cellPx = (board && board.clientWidth) ? board.clientWidth / cbState.w : 60;
+  if(b.el){
+    var sz = cbShapeSize(b.shape);
+    var dx = 0, dy = 0;
+    if(dir === "R") dx = cellPx * (cbState.w - b.x + 0.4);
+    else if(dir === "L") dx = -cellPx * (b.x + sz.w + 0.4);
+    else if(dir === "D") dy = cellPx * (cbState.h - b.y + 0.4);
+    else dy = -cellPx * (b.y + sz.h + 0.4);
+    b.el.classList.add("exiting");
+    b.el.style.transform = "translate(" + dx + "px," + dy + "px)";
+  }
+  setTimeout(function(){
+    if(cbState.blocks.indexOf(b) < 0) return; /* リスタート等で盤面が差し替わっていたら何もしない */
+    b.out = true;
+    b.el = null;
+    cbState.animating = false;
+    if(cbState.sel === idx){
+      cbState.sel = -1;
+      for(var i = 0; i < cbState.blocks.length; i++) if(!cbState.blocks[i].out){ cbState.sel = i; break; }
+    }
+    cbAfterChange();
+  }, 320);
+}
+/* 方向ボタン／キーボード：選択中のブロックを1マス動かす（1回＝1手）。
+   戻り値 "exit" / "move" / "stay" / "ignored" はテスト用 */
+function cbStep(idx, dir){
   if(!cbState.hasPuzzle || cbState.clearedNow || cbState.animating) return "ignored";
   var b = cbState.blocks[idx];
   if(!b || b.out) return "ignored";
-  var r = cbSimSlide(cbState.blocks, cbState.gates, cbState.w, cbState.h, idx, dir);
+  var r = cbTryStep(cbState.blocks, cbState.gates, cbState.w, cbState.h, idx, dir);
   if(r.type === "stay"){
     gsSfx("bump");
     if(b.el){
@@ -10147,41 +10310,69 @@ function cbSlide(idx, dir){
   cbState.history.push(cbSnapshot());
   cbState.sel = idx;
   cbState.moves++;
+  cbApplyStep(idx, r, dir);
+  return r.type;
+}
+/* ---- ドラッグ操作：指に付いて1マスずつ動き、好きな位置で止められる。
+   1回のドラッグ（つかんで離すまで）全体で1手。履歴は最初の成功ステップで記録 ---- */
+var cbDrag = null; /* {idx, lastX, lastY, accX, accY, moved} */
+function cbCellPx(){
   var board = $("cb-board");
-  var cellPx = (board && board.clientWidth) ? board.clientWidth / cbState.w : 60;
-  if(r.type === "exit"){
-    gsSfx("joker");
-    cbState.animating = true;
-    if(b.el){
-      var sz = cbShapeSize(b.shape);
-      var dx = 0, dy = 0;
-      if(dir === "R") dx = cellPx * (cbState.w - b.x + 0.4);
-      else if(dir === "L") dx = -cellPx * (b.x + sz.w + 0.4);
-      else if(dir === "D") dy = cellPx * (cbState.h - b.y + 0.4);
-      else dy = -cellPx * (b.y + sz.h + 0.4);
-      b.el.classList.add("exiting");
-      b.el.style.transform = "translate(" + dx + "px," + dy + "px)";
-    }
-    setTimeout(function(){
-      if(cbState.blocks.indexOf(b) < 0) return; /* リスタート等で盤面が差し替わっていたら何もしない */
-      b.out = true;
-      b.el = null;
-      cbState.animating = false;
-      if(cbState.sel === idx){
-        cbState.sel = -1;
-        for(var i = 0; i < cbState.blocks.length; i++) if(!cbState.blocks[i].out){ cbState.sel = i; break; }
-      }
-      cbAfterChange();
-    }, 320);
-    return "exit";
-  }
-  /* 通常のスライド：行き先を先に確定させ、要素は left/top の transition で滑らせる */
-  b.x = r.x; b.y = r.y;
-  gsSfx("slide");
-  cbState.animating = true;
+  var bw = board && board.clientWidth ? board.clientWidth : 0;
+  return bw > 0 ? bw / cbState.w : 60;
+}
+function cbDragStart(idx, px, py){
+  if(!cbState.hasPuzzle || cbState.clearedNow || cbState.animating) return false;
+  var b = cbState.blocks[idx];
+  if(!b || b.out) return false;
+  cbState.sel = idx;
+  cbDrag = { idx: idx, lastX: px, lastY: py, accX: 0, accY: 0, moved: false };
   cbRender();
-  setTimeout(function(){ cbState.animating = false; }, 210);
-  return "move";
+  return true;
+}
+function cbDragStep(dir){
+  if(!cbDrag) return false;
+  var idx = cbDrag.idx;
+  var b = cbState.blocks[idx];
+  if(!b || b.out) { cbDrag = null; return false; }
+  var r = cbTryStep(cbState.blocks, cbState.gates, cbState.w, cbState.h, idx, dir);
+  if(r.type === "stay") return false;
+  if(!cbDrag.moved){
+    cbState.history.push(cbSnapshot());
+    cbState.moves++;
+    cbDrag.moved = true;
+  }
+  cbState.sel = idx;
+  cbApplyStep(idx, r, dir);
+  return true;
+}
+function cbDragMove(px, py){
+  if(!cbDrag) return;
+  cbDrag.accX += px - cbDrag.lastX;
+  cbDrag.accY += py - cbDrag.lastY;
+  cbDrag.lastX = px; cbDrag.lastY = py;
+  var cell = cbCellPx();
+  var guard = 0;
+  while(cbDrag && guard++ < 64){
+    var ax = Math.abs(cbDrag.accX), ay = Math.abs(cbDrag.accY);
+    if(ax < cell && ay < cell) break;
+    if(ax >= ay){
+      var dirX = cbDrag.accX > 0 ? "R" : "L";
+      var okX = cbDragStep(dirX); /* 退出すると cbDrag は null になる */
+      if(!cbDrag) break;
+      if(okX) cbDrag.accX -= (dirX === "R" ? cell : -cell);
+      else cbDrag.accX = 0; /* ぶつかった方向には進めない：溜まった分は捨てる */
+    } else {
+      var dirY = cbDrag.accY > 0 ? "D" : "U";
+      var okY = cbDragStep(dirY);
+      if(!cbDrag) break;
+      if(okY) cbDrag.accY -= (dirY === "D" ? cell : -cell);
+      else cbDrag.accY = 0;
+    }
+  }
+}
+function cbDragEnd(){
+  cbDrag = null;
 }
 function cbCheckClear(){
   if(!cbState.blocks.length) return false;
@@ -10292,10 +10483,7 @@ function cbRender(){
       var e2 = document.createElement("span"); e2.className = "cb-eye";
       eyes.appendChild(e1); eyes.appendChild(e2);
       d.appendChild(eyes);
-      d.addEventListener("pointerdown", function(ev){
-        cbSwipeStart = { x: ev.clientX, y: ev.clientY, idx: idx };
-        if(cbState.sel !== idx){ cbState.sel = idx; cbRender(); }
-      });
+      d.dataset.cbidx = idx; /* ドラッグ操作は盤側のハンドラがこの番号で受ける */
       b.el = d;
     }
     d.className = "cb-block" + (cbState.sel === idx ? " sel" : "") + (d.classList.contains("exiting") ? " exiting" : "");
@@ -10323,36 +10511,36 @@ function cbRender(){
     clearEl.innerHTML = "";
   }
 }
-/* スワイプ操作：ブロック上で指を滑らせた方向へ、そのブロックを滑らせる */
-var cbSwipeStart = null;
+/* ドラッグ操作：ブロックをつかむと指に付いて1マスずつ動き、離した位置で止まる */
 (function(){
   var board = $("cb-board");
   if(!board) return;
   board.addEventListener("pointerdown", function(ev){
-    if(!cbSwipeStart) cbSwipeStart = { x: ev.clientX, y: ev.clientY, idx: cbState.sel };
+    var t = ev.target;
+    while(t && t !== board && !(t.classList && t.classList.contains("cb-block"))) t = t.parentNode;
+    if(!t || t === board) return;
+    var idx = parseInt(t.dataset && t.dataset.cbidx, 10);
+    if(isNaN(idx)) return;
+    try{ board.setPointerCapture(ev.pointerId); }catch(e){}
+    cbDragStart(idx, ev.clientX, ev.clientY);
   });
-  board.addEventListener("pointerup", function(ev){
-    if(!cbSwipeStart) return;
-    var s = cbSwipeStart; cbSwipeStart = null;
-    var dx = ev.clientX - s.x, dy = ev.clientY - s.y;
-    if(Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; /* タップ（選択だけ） */
-    var dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "R" : "L") : (dy > 0 ? "D" : "U");
-    var idx = (s.idx !== null && s.idx !== undefined) ? s.idx : cbState.sel;
-    if(idx >= 0) cbSlide(idx, dir);
+  board.addEventListener("pointermove", function(ev){
+    if(cbDrag) cbDragMove(ev.clientX, ev.clientY);
   });
-  board.addEventListener("pointercancel", function(){ cbSwipeStart = null; });
+  board.addEventListener("pointerup", function(){ cbDragEnd(); });
+  board.addEventListener("pointercancel", function(){ cbDragEnd(); });
 })();
 $("cb-undo").addEventListener("click", function(){ cbUndo(); });
 $("cb-restart").addEventListener("click", function(){ cbRestart(); });
-$("cb-up").addEventListener("click", function(){ if(cbState.sel >= 0) cbSlide(cbState.sel, "U"); });
-$("cb-down").addEventListener("click", function(){ if(cbState.sel >= 0) cbSlide(cbState.sel, "D"); });
-$("cb-left").addEventListener("click", function(){ if(cbState.sel >= 0) cbSlide(cbState.sel, "L"); });
-$("cb-right").addEventListener("click", function(){ if(cbState.sel >= 0) cbSlide(cbState.sel, "R"); });
+$("cb-up").addEventListener("click", function(){ if(cbState.sel >= 0) cbStep(cbState.sel, "U"); });
+$("cb-down").addEventListener("click", function(){ if(cbState.sel >= 0) cbStep(cbState.sel, "D"); });
+$("cb-left").addEventListener("click", function(){ if(cbState.sel >= 0) cbStep(cbState.sel, "L"); });
+$("cb-right").addEventListener("click", function(){ if(cbState.sel >= 0) cbStep(cbState.sel, "R"); });
 document.addEventListener("keydown", function(ev){
   var scr = $("scr-cblocks");
   if(!scr || !scr.classList.contains("on")) return;
   var dir = { ArrowUp: "U", ArrowDown: "D", ArrowLeft: "L", ArrowRight: "R" }[ev.key];
-  if(dir && cbState.sel >= 0){ ev.preventDefault(); cbSlide(cbState.sel, dir); }
+  if(dir && cbState.sel >= 0){ ev.preventDefault(); cbStep(cbState.sel, dir); }
 });
 $("go-cblocks").addEventListener("click", function(){
   showScreen("scr-cblocks");
