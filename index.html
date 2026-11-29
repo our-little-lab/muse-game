@@ -329,23 +329,30 @@
     @keyframes segDrainS{from{height:36px;}to{height:0px;}} @keyframes segGrowS{from{height:0px;}to{height:36px;}} }
   /* ---- shogi ---- */
   .sg-wrap{max-width:440px; margin:0 auto;}
-  .sg-hand{display:flex; flex-wrap:wrap; gap:6px; align-items:center; min-height:52px; background:var(--panel); border:2px solid var(--line); border-radius:14px; padding:6px 8px; margin-bottom:8px;}
-  .sg-hand .sg-hand-label{font-size:13px; font-weight:800; color:var(--sub); margin-right:2px;}
-  .sg-hand .sg-none{font-size:13px; color:var(--sub);}
-  .sg-hpiece{min-height:48px; min-width:52px; padding:12px 12px 6px; background:linear-gradient(180deg,#fdf3d8,#f0d48c); border:none; clip-path:polygon(50% 0%, 100% 25%, 89% 100%, 11% 100%, 0% 25%); font-size:16px; font-weight:800; color:#3a2c14;}
+  /* 持ち駒台は盤の外枠と世界観をそろえた木の台にする */
+  .sg-hand{display:flex; flex-wrap:wrap; gap:6px; align-items:center; min-height:52px; background:linear-gradient(180deg,#e8cb90,#dbb678); border:2px solid #8a5a24; border-radius:14px; padding:6px 8px; margin-bottom:8px; box-shadow:inset 0 1px 0 rgba(255,246,220,.7), inset 0 -2px 4px rgba(90,55,10,.25);}
+  .sg-hand .sg-hand-label{font-size:13px; font-weight:800; color:#5a3c10; margin-right:2px;}
+  .sg-hand .sg-none{font-size:13px; color:#7a5a24;}
+  .sg-hpiece{min-height:48px; min-width:52px; padding:12px 12px 6px; background:linear-gradient(180deg,#fff8e1,#f3d98f); border:none; clip-path:polygon(50% 0%, 100% 25%, 89% 100%, 11% 100%, 0% 25%); font-size:16px; font-weight:800; color:#2e2008; filter:drop-shadow(0 1.5px 1.5px rgba(74,44,4,.65));}
   .sg-hpiece.gote{clip-path:polygon(11% 0%, 89% 0%, 100% 75%, 50% 100%, 0% 75%); padding:6px 12px 12px;}
   .sg-hpiece .sg-hcount{font-size:12px; color:var(--red); font-weight:900;}
   .sg-hpiece.sel{background:linear-gradient(180deg,#ffe9a8,#ffd54d); transform:translateY(-3px);}
   .sg-hpiece .sg-flip{display:inline-block; transform:rotate(180deg);}
-  .sg-board{display:grid; grid-template-columns:repeat(9,1fr); gap:2px; background:#d9a95c; border:3px solid #a97b2f; border-radius:10px; padding:5px; margin-bottom:8px;}
-  .sg-cell{aspect-ratio:1/1.12; min-height:0; height:auto; padding:0; background:#f7e3b0; border-radius:4px; font-size:16px; font-weight:800; display:flex; align-items:center; justify-content:center; line-height:1.05; color:#3a2c14;}
-  .sg-cell .sg-p{display:flex; align-items:center; justify-content:center; width:96%; height:96%; box-sizing:border-box; padding-top:16%; pointer-events:none; background:linear-gradient(180deg,#fcefc6 0%,#f6dc9a 55%,#eec987 100%); clip-path:polygon(50% 0%, 100% 25%, 89% 100%, 11% 100%, 0% 25%); line-height:1;}
+  /* 将棋盤：榧（かや）の木のような明るい木地＋木目ライン。格子線は濃い茶で強く引く。
+     駒は盤より一段明るい生成り色＋ドロップシャドウの縁取りで、盤から浮いて見えるようにする。 */
+  .sg-board{display:grid; grid-template-columns:repeat(9,1fr); gap:2px; background:#6f4520; border:4px solid #7c4f1e; border-radius:10px; padding:6px; margin-bottom:8px; box-shadow:inset 0 0 0 2px #a97b2f, inset 0 2px 6px rgba(60,35,0,.45), 0 2px 5px rgba(60,35,0,.3);}
+  .sg-cell{aspect-ratio:1/1.12; min-height:0; height:auto; padding:0; border-radius:2px; font-size:16px; font-weight:800; display:flex; align-items:center; justify-content:center; line-height:1.05; color:#3a2c14;
+    background:
+      repeating-linear-gradient(93deg, rgba(146,102,38,.17) 0 2px, rgba(146,102,38,0) 2px 9px, rgba(255,242,205,.13) 9px 10px, rgba(146,102,38,0) 10px 17px),
+      repeating-linear-gradient(178deg, rgba(146,102,38,.06) 0 3px, rgba(146,102,38,0) 3px 11px),
+      linear-gradient(180deg,#f1cf87,#eac376);}
+  .sg-cell .sg-p{display:flex; align-items:center; justify-content:center; width:96%; height:96%; box-sizing:border-box; padding-top:16%; pointer-events:none; background:linear-gradient(180deg,#fff8e1 0%,#fbeec3 55%,#f3d98f 100%); clip-path:polygon(50% 0%, 100% 25%, 89% 100%, 11% 100%, 0% 25%); line-height:1; filter:drop-shadow(0 1.5px 1.5px rgba(74,44,4,.65));}
   .sg-cell .sg-p.gote{transform:rotate(180deg); color:#14406e;}
   .sg-cell .sg-p.small{font-size:12px;}
   .sg-cell .sg-p.pr{color:#b3271e;}
-  .sg-cell.sel{background:#ffe082; box-shadow:inset 0 0 0 3px var(--blue);}
-  .sg-cell.target{background:#cdeac0; box-shadow:inset 0 0 0 3px var(--accent); cursor:pointer;}
-  .sg-cell.last{background:#ffd9a0;}
+  .sg-cell.sel{background:#cfe2ff; box-shadow:inset 0 0 0 3px var(--blue);}
+  .sg-cell.target{background:#b9e39e; box-shadow:inset 0 0 0 3px var(--accent); cursor:pointer;}
+  .sg-cell.last{background:#ffcf87;}
   .sg-cell.kingcheck{background:#ffc9c9; box-shadow:inset 0 0 0 3px var(--red);}
   .sg-status{text-align:center; font-size:17px; font-weight:800; min-height:26px; margin:4px 0 8px;}
   .sg-status .sg-check{color:var(--red);}
@@ -799,7 +806,7 @@
   <section id="scr-mp" class="screen">
     <button class="back-btn" data-back id="mp-back">← ゲーム選択</button>
     <h1 style="font-size:26px;">👨‍👩‍👧 みんなで対戦</h1>
-    <p class="lead">家族で遊ぶ用だよ。大富豪と七並べが 遊べるよ。部屋の番号（4桁）を伝えて、みんなで入ってね。</p>
+    <p class="lead">家族で遊ぶ用だよ。大富豪と七並べと将棋が 遊べるよ。部屋の番号（4桁）を伝えて、みんなで入ってね。</p>
     <div class="note-box">
       <p style="margin:0;">⚠️ 家族で遊ぶ用の作りだよ：対戦の通信には全員の手札が含まれます。部屋の番号を知っている人だけが入れるので、番号は家族の外に教えないでね。</p>
     </div>
@@ -808,7 +815,7 @@
       <div class="howto-body">
         <h4>🏠 部屋を 作る</h4>
         <ul>
-          <li>あそぶゲーム（大富豪／七並べ）を 選んで、名前を 入れて「部屋を作る」を 押してね。</li>
+          <li>あそぶゲーム（大富豪／七並べ／将棋）を 選んで、名前を 入れて「部屋を作る」を 押してね。</li>
           <li>出てきた 4桁の番号を 家族に 伝えてね。</li>
           <li>入った人は、ホストが 選んだゲームの 対局に 入るよ。</li>
         </ul>
@@ -820,6 +827,7 @@
         <ul>
           <li>2人以上 集まったら、ホストが「ゲーム開始」を 押せるよ。</li>
           <li>足りない席は CPUが 入るよ。</li>
+          <li>将棋は 2人専用だよ（CPUは 入らないよ）。ホストが先手、ゲストが後手だよ。待ったは 相手が 許可したときだけ できるよ。</li>
         </ul>
         <h4>⚙️ ルール設定</h4>
         <ul>
@@ -843,6 +851,7 @@
       <div class="toggle-row">
         <button class="toggle-btn on" id="mp-game-df">🃏 大富豪</button>
         <button class="toggle-btn" id="mp-game-sv">🌈 七並べ</button>
+        <button class="toggle-btn" id="mp-game-sg">♟️ 将棋</button>
       </div>
       <button class="btn-play" id="mp-create" style="width:100%; margin-top:10px;">🏠 部屋を作る</button>
       <div class="field-label" style="margin-top:16px;">部屋に入る（番号を教えてもらったら）</div>
@@ -859,7 +868,8 @@
       <div id="mp-lobby-game" style="font-size:18px; font-weight:800;">🃏 大富豪</div>
       <div class="field-label">参加者</div>
       <div id="mp-lobby-players"></div>
-      <div class="field-label" style="margin-top:12px;">ルール設定（ホストだけ変えられるよ）</div>
+      <div class="field-label" style="margin-top:12px;" id="mp-opts-label">ルール設定（ホストだけ変えられるよ）</div>
+      <div id="mp-sg-opts" style="display:none; font-size:14px; margin-top:4px;">♟️ 将棋は 2人専用だよ。設定は 特にないよ（ホストが先手、ゲストが後手）。</div>
       <div class="toggle-row" id="mp-df-opts">
         <button class="toggle-btn" id="mp-opt-rev">🔄 革命：オフ</button>
         <button class="toggle-btn" id="mp-opt-supe3">♠ スペ3：オフ</button>
@@ -952,6 +962,53 @@
       <div class="panel result-panel" id="mp-sv-result" style="display:none; margin-top:12px;"></div>
       <button class="again-btn" id="mp-sv-again" style="display:none;">🔄 もう1回（ホスト）</button>
       <button class="again-btn" id="mp-sv-leave2" style="display:block;">🚪 部屋を出る</button>
+    </div>
+
+    <div id="mp-sg-game" style="display:none;">
+      <div class="panel" id="mp-sg-opp" style="margin-bottom:8px;"></div>
+      <div class="sg-wrap">
+        <div class="sg-hand" id="mp-sg-hand-top"></div>
+        <div class="sg-board" id="mp-sg-board"></div>
+        <div class="sg-hand" id="mp-sg-hand-bottom"></div>
+      </div>
+      <div class="sg-status" id="mp-sg-status"></div>
+      <div class="action-line" id="mp-sg-action"></div>
+      <div class="banner clear" id="mp-sg-result"></div>
+      <div class="sg-btns">
+        <button class="btn-pass" id="mp-sg-resign">🏳️ 投了</button>
+        <button class="btn-undo" id="mp-sg-undo">↩️ 待った</button>
+      </div>
+      <div class="sg-winfx" id="mp-sg-winfx"></div>
+      <button class="again-btn" id="mp-sg-again" style="display:none;">🔄 もう1回（ホスト）</button>
+      <button class="again-btn" id="mp-sg-leave2" style="display:block;">🚪 部屋を出る</button>
+
+      <div class="modal-bg" id="mp-sg-promo-modal">
+        <div class="modal">
+          <p><b>駒を 成りますか？</b></p>
+          <div class="row">
+            <button class="btn-cancel" id="mp-sg-promo-no">成らない</button>
+            <button class="btn-play" id="mp-sg-promo-yes">成る</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-bg" id="mp-sg-resign-modal">
+        <div class="modal">
+          <p><b>本当に 投了しますか？</b><br>この勝負は 負けに なっちゃうよ。</p>
+          <div class="row">
+            <button class="btn-cancel" id="mp-sg-resign-no">やめる</button>
+            <button class="btn-danger" id="mp-sg-resign-yes">投了する</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-bg" id="mp-sg-undo-modal">
+        <div class="modal">
+          <p id="mp-sg-undo-text"><b>↩️ 待ったの お願い</b></p>
+          <div class="row">
+            <button class="btn-cancel" id="mp-sg-undo-no">断る</button>
+            <button class="btn-play" id="mp-sg-undo-yes">許可する</button>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -1205,6 +1262,7 @@
     <div class="toggle-row">
       <button class="toggle-btn on" id="sg-mode-cpu">🤖 CPUと対戦</button>
       <button class="toggle-btn" id="sg-mode-2p">👬 2人で対面</button>
+      <button class="toggle-btn" id="sg-mode-mp">👨‍👩‍👧 みんなで対戦</button>
     </div>
 
     <div class="sg-wrap">
@@ -1236,6 +1294,7 @@
           <li>持ち駒は、持ち駒を タップ → 置きたいマスを タップで 打てるよ。</li>
           <li>CPU対戦では 君が 先手、2人対面では 同じ画面で 交代に 打つよ。後手の駒は 逆さまに 表示されるよ。</li>
           <li>「↩️ 待った」で 直前の手を 取り消せるよ（CPU対戦では 自分の手と CPUの手の 2手分、2人対面では 1手分）。勝負が 決まった後は 使えないよ。</li>
+          <li>「👨‍👩‍👧 みんなで対戦」では、別の端末の家族と オンラインで 対戦できるよ（2人専用・ホストが先手）。待ったは 相手が 許可したときだけ できるよ。</li>
         </ul>
         <h4>⬆️ 成り</h4>
         <ul>
@@ -4054,13 +4113,13 @@ function fbPatch(path, body){ return fbReq("PATCH", path, body); }
 function fbDel(path){ return fbReq("DELETE", path); }
 
 var mp = null;
-var mpPendingGame = "daifugo"; /* 部屋作成時にホストが選ぶゲーム（"daifugo"／"sevens"） */
+var mpPendingGame = "daifugo"; /* 部屋作成時にホストが選ぶゲーム（"daifugo"／"sevens"／"shogi"） */
 /* 七並べ対戦のルール初期値（1人用の設定を引き継ぐ）。形は save.cards.settings.sv と同じ {joker:枚数, tunnel} */
 function mpDefaultSvSettings(){
   var ssv = (save.cards && save.cards.settings && save.cards.settings.sv) || {};
   return { joker: svJokerCount(ssv), tunnel: !!ssv.tunnel };
 }
-function mpGameLabel(game){ return game === "sevens" ? "🌈 七並べ" : "🃏 大富豪"; }
+function mpGameLabel(game){ return game === "sevens" ? "🌈 七並べ" : (game === "shogi" ? "♟️ 将棋" : "🃏 大富豪"); }
 function mpNewId(){ return "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e9).toString(36); }
 function mpRoomPath(){ return "rooms/" + mp.code; }
 function mpError(msg){
@@ -4143,9 +4202,44 @@ function mpNormalizeSvState(st){
   if(st.dbActionId == null) st.dbActionId = st.appliedActionId || ""; /* 旧形式stateの移行 */
   return st;
 }
+/* 将棋 state の正規化。盤面は81マスの配列（空きマスは null）だが、RTDB は null を落として
+   数値キーのオブジェクトで返してくるため、必ずここを通して 81要素の配列に戻す。
+   持ち駒は手番側ごとの {駒種: 枚数} オブジェクト。 */
+function mpNormalizeSgState(st){
+  if(!st || typeof st !== "object") return st;
+  var raw = mpAsArr(st.board), board = [];
+  for(var i = 0; i < 81; i++){
+    var p = raw[i];
+    board[i] = (p && typeof p === "object" && p.t) ? { t: p.t, o: p.o ? 1 : 0, pr: !!p.pr } : null;
+  }
+  st.board = board;
+  st.hands = mpAsArr(st.hands);
+  for(var s = 0; s < 2; s++){
+    var h = st.hands[s];
+    if(!h || typeof h !== "object") h = sgEmptyHand();
+    SG_TYPES.forEach(function(t){ if(typeof h[t] !== "number") h[t] = 0; });
+    st.hands[s] = h;
+  }
+  st.names = mpAsArr(st.names);
+  st.seatCpu = [false, false]; /* 将棋はCPU代行なし */
+  if(typeof st.turn !== "number") st.turn = 0;
+  if(typeof st.moveCount !== "number") st.moveCount = 0;
+  st.over = !!st.over; st.draw = !!st.draw;
+  if(typeof st.winner !== "number") st.winner = -1;
+  if(st.endReason === undefined) st.endReason = "";
+  if(st.lastMove === undefined) st.lastMove = null;
+  if(st.lastAction === undefined) st.lastAction = "";
+  st.check = !!st.check;
+  if(st.undoReq === undefined) st.undoReq = null;
+  if(st.undoResult === undefined) st.undoResult = null;
+  if(typeof st.leftSeat !== "number") st.leftSeat = -1;
+  if(st.dbActionId == null) st.dbActionId = st.appliedActionId || ""; /* 旧形式stateの移行 */
+  return st;
+}
 function mpNormalizeState(st){
   if(!st || typeof st !== "object") return st;
   if(st.game === "sevens") return mpNormalizeSvState(st);
+  if(st.game === "shogi") return mpNormalizeSgState(st);
   st.hands = mpAsArr(st.hands);
   for(var p = 0; p < 4; p++) st.hands[p] = mpAsArr(st.hands[p]);
   st.finished = mpAsArr(st.finished);
@@ -4210,14 +4304,18 @@ function mpShowPanel(which){
   $("mp-lobby").style.display = which === "lobby" ? "block" : "none";
   var inGame = which === "game";
   var isSv = !!(mp && mp.game === "sevens");
+  var isSg = !!(mp && mp.game === "shogi");
   $("mp-game-common").style.display = inGame ? "block" : "none";
-  $("mp-game").style.display = inGame && !isSv ? "block" : "none";
+  $("mp-game").style.display = inGame && !isSv && !isSg ? "block" : "none";
   $("mp-sv-game").style.display = inGame && isSv ? "block" : "none";
+  $("mp-sg-game").style.display = inGame && isSg ? "block" : "none";
 }
-/* 現在の部屋のゲームに応じた対局描画（大富豪／七並べ） */
+/* 現在の部屋のゲームに応じた対局描画（大富豪／七並べ／将棋） */
 function mpRenderCurrent(){
   if(!mp) return;
-  if(mp.game === "sevens") mpRenderSvGame(); else mpRenderGame();
+  if(mp.game === "sevens") mpRenderSvGame();
+  else if(mp.game === "shogi") mpRenderSgGame();
+  else mpRenderGame();
 }
 
 /* ---------- 部屋の作成・参加 ---------- */
@@ -4255,6 +4353,7 @@ function mpEnterRoom(code, room, pid, note){
   if(room.state){ mp.state = mpNormalizeState(room.state); if(room.state.ranks && room.state.over){ mp.seriesRanks = room.state.ranks; if(mp.state.winStreaks) mp.seriesStreaks = mp.state.winStreaks.slice(); } }
   mpPassFxId = (mp.state && mp.state.passEvent) ? mp.state.passEvent.id : 0; mpPassFxSeat = -1; mpPassFxUntil = 0;
   mpSvFxReset(mp.state);
+  if(mp.game === "shogi"){ mpSgFxReset(mp.state); if(mp.state) mpSgEnsureLocal(mp.state); }
   mpSaveSession();
   if(room.status === "lobby"){ mpShowPanel("lobby"); mpRenderLobby(room); }
   else { mpShowPanel("game"); try{ mpRenderCurrent(); }catch(e){} }
@@ -4288,6 +4387,7 @@ function mpJoinRoom(code){
       return false;
     }
     if(room.status !== "lobby"){ mpError("その部屋は もう ゲーム中だよ"); return false; }
+    if(room.game === "shogi" && arr.length >= 2){ mpError("その部屋は 満員だよ（将棋は 2人までだよ）"); return false; }
     if(arr.length >= 4){ mpError("その部屋は 満員だよ"); return false; }
     var seat = 0; arr.forEach(function(pl){ if(pl.seat >= seat) seat = pl.seat + 1; });
     var pid = mpNewId();
@@ -4596,9 +4696,10 @@ function mpHostTick(){
     mp.room = room;
     if(room.status === "lobby"){ mpRenderLobby(room); return; }
     var st = mp.state;
-    if(!st){ if(room.state){ mp.state = mpNormalizeState(room.state); try{ mpRenderCurrent(); }catch(e){} } return; }
+    if(!st){ if(room.state){ mp.state = mpNormalizeState(room.state); if(mp.game === "shogi") mpSgEnsureLocal(mp.state); try{ mpRenderCurrent(); }catch(e){} } return; }
     var isSv = mp.game === "sevens";
-    var sigBefore = isSv ? mpSvStateSig(st, room) : mpStateSig(st, room);
+    var isSg = mp.game === "shogi";
+    var sigBefore = isSg ? mpSgStateSig(st) : (isSv ? mpSvStateSig(st, room) : mpStateSig(st, room));
     var act = room.action;
     /* 二重適用防止は専用の dbActionId で行う。appliedActionId はホスト自身の
        ローカル操作でも上書きされるため、それを目印にすると「ゲストの前回の
@@ -4606,35 +4707,48 @@ function mpHostTick(){
     if(act && act.id && act.id !== st.dbActionId){
       st.dbActionId = act.id;
       st.appliedActionId = act.id;
-      var ar = isSv ? mpSvApplyAction(st, act, room) : mpApplyAction(st, act, room);
+      var ar = isSg ? mpSgApplyAction(st, act, room) : (isSv ? mpSvApplyAction(st, act, room) : mpApplyAction(st, act, room));
       st.actionResult = { id: act.id, ok: !!(ar && ar.ok), reason: (ar && ar.reason) || "" };
     }
-    if(!st.over){ if(isSv) mpSvCpuStep(st, room); else mpCpuStep(st, room); }
-    if(st.over && room.status !== "over"){
-      mp.seriesRanks = st.ranks.slice();
-      if(!isSv){
-        /* 連勝数の更新はホストが結果確定時に1回だけ行う（streakDone で二重更新を防ぐ）。
-           更新後の winStreaks を state に残すので、結果画面は全端末で同じ表示になる。 */
-        if(!st.streakDone){
-          st.streakDone = true;
-          var ws = [0, 0, 0, 0];
-          for(var sp = 0; sp < 4; sp++) ws[sp] = (st.ranks[0] === sp) ? ((st.winStreaks && st.winStreaks[sp]) || 0) + 1 : 0;
-          st.winStreaks = ws;
-        }
-        mp.seriesStreaks = (st.winStreaks || [0, 0, 0, 0]).slice();
+    if(!st.over && !isSg){ if(isSv) mpSvCpuStep(st, room); else mpCpuStep(st, room); }
+    if(isSg && !st.over && room.status === "playing"){
+      /* 将棋はCPU代行なし：相手（ゲスト）の退出・切断を検出したら対局を終了する */
+      var sgOpp = mpSeatPlayer(room, 1);
+      if(!sgOpp || (Date.now() - (sgOpp.hb || 0)) > MP_CPU_TAKEOVER_MS){
+        st.over = true; st.draw = false; st.winner = 0; st.endReason = "left"; st.leftSeat = 1;
+        mpSetLast(st, "📡 相手が 退出したので 対局は 終わりだよ");
       }
-      fbPatch(mpRoomPath(), { status: "over" }).catch(function(){});
+    }
+    if(st.over && room.status !== "over"){
+      if(isSg){
+        fbPatch(mpRoomPath(), { status: "over" }).catch(function(){});
+      } else {
+        mp.seriesRanks = st.ranks.slice();
+        if(!isSv){
+          /* 連勝数の更新はホストが結果確定時に1回だけ行う（streakDone で二重更新を防ぐ）。
+             更新後の winStreaks を state に残すので、結果画面は全端末で同じ表示になる。 */
+          if(!st.streakDone){
+            st.streakDone = true;
+            var ws = [0, 0, 0, 0];
+            for(var sp = 0; sp < 4; sp++) ws[sp] = (st.ranks[0] === sp) ? ((st.winStreaks && st.winStreaks[sp]) || 0) + 1 : 0;
+            st.winStreaks = ws;
+          }
+          mp.seriesStreaks = (st.winStreaks || [0, 0, 0, 0]).slice();
+        }
+        fbPatch(mpRoomPath(), { status: "over" }).catch(function(){});
+      }
     }
     /* 変化があったときだけ書き込む（毎秒の無変化な書き込みは、ゲスト側の手札再描画を
        常時発生させて実機のタップを壊すため）。ただし生存確認用に5秒に1回は書く。 */
-    var sigAfter = isSv ? mpSvStateSig(st, room) : mpStateSig(st, room);
-    if(sigAfter !== sigBefore || (Date.now() - (st.updatedAt || 0)) > 5000) return mpPublishState();
+    var sigAfter = isSg ? mpSgStateSig(st) : (isSv ? mpSvStateSig(st, room) : mpStateSig(st, room));
+    if(sigAfter !== sigBefore || (Date.now() - (st.updatedAt || 0)) > 5000) return isSg ? mpSgPublishState() : mpPublishState();
     return Promise.resolve();
   }).catch(function(e){ self.tickBusy = false; mpConnFail(); mpCommError(e); });
 }
 function mpHostStart(again){
   if(!mp || mp.role !== "host") return Promise.resolve(false);
   if(mp.game === "sevens") return mpHostStartSv(again);
+  if(mp.game === "shogi") return mpHostStartSg(again);
   var room = mp.room;
   if(!room) return Promise.resolve(false);
   var players = mpPlayersArr(room);
@@ -4685,7 +4799,7 @@ function mpGuestPoll(){
     if(room.status === "lobby"){ mpShowPanel("lobby"); mpRenderLobby(room); return; }
     if(room.state){
       var inc = mpNormalizeState(room.state);
-      var isNew = !mp.state || mp.renderedSig !== (mp.game === "sevens" ? mpSvGuestSig(inc) : mpGuestSig(inc));
+      var isNew = !mp.state || mp.renderedSig !== (mp.game === "shogi" ? mpSgGuestSig(inc) : (mp.game === "sevens" ? mpSvGuestSig(inc) : mpGuestSig(inc)));
       mp.state = inc;
       /* 送信した操作の結果（適用／拒否理由）をホストから受け取る */
       if(mp.pendingAction){
@@ -4763,6 +4877,8 @@ function mpRoomClosed(){
   var name = mp ? mp.name : "";
   mp = null;
   mpSvExchangeCard = null; mpSvSetSel = -1; mpSvSetOpt = null;
+  mpSgSel = null; mpSgPromoCands = null;
+  ["mp-sg-promo-modal", "mp-sg-resign-modal", "mp-sg-undo-modal"].forEach(function(id){ var mm = $(id); if(mm) mm.classList.remove("show"); });
   var exm2 = $("mp-sv-exchange-modal"); if(exm2) exm2.classList.remove("show");
   if(save.cards.mp){ save.cards.mp.roomCode = ""; save.cards.mp.playerId = ""; persist(); }
   mpShowPanel("home");
@@ -4774,6 +4890,8 @@ function mpLeave(){
   var role = mp.role, code = mp.code, pid = mp.playerId;
   mp.left = true;
   mpSvExchangeCard = null; mpSvSetSel = -1; mpSvSetOpt = null;
+  mpSgSel = null; mpSgPromoCands = null;
+  ["mp-sg-promo-modal", "mp-sg-resign-modal", "mp-sg-undo-modal"].forEach(function(id){ var mm = $(id); if(mm) mm.classList.remove("show"); });
   var exm3 = $("mp-sv-exchange-modal"); if(exm3) exm3.classList.remove("show");
   mpStopLoops();
   var clear = function(){
@@ -4901,15 +5019,20 @@ function mpRenderLobby(room){
   mp.svSettings = room.svSettings || mp.svSettings || mpDefaultSvSettings();
   $("mp-lobby-code").textContent = mp.code;
   $("mp-lobby-game").textContent = mpGameLabel(mp.game);
-  $("mp-df-opts").style.display = mp.game === "sevens" ? "none" : "";
+  var isSgLobby = mp.game === "shogi";
+  $("mp-df-opts").style.display = mp.game === "daifugo" ? "" : "none";
   $("mp-sv-opts").style.display = mp.game === "sevens" ? "" : "none";
+  var sgOptsEl = $("mp-sg-opts"); if(sgOptsEl) sgOptsEl.style.display = isSgLobby ? "" : "none";
+  var optsLabelEl = $("mp-opts-label"); if(optsLabelEl) optsLabelEl.style.display = isSgLobby ? "none" : "";
   var arr = mpPlayersArr(room);
   var html = "";
   arr.forEach(function(pl){
     var conn = (Date.now() - (pl.hb || 0)) <= 15000 ? "🟢 接続中" : "⚪ 切断？";
-    html += '<div class="mp-prow"><span>' + (pl.host ? "👑 " : "👤 ") + pl.name + (pl.pid === mp.playerId ? "（あなた）" : "") + '</span><span class="mp-conn">' + conn + '</span></div>';
+    var side = isSgLobby ? (pl.seat === 0 ? "（先手）" : "（後手）") : "";
+    html += '<div class="mp-prow"><span>' + (pl.host ? "👑 " : "👤 ") + pl.name + side + (pl.pid === mp.playerId ? "（あなた）" : "") + '</span><span class="mp-conn">' + conn + '</span></div>';
   });
-  for(var i = arr.length; i < 4; i++) html += '<div class="mp-prow"><span>🤖 CPU（空き席）</span></div>';
+  var maxRows = isSgLobby ? 2 : 4;
+  for(var i = arr.length; i < maxRows; i++) html += '<div class="mp-prow"><span>' + (isSgLobby ? "👤 相手を 待っているよ" : "🤖 CPU（空き席）") + '</span></div>';
   $("mp-lobby-players").innerHTML = html;
   mpSyncToggles();
   mpSyncSvToggles();
@@ -4918,8 +5041,13 @@ function mpRenderLobby(room){
   if(mp.role === "host"){
     startBtn.style.display = "block";
     startBtn.disabled = humans < 2;
-    $("mp-lobby-msg").textContent = humans < 2 ? "もう1人 入るのを 待ってね（2人以上の人間がそろうと始められるよ）。空き席は CPUが入るよ。"
-                                                : "始められるよ！ 空き席は CPUが入るよ。";
+    if(isSgLobby){
+      $("mp-lobby-msg").textContent = humans < 2 ? "将棋は 2人専用だよ。相手が 入るのを 待ってね（CPUは 入らないよ）。"
+                                                  : "始められるよ！ あなたは 先手だよ。";
+    } else {
+      $("mp-lobby-msg").textContent = humans < 2 ? "もう1人 入るのを 待ってね（2人以上の人間がそろうと始められるよ）。空き席は CPUが入るよ。"
+                                                  : "始められるよ！ 空き席は CPUが入るよ。";
+    }
   } else {
     startBtn.style.display = "none";
     $("mp-lobby-msg").textContent = "ホストが ゲームを 始めるのを 待ってね。";
@@ -5327,13 +5455,15 @@ $("mp-sv-opt-tunnel").addEventListener("click", function(){
   mp.svSettings.tunnel = !mp.svSettings.tunnel;
   fbPatch(mpRoomPath(), { svSettings: mp.svSettings }).then(function(){ mpSyncSvToggles(); }).catch(function(e){ mpCommError(e); });
 });
-/* 部屋作成時のゲーム選択（大富豪／七並べ） */
+/* 部屋作成時のゲーム選択（大富豪／七並べ／将棋） */
 function mpSyncGamePick(){
-  $("mp-game-df").classList.toggle("on", mpPendingGame !== "sevens");
+  $("mp-game-df").classList.toggle("on", mpPendingGame === "daifugo");
   $("mp-game-sv").classList.toggle("on", mpPendingGame === "sevens");
+  var sgBtn = $("mp-game-sg"); if(sgBtn) sgBtn.classList.toggle("on", mpPendingGame === "shogi");
 }
 $("mp-game-df").addEventListener("click", function(){ mpPendingGame = "daifugo"; mpSyncGamePick(); });
 $("mp-game-sv").addEventListener("click", function(){ mpPendingGame = "sevens"; mpSyncGamePick(); });
+$("mp-game-sg").addEventListener("click", function(){ mpPendingGame = "shogi"; mpSyncGamePick(); });
 mpSyncGamePick();
 $("mp-back").addEventListener("click", function(){ if(mp) mpStopLoops(); });
 function mpEnterScreen(){
@@ -5352,6 +5482,7 @@ function mpEnterScreen(){
 }
 $("df-mode-mp").addEventListener("click", function(){ mpPendingGame = "daifugo"; mpEnterScreen(); });
 $("sv-mode-mp").addEventListener("click", function(){ mpPendingGame = "sevens"; mpEnterScreen(); });
+$("sg-mode-mp").addEventListener("click", function(){ mpPendingGame = "shogi"; mpEnterScreen(); });
 $("df-mode-solo").addEventListener("click", function(){ /* 1人用画面にいるので何もしない */ });
 $("sv-mode-solo").addEventListener("click", function(){ /* 1人用画面にいるので何もしない */ });
 
@@ -5720,6 +5851,448 @@ $("mp-sv-again").addEventListener("click", function(){
   if(mp && mp.role === "host" && mp.state && mp.state.over) mpHostStart(true);
 });
 $("mp-sv-leave2").addEventListener("click", function(){ mpAskLeave(false); });
+
+/* ================= 将棋 対人 =================
+   大富豪／七並べ対人と同じ基盤（部屋・ホスト権威・ハートビート）の上で、
+   1人用エンジン（sgLegalMoves／sgDoMove／sgRefresh）をホストが回す2人専用モード。
+   ホスト＝先手（席0）、ゲスト＝後手（席1）。CPUでの席埋め・代行はしない。
+   局面履歴（history／posKeys／moveChecks／posCounts）と合法手リストはホスト端末だけが持ち、
+   公開 state には含めない（千日手判定はホスト側で完結する）。
+   待ったは相手の同意制：申請→相手モーダル→許可なら申請者の直前の手まで巻き戻す。 */
+var mpSgSel = null, mpSgPromoCands = null;
+var mpSgLastMoveCount = -1, mpSgFxKey = "", mpSgUndoAnsId = "", mpSgUndoResultSeenId = "";
+function mpSgFxReset(st){
+  mpSgLastMoveCount = st ? (st.moveCount || 0) : -1;
+  mpSgFxKey = "";
+  mpSgSel = null; mpSgPromoCands = null;
+  mpSgUndoAnsId = ""; mpSgUndoResultSeenId = st && st.undoResult ? st.undoResult.id : "";
+  var pm = $("mp-sg-promo-modal"); if(pm) pm.classList.remove("show");
+  var um = $("mp-sg-undo-modal"); if(um) um.classList.remove("show");
+}
+/* ホストが公開 state を取り戻したとき（再入室など）用：ホスト専用の履歴類を補完する。
+   履歴スナップショットは失われるため、待ったは再入室後の手から可能になる。 */
+function mpSgEnsureLocal(st){
+  if(!st) return;
+  if(!st.history) st.history = [];
+  if(!st.posKeys || !st.posKeys.length) st.posKeys = [sgPosKey(st)];
+  if(!st.moveChecks) st.moveChecks = [];
+  while(st.moveChecks.length < (st.moveCount || 0)) st.moveChecks.push(false);
+  if(!st.posCounts){
+    st.posCounts = {};
+    st.posKeys.forEach(function(k){ st.posCounts[k] = (st.posCounts[k] || 0) + 1; });
+  }
+  if(!st.legalMoves) st.legalMoves = [];
+}
+/* 将棋の対局開始（ホスト）。2人そろっていることが前提（ロビーで開始ボタンが制御する）。 */
+function mpHostStartSg(again){
+  if(!mp || mp.role !== "host") return Promise.resolve(false);
+  var room = mp.room;
+  if(!room) return Promise.resolve(false);
+  if(mpPlayersArr(room).length < 2) return Promise.resolve(false);
+  var names = [];
+  for(var s = 0; s < 2; s++){
+    var pl = mpSeatPlayer(room, s);
+    names[s] = pl ? pl.name : (s === 0 ? mp.name : "相手");
+  }
+  var st = sgInitialState();
+  st.game = "shogi"; st.mode = "mp";
+  st.names = names;
+  st.over = false; st.winner = -1; st.draw = false; st.endReason = "";
+  st.moveCount = 0; st.lastMove = null;
+  st.posCounts = {}; var k0 = sgPosKey(st); st.posCounts[k0] = 1;
+  st.posKeys = [k0]; st.moveChecks = []; st.history = [];
+  st.check = false; st.legalMoves = [];
+  st.appliedActionId = room.action ? room.action.id : "";
+  st.dbActionId = st.appliedActionId;
+  st.actionResult = null;
+  st.undoReq = null; st.undoResult = null;
+  st.leftSeat = -1;
+  st.seatCpu = [false, false];
+  st.lastAction = "♟️ " + names[0] + "（先手） vs " + names[1] + "（後手）。" + names[0] + " の番から スタート！";
+  st.updatedAt = Date.now();
+  mp.state = st;
+  mpSgFxReset(null);
+  sgRefresh(st);
+  return mpSgPublishState().then(function(){
+    return fbPatch(mpRoomPath(), { status: "playing" });
+  }).then(function(){
+    mpShowPanel("game"); mpRenderSgGame();
+    return true;
+  }).catch(function(e){ mpCommError(e); return false; });
+}
+/* ホスト専用の履歴類を除いて state を公開する（RTDB に局面キー文字列や履歴を載せない） */
+function mpSgPublishState(){
+  var st = mp.state;
+  if(!st) return Promise.resolve();
+  st.updatedAt = Date.now();
+  var pub = {};
+  Object.keys(st).forEach(function(k){
+    if(k === "history" || k === "posKeys" || k === "moveChecks" || k === "posCounts" || k === "legalMoves") return;
+    pub[k] = st[k];
+  });
+  return fbPut(mpRoomPath() + "/state", pub).then(function(){ try{ mpRenderSgGame(); }catch(e){} });
+}
+function mpSgBoardSig(st){
+  return st.board.map(function(p){ return p ? (p.o + p.t + (p.pr ? "+" : "")) : "."; }).join("");
+}
+function mpSgStateSig(st){
+  if(!st) return "";
+  return JSON.stringify([mpSgBoardSig(st), st.hands, st.turn, st.over, st.winner, st.draw, st.endReason,
+    st.moveCount, st.lastAction, st.check, st.dbActionId, st.actionResult, st.undoReq, st.undoResult, st.leftSeat]);
+}
+function mpSgGuestSig(st){
+  if(!st) return "";
+  return JSON.stringify([mpSgBoardSig(st), st.hands, st.turn, st.over, st.winner, st.draw, st.endReason,
+    st.moveCount, st.lastAction, st.check, st.appliedActionId, st.undoReq, st.undoResult, st.leftSeat]);
+}
+/* ---- ホスト：着手の bookkeeping（1人用 sgUiApply と同じ履歴管理を mp.state に対して行う） ---- */
+function mpSgApplyMove(st, mv){
+  mpSgEnsureLocal(st);
+  var snap = sgClone(st); snap.lastMove = st.lastMove; /* 待った用に着手前を保存 */
+  st.history.push(snap);
+  sgDoMove(st, mv);
+  st.moveCount++;
+  st.lastMove = { from: mv.from, to: mv.to };
+  var key = sgPosKey(st);
+  st.posCounts[key] = (st.posCounts[key] || 0) + 1;
+  st.posKeys.push(key);
+  st.moveChecks.push(sgInCheck(st, st.turn)); /* turn は受け側：その手が王手だったか */
+  gsSfx("koma"); /* ホスト端末の駒音（ゲスト端末は描画側の手数変化で鳴らす） */
+  sgRefresh(st);
+  if(st.over && !st.draw) gsSfx("win");
+}
+function mpSgMoveText(st, seat, mv){
+  var nm = mv.drop ? SG_NAME[mv.piece] : sgPieceName(st.board[mv.from]);
+  var file = 9 - (mv.to % 9), dan = "一二三四五六七八九"[(mv.to / 9) | 0];
+  return dfName(st, seat) + "： " + file + dan + nm + (mv.promote ? "成" : "") + (mv.drop ? " 打" : "");
+}
+/* 待ったで戻す手数：申請者の直前の手まで巻き戻す（自分の手＋相手の応手の最大2手） */
+function mpSgUndoCount(st, seat){ return st.turn === seat ? 2 : 1; }
+function mpSgCanUndo(st, seat){
+  if(!st || st.over) return false;
+  return (st.history || []).length >= mpSgUndoCount(st, seat) && st.moveCount >= mpSgUndoCount(st, seat);
+}
+function mpSgDoUndo(st, reqSeat){
+  var n = mpSgUndoCount(st, reqSeat);
+  var hist = st.history || [];
+  if(hist.length < n) return false;
+  var snap = hist[hist.length - n];
+  st.history = hist.slice(0, hist.length - n);
+  st.board = snap.board; st.hands = snap.hands; st.turn = snap.turn;
+  st.lastMove = snap.lastMove || null;
+  st.moveCount -= n;
+  if(st.posKeys) st.posKeys.length = st.moveCount + 1;
+  if(st.moveChecks) st.moveChecks.length = st.moveCount;
+  st.posCounts = {};
+  (st.posKeys || []).forEach(function(k){ st.posCounts[k] = (st.posCounts[k] || 0) + 1; });
+  st.over = false; st.draw = false; st.winner = -1; st.endReason = "";
+  sgRefresh(st);
+  return true;
+}
+/* ---------- ホスト：将棋 action の検証・適用 ----------
+   戻り値は {ok:true} / {ok:false, reason}（大富豪・七並べと同じ流儀）。 */
+function mpSgApplyAction(st, act, room){
+  if(!act || typeof act.seat !== "number") return { ok: false, reason: "その操作は できなかったよ" };
+  var pl = room && room.players ? room.players[act.playerId] : null;
+  if(!pl || pl.seat !== act.seat) return { ok: false, reason: "席が 合っていないよ" };
+  var seat = act.seat, nm = dfName(st, seat);
+  mpSgEnsureLocal(st);
+  if(act.type === "undo_ans"){
+    if(!st.undoReq) return { ok: false, reason: "待ったの申し出は もうないよ" };
+    if(st.undoReq.by === seat) return { ok: false, reason: "自分の申し出には 答えられないよ" };
+    if(act.reqId !== st.undoReq.id) return { ok: false, reason: "申し出が 合っていないよ" };
+    var reqBy = st.undoReq.by;
+    st.undoReq = null;
+    if(act.ok){
+      if(mpSgDoUndo(st, reqBy)) mpSetLast(st, "↩️ " + dfName(st, reqBy) + " の待ったが 許可されたよ");
+      else { st.undoResult = { id: act.id, by: reqBy, ok: false }; mpSetLast(st, "↩️ 待ったは できなかったよ"); }
+    } else {
+      st.undoResult = { id: act.id, by: reqBy, ok: false };
+      mpSetLast(st, "↩️ 待ったは 断られたよ");
+    }
+    return { ok: true };
+  }
+  if(st.over) return { ok: false, reason: "この対局は もう終わっているよ" };
+  if(act.type === "undo_req"){
+    if(st.undoReq) return { ok: false, reason: "待ったの返事を 待ってね" };
+    if(!mpSgCanUndo(st, seat)) return { ok: false, reason: "まだ 待ったは できないよ" };
+    st.undoReq = { by: seat, id: act.id };
+    mpSetLast(st, "↩️ " + nm + " が 待ったを 申し出たよ");
+    return { ok: true };
+  }
+  if(st.undoReq) return { ok: false, reason: "待ったの返事を 待ってね" };
+  if(act.type === "sgresign"){
+    st.over = true; st.draw = false; st.winner = 1 - seat; st.endReason = "resign";
+    mpSetLast(st, "🏳️ " + nm + " が 投了したよ");
+    gsSfx("win");
+    return { ok: true };
+  }
+  if(act.type === "sgmove"){
+    if(st.turn !== seat) return { ok: false, reason: "今は あなたの番じゃ ないよ" };
+    var legal = (st.legalMoves && st.legalMoves.length) ? st.legalMoves : sgLegalMoves(st, seat);
+    var found = null;
+    legal.forEach(function(mv){
+      if(found) return;
+      if(mv.to !== act.to || !!mv.drop !== !!act.drop) return;
+      if(mv.drop){ if(mv.piece === act.piece) found = mv; }
+      else if(mv.from === act.from && !!mv.promote === !!act.promote) found = mv;
+    });
+    if(!found) return { ok: false, reason: "その手は 打てないよ" };
+    var desc = mpSgMoveText(st, seat, found);
+    mpSgApplyMove(st, found);
+    if(st.over && !st.draw && st.endReason === "mate") desc += " 詰み！";
+    else if(st.check) desc += "（王手！）";
+    mpSetLast(st, desc);
+    return { ok: true };
+  }
+  return { ok: false, reason: "その操作は できなかったよ" };
+}
+/* ホスト本人の操作は、ゲストの action と同じ検証（mpSgApplyAction）を通してから publish する */
+function mpSgHostAct(fields){
+  var st = mp.state;
+  if(!st) return;
+  var act = { id: "host-" + Date.now() + "-" + Math.floor(Math.random() * 1e9).toString(36), playerId: mp.playerId, seat: mp.seat };
+  Object.keys(fields).forEach(function(k){ act[k] = fields[k]; });
+  st.appliedActionId = act.id;
+  var ar = mpSgApplyAction(st, act, mp.room);
+  if(!ar.ok) mpShowActionError(ar.reason);
+  mpSgPublishState();
+}
+function mpSgSubmitMove(mv){
+  var fields = { type: "sgmove", from: mv.from, to: mv.to, promote: !!mv.promote, drop: !!mv.drop, piece: mv.piece || "" };
+  if(mp.role === "host") mpSgHostAct(fields);
+  else mpSendAction("sgmove", [], fields);
+}
+/* ---- 勝ち演出（対人）：1人用と同じ紙吹雪＋大きな勝者表示を mp-sg-winfx に出す ---- */
+function mpSgShowWinFx(st){
+  var fx = $("mp-sg-winfx");
+  if(!fx) return;
+  var who = st.winner === mp.seat ? "あなたの勝ち！" : dfName(st, st.winner) + " の勝ち！";
+  fx.innerHTML = "";
+  var title = document.createElement("div");
+  title.className = "sg-winfx-title";
+  title.textContent = "🎉 " + who;
+  fx.appendChild(title);
+  var colors = ["#e63946","#3a86ff","#ffb703","#2a9d8f","#8338ec","#fb6f92"];
+  for(var i = 0; i < 42; i++){
+    var s = document.createElement("span");
+    s.className = "sg-confetti";
+    s.style.left = (Math.random() * 100) + "%";
+    s.style.background = colors[i % colors.length];
+    s.style.animationDelay = (Math.random() * 0.6) + "s";
+    s.style.animationDuration = (1.8 + Math.random() * 1.4) + "s";
+    if(i % 3 === 0) s.style.borderRadius = "50%";
+    fx.appendChild(s);
+  }
+  fx.classList.add("show");
+  setTimeout(function(){ fx.classList.remove("show"); }, 3400);
+}
+function mpSgRenderHand(el, st, side){
+  el.innerHTML = "";
+  var label = document.createElement("span");
+  label.className = "sg-hand-label";
+  label.textContent = dfName(st, side) + "（" + (side === 0 ? "先手" : "後手") + "）の持ち駒";
+  el.appendChild(label);
+  var any = false;
+  SG_TYPES.forEach(function(t){
+    var n = st.hands[side][t] || 0;
+    if(!n) return;
+    any = true;
+    var b = document.createElement("button");
+    b.className = "sg-hpiece";
+    if(side !== mp.seat) b.classList.add("gote"); /* 相手の持ち駒は尖りが下向き */
+    if(mpSgSel && mpSgSel.kind === "hand" && mpSgSel.type === t && side === mp.seat) b.classList.add("sel");
+    b.innerHTML = (side !== mp.seat ? '<span class="sg-flip">' + SG_NAME[t] + "</span>" : SG_NAME[t]) +
+      (n > 1 ? ' <span class="sg-hcount">×' + n + "</span>" : "");
+    b.disabled = !(!st.over && st.turn === mp.seat && side === mp.seat);
+    b.addEventListener("click", function(){ mpSgHandTap(t); });
+    el.appendChild(b);
+  });
+  if(!any){
+    var none = document.createElement("span");
+    none.className = "sg-none";
+    none.textContent = "なし";
+    el.appendChild(none);
+  }
+}
+function mpRenderSgGame(){
+  var st = mp && mpNormalizeState(mp.state);
+  if(!st || st.game !== "shogi") return;
+  var seat = mp.seat, oppSeat = 1 - seat;
+  var banner = $("mp-host-banner");
+  if(mp.role === "guest") banner.style.display = (st.updatedAt && (Date.now() - st.updatedAt) > 9000) ? "block" : "none";
+  else banner.style.display = "none";
+  var cpuBanner = $("mp-cpu-banner");
+  if(cpuBanner) cpuBanner.style.display = "none"; /* 将棋はCPU代行なし */
+  /* 相手情報（名前・先後手・手番） */
+  $("mp-sg-opp").innerHTML = '<span class="cpu-name">👤 ' + dfName(st, oppSeat) + "（" + (oppSeat === 0 ? "先手" : "後手") + "）</span>" +
+    '<span class="cpu-sub">あなたは ' + (seat === 0 ? "先手" : "後手") + "</span>" +
+    (st.turn === oppSeat && !st.over ? '<span class="cpu-think">考え中…</span>' : "");
+  /* 持ち駒：上＝相手、下＝自分 */
+  mpSgRenderHand($("mp-sg-hand-top"), st, oppSeat);
+  mpSgRenderHand($("mp-sg-hand-bottom"), st, seat);
+  var targets = {};
+  if(mpSgSel && !st.over && st.turn === seat && !st.undoReq){
+    sgLegalMoves(st, seat).forEach(function(mv){
+      if(mpSgSel.kind === "board" && mv.from === mpSgSel.idx) targets[mv.to] = true;
+      if(mpSgSel.kind === "hand" && mv.drop && mv.piece === mpSgSel.type) targets[mv.to] = true;
+    });
+  }
+  var bd = $("mp-sg-board");
+  bd.innerHTML = "";
+  for(var d = 0; d < 81; d++){
+    (function(disp){
+      var idx = seat === 1 ? 80 - disp : disp; /* 後手の画面では盤を180°回した視点にする */
+      var cell = document.createElement("button");
+      cell.className = "sg-cell";
+      var p = st.board[idx];
+      if(p){
+        var sp = document.createElement("span");
+        var nm = sgPieceName(p);
+        sp.className = "sg-p" + (p.o !== seat ? " gote" : "") + (p.pr ? " pr" : "") + (nm.length >= 2 && p.t !== "OU" ? " small" : "");
+        sp.textContent = nm;
+        cell.appendChild(sp);
+      }
+      if(mpSgSel && mpSgSel.kind === "board" && mpSgSel.idx === idx) cell.classList.add("sel");
+      if(targets[idx]) cell.classList.add("target");
+      if(st.lastMove && (st.lastMove.to === idx || st.lastMove.from === idx)) cell.classList.add("last");
+      if(p && p.t === "OU" && p.o === st.turn && st.check) cell.classList.add("kingcheck");
+      cell.addEventListener("click", function(){ mpSgCellTap(idx); });
+      bd.appendChild(cell);
+    })(d);
+  }
+  $("mp-sg-action").textContent = st.lastAction || "";
+  var status = $("mp-sg-status"), res = $("mp-sg-result");
+  if(st.over){
+    mpSgSel = null; mpSgPromoCands = null;
+    var txt;
+    if(st.endReason === "left") txt = "📡 相手が 退出したので 対局は 終わりだよ";
+    else if(st.draw) txt = "🤝 引き分けだよ（" + (st.endReason === "rep" ? "千日手：同じ場面が 4回" : "300手を 超えた") + "）";
+    else txt = st.winner === seat ? "🎉 あなたの勝ち！" : "🎉 " + dfName(st, st.winner) + " の勝ち！";
+    if(!st.draw && st.endReason === "repcheck") txt += "（連続王手の千日手だよ）";
+    if(!st.draw && st.endReason === "resign") txt += "（投了）";
+    status.textContent = txt;
+    res.textContent = txt + (mp.role === "host" ? " 「もう1回」で また 遊べるよ。" : " ホストが 「もう1回」を 押すと 次の勝負が 始まるよ。");
+    res.classList.add("show");
+    $("mp-sg-again").style.display = mp.role === "host" ? "block" : "none";
+    $("mp-sg-resign").disabled = true;
+    var fxKey = "over:" + st.winner + ":" + st.moveCount + ":" + st.endReason;
+    if(!st.draw && st.endReason !== "left" && mpSgFxKey !== fxKey){
+      mpSgFxKey = fxKey;
+      mpSgShowWinFx(st);
+      if(st.winner === seat) gsSfx("win");
+    }
+  } else {
+    res.classList.remove("show");
+    $("mp-sg-again").style.display = "none";
+    $("mp-sg-resign").disabled = false;
+    var turnTxt = st.turn === seat ? "あなたの番（" + (seat === 0 ? "先手" : "後手") + "）だよ"
+                                   : dfName(st, st.turn) + "（" + (st.turn === 0 ? "先手" : "後手") + "）の番だよ";
+    var undoWait = "";
+    if(st.undoReq) undoWait = st.undoReq.by === seat ? " ↩️ 待ったの返事を 待っているよ…" : " ↩️ 待ったの申し出が きているよ";
+    status.innerHTML = (st.check ? '<span class="sg-check">王手！ </span>' : "") + turnTxt + undoWait;
+  }
+  /* 待ったの同意モーダル（相手からの申し出のときだけ） */
+  var um = $("mp-sg-undo-modal");
+  if(st.undoReq && st.undoReq.by !== seat && !st.over){
+    if(mpSgUndoAnsId !== st.undoReq.id){
+      $("mp-sg-undo-text").innerHTML = "<b>↩️ 待ったの お願い</b><br>" + dfName(st, st.undoReq.by) + " さんが 待ったを 申し出ているよ。許可する？";
+      um.classList.add("show");
+    }
+  } else um.classList.remove("show");
+  /* 待った拒否の通知（申請者側で1回だけ表示） */
+  if(st.undoResult && st.undoResult.by === seat && st.undoResult.id !== mpSgUndoResultSeenId){
+    mpSgUndoResultSeenId = st.undoResult.id;
+    mpShowActionError("↩️ 待ったは 断られたよ");
+  }
+  /* 駒音：手数が増えたら鳴らす（ゲスト側。ホストは適用時に鳴らしている） */
+  if(mp.role === "guest" && mpSgLastMoveCount >= 0 && st.moveCount > mpSgLastMoveCount) gsSfx("koma");
+  if(st.moveCount !== mpSgLastMoveCount) mpSgLastMoveCount = st.moveCount;
+  var undoBtn = $("mp-sg-undo");
+  if(undoBtn) undoBtn.disabled = !(!st.over && !st.undoReq && st.moveCount >= (st.turn === seat ? 2 : 1));
+  mpUpdateSendStatus();
+  if(mp) mp.renderedSig = mpSgGuestSig(st);
+}
+/* ---------- 将棋対人の操作 ---------- */
+function mpSgCellTap(i){
+  var st = mp && mp.state;
+  if(!st || st.over || mpSgPromoCands) return;
+  if(st.turn !== mp.seat || st.undoReq) return;
+  if(mpSgSel){
+    var cands = sgLegalMoves(st, mp.seat).filter(function(mv){
+      if(mpSgSel.kind === "board") return mv.from === mpSgSel.idx && mv.to === i;
+      return mv.drop && mv.piece === mpSgSel.type && mv.to === i;
+    });
+    if(cands.length === 1){ mpSgSel = null; mpSgSubmitMove(cands[0]); return; }
+    if(cands.length >= 2){ /* 成る／成らないの選択が必要 */
+      mpSgPromoCands = cands;
+      $("mp-sg-promo-modal").classList.add("show");
+      return;
+    }
+  }
+  var p = st.board[i];
+  if(p && p.o === mp.seat){
+    if(mpSgSel && mpSgSel.kind === "board" && mpSgSel.idx === i) mpSgSel = null;
+    else mpSgSel = { kind: "board", idx: i };
+  } else mpSgSel = null;
+  mpRenderSgGame();
+}
+function mpSgHandTap(t){
+  var st = mp && mp.state;
+  if(!st || st.over || mpSgPromoCands) return;
+  if(st.turn !== mp.seat || st.undoReq) return;
+  if(mpSgSel && mpSgSel.kind === "hand" && mpSgSel.type === t) mpSgSel = null;
+  else mpSgSel = { kind: "hand", side: mp.seat, type: t };
+  mpRenderSgGame();
+}
+function mpSgAnswerUndo(ok){
+  var st = mp && mp.state;
+  if(!st || !st.undoReq) return;
+  var reqId = st.undoReq.id;
+  mpSgUndoAnsId = reqId;
+  $("mp-sg-undo-modal").classList.remove("show");
+  if(mp.role === "host") mpSgHostAct({ type: "undo_ans", ok: ok, reqId: reqId });
+  else mpSendAction("undo_ans", [], { ok: ok, reqId: reqId });
+}
+$("mp-sg-promo-yes").addEventListener("click", function(){
+  $("mp-sg-promo-modal").classList.remove("show");
+  if(!mpSgPromoCands) return;
+  var mv = null;
+  mpSgPromoCands.forEach(function(m){ if(m.promote) mv = m; });
+  mpSgPromoCands = null; mpSgSel = null;
+  if(mv) mpSgSubmitMove(mv);
+});
+$("mp-sg-promo-no").addEventListener("click", function(){
+  $("mp-sg-promo-modal").classList.remove("show");
+  if(!mpSgPromoCands) return;
+  var mv = null;
+  mpSgPromoCands.forEach(function(m){ if(!m.promote) mv = m; });
+  mpSgPromoCands = null; mpSgSel = null;
+  if(mv) mpSgSubmitMove(mv);
+});
+$("mp-sg-resign").addEventListener("click", function(){
+  if(!mp || !mp.state || mp.state.over) return;
+  $("mp-sg-resign-modal").classList.add("show");
+});
+$("mp-sg-resign-no").addEventListener("click", function(){ $("mp-sg-resign-modal").classList.remove("show"); });
+$("mp-sg-resign-yes").addEventListener("click", function(){
+  $("mp-sg-resign-modal").classList.remove("show");
+  if(!mp || !mp.state || mp.state.over) return;
+  if(mp.role === "host") mpSgHostAct({ type: "sgresign" });
+  else mpSendAction("sgresign", []);
+});
+$("mp-sg-undo").addEventListener("click", function(){
+  var st = mp && mp.state;
+  if(!st || st.over || st.undoReq) return;
+  if(mp.role === "host") mpSgHostAct({ type: "undo_req" });
+  else mpSendAction("undo_req", []);
+});
+$("mp-sg-undo-yes").addEventListener("click", function(){ mpSgAnswerUndo(true); });
+$("mp-sg-undo-no").addEventListener("click", function(){ mpSgAnswerUndo(false); });
+$("mp-sg-again").addEventListener("click", function(){
+  if(mp && mp.role === "host" && mp.state && mp.state.over) mpHostStart(true);
+});
+$("mp-sg-leave2").addEventListener("click", function(){ mpAskLeave(false); });
 
 /* ---- 七並べUI ---- */
 var svGame = null, svTimer = null, svLastAction = "";
