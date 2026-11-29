@@ -9985,7 +9985,7 @@ $("go-parking").addEventListener("click", function(){
    解の存在は A* ソルバー cbSolveStage（1マス移動の状態探索）で
    完全判定でき、全ステージ検証を通った固定問題だけを採用している。
    描画ロジック（cbTryStep 等）は DOM から切り離してある。 */
-var CB_COLORS = ["#e63946","#ff7b00","#ffb703","#37b24d","#00b4d8","#3a86ff","#8338ec","#fb6f92","#868e96"];
+var CB_COLORS = ["#e63946","#ff7b00","#ffe600","#37b24d","#00b4d8","#3a86ff","#8338ec","#fb6f92","#868e96"];
 var CB_SHAPES = {
   dot: [[0,0]],
   i2h: [[0,0],[1,0]],
@@ -10450,11 +10450,22 @@ function cbRender(){
     if(keepEls.indexOf(oldNodes[on]) < 0) board.removeChild(oldNodes[on]);
   }
   var cellW = 100 / cbState.w, cellH = 100 / cbState.h;
-  /* ゲート（外周の出口） */
+  /* ゲート（外周の出口）。同じ辺に複数のゲートがあるときは、内側へ
+     1段ずつずらして（レーンを分けて）描く。重ねて描くと後に描いた
+     ゲートが下のゲートを隠してしまい、隠れたゲートの色のブロックが
+     「見た目は別の色の壁」から出られてしまうため（ステージ4で発生）。 */
+  var cbLaneCount = {};
   cbState.gates.forEach(function(g){
     var d = document.createElement("div");
     d.className = "cb-gate g" + g.edge;
     d.style.backgroundColor = CB_COLORS[g.color % CB_COLORS.length];
+    var lane = cbLaneCount[g.edge] || 0;
+    cbLaneCount[g.edge] = lane + 1;
+    var off = (lane * 12) + "px";
+    if(g.edge === "T") d.style.top = off;
+    else if(g.edge === "B") d.style.bottom = off;
+    else if(g.edge === "L") d.style.left = off;
+    else d.style.right = off;
     if(g.edge === "T" || g.edge === "B"){ d.style.left = (g.at * cellW) + "%"; d.style.width = (g.len * cellW) + "%"; }
     else { d.style.top = (g.at * cellH) + "%"; d.style.height = (g.len * cellH) + "%"; }
     board.appendChild(d);
