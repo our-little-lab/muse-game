@@ -256,6 +256,9 @@
   .tw-room.magic{background:linear-gradient(#d9c8f2,#b39ddb); border-color:#6a4a9e;}
   .tw-room.magic .tw-num{color:#6a1b9a;}
   .tw-room.potion .tw-num{color:#ad1457;}
+  /* 呪いの剣（÷）：暗い紫で危険な見た目にして、プラスの剣と一目で区別する */
+  .tw-room.divide{background:linear-gradient(#5b4670,#3a2a52); border-color:#241733;}
+  .tw-room.divide .tw-num{color:#ffab91;}
   .tw-room.boss{background:linear-gradient(#eec3da,#cf93b4); border-color:#7d4a6d;}
   .tw-room.boss .tw-num{color:#8e0038;}
   /* 倒した部屋：薄くして✅ */
@@ -1104,12 +1107,15 @@
           <li>剣🗡️（+数字）：入ると 勇者が その分 強くなるよ。</li>
           <li>魔法の剣✨（×数字）：入ると 勇者の数字が その倍に なるよ。数字が 大きくなってから 取ると おトク！</li>
           <li>ポーション🧪（−数字）：入ると 勇者が その分 弱く なっちゃう。塔の 途中に あると、通らなきゃ いけないことも あるよ（1より 小さくは ならないよ）。</li>
+          <li>呪いの剣🗡️（÷数字）：暗い紫の部屋。入ると 勇者の数字が その数で 割られちゃう（割り切れないときは 切り上げ、1より 小さくは ならないよ）。数字が 小さいうちに 踏むと ダメージが 小さいよ。</li>
         </ul>
         <h4>↩️ こまったら</h4>
         <ul>
           <li>「1手もどす」で 勇者の数字と 部屋の状態を 1つ前に 戻せるよ。</li>
           <li>攻められる部屋が どこにも なくなると「つんだ！」と 表示されるよ。もどすか、はじめから やり直そう。</li>
           <li>どのステージも、かならず ボスを 倒せる順番が あるように 作っているよ。塔を 行ったり来たりして、強くなる順番を 考えてみよう。</li>
+          <li>ステージ4からは、光っている部屋を 適当に 攻めるだけでは クリアできないよ。×の剣を 取るタイミングや、÷・−の部屋を いつ踏むかを よく考えよう。</li>
+          <li>「🎲 ランダム」を押すと、そのたびに 新しいステージが 作られるよ。クリアした回数も 記録されるよ。</li>
         </ul>
       </div>
     </div>
@@ -1999,7 +2005,7 @@ function defaultSave(){
     sokoban: { cleared: {} },
     sudoku: { cleared: {} },
     parking: { cleared: {} },
-    tower: { cleared: {} },
+    tower: { cleared: {}, randomClears: 0 },
     village: null,
     arcade: { usagiBestKm: 0, moguraBest: {} }, /* 移植ゲーム（うさぎジャンプ／もぐらたたき）の自己ベスト */
     cards: { daifugo: {wins:0, games:0, streak:0, series:{games:0, firsts:[0,0,0,0], lastRanks:null}}, sevens: {wins:0, games:0},
@@ -2058,8 +2064,9 @@ if(!save.sudoku.cleared) save.sudoku.cleared = {};
 if(!save.parking) save.parking = { cleared: {} };
 if(!save.parking.cleared) save.parking.cleared = {};
 /* タワーパズルの記録（旧セーブには無いので補完する） */
-if(!save.tower) save.tower = { cleared: {} };
+if(!save.tower) save.tower = { cleared: {}, randomClears: 0 };
 if(!save.tower.cleared) save.tower.cleared = {};
+if(typeof save.tower.randomClears !== "number" || !(save.tower.randomClears >= 0)) save.tower.randomClears = 0;
 
 /* ================= HELPERS ================= */
 function $(id){ return document.getElementById(id); }
@@ -9719,10 +9726,15 @@ $("go-parking").addEventListener("click", function(){
 /* ================= TOWER（タワーパズル） =================
    塔攻略の数字パズル：各塔は下から順にしか攻められない。勇者の数字が敵より
    大きいときだけ倒せて、倒すと敵の数字が勇者に加わる。剣（+N）・魔法の剣（×N）・
-   ポーション（−N、下限1）の部屋もある。どれかの塔の最上段のボスを倒したらクリア。
-   部屋エンコード：["e",値] 敵 / ["b",値] ボス / ["s",値] 剣 / ["x",値] 魔法の剣 / ["p",値] ポーション。
-   塔の部屋は「下→上」の順に並べる。ステージは twSolveStage（内部ソルバー）で
-   解けることを検証済みの固定問題だけを採用している。 */
+   ポーション（−N、下限1）・呪いの剣（÷N、切り上げ・下限1）の部屋もある。
+   どれかの塔の最上段のボスを倒したらクリア。
+   部屋エンコード：["e",値] 敵 / ["b",値] ボス / ["s",値] 剣 / ["x",値] 魔法の剣 /
+   ["p",値] ポーション / ["d",値] 呪いの剣。塔の部屋は「下→上」の順に並べる。
+   固定ステージは twSolveStage（内部ソルバー）で解けることを検証済みで、さらに
+   ステージ4以降は3つの単純な貪欲戦略（左の塔から順／倒せる敵の中で一番弱い敵から／
+   一番強い敵から）が全て失敗することも検証して採用している
+   （＝順番を考えないとクリアできない設計）。
+   ランダムステージも twGenRandomStage が同じ条件で生成・検証する。 */
 var TW_MONSTERS = ["🧌","💀","👻","🦇","🕷️","🐺","👺","🦂","🐗","🧟"];
 var TW_STAGES = [
   { hero: 10, towers: [
@@ -9736,42 +9748,43 @@ var TW_STAGES = [
   { hero: 20, towers: [
     [["e",12],["p",10],["e",35],["b",150]],
     [["e",15],["s",25],["e",45]],
-    [["e",22],["x",2],["e",60]]
+    [["e",22],["d",2],["x",2],["e",60]]
+  ]},
+  { hero: 20, towers: [
+    [["e",35],["e",45],["p",95],["b",360]],
+    [["x",2],["e",25],["s",50],["e",240]],
+    [["s",20],["d",3],["e",15],["e",95]]
   ]},
   { hero: 25, towers: [
-    [["e",18],["e",30],["s",30],["b",500]],
-    [["e",20],["x",2],["e",70],["e",90]],
-    [["e",28],["s",15],["e",55],["p",40],["e",110]]
+    [["e",10],["e",25],["x",2],["e",825]],
+    [["e",20],["e",25],["e",105],["s",125]],
+    [["p",5],["e",295],["e",435]],
+    [["d",2],["e",920],["s",1260],["b",3490]]
   ]},
   { hero: 30, towers: [
-    [["e",22],["e",38],["x",2],["b",400]],
-    [["e",26],["s",35],["e",65]],
-    [["e",33],["p",25],["e",80],["e",120]],
-    [["s",20],["e",48],["x",2],["e",150]]
+    [["s",10],["e",35],["x",2],["s",685],["e",2970]],
+    [["e",240],["d",3],["e",3615],["b",6160]],
+    [["e",20],["e",140],["x",2],["e",1980]],
+    [["e",75],["e",140],["p",130],["e",160]]
   ]},
   { hero: 40, towers: [
-    [["e",30],["s",40],["e",85],["b",1300]],
-    [["e",36],["e",60],["x",3],["e",200]],
-    [["e",44],["p",30],["e",95],["s",60],["e",160]],
-    [["e",52],["x",2],["e",130]]
+    [["e",25],["e",55],["e",90],["e",100]],
+    [["p",75],["e",160],["e",1435],["e",2140]],
+    [["s",10],["x",2],["e",145],["s",545]],
+    [["e",50],["d",2],["x",2],["e",430]],
+    [["d",2],["s",610],["e",3790],["b",8130]]
   ]},
   { hero: 50, towers: [
-    [["e",38],["e",70],["s",50],["b",2000]],
-    [["s",30],["e",64],["x",2],["e",180]],
-    [["e",45],["p",35],["e",105],["e",150]],
-    [["e",58],["x",3],["e",240]],
-    [["e",49],["s",45],["e",120],["p",60],["e",210]]
-  ]},
-  { hero: 60, towers: [
-    [["e",45],["e",85],["x",2],["s",80],["b",4000]],
-    [["e",55],["p",40],["e",110],["e",170]],
-    [["s",50],["e",75],["x",3],["e",260]],
-    [["e",66],["e",130],["p",70],["e",200],["e",300]],
-    [["e",58],["s",60],["e",145],["x",2],["e",350]]
+    [["s",15],["e",75],["e",135],["e",625],["x",2]],
+    [["e",40],["e",115],["e",2620],["e",9850],["x",3]],
+    [["s",10],["e",95],["d",2],["e",185]],
+    [["p",100],["e",125],["e",240],["e",350],["s",1455]],
+    [["d",2],["p",270],["e",4725],["b",15520]]
   ]}
 ];
 var twState = {
-  stage: 1, hero: 0, prog: [], history: [],
+  stage: 1, def: null, isRandom: false, seed: 1,
+  hero: 0, prog: [], history: [],
   clearedNow: false, hasPuzzle: false, shakeT: -1, msg: ""
 };
 function twBossInfo(def){
@@ -9780,9 +9793,19 @@ function twBossInfo(def){
       if(def.towers[t][i][0] === "b") return { tower: t, idx: i, value: def.towers[t][i][1] };
   return { tower: -1, idx: -1, value: 0 };
 }
+/* 部屋に入ったあとの勇者値を返す。敵に勝てない場合は null。
+   全ての効果は勇者値に対して単調（大きい方が不利にならない）ので、
+   ソルバーの支配 pruning（同じ進行度では大きい数字が常に有利）が安全に使える。 */
+function twRoomResult(hero, r){
+  if(r[0] === "e" || r[0] === "b") return hero > r[1] ? hero + r[1] : null;
+  if(r[0] === "s") return hero + r[1];
+  if(r[0] === "x") return hero * r[1];
+  if(r[0] === "p") return Math.max(1, hero - r[1]);
+  if(r[0] === "d") return Math.max(1, Math.ceil(hero / r[1]));
+  return null;
+}
 /* ステージが解けるか（ボスを倒せる順序があるか）を探索で検証する。
-   状態は「各塔の進行度＋勇者の数字」。同じ進行度に より大きい数字で 到達済みなら
-   枝刈りする（全ての効果が単調なので、数字が大きい方が常に有利になるため安全）。 */
+   状態は「各塔の進行度＋勇者の数字」。解ける場合は攻略順（塔番号の列）を返す。 */
 function twSolveStage(def){
   var boss = twBossInfo(def);
   if(boss.tower < 0) return null;
@@ -9795,11 +9818,7 @@ function twSolveStage(def){
     for(var t = 0; t < def.towers.length; t++){
       var idx = prog[t];
       if(idx >= def.towers[t].length) continue;
-      var r = def.towers[t][idx], nh = null;
-      if(r[0] === "e" || r[0] === "b"){ if(hero > r[1]) nh = hero + r[1]; }
-      else if(r[0] === "s") nh = hero + r[1];
-      else if(r[0] === "x") nh = hero * r[1];
-      else if(r[0] === "p") nh = Math.max(1, hero - r[1]);
+      var nh = twRoomResult(hero, def.towers[t][idx]);
       if(nh === null) continue;
       prog[t]++; path.push(t);
       if(dfs(prog, nh)) return true;
@@ -9810,21 +9829,235 @@ function twSolveStage(def){
   var prog0 = def.towers.map(function(){ return 0; });
   return dfs(prog0, def.hero) ? path.slice() : null;
 }
-function twStartStage(stage){
+/* 貪欲シミュレータ：単純な戦略でクリアできるかを試す。
+   mode "left"   = 入れる部屋の中で一番左の塔から順に攻める
+        "weak"   = 倒せる敵の中で一番弱い敵から倒す
+        "strong" = 倒せる敵の中で一番強い敵から倒す
+   weak/strong で倒せる敵がいないときは、入った結果の勇者値が一番大きくなる
+   アイテムの部屋に入る（同点なら左の塔優先）。クリアできたら true、詰んだら false。 */
+function twGreedyRun(def, mode){
+  var boss = twBossInfo(def);
+  if(boss.tower < 0) return false;
+  var prog = def.towers.map(function(){ return 0; });
+  var hero = def.hero;
+  var total = def.towers.reduce(function(a, tw){ return a + tw.length; }, 0);
+  for(var step = 0; step <= total; step++){
+    if(prog[boss.tower] > boss.idx) return true;
+    var cand = [];
+    for(var t = 0; t < def.towers.length; t++){
+      var idx = prog[t];
+      if(idx >= def.towers[t].length) continue;
+      var r = def.towers[t][idx];
+      var can = (r[0] === "e" || r[0] === "b") ? hero > r[1] : true;
+      if(can) cand.push(t);
+    }
+    if(!cand.length) return false;
+    var pick;
+    if(mode === "left") pick = cand[0];
+    else {
+      var enemies = cand.filter(function(t){
+        var r = def.towers[t][prog[t]];
+        return r[0] === "e" || r[0] === "b";
+      });
+      if(enemies.length){
+        enemies.sort(function(a, b){
+          var va = def.towers[a][prog[a]][1], vb = def.towers[b][prog[b]][1];
+          return mode === "weak" ? (va - vb || a - b) : (vb - va || a - b);
+        });
+        pick = enemies[0];
+      } else {
+        var bestH = -1; pick = cand[0];
+        cand.forEach(function(t){
+          var nh = twRoomResult(hero, def.towers[t][prog[t]]);
+          if(nh !== null && nh > bestH){ bestH = nh; pick = t; }
+        });
+      }
+    }
+    hero = twRoomResult(hero, def.towers[pick][prog[pick]]);
+    prog[pick]++;
+  }
+  return prog[boss.tower] > boss.idx;
+}
+/* 3つの貪欲戦略が全て失敗するか（＝頭を使わないとクリアできないか） */
+function twGreedyAllFail(def){
+  return !twGreedyRun(def, "left") && !twGreedyRun(def, "weak") && !twGreedyRun(def, "strong");
+}
+/* 到達可能な状態を列挙し、全部の敵がどこかの到達状態で倒せることを確認する
+   （絶対に倒せない「飾り」の敵がいないことのチェック。ランダム生成の品質条件） */
+function twAllEnemiesBeatable(def){
+  var seen = {};
+  var stack = [{ prog: def.towers.map(function(){ return 0; }), hero: def.hero }];
+  while(stack.length){
+    var st = stack.pop();
+    var key = st.prog.join(",");
+    if(seen[key] !== undefined && seen[key] >= st.hero) continue;
+    seen[key] = st.hero;
+    for(var t = 0; t < def.towers.length; t++){
+      var idx = st.prog[t];
+      if(idx >= def.towers[t].length) continue;
+      var nh = twRoomResult(st.hero, def.towers[t][idx]);
+      if(nh === null) continue;
+      var np = st.prog.slice(); np[t]++;
+      stack.push({ prog: np, hero: nh });
+    }
+  }
+  for(var t2 = 0; t2 < def.towers.length; t2++){
+    for(var i = 0; i < def.towers[t2].length; i++){
+      var r = def.towers[t2][i];
+      if(r[0] !== "e" && r[0] !== "b") continue;
+      var ok = false;
+      for(var k in seen){
+        var pr = k.split(",").map(Number);
+        if(pr[t2] === i && seen[k] > r[1]){ ok = true; break; }
+      }
+      if(!ok) return false;
+    }
+  }
+  return true;
+}
+/* ---------- ランダムステージ生成 ----------
+   「意図した攻略順（意図パス）」に沿って値を割り当てるので、候補は必ず解ける。
+   その上で（解の長さ・数値の大きさ・貪欲全滅・飾りの敵なし）を検証し、
+   通ったものだけを採用する。条件は段階的に緩めるが、通常は最初の条件で見つかる。 */
+function twRnd(a, b){ return a + Math.random() * (b - a); }
+function twRi(a, b){ return Math.floor(twRnd(a, b + 1)); }
+function twNiceFloor(v, step){ return Math.max(step, Math.floor(v / step) * step); }
+function twGenCandidate(o){
+  var nt = o.heights.length;
+  var bossTower = twRi(0, nt - 1);
+  var slots = [];
+  for(var t = 0; t < nt; t++) for(var i = 0; i < o.heights[t]; i++){
+    if(t === bossTower && i === o.heights[t] - 1) continue;
+    slots.push([t, i]);
+  }
+  for(var k = slots.length - 1; k > 0; k--){
+    var j = twRi(0, k), tmp = slots[k]; slots[k] = slots[j]; slots[j] = tmp;
+  }
+  var types = [];
+  for(var t2 = 0; t2 < nt; t2++){
+    types.push([]);
+    for(var i2 = 0; i2 < o.heights[t2]; i2++) types[t2].push("e");
+  }
+  types[bossTower][o.heights[bossTower] - 1] = "b";
+  var plan = [];
+  for(var a = 0; a < (o.items.x || 0); a++) plan.push("x");
+  for(var b2 = 0; b2 < (o.items.d || 0); b2++) plan.push("d");
+  for(var c = 0; c < (o.items.p || 0); c++) plan.push("p");
+  for(var d2 = 0; d2 < (o.items.s || 0); d2++) plan.push("s");
+  if(plan.length > slots.length) return null;
+  plan.forEach(function(ty, n){ var s = slots[n]; types[s[0]][s[1]] = ty; });
+  /* 意図パス：塔順を保つランダムなインターリーブ */
+  var remain = o.heights.slice();
+  var path = [];
+  var totalRooms = o.heights.reduce(function(x, y){ return x + y; }, 0);
+  for(var n2 = 0; n2 < totalRooms; n2++){
+    var avail = [];
+    for(var t3 = 0; t3 < nt; t3++) if(remain[t3] > 0) avail.push(t3);
+    var pick = avail[twRi(0, avail.length - 1)];
+    path.push(pick); remain[pick]--;
+  }
+  var towers = types.map(function(col){ return col.map(function(ty){ return [ty, 0]; }); });
+  var prog = o.heights.map(function(){ return 0; });
+  var h = o.hero;
+  for(var s2 = 0; s2 < path.length; s2++){
+    var tt = path[s2], ii = prog[tt]++;
+    var ty2 = types[tt][ii], v;
+    if(ty2 === "e"){
+      v = twNiceFloor(h * twRnd(0.45, 0.88), 5);
+      if(v >= h) v = twNiceFloor(h * 0.8, 5);
+      if(v < 5) v = Math.max(1, Math.min(h - 1, 3));
+      towers[tt][ii][1] = v; h += v;
+    } else if(ty2 === "b"){
+      v = twNiceFloor(h * twRnd(0.62, 0.95), 10);
+      if(v >= h) v = twNiceFloor(h * 0.9, 10);
+      towers[tt][ii][1] = v; h += v;
+    } else if(ty2 === "s"){
+      v = twNiceFloor(h * twRnd(0.18, 0.6), 5);
+      towers[tt][ii][1] = v; h += v;
+    } else if(ty2 === "x"){
+      v = Math.random() < 0.7 ? 2 : 3;
+      towers[tt][ii][1] = v; h *= v;
+    } else if(ty2 === "p"){
+      v = twNiceFloor(h * twRnd(0.1, 0.32), 5);
+      if(v >= h) v = Math.max(1, Math.floor(h / 2));
+      towers[tt][ii][1] = v; h = Math.max(1, h - v);
+    } else if(ty2 === "d"){
+      v = Math.random() < 0.65 ? 2 : 3;
+      towers[tt][ii][1] = v; h = Math.max(1, Math.ceil(h / v));
+    }
+  }
+  return { hero: o.hero, towers: towers };
+}
+function twRandomParams(){
+  var nt = Math.random() < 0.5 ? 4 : 5;
+  var heights = [];
+  for(var t = 0; t < nt; t++) heights.push(3 + Math.floor(Math.random() * 3)); /* 3〜5段 */
+  return {
+    heights: heights,
+    hero: 25 + 5 * Math.floor(Math.random() * 6), /* 25〜50 */
+    items: {
+      s: 2 + Math.floor(Math.random() * 2),
+      x: 1 + Math.floor(Math.random() * 2),
+      p: 1 + Math.floor(Math.random() * 2),
+      d: 1 + Math.floor(Math.random() * 2)
+    }
+  };
+}
+function twGenRandomStage(){
+  for(var phase = 0; phase < 3; phase++){
+    var tries = phase === 0 ? 300 : 100;
+    for(var i = 0; i < tries; i++){
+      var def = twGenCandidate(twRandomParams());
+      if(!def) continue;
+      var sol = twSolveStage(def);
+      if(!sol || sol.length < 12) continue;
+      var maxV = 0;
+      def.towers.forEach(function(tw){
+        tw.forEach(function(r){
+          if(r[0] === "e" || r[0] === "b" || r[0] === "s" || r[0] === "p")
+            maxV = Math.max(maxV, r[1]);
+        });
+      });
+      if(maxV > 20000) continue;
+      if(phase === 0){
+        if(!twGreedyAllFail(def)) continue;
+        if(!twAllEnemiesBeatable(def)) continue;
+      } else if(phase === 1){
+        var fails = (twGreedyRun(def, "left") ? 0 : 1) +
+                    (twGreedyRun(def, "weak") ? 0 : 1) +
+                    (twGreedyRun(def, "strong") ? 0 : 1);
+        if(fails < 2) continue;
+      }
+      return def;
+    }
+  }
+  /* 最終フォールバック（通常は到達しない）：検証済みの固定ステージ6を返す */
+  return JSON.parse(JSON.stringify(TW_STAGES[5]));
+}
+function twInitStage(def, stage, isRandom){
   twState.stage = stage;
-  var def = TW_STAGES[stage - 1];
+  twState.def = def;
+  twState.isRandom = !!isRandom;
+  twState.seed = isRandom ? 1 + Math.floor(Math.random() * 997) : stage;
   twState.hero = def.hero;
   twState.prog = def.towers.map(function(){ return 0; });
   twState.history = [];
   twState.clearedNow = false;
   twState.shakeT = -1;
   twState.hasPuzzle = true;
-  twState.msg = "光っている部屋を タップして 攻めよう！";
+  twState.msg = isRandom ? "🎲 ランダムステージ！ 順番を 考えて 攻めよう！" : "光っている部屋を タップして 攻めよう！";
   twRender();
+}
+function twStartStage(stage){
+  twInitStage(TW_STAGES[stage - 1], stage, false);
+}
+function twStartRandom(){
+  twInitStage(twGenRandomStage(), 0, true);
 }
 /* その塔で今攻められる部屋（下から数えた進行度の部屋）。無ければ null */
 function twCurrentRoom(t){
-  var def = TW_STAGES[twState.stage - 1];
+  var def = twState.def;
+  if(!def) return null;
   var idx = twState.prog[t];
   return idx < def.towers[t].length ? def.towers[t][idx] : null;
 }
@@ -9836,8 +10069,8 @@ function twCanEnter(t){
 }
 /* 詰み判定：残っている部屋があるのに、入れる部屋が どこにも ない */
 function twIsStuck(){
-  if(!twState.hasPuzzle || twState.clearedNow) return false;
-  var def = TW_STAGES[twState.stage - 1];
+  if(!twState.hasPuzzle || twState.clearedNow || !twState.def) return false;
+  var def = twState.def;
   var anyLeft = false;
   for(var t = 0; t < def.towers.length; t++){
     if(twState.prog[t] < def.towers[t].length){
@@ -9880,13 +10113,22 @@ function twAttack(t){
     twState.hero = Math.max(1, twState.hero - v);
     gsSfx("pass");
     twState.msg = "🧪 ポーション… つよさが " + fmtFull(v) + " 下がっちゃった";
+  } else if(type === "d"){
+    twState.hero = Math.max(1, Math.ceil(twState.hero / v));
+    gsSfx("pass");
+    twState.msg = "🗡️ 呪いの剣… つよさが " + v + "分の1に なっちゃった";
   }
   twState.prog[t]++;
   if(type === "b"){
     twState.clearedNow = true;
-    if(!save.tower) save.tower = { cleared: {} };
+    if(!save.tower) save.tower = { cleared: {}, randomClears: 0 };
     if(!save.tower.cleared) save.tower.cleared = {};
-    save.tower.cleared[twState.stage] = true;
+    if(twState.isRandom){
+      if(typeof save.tower.randomClears !== "number" || !(save.tower.randomClears >= 0)) save.tower.randomClears = 0;
+      save.tower.randomClears++;
+    } else {
+      save.tower.cleared[twState.stage] = true;
+    }
     persist();
     gsSfx("win");
     gsCelebrate("🎉 クリア！", "ボスを たおしたよ！", { big: true });
@@ -9908,8 +10150,8 @@ function twUndo(){
   return true;
 }
 function twRestart(){
-  if(!twState.hasPuzzle) return;
-  twStartStage(twState.stage);
+  if(!twState.hasPuzzle || !twState.def) return;
+  twInitStage(twState.def, twState.stage, twState.isRandom);
 }
 function twRenderStageRow(){
   var row = $("tw-stage-row");
@@ -9918,7 +10160,7 @@ function twRenderStageRow(){
   for(var s = 1; s <= TW_STAGES.length; s++){
     (function(s){
       var b = document.createElement("button");
-      b.className = "stage-btn" + (s === twState.stage ? " cur" : "");
+      b.className = "stage-btn" + (!twState.isRandom && s === twState.stage ? " cur" : "");
       var cleared = save.tower && save.tower.cleared[s];
       b.innerHTML = (cleared ? "✅ " : "") + "ステージ" + s +
         '<span class="best">塔' + TW_STAGES[s - 1].towers.length + "本</span>";
@@ -9926,11 +10168,21 @@ function twRenderStageRow(){
       row.appendChild(b);
     })(s);
   }
+  var rb = document.createElement("button");
+  rb.className = "stage-btn" + (twState.isRandom ? " cur" : "");
+  var rc = (save.tower && save.tower.randomClears) || 0;
+  rb.innerHTML = "🎲 ランダム" +
+    (rc ? '<span class="best">クリア ' + rc + "回</span>" : '<span class="best">新しい問題</span>');
+  rb.addEventListener("click", function(){ twStartRandom(); });
+  row.appendChild(rb);
 }
 function twRender(){
   twRenderStageRow();
-  var def = TW_STAGES[twState.stage - 1];
-  $("tw-stage-name").textContent = "ステージ " + twState.stage + "（塔" + def.towers.length + "本）";
+  var def = twState.def;
+  if(!def) return;
+  $("tw-stage-name").textContent = twState.isRandom
+    ? "🎲 ランダムステージ（塔" + def.towers.length + "本）"
+    : "ステージ " + twState.stage + "（塔" + def.towers.length + "本）";
   $("tw-info").textContent = "ボス 👑 " + fmtFull(twBossInfo(def).value);
   $("tw-power").textContent = fmtFull(twState.hero);
   var field = $("tw-field");
@@ -9945,6 +10197,7 @@ function twRender(){
         if(r[0] === "s") cls += " sword";
         else if(r[0] === "x") cls += " magic";
         else if(r[0] === "p") cls += " potion";
+        else if(r[0] === "d") cls += " divide";
         else if(r[0] === "b") cls += " boss";
         var state = i < twState.prog[t] ? "done" : (i === twState.prog[t] ? "now" : "locked");
         cls += " " + state;
@@ -9958,14 +10211,16 @@ function twRender(){
         else if(r[0] === "b") num.textContent = "👑" + fmtFull(r[1]);
         else if(r[0] === "s") num.textContent = "+" + fmtFull(r[1]);
         else if(r[0] === "x") num.textContent = "×" + r[1];
+        else if(r[0] === "d") num.textContent = "÷" + r[1];
         else num.textContent = "−" + fmtFull(r[1]);
         d.appendChild(num);
         var ico = document.createElement("span");
         ico.className = "tw-ico";
-        if(r[0] === "e") ico.textContent = TW_MONSTERS[((twState.stage - 1) * 7 + t * 3 + i * 2) % TW_MONSTERS.length];
+        if(r[0] === "e") ico.textContent = TW_MONSTERS[((twState.seed - 1) * 7 + t * 3 + i * 2) % TW_MONSTERS.length];
         else if(r[0] === "b") ico.textContent = "👹";
         else if(r[0] === "s") ico.textContent = "🗡️";
         else if(r[0] === "x") ico.textContent = "✨🗡️";
+        else if(r[0] === "d") ico.textContent = "🗡️";
         else ico.textContent = "🧪";
         d.appendChild(ico);
         d.addEventListener("click", function(){
@@ -9991,12 +10246,19 @@ function twRender(){
   var clearEl = $("tw-clear");
   if(twState.clearedNow){
     clearEl.className = "banner good show";
-    clearEl.innerHTML = "🎉 クリア！ ボスを たおしたよ！" +
-      (twState.stage < TW_STAGES.length
-        ? ' <button id="tw-next" style="background:#2e9e5b;color:#fff;font-weight:800;padding:10px 18px;font-size:16px;margin-left:6px;">つぎのステージ →</button>'
-        : " ぜんぶのステージ クリア おめでとう！🏆");
+    if(twState.isRandom){
+      clearEl.innerHTML = "🎉 クリア！ ボスを たおしたよ！" +
+        ' <button id="tw-next" style="background:#2e9e5b;color:#fff;font-weight:800;padding:10px 18px;font-size:16px;margin-left:6px;">🎲 もう1つ ランダム →</button>';
+    } else if(twState.stage < TW_STAGES.length){
+      clearEl.innerHTML = "🎉 クリア！ ボスを たおしたよ！" +
+        ' <button id="tw-next" style="background:#2e9e5b;color:#fff;font-weight:800;padding:10px 18px;font-size:16px;margin-left:6px;">つぎのステージ →</button>';
+    } else {
+      clearEl.innerHTML = "🎉 クリア！ ボスを たおしたよ！ ぜんぶのステージ クリア おめでとう！🏆";
+    }
     var nx = $("tw-next");
-    if(nx) nx.addEventListener("click", function(){ twStartStage(twState.stage + 1); });
+    if(nx) nx.addEventListener("click", function(){
+      if(twState.isRandom) twStartRandom(); else twStartStage(twState.stage + 1);
+    });
   } else {
     clearEl.className = "banner good";
     clearEl.innerHTML = "";
@@ -10036,7 +10298,9 @@ function refreshHome(){
   var twSt = $("home-tower-status");
   if(twSt){
     var twCleared = save.tower ? Object.keys(save.tower.cleared).length : 0;
-    twSt.textContent = twCleared ? "✅ クリア済み " + twCleared + " / 8 ステージ" : "まだ あそんでいないよ";
+    var twRand = (save.tower && save.tower.randomClears) || 0;
+    twSt.textContent = (twCleared ? "✅ クリア済み " + twCleared + " / 8 ステージ" : "まだ あそんでいないよ") +
+      (twRand ? " ・ 🎲ランダム " + twRand + "回クリア" : "");
   }
   var lv = villageLevel();
   $("home-village-status").textContent = "村レベル " + lv + " ・ ロボット " + V.robots + "台" + (V.cleared ? " ・ 🏆クリア済み" : "");
