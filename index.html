@@ -447,7 +447,9 @@
   .cpu-box{flex:1; min-width:0; background:var(--panel); border:2px solid var(--line); border-radius:14px; padding:8px 6px; text-align:center; font-size:14px;}
   .cpu-box .cpu-name{font-weight:800; display:block; font-size:15px;}
   .cpu-box.turn{border-color:var(--blue); box-shadow:0 0 0 2px var(--blue);}
-  .cpu-box .cpu-rank{color:#b8860b; font-weight:800;}
+  .cpu-box .cpu-rank{color:#b8860b; font-weight:800; display:inline-block; white-space:nowrap;}
+  /* 残り枚数はピルと横並びにせず専用の行で1つのまとまりとして出す（「5」と「枚」の間で割れないように） */
+  .cpu-box .cpu-count{display:block; white-space:nowrap; font-weight:800;}
   .cpu-box .cpu-think{display:block; color:var(--blue); font-weight:700; font-size:13px;}
   .cpu-box .cpu-sub{display:block; font-size:12px; color:var(--sub);}
   .field-label{text-align:center; font-size:14px; color:var(--sub);}
@@ -485,7 +487,7 @@
   @keyframes giftPulse{from{transform:translateY(0) scale(1);}to{transform:translateY(-6px) scale(1.07);}}
   .cpu-box.last{border-color:var(--gold); box-shadow:0 0 0 3px #ffe082,0 0 10px var(--gold);}
   .cpu-box.low{border-color:#e53935; background:#fff1f1;}
-  .cpu-box .cpu-low{display:block; color:#e53935; font-weight:900; font-size:14px;}
+  .cpu-box .cpu-low{display:block; color:#e53935; font-weight:900; font-size:14px; white-space:nowrap;}
   .hand-row.last-self{box-shadow:0 0 0 3px #ffe082,0 0 14px var(--gold); border-radius:14px;}
   .my-low{text-align:center; font-weight:900; font-size:16px; color:#e53935; min-height:22px; margin-top:8px;}
   .my-low.critical{font-size:21px; background:#fdecea; border-radius:10px; padding:4px;}
@@ -567,6 +569,22 @@
   .df-stamp.joker{background:linear-gradient(135deg,#8338ec,#5a189a);}
   .df-stamp.lock{background:linear-gradient(135deg,#d9a400,#8a5a00);}
   .df-stamp.strong{background:linear-gradient(135deg,#ff7b00,#d35400);}
+  /* ---- 大富豪：都落ち演出（王冠が落ち、雨が降り、パネルが灰色に沈む「落ちぶれた」表現。
+     バシッ演出とは逆の質感：シェイクや閃光は使わず、沈み込む動きと下降音で見せる） ---- */
+  /* スタンプは df-stamp と同じく場パネル内に absolute 配置する（fixed にするとシェイク時に位置が跳ぶ） */
+  .miyako-stamp{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(0); z-index:58; pointer-events:none;
+    font-size:38px; font-weight:900; padding:10px 24px; border-radius:16px; border:4px solid #eceff1; opacity:0;
+    color:#eceff1; background:linear-gradient(135deg,#607d8b,#37474f); box-shadow:0 8px 30px rgba(0,0,0,.45); white-space:nowrap;}
+  .miyako-stamp.show{animation:miyakoStampSink 2.4s ease forwards;}
+  @keyframes miyakoStampSink{0%{transform:translate(-50%,-50%) rotate(0deg) scale(0); opacity:0;}14%{transform:translate(-50%,-50%) rotate(-2deg) scale(1.04); opacity:1;}30%{transform:translate(-50%,-46%) rotate(-4deg) scale(1); opacity:1;}75%{transform:translate(-50%,-38%) rotate(-6deg) scale(.98); opacity:1;}100%{transform:translate(-50%,-30%) rotate(-7deg) scale(.96); opacity:0;}}
+  .miyako-fx{position:absolute; inset:0; pointer-events:none; z-index:8;}
+  .miyako-crown{position:absolute; left:50%; top:-4px; font-size:32px; line-height:1; display:block; animation:miyakoCrownFall 2.3s ease-in forwards;}
+  @keyframes miyakoCrownFall{0%{transform:translateX(-50%) translateY(0) rotate(0deg); opacity:0;}10%{opacity:1;}52%{transform:translateX(-66%) translateY(22px) rotate(-42deg); opacity:1;}76%{transform:translateX(-72%) translateY(36px) rotate(-78deg); opacity:.8;}100%{transform:translateX(-74%) translateY(46px) rotate(-102deg); opacity:0;}}
+  .miyako-rain{position:absolute; inset:0; overflow:hidden; border-radius:12px; display:block;}
+  .miyako-rain i{position:absolute; top:-12px; width:2px; height:11px; border-radius:2px; background:rgba(80,110,170,.55); animation:miyakoRainFall .8s linear infinite;}
+  @keyframes miyakoRainFall{from{transform:translateY(0); opacity:.9;} to{transform:translateY(130px); opacity:.1;}}
+  .cpu-box.miyako-doom{filter:grayscale(.9) brightness(.78);}
+  .hand-row.miyako-doom{filter:grayscale(.9) brightness(.82);}
   .df-flash{position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:57;}
   .df-flash.go{animation:dfFlashA .28s ease-out;}
   @keyframes dfFlashA{0%{opacity:.55;}100%{opacity:0;}}
@@ -1483,6 +1501,7 @@
     <div class="df-flash" id="df-flash"></div>
     <div class="panel" id="df-field-panel">
       <div class="df-stamp" id="df-stamp"></div>
+      <div class="miyako-stamp" id="df-miyako-stamp"></div>
       <div class="lock-badge" id="df-lock-badge"></div>
       <div class="field-label">場のカード</div>
       <div class="play-cards" id="df-field"></div>
@@ -1620,6 +1639,7 @@
       <div class="df-flash" id="mp-flash"></div>
       <div class="panel" id="mp-field-panel">
         <div class="df-stamp" id="mp-stamp"></div>
+        <div class="miyako-stamp" id="mp-miyako-stamp"></div>
         <div class="lock-badge" id="mp-lock-badge"></div>
         <div class="field-label">場のカード</div>
         <div class="play-cards" id="mp-field"></div>
@@ -2458,6 +2478,9 @@ function gsSfx(name){
       gsTone(84, 0, 0.5, "sine", 0.5, 33); gsNoiseBurst(0, 0.42, 0.38); break;
     case "bashi":  /* 大富豪の強いカード：バシッと鋭く重い打撃音（ノイズの破裂＋低いドン＋高い抜け） */
       gsNoiseBurst(0, 0.09, 0.5); gsTone(150, 0, 0.18, "square", 0.30, 52); gsTone(1150, 0, 0.05, "triangle", 0.16, 320); break;
+    case "miyako": /* 都落ち：しょんぼり下降音（短調で一段ずつ下がる3音＋弱い雨音ノイズ） */
+      gsTone(392, 0, 0.28, "triangle", 0.16, 370); gsTone(330, 0.22, 0.30, "triangle", 0.16, 311);
+      gsTone(262, 0.46, 0.60, "triangle", 0.17, 196); gsNoiseBurst(0.08, 0.9, 0.045); break;
     case "joker":  /* ジョーカー：キラキラ */
       [1319, 1760, 2217].forEach(function(f, i){ gsTone(f, i * 0.06, 0.12, "sine", 0.15); }); break;
     case "tunnel": /* トンネル発動：シュイッと上がる音 */
@@ -3774,6 +3797,7 @@ function dfNewGame(settings, prevRanks, opts){
     passEvent: null, passSeq: 0, foulOut: [], foulSeat: -1, foulInfo: {},
     boomEvent: null, boomSeq: 0,
     fxEvent: null, fxSeq: 0, /* 強いカード演出（バシッ）用イベント：{kind, seat, id, ts, rank} */
+    miyakoEvent: null, miyakoSeq: 0, /* 都落ち演出用イベント：{seat, id, ts}（fxEvent と同じく state 経由で全端末共有） */
     dealTs: 0, /* 対人：この対局の配札時刻（各端末で配札演出を出す判定に使う） */
     winStreaks: [0, 0, 0, 0], streakDone: false /* 対人の連戦シリーズ用：席ごとの連勝数（ホストが結果確定時に更新） */
   };
@@ -3837,6 +3861,8 @@ function dfFinishCheck(st, p){
       st.miyakoOchi = true;
       st.miyakoPlayer = dai;
       st.hands[dai] = [];
+      st.miyakoSeq = (st.miyakoSeq || 0) + 1;
+      st.miyakoEvent = { seat: dai, id: st.miyakoSeq, ts: Date.now() }; /* 都落ち演出（全端末で共有） */
     }
   }
   var rest = [], i;
@@ -3874,6 +3900,8 @@ function dfFoulFinish(st, p){
         st.miyakoOchi = true;
         st.miyakoPlayer = dai;
         st.hands[dai] = [];
+        st.miyakoSeq = (st.miyakoSeq || 0) + 1;
+        st.miyakoEvent = { seat: dai, id: st.miyakoSeq, ts: Date.now() }; /* 都落ち演出（全端末で共有） */
       }
     }
     st.finished[rem] = true;
@@ -4337,7 +4365,7 @@ function dfPrevRoleOf(st, p){
 function dfPrevRoleHtml(st, p){
   var r = dfPrevRoleOf(st, p);
   if(!r) return "";
-  return '<span class="prev-role pr' + r + '">前回 ' + (r === 1 ? "👑" : "") + DF_ROLE_NAMES[r - 1] + "</span>";
+  return '<span class="prev-role pr' + r + '">' + (r === 1 ? "👑" : "") + DF_ROLE_NAMES[r - 1] + "</span>";
 }
 /* 自分用の前回役職ラベル置き場（各画面の .my-prev）に表示/消去する */
 function setMyPrevRole(elId, st, seat){
@@ -4361,7 +4389,7 @@ function cpuBoxesHtml(st, p, subText){
   else if(st.finished[p] && st.ranks.indexOf(p) >= 0 && (st.over || st.hands[p].length === 0))
     rankTxt = '<span class="cpu-rank">' + (st.ranks.indexOf(p)+1) + "位 🏁</span>";
   else
-    rankTxt = "🂠 " + st.hands[p].length + "枚";
+    rankTxt = '<span class="cpu-count">🂠 ' + st.hands[p].length + "枚</span>";
   var lowBadge = "";
   if(st.lowWarn && !st.finished[p] && !(st.dropped && st.dropped[p]) && st.hands[p].length >= 1 && st.hands[p].length <= 5)
     lowBadge = '<span class="cpu-low">あと' + st.hands[p].length + '枚！</span>';
@@ -4490,6 +4518,43 @@ function clearBoomBurst(target){
   if(!target) return;
   var old = target.querySelector ? target.querySelector(".boom-burst") : null;
   if(old){ if(old.remove) old.remove(); else target.removeChild(old); }
+}
+/* 都落ちの落下セット（👑王冠が傾いて落ちる＋雨）：boom-burst と同じ方式でパネル内に absolute 配置し、
+   再描画で作り直されても経過時間ぶん animation-delay を負にして再生を続ける。 */
+function spawnMiyakoFx(target, fxId, startedAt){
+  if(!target) return;
+  var old = target.querySelector ? target.querySelector(".miyako-fx") : null;
+  if(old){
+    if(old.getAttribute("data-fx") === String(fxId)) return; /* 同じイベント：アニメ継続中なので触らない */
+    if(old.remove) old.remove(); else target.removeChild(old);
+  }
+  var wrap = document.createElement("span");
+  wrap.className = "miyako-fx";
+  wrap.setAttribute("data-fx", String(fxId));
+  var elapsed = startedAt ? (Date.now() - startedAt) : 0;
+  var crown = document.createElement("span");
+  crown.className = "miyako-crown";
+  crown.textContent = "👑";
+  if(elapsed > 0 && elapsed < 2300) crown.style.animationDelay = "-" + elapsed + "ms";
+  wrap.appendChild(crown);
+  var rain = document.createElement("span");
+  rain.className = "miyako-rain";
+  for(var i = 0; i < 9; i++){
+    var drop = document.createElement("i");
+    drop.style.left = (6 + i * 11) + "%";
+    drop.style.animationDelay = (-(i % 4) * 0.19) + "s";
+    drop.style.animationDuration = (0.62 + (i % 3) * 0.14) + "s";
+    rain.appendChild(drop);
+  }
+  wrap.appendChild(rain);
+  target.appendChild(wrap);
+  target.classList.add("fx-host");
+}
+function clearMiyakoFx(target){
+  if(!target) return;
+  var old = target.querySelector ? target.querySelector(".miyako-fx") : null;
+  if(old){ if(old.remove) old.remove(); else target.removeChild(old); }
+  target.classList.remove("miyako-doom");
 }
 /* 画面シェイク：対象スクリーンにクラスを付けて短時間だけ軽く揺らす */
 function gsShakeScreen(el){
@@ -4652,6 +4717,48 @@ function dfStrongFx(st){
     }
   }
 }
+/* 都落ち演出：state.miyakoEvent の新しい id を検出したら、都落ちした人のパネルに
+   王冠落下＋雨＋グレー沈み（.miyako-doom）を出し、場の中央に大きめの「都落ち」スタンプと
+   下降音（gsSfx("miyako")）を約2.4秒出す。音も含め描画側で出すので、自分／CPU によらず同じ演出になる。
+   終われば .miyako-fx は消え、パネルのグレーも戻る（確定順位バッジ等の既存表示はそのまま残る）。 */
+var dfMiyakoFxId = 0, dfMiyakoFxSeat = -1, dfMiyakoFxUntil = 0, dfMiyakoFxStart = 0, dfMiyakoFxTarget = null;
+function dfMiyakoFx(st){
+  var stamp = $("df-miyako-stamp");
+  if(st.miyakoEvent && st.miyakoEvent.id !== dfMiyakoFxId){
+    dfMiyakoFxId = st.miyakoEvent.id;
+    /* 古いイベント（画面を開き直した時など）は演出しない */
+    if(!st.miyakoEvent.ts || (Date.now() - st.miyakoEvent.ts) <= 5000){
+      dfMiyakoFxSeat = st.miyakoEvent.seat;
+      dfMiyakoFxStart = Date.now(); dfMiyakoFxUntil = dfMiyakoFxStart + 2400;
+      gsSfx("miyako");
+      if(stamp){
+        /* スタンプは場のカード表示エリアの中央にその場で出す（位置は一度だけ決める。df-stamp と同じ） */
+        var fld = $("df-field");
+        if(fld){
+          stamp.style.left = (fld.offsetLeft + fld.offsetWidth / 2) + "px";
+          stamp.style.top = (fld.offsetTop + fld.offsetHeight / 2) + "px";
+        }
+        stamp.textContent = "🏯 都落ち…";
+        stamp.className = "miyako-stamp show";
+        clearTimeout(stamp._mkTimer);
+        stamp._mkTimer = setTimeout(function(){ stamp.classList.remove("show"); }, 2450);
+      }
+      setTimeout(function(){ renderDaifugo(); }, 2460);
+    }
+  }
+  if(dfMiyakoFxSeat < 0) return;
+  var target = dfPassTarget(dfMiyakoFxSeat);
+  if(Date.now() > dfMiyakoFxUntil){
+    clearMiyakoFx(target);
+    if(dfMiyakoFxTarget && dfMiyakoFxTarget !== target) clearMiyakoFx(dfMiyakoFxTarget);
+    dfMiyakoFxTarget = null;
+    return;
+  }
+  if(dfMiyakoFxTarget && dfMiyakoFxTarget !== target) clearMiyakoFx(dfMiyakoFxTarget);
+  dfMiyakoFxTarget = target;
+  spawnMiyakoFx(target, dfMiyakoFxId, dfMiyakoFxStart);
+  if(target) target.classList.add("miyako-doom");
+}
 function renderDaifugo(){
   var st = dfGame;
   if(!st) return;
@@ -4792,6 +4899,7 @@ function renderDaifugo(){
   dfPassFx(st);
   dfBoomFx(st);
   dfStrongFx(st);
+  dfMiyakoFx(st);
 }
 function driveDaifugo(){
   clearTimeout(dfTimer);
@@ -4859,6 +4967,7 @@ function startDaifugo(again){
   $("df-trap-modal").classList.remove("show");
   dfPassFxId = 0; dfPassFxSeat = -1; dfPassFxUntil = 0; dfPassFxStart = 0; dfPassFxTarget = null;
   dfBoomFxId = 0; dfBoomFxSeat = -1; dfBoomFxUntil = 0; dfBoomFxStart = 0; dfBoomFxTarget = null;
+  dfMiyakoFxId = 0; dfMiyakoFxSeat = -1; dfMiyakoFxUntil = 0; dfMiyakoFxStart = 0; dfMiyakoFxTarget = null;
   dfFxSeenId = 0;
   dfLastAction = dfGame.tributeLog.length ? dfGame.tributeLog.join("／")
                                           : "♦3を 持っている人から スタート！";
@@ -4969,6 +5078,7 @@ function dfSkipToResult(){
   }
   gsMuteDepth--;
   st.fxEvent = null; /* スキップ中の強いカード演出は結果画面に出さない */
+  st.miyakoEvent = null; /* スキップ中の都落ち演出も結果画面に出さない */
   dfLastAction = "⏩ スキップして 結果を 出したよ";
   dfRecordIfOver();
   renderDaifugo();
@@ -5254,6 +5364,8 @@ function mpNormalizeState(st){
   if(st.boomSeq === undefined) st.boomSeq = st.boomEvent ? (st.boomEvent.id || 0) : 0;
   if(st.fxEvent === undefined) st.fxEvent = null;
   if(st.fxSeq === undefined) st.fxSeq = st.fxEvent ? (st.fxEvent.id || 0) : 0;
+  if(st.miyakoEvent === undefined) st.miyakoEvent = null;
+  if(st.miyakoSeq === undefined) st.miyakoSeq = st.miyakoEvent ? (st.miyakoEvent.id || 0) : 0;
   if(st.dealTs === undefined) st.dealTs = 0;
   st.tributePendings = mpAsArr(st.tributePendings);
   st.tributeLog = mpAsArr(st.tributeLog);
@@ -5350,6 +5462,7 @@ function mpEnterRoom(code, room, pid, note){
   mpPassFxId = (mp.state && mp.state.passEvent) ? mp.state.passEvent.id : 0; mpPassFxSeat = -1; mpPassFxUntil = 0;
   /* 途中参加・復帰では、既存の強いカード演出と配札演出を再生しない（見済みにする） */
   mpFxSeenId = (mp.state && mp.state.fxEvent) ? mp.state.fxEvent.id : 0;
+  mpMiyakoFxId = (mp.state && mp.state.miyakoEvent) ? mp.state.miyakoEvent.id : 0; mpMiyakoFxSeat = -1; mpMiyakoFxUntil = 0; mpMiyakoFxStart = 0; mpMiyakoFxTarget = null;
   mpDealSeenTs = (mp.state && mp.state.dealTs) || 0;
   mpDealing = false;
   mpSvFxReset(mp.state);
@@ -5539,6 +5652,7 @@ function mpFastForward(st, room){
   }
   gsMuteDepth--;
   st.fxEvent = null; /* スキップ中の強いカード演出は結果画面に出さない */
+  st.miyakoEvent = null; /* スキップ中の都落ち演出も結果画面に出さない */
   if(moved) mpSetLast(st, "⏩ スキップして 結果を 出したよ");
   return moved;
 }
@@ -5680,7 +5794,7 @@ function mpStateSig(st, room){
   if(!st) return "";
   var cpu = [0, 1, 2, 3].map(function(s){ return mpSeatIsCpu(room, s) ? 1 : 0; }).join("");
   return JSON.stringify([st.turn, st.field, st.hands.map(function(h){ return h ? h.length : -1; }),
-    st.finished, st.ranks, dfPendings(st), st.over, st.appliedActionId, st.dbActionId, st.actionResult, cpu, st.passEvent, st.foulOut, st.winStreaks, st.fxEvent, st.dealTs]);
+    st.finished, st.ranks, dfPendings(st), st.over, st.appliedActionId, st.dbActionId, st.actionResult, cpu, st.passEvent, st.foulOut, st.winStreaks, st.fxEvent, st.miyakoEvent, st.dealTs]);
 }
 function mpHostTick(){
   /* ホスト自身の席が上がった後も、対局が over になるまでこのループは止めない。
@@ -5771,6 +5885,7 @@ function mpHostStart(again){
   mp.state = st; mp.selected = {};
   mpPassFxId = 0; mpPassFxSeat = -1; mpPassFxUntil = 0;
   mpBoomFxId = 0; mpBoomFxSeat = -1; mpBoomFxUntil = 0; mpBoomFxStart = 0; mpBoomFxTarget = null;
+  mpMiyakoFxId = 0; mpMiyakoFxSeat = -1; mpMiyakoFxUntil = 0; mpMiyakoFxStart = 0; mpMiyakoFxTarget = null;
   mpFxSeenId = 0; mpDealSeenTs = 0; mpDealing = false;
   return fbPut(mpRoomPath() + "/state", st).then(function(){
     return fbPatch(mpRoomPath(), { status: "playing" });
@@ -5787,7 +5902,7 @@ function mpGuestSig(st){
   if(!st) return "";
   return JSON.stringify([st.turn, st.field, st.fieldPlayer, st.revolution, st.lockSuits,
     st.hands.map(function(h){ return h ? h.map(function(c){ return c.id; }).join(",") : "-"; }).join("|"),
-    st.finished, st.ranks, st.over, dfPendings(st), st.tributeLog.length, st.lastAction, st.seatCpu, st.miyakoOchi, st.appliedActionId, st.passEvent, st.foulOut, st.winStreaks, st.fxEvent, st.dealTs]);
+    st.finished, st.ranks, st.over, dfPendings(st), st.tributeLog.length, st.lastAction, st.seatCpu, st.miyakoOchi, st.miyakoEvent, st.appliedActionId, st.passEvent, st.foulOut, st.winStreaks, st.fxEvent, st.dealTs]);
 }
 function mpGuestPoll(){
   if(!mp || mp.role !== "guest" || mp.left) return Promise.resolve();
@@ -6083,7 +6198,7 @@ function mpCpuHtml(st, p){
   if(rk > 0) rankTxt = rankBadgeHtml(rk);
   else if(st.finished[p] && st.ranks.indexOf(p) >= 0 && (st.over || st.hands[p].length === 0))
     rankTxt = '<span class="cpu-rank">' + (st.ranks.indexOf(p) + 1) + "位 🏁</span>";
-  else rankTxt = "🂠 " + st.hands[p].length + "枚";
+  else rankTxt = '<span class="cpu-count">🂠 ' + st.hands[p].length + "枚</span>";
   var lowBadge = "";
   if(!st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5)
     lowBadge = '<span class="cpu-low">あと' + st.hands[p].length + '枚！</span>';
@@ -6187,6 +6302,46 @@ function mpStrongFx(st){
       stamp._mpFxTimer = setTimeout(function(){ stamp.classList.remove("show"); }, 1300);
     }
   }
+}
+/* 都落ち演出（対人）：state.miyakoEvent の新しい id を検出して全端末で同じ演出を出す。
+   音はエンジン側では鳴らさないので、ホスト・ゲストとも検出時に鳴らす（mpStrongFx と同じ方式）。
+   対象パネル（自分なら手札エリア、他人ならその人のパネル）に王冠落下＋雨＋グレー沈みを約2.4秒出す。 */
+var mpMiyakoFxId = 0, mpMiyakoFxSeat = -1, mpMiyakoFxUntil = 0, mpMiyakoFxStart = 0, mpMiyakoFxTarget = null;
+function mpMiyakoFx(st){
+  var stamp = $("mp-miyako-stamp");
+  if(st.miyakoEvent && st.miyakoEvent.id !== mpMiyakoFxId){
+    mpMiyakoFxId = st.miyakoEvent.id;
+    /* 古いイベント（入室直後の再表示など）は演出しない */
+    if(!st.miyakoEvent.ts || (Date.now() - st.miyakoEvent.ts) <= 6000){
+      mpMiyakoFxSeat = st.miyakoEvent.seat;
+      mpMiyakoFxStart = Date.now(); mpMiyakoFxUntil = mpMiyakoFxStart + 2400;
+      gsSfx("miyako");
+      if(stamp){
+        var fld = $("mp-field");
+        if(fld){
+          stamp.style.left = (fld.offsetLeft + fld.offsetWidth / 2) + "px";
+          stamp.style.top = (fld.offsetTop + fld.offsetHeight / 2) + "px";
+        }
+        stamp.textContent = "🏯 都落ち…";
+        stamp.className = "miyako-stamp show";
+        clearTimeout(stamp._mkTimer);
+        stamp._mkTimer = setTimeout(function(){ stamp.classList.remove("show"); }, 2450);
+      }
+      setTimeout(function(){ if(mp && mp.state) mpRenderGame(); }, 2460);
+    }
+  }
+  if(mpMiyakoFxSeat < 0 || !mp) return;
+  var target = mpPassTarget(mpMiyakoFxSeat);
+  if(Date.now() > mpMiyakoFxUntil){
+    clearMiyakoFx(target);
+    if(mpMiyakoFxTarget && mpMiyakoFxTarget !== target) clearMiyakoFx(mpMiyakoFxTarget);
+    mpMiyakoFxTarget = null;
+    return;
+  }
+  if(mpMiyakoFxTarget && mpMiyakoFxTarget !== target) clearMiyakoFx(mpMiyakoFxTarget);
+  mpMiyakoFxTarget = target;
+  spawnMiyakoFx(target, mpMiyakoFxId, mpMiyakoFxStart);
+  if(target) target.classList.add("miyako-doom");
 }
 /* 配札演出（対人）：新しい対局の state（dealTs が新しく、手札が配りたて）を検出したら
    自端末で配札アニメーションを出す。演出中は操作できない。ホストもゲストも同じ経路。 */
@@ -6381,6 +6536,7 @@ function mpRenderGame(){
   mpPassFx(st);
   mpBoomFx(st);
   mpStrongFx(st);
+  mpMiyakoFx(st);
   mpDealFxDetect(st);
   if(mp) mp.renderedSig = mpGuestSig(st);
 }
