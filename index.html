@@ -588,12 +588,28 @@
   .df-flash{position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:57;}
   .df-flash.go{animation:dfFlashA .28s ease-out;}
   @keyframes dfFlashA{0%{opacity:.55;}100%{opacity:0;}}
-  /* ---- 大富豪：革命中の見た目（ゲーム領域全体を暗転＋赤紫トーンにし続ける） ---- */
+  /* ---- 大富豪：革命中の見た目（ゲーム領域全体の色を反転させ続ける） ----
+     革命中は対局エリア全体（ソロ=#df-game-area／対人=#mp-game）に
+     filter: invert(1) hue-rotate(180deg) をかけ続け、白と黒が入れ替わった世界にする。
+     hue-rotate(180deg) の併用で色相は保たれる（赤は赤のまま、反転するのは明暗だけ）。
+     カード（.pcard）には同じ filter を重ねがけし、二重反転で元の色に戻す：
+     エリア側の filter と合わせて打ち消し合うため、スートの赤（.pcard.red=#d33）と
+     黒（通常文字色）が革命中でもそのまま判別できる。
+     ※ 旧・暗転ベール（.rev-veil）は廃止。要素は互換のため残置するが表示しない。
+     ※ 注意：エリアに filter がかかると、その中の position:fixed 要素（.df-flash）は
+       エリア基準の配置になる。革命中のフラッシュは反転して黒い閃光になるが、
+       演出としての挙動（点滅・消滅）は変わらない。 */
   #scr-daifugo{position:relative;}
   #mp-game{position:relative;}
-  .rev-veil{position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .6s ease; z-index:1;
-    background:radial-gradient(ellipse at 50% 28%, rgba(96,10,64,.30), rgba(28,2,38,.55)); box-shadow:inset 0 0 90px rgba(18,0,28,.7);}
-  .rev-active .rev-veil{opacity:1;}
+  .rev-veil{display:none;}
+  #scr-daifugo.rev-active #df-game-area,
+  #mp-game.rev-active{
+    filter:invert(1) hue-rotate(180deg);
+  }
+  #scr-daifugo.rev-active #df-game-area .pcard,
+  #mp-game.rev-active .pcard{
+    filter:invert(1) hue-rotate(180deg);
+  }
   .rev-banner{display:none; position:relative; z-index:2; text-align:center; font-weight:900; font-size:19px; color:#ffd7ec;
     background:linear-gradient(90deg,#5b1049,#8e1e63,#5b1049); border:2px solid #ff5d8f; border-radius:14px; padding:8px; margin-bottom:10px;}
   .rev-banner.show{display:block; animation:revPulse 1.2s ease-in-out infinite;}
@@ -4762,7 +4778,7 @@ function dfMiyakoFx(st){
 function renderDaifugo(){
   var st = dfGame;
   if(!st) return;
-  /* 革命中はゲーム領域全体を暗転＋赤紫トーンにし、バナーも出し続ける（終われば完全に戻る） */
+  /* 革命中は rev-active でゲーム領域全体の色を反転させ、バナーも出し続ける（終われば完全に戻る） */
   $("scr-daifugo").classList.toggle("rev-active", !!st.revolution);
   $("df-rev-banner").classList.toggle("show", !!st.revolution);
   var box = $("df-cpus"); box.innerHTML = "";
@@ -4935,6 +4951,17 @@ var dfDealing = false, dfDealHandle = null;
    スタートパネルのボタンを押して初めて startDaifugo が呼ばれる。
    「もう1回」も直接始めず、dfShowStart(true) でボタンを経由する。 */
 var dfStarted = false, dfPendingAgain = false;
+/* 対局開始時に、場のパネルが見える位置まで自動でスムーズスクロールする
+   （利用者が毎回 手でスクロールする手間をなくすため）。
+   表示切替直後はレイアウトが確定していないことがあるので、少し遅らせてから動かす。 */
+function gsScrollToField(panel){
+  if(!panel) return;
+  setTimeout(function(){
+    if(!panel.scrollIntoView) return;
+    try{ panel.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    catch(e){ panel.scrollIntoView(); }
+  }, 80);
+}
 function dfShowStart(again){
   dfPendingAgain = !!again;
   dfStarted = false;
@@ -4951,6 +4978,7 @@ $("df-start-btn").addEventListener("click", function(){
   $("df-start-panel").style.display = "none";
   $("df-game-area").style.display = "block";
   startDaifugo(dfPendingAgain);
+  gsScrollToField($("df-field-panel")); /* 場が見える位置まで自動スクロール（配札演出も場から飛ぶので、そのまま眺められる） */
 });
 function startDaifugo(again){
   clearTimeout(dfTimer);
@@ -6355,6 +6383,7 @@ function mpDealFxDetect(st){
   if(total < 53) return; /* すでに手が進んでいる対局では配らない */
   if(mpDealHandle){ mpDealHandle.cancel(); mpDealHandle = null; }
   mpDealing = true;
+  gsScrollToField($("mp-field-panel")); /* 対局開始：場が見える位置まで自動スクロール（ホスト・ゲスト共通の開始検出なので両端末で効く） */
   var targets = [];
   var row = $("mp-cpus");
   if(row) for(var i = 0; i < row.children.length; i++) targets.push(row.children[i]);
@@ -6368,7 +6397,7 @@ function mpDealFxDetect(st){
 function mpRenderGame(){
   var st = mp && mpNormalizeState(mp.state);
   if(!st) return;
-  /* 革命中はゲーム領域全体を暗転＋赤紫トーンにし、バナーも出し続ける（state.revolution で全端末同期） */
+  /* 革命中は rev-active でゲーム領域全体の色を反転させ、バナーも出し続ける（state.revolution で全端末同期） */
   $("mp-game").classList.toggle("rev-active", !!st.revolution);
   $("mp-rev-banner").classList.toggle("show", !!st.revolution);
   var seat = mp.seat;
