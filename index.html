@@ -554,7 +554,12 @@
   .sv-cell.boom-fx{animation:svCellBoom 1.1s ease 2;}
   @keyframes svCellBoom{0%{transform:scale(1);}30%{transform:scale(1.35); background:#ffc9b0; box-shadow:0 0 14px #e4572e;}60%{transform:scale(1.15); background:#ffe0d1; box-shadow:0 0 10px #e4572e;}100%{transform:scale(1);}}
   /* ---- 大富豪：強いカードの「バシッ」演出（スタンプ＋閃光） ---- */
-  .df-stamp{position:fixed; left:50%; top:34%; transform:translate(-50%,-50%) rotate(-8deg) scale(0); z-index:58; pointer-events:none;
+  /* スタンプは場パネル（#df-field-panel / #mp-field-panel）の中に置き、position:absolute で
+     場のカード表示エリア中央に固定する。position:fixed にしてはいけない：演出と同時に画面
+     セクションへ transform アニメーション（画面シェイク .gs-shake）がかかると、その間だけ
+     fixed の基準がビューポートから祖先セクションへ切り替わり、シェイク終了時に位置が跳ぶ。 */
+  #df-field-panel,#mp-field-panel{position:relative;}
+  .df-stamp{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-8deg) scale(0); z-index:58; pointer-events:none;
     font-size:42px; font-weight:900; padding:10px 26px; border-radius:16px; border:4px solid #fff; opacity:0;
     color:#fff; background:linear-gradient(135deg,#e63946,#b3001b); box-shadow:0 8px 30px rgba(0,0,0,.45), 0 0 0 3px rgba(0,0,0,.15); white-space:nowrap;}
   .df-stamp.show{animation:dfStampPop 1.25s ease forwards;}
@@ -1476,8 +1481,8 @@
 
     <div class="rev-banner" id="df-rev-banner">🔄 革命中！ カードの強さが 逆転しているよ</div>
     <div class="df-flash" id="df-flash"></div>
-    <div class="df-stamp" id="df-stamp"></div>
     <div class="panel" id="df-field-panel">
+      <div class="df-stamp" id="df-stamp"></div>
       <div class="lock-badge" id="df-lock-badge"></div>
       <div class="field-label">場のカード</div>
       <div class="play-cards" id="df-field"></div>
@@ -1613,8 +1618,8 @@
       <div class="cpu-row" id="mp-cpus"></div>
       <div class="rev-banner" id="mp-rev-banner">🔄 革命中！ カードの強さが 逆転しているよ</div>
       <div class="df-flash" id="mp-flash"></div>
-      <div class="df-stamp" id="mp-stamp"></div>
       <div class="panel" id="mp-field-panel">
+        <div class="df-stamp" id="mp-stamp"></div>
         <div class="lock-badge" id="mp-lock-badge"></div>
         <div class="field-label">場のカード</div>
         <div class="play-cards" id="mp-field"></div>
@@ -4629,6 +4634,13 @@ function dfStrongFx(st){
     dfFxSeenId = st.fxEvent.id;
     /* 古いイベント（画面を開き直した時など）は演出しない */
     if(st.fxEvent.ts && (Date.now() - st.fxEvent.ts) <= 5000){
+      /* スタンプは場のカード表示エリアの中央にその場で出す。位置は出す前に一度だけ決め、
+         アニメーション中は変えない（インパクトは位置の移動ではなくスケールの変化で付ける） */
+      var fld = $("df-field");
+      if(fld){
+        stamp.style.left = (fld.offsetLeft + fld.offsetWidth / 2) + "px";
+        stamp.style.top = (fld.offsetTop + fld.offsetHeight / 2) + "px";
+      }
       stamp.textContent = dfFxText(st.fxEvent);
       stamp.className = "df-stamp show " + st.fxEvent.kind;
       flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go");
@@ -6159,6 +6171,12 @@ function mpStrongFx(st){
     mpFxSeenId = st.fxEvent.id;
     /* 古いイベント（入室直後の再表示など）は演出しない */
     if(st.fxEvent.ts && (Date.now() - st.fxEvent.ts) <= 6000){
+      /* ソロ側と同じ：場のカード表示エリアの中央にその場で出す（位置は一度だけ決める） */
+      var fld = $("mp-field");
+      if(fld){
+        stamp.style.left = (fld.offsetLeft + fld.offsetWidth / 2) + "px";
+        stamp.style.top = (fld.offsetTop + fld.offsetHeight / 2) + "px";
+      }
       stamp.textContent = dfFxText(st.fxEvent);
       stamp.className = "df-stamp show " + st.fxEvent.kind;
       flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go");
