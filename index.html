@@ -478,6 +478,18 @@
   .card-btns button{flex:1; font-size:17px; font-weight:800; padding:12px 4px;}
   .btn-play{background:var(--accent); color:#fff;}
   .btn-pass{background:#efe7d6; color:var(--ink);}
+  /* 場パネル内のパスボタン専用：薄ベージュ＋無効時の opacity で溶けて見づらい問題への対策。
+     押せる時はボタンと一目で分かる濃い青＋白文字＋太枠にし、無効時は opacity を使わず
+     「押せないと分かるが文字は読める」濃さに留める（全体 button:disabled の opacity:.45 を上書き） */
+  .btn-field-pass{
+    background:#2563eb; color:#fff; border:3px solid #1c4fa8;
+    font-size:18px; font-weight:900; letter-spacing:.12em;
+    box-shadow:0 3px 0 #1c4fa8;
+  }
+  .btn-field-pass:disabled{
+    opacity:1; background:#e9e2cf; color:#57503f; border-color:#b3a888;
+    box-shadow:none; cursor:default;
+  }
   .toggle-row{display:flex; gap:8px; margin-bottom:4px;}
   .toggle-btn{flex:1; background:#efe7d6; border:2px solid transparent; font-size:15px; font-weight:700; padding:10px 4px;}
   .toggle-btn.on{background:#d9f2e2; border-color:var(--accent); color:#14632f;}
@@ -1524,7 +1536,7 @@
       <div class="field-info" id="df-field-info"></div>
       <div class="action-line" id="df-action"></div>
       <div class="card-btns" style="margin-top:8px;">
-        <button class="btn-pass" id="df-pass2">パス</button>
+        <button class="btn-pass btn-field-pass" id="df-pass2">パス</button>
       </div>
     </div>
     <div class="miyako-banner" id="df-miyako-banner"></div>
@@ -1662,7 +1674,7 @@
         <div class="field-info" id="mp-field-info"></div>
         <div class="action-line" id="mp-action"></div>
         <div class="card-btns" style="margin-top:8px;">
-          <button class="btn-pass" id="mp-pass2">パス</button>
+          <button class="btn-pass btn-field-pass" id="mp-pass2">パス</button>
         </div>
       </div>
       <div class="miyako-banner" id="mp-miyako-banner"></div>
