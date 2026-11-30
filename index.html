@@ -553,6 +553,39 @@
   @keyframes gsShake{0%,100%{transform:translateX(0);}18%{transform:translateX(-7px);}38%{transform:translateX(6px);}58%{transform:translateX(-4px);}78%{transform:translateX(3px);}}
   .sv-cell.boom-fx{animation:svCellBoom 1.1s ease 2;}
   @keyframes svCellBoom{0%{transform:scale(1);}30%{transform:scale(1.35); background:#ffc9b0; box-shadow:0 0 14px #e4572e;}60%{transform:scale(1.15); background:#ffe0d1; box-shadow:0 0 10px #e4572e;}100%{transform:scale(1);}}
+  /* ---- 大富豪：強いカードの「バシッ」演出（スタンプ＋閃光） ---- */
+  .df-stamp{position:fixed; left:50%; top:34%; transform:translate(-50%,-50%) rotate(-8deg) scale(0); z-index:58; pointer-events:none;
+    font-size:42px; font-weight:900; padding:10px 26px; border-radius:16px; border:4px solid #fff; opacity:0;
+    color:#fff; background:linear-gradient(135deg,#e63946,#b3001b); box-shadow:0 8px 30px rgba(0,0,0,.45), 0 0 0 3px rgba(0,0,0,.15); white-space:nowrap;}
+  .df-stamp.show{animation:dfStampPop 1.25s ease forwards;}
+  @keyframes dfStampPop{0%{transform:translate(-50%,-50%) rotate(-8deg) scale(0); opacity:0;}14%{transform:translate(-50%,-50%) rotate(-8deg) scale(1.25); opacity:1;}26%{transform:translate(-50%,-50%) rotate(-8deg) scale(.95); opacity:1;}38%{transform:translate(-50%,-50%) rotate(-8deg) scale(1.05); opacity:1;}78%{opacity:1;}100%{transform:translate(-50%,-50%) rotate(-8deg) scale(1); opacity:0;}}
+  .df-stamp.joker{background:linear-gradient(135deg,#8338ec,#5a189a);}
+  .df-stamp.lock{background:linear-gradient(135deg,#d9a400,#8a5a00);}
+  .df-stamp.strong{background:linear-gradient(135deg,#ff7b00,#d35400);}
+  .df-flash{position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:57;}
+  .df-flash.go{animation:dfFlashA .28s ease-out;}
+  @keyframes dfFlashA{0%{opacity:.55;}100%{opacity:0;}}
+  /* ---- 大富豪：革命中の見た目（ゲーム領域全体を暗転＋赤紫トーンにし続ける） ---- */
+  #scr-daifugo{position:relative;}
+  #mp-game{position:relative;}
+  .rev-veil{position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .6s ease; z-index:1;
+    background:radial-gradient(ellipse at 50% 28%, rgba(96,10,64,.30), rgba(28,2,38,.55)); box-shadow:inset 0 0 90px rgba(18,0,28,.7);}
+  .rev-active .rev-veil{opacity:1;}
+  .rev-banner{display:none; position:relative; z-index:2; text-align:center; font-weight:900; font-size:19px; color:#ffd7ec;
+    background:linear-gradient(90deg,#5b1049,#8e1e63,#5b1049); border:2px solid #ff5d8f; border-radius:14px; padding:8px; margin-bottom:10px;}
+  .rev-banner.show{display:block; animation:revPulse 1.2s ease-in-out infinite;}
+  @keyframes revPulse{0%,100%{box-shadow:0 0 4px rgba(255,93,143,.4);}50%{box-shadow:0 0 22px rgba(255,93,143,.95);}}
+  #scr-daifugo.rev-active #df-field-panel{border-color:#ff5d8f !important; box-shadow:0 0 0 3px rgba(255,93,143,.5), 0 0 24px rgba(200,30,110,.6);}
+  #mp-game.rev-active #mp-field-panel{border-color:#ff5d8f !important; box-shadow:0 0 0 3px rgba(255,93,143,.5), 0 0 24px rgba(200,30,110,.6);}
+  /* ---- 大富豪：配札演出（カードの裏が各プレイヤーへ飛ぶ） ---- */
+  .deal-fx{position:fixed; inset:0; z-index:56;}
+  .deal-note{position:fixed; left:50%; top:15%; transform:translateX(-50%); background:rgba(30,20,10,.88); color:#ffe9a8;
+    font-weight:900; font-size:19px; padding:10px 22px; border-radius:999px; pointer-events:none; white-space:nowrap;}
+  .deal-fly{position:fixed; width:34px; height:48px; border-radius:6px; pointer-events:none;
+    background:repeating-linear-gradient(45deg,#3a86ff 0 6px,#2b6cb0 6px 12px); border:2px solid #fff; box-shadow:0 3px 8px rgba(0,0,0,.35);
+    transition:transform .5s cubic-bezier(.2,.7,.3,1), opacity .5s;}
+  @keyframes dealIn{0%{transform:translateY(-16px) rotate(-4deg); opacity:0;}100%{transform:none; opacity:1;}}
+  .pcard.deal-in{animation:dealIn .35s ease both;}
   /* levelup overlay banner */
   .lvup{
     display:none; position:fixed; left:50%; top:38%; transform:translate(-50%,-50%);
@@ -1362,6 +1395,7 @@
 
   <!-- ============ DAIFUGO ============ -->
   <section id="scr-daifugo" class="screen">
+    <div class="rev-veil"></div>
     <button class="back-btn" data-back>← ゲーム選択</button>
     <h1 style="font-size:26px;">🃏 大富豪</h1>
     <p class="lead">場より 強いカードを 出そう。光っているカードが 出せるよ。</p>
@@ -1426,6 +1460,13 @@
       </div>
     </div>
 
+    <div class="panel" id="df-start-panel" style="text-align:center; padding:24px 14px;">
+      <div style="font-size:18px; font-weight:800; margin-bottom:6px;">🃏 準備は いい？</div>
+      <div style="font-size:14px; margin-bottom:12px;">ボタンを 押すと カードが 配られて 勝負が 始まるよ。</div>
+      <button class="btn-play" id="df-start-btn" style="width:100%; font-size:20px;">▶️ ゲームスタート</button>
+    </div>
+
+    <div id="df-game-area" style="display:none;">
     <div class="panel" id="df-tribute" style="display:none; border-color:var(--gold); background:#fff8e6;">
       <div id="df-tribute-text" style="font-size:15px;"></div>
       <div style="font-size:13px; margin-top:6px;">返すカードは 手札を タップで 選んでね。決めたら 画面下の「選んだカードを渡す」を 押してね。</div>
@@ -1433,12 +1474,18 @@
 
     <div class="cpu-row" id="df-cpus"></div>
 
+    <div class="rev-banner" id="df-rev-banner">🔄 革命中！ カードの強さが 逆転しているよ</div>
+    <div class="df-flash" id="df-flash"></div>
+    <div class="df-stamp" id="df-stamp"></div>
     <div class="panel" id="df-field-panel">
       <div class="lock-badge" id="df-lock-badge"></div>
       <div class="field-label">場のカード</div>
       <div class="play-cards" id="df-field"></div>
       <div class="field-info" id="df-field-info"></div>
       <div class="action-line" id="df-action"></div>
+      <div class="card-btns" style="margin-top:8px;">
+        <button class="btn-pass" id="df-pass2">パス</button>
+      </div>
     </div>
     <div class="miyako-banner" id="df-miyako-banner"></div>
     <div class="miyako-banner" id="df-foul-banner"></div>
@@ -1451,9 +1498,6 @@
     <div class="my-rank" id="df-my-rank"></div>
     <div class="hand-row" id="df-hand"></div>
 
-    <div class="card-btns" style="margin-top:8px;">
-      <button class="btn-pass" id="df-pass2">パス</button>
-    </div>
     <div class="card-btns">
       <button class="btn-play" id="df-play">カードを出す</button>
       <button class="btn-pass" id="df-pass">パス</button>
@@ -1467,6 +1511,7 @@
 
     <button class="again-btn" id="df-again-top">🔄 もう1回</button>
     <div class="panel result-panel" id="df-result" style="display:none; margin-top:12px;"></div>
+    </div>
   </section>
 
 
@@ -1564,13 +1609,20 @@
     </div>
 
     <div id="mp-game" style="display:none;">
+      <div class="rev-veil"></div>
       <div class="cpu-row" id="mp-cpus"></div>
+      <div class="rev-banner" id="mp-rev-banner">🔄 革命中！ カードの強さが 逆転しているよ</div>
+      <div class="df-flash" id="mp-flash"></div>
+      <div class="df-stamp" id="mp-stamp"></div>
       <div class="panel" id="mp-field-panel">
         <div class="lock-badge" id="mp-lock-badge"></div>
         <div class="field-label">場のカード</div>
         <div class="play-cards" id="mp-field"></div>
         <div class="field-info" id="mp-field-info"></div>
         <div class="action-line" id="mp-action"></div>
+        <div class="card-btns" style="margin-top:8px;">
+          <button class="btn-pass" id="mp-pass2">パス</button>
+        </div>
       </div>
       <div class="miyako-banner" id="mp-miyako-banner"></div>
       <div class="miyako-banner" id="mp-foul-banner"></div>
@@ -1584,9 +1636,6 @@
       <div class="my-prev" id="mp-my-prev"></div>
       <div class="my-rank" id="mp-my-rank"></div>
       <div class="hand-row" id="mp-hand"></div>
-      <div class="card-btns" style="margin-top:8px;">
-        <button class="btn-pass" id="mp-pass2">パス</button>
-      </div>
       <div class="card-btns">
         <button class="btn-play" id="mp-play">カードを出す</button>
         <button class="btn-pass" id="mp-pass">パス</button>
@@ -2402,6 +2451,8 @@ function gsSfx(name){
       gsTone(150, 0, 0.22, "sawtooth", 0.16); gsTone(150, 0.28, 0.34, "sawtooth", 0.16); break;
     case "boom":   /* 脱落・反則の爆発：ドンッという低音＋ノイズ */
       gsTone(84, 0, 0.5, "sine", 0.5, 33); gsNoiseBurst(0, 0.42, 0.38); break;
+    case "bashi":  /* 大富豪の強いカード：バシッと鋭く重い打撃音（ノイズの破裂＋低いドン＋高い抜け） */
+      gsNoiseBurst(0, 0.09, 0.5); gsTone(150, 0, 0.18, "square", 0.30, 52); gsTone(1150, 0, 0.05, "triangle", 0.16, 320); break;
     case "joker":  /* ジョーカー：キラキラ */
       [1319, 1760, 2217].forEach(function(f, i){ gsTone(f, i * 0.06, 0.12, "sine", 0.15); }); break;
     case "tunnel": /* トンネル発動：シュイッと上がる音 */
@@ -3717,6 +3768,8 @@ function dfNewGame(settings, prevRanks, opts){
     miyakoResolved: false, lockSuits: [], gifted: [{},{},{},{}], giftGlowUntil: 0, lowWarn: true,
     passEvent: null, passSeq: 0, foulOut: [], foulSeat: -1, foulInfo: {},
     boomEvent: null, boomSeq: 0,
+    fxEvent: null, fxSeq: 0, /* 強いカード演出（バシッ）用イベント：{kind, seat, id, ts, rank} */
+    dealTs: 0, /* 対人：この対局の配札時刻（各端末で配札演出を出す判定に使う） */
     winStreaks: [0, 0, 0, 0], streakDone: false /* 対人の連戦シリーズ用：席ごとの連勝数（ホストが結果確定時に更新） */
   };
   if(st.prevRanks){
@@ -3858,11 +3911,25 @@ function dfApplyPlay(st, p, combo){
   st.fieldPlayer = p;
   st.passCount = 0;
   st.emptyPasses = 0;
-  if(st.settings.lock && prevField && (!st.lockSuits || !st.lockSuits.length)){
+  var lockWasEmpty = !(st.lockSuits && st.lockSuits.length);
+  if(st.settings.lock && prevField && lockWasEmpty){
     var lk = dfLockMatchSuits(prevField.cards, combo);
     if(lk) st.lockSuits = lk;
   }
   var eight = combo.some(function(c){ return !c.joker && c.r === 8; });
+  /* 強いカード演出（バシッ）の判定：8切り／スート縛り発動／ジョーカー／最強の数字。
+     「最強」は革命トグル前の強さで判定する（この手で革命が起きても、出した時点の最強で扱う）。
+     イベントは state.fxEvent に載せ、描画側が検出して全端末で同じ演出を出す（対人同期）。 */
+  var fxKind = "";
+  if(eight) fxKind = "eight";
+  else if(lockWasEmpty && st.lockSuits && st.lockSuits.length) fxKind = "lock";
+  else if(combo.some(function(c){ return c.joker; })) fxKind = "joker";
+  else if(combo.some(function(c){ return !c.joker && c.r === dfForbiddenRank(st); })) fxKind = "strong";
+  if(fxKind){
+    st.fxSeq = (st.fxSeq || 0) + 1;
+    st.fxEvent = { kind: fxKind, seat: p, id: st.fxSeq, ts: Date.now(),
+                   rank: fxKind === "strong" ? dfForbiddenRank(st) : 0 };
+  }
   if(st.settings.revolution && combo.length >= 4) st.revolution = !st.revolution;
   dfFinishCheck(st, p);
   if(st.over) return {eightCut: eight, supe3: supe3Ret};
@@ -4319,8 +4386,8 @@ function dfRecordIfOver(){
     persist();
     refreshHome();
     if(st.ranks[0] === 0) gsSfx("win"); /* 自分が1位で あがったら ファンファーレ */
-    /* 勝者（1位）のお祝い演出：自分が1位なら特大表示 */
-    gsCelebrate("🎉 " + dfName(st, st.ranks[0]) + " 1位！",
+    /* 勝者（1位）のお祝い演出：自分が1位なら特大表示。自分のときは名前（あなた）を出さず順位だけにする */
+    gsCelebrate(st.ranks[0] === 0 ? "🎉 1位！" : "🎉 " + dfName(st, st.ranks[0]) + " 1位！",
       st.ranks[0] === 0 ? "おめでとう！ 1位だよ！" : "",
       { big: st.ranks[0] === 0 });
   }
@@ -4427,6 +4494,73 @@ function gsShakeScreen(el){
   el.classList.add("gs-shake");
   setTimeout(function(){ el.classList.remove("gs-shake"); }, 560);
 }
+/* 大富豪の強いカード演出（バシッ）のスタンプ文言 */
+function dfFxText(ev){
+  if(!ev) return "";
+  switch(ev.kind){
+    case "eight": return "💥 8切り！";
+    case "lock": return "🔒 スート縛り！";
+    case "joker": return "🃏 ジョーカー！";
+    case "strong": return "👑 最強の " + (ev.rank || 2) + "！";
+  }
+  return "";
+}
+/* 配札演出：カードの裏が山札（場パネル）から各プレイヤーへ順に飛んでいく。
+   全体で約2秒。レイヤーのタップでスキップできる。onDone(skipped) は必ず1回だけ呼ばれる。
+   戻り値の cancel() はコールバックなしで中断する（画面遷移時など）。 */
+function gsSpawnDealFlyers(sourceEl, targetEls, rounds, intervalMs, onDone){
+  var targets = (targetEls || []).filter(function(t){ return !!t; });
+  var timers = [];
+  var finished = false;
+  var layer = document.createElement("div");
+  layer.className = "deal-fx";
+  var note = document.createElement("div");
+  note.className = "deal-note";
+  note.textContent = "🃏 カードを 配っているよ…";
+  layer.appendChild(note);
+  document.body.appendChild(layer);
+  function cleanup(){
+    timers.forEach(function(t){ clearTimeout(t); });
+    timers = [];
+    if(layer.parentNode) layer.parentNode.removeChild(layer);
+  }
+  function finish(skipped){
+    if(finished) return;
+    finished = true;
+    cleanup();
+    if(onDone) onDone(skipped);
+  }
+  layer.addEventListener("click", function(){ finish(true); });
+  var handle = { cancel: function(){ if(finished) return; finished = true; cleanup(); } };
+  if(!sourceEl || !targets.length){ finish(false); return handle; }
+  var sr = sourceEl.getBoundingClientRect();
+  var sx = sr.left + sr.width / 2, sy = sr.top + sr.height / 2;
+  var total = rounds * targets.length, landed = 0;
+  for(var r = 0; r < rounds; r++){
+    targets.forEach(function(tEl, ti){
+      var delay = (r * targets.length + ti) * intervalMs;
+      timers.push(setTimeout(function(){
+        if(finished) return;
+        var tr = tEl.getBoundingClientRect();
+        var fly = document.createElement("div");
+        fly.className = "deal-fly";
+        fly.style.left = (sx - 17) + "px";
+        fly.style.top = (sy - 24) + "px";
+        layer.appendChild(fly);
+        var dx = (tr.left + tr.width / 2) - sx, dy = (tr.top + tr.height / 2) - sy;
+        timers.push(setTimeout(function(){
+          fly.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + (Math.floor(Math.random() * 11) - 5) + "deg)";
+        }, 20));
+        timers.push(setTimeout(function(){
+          if(fly.parentNode) fly.parentNode.removeChild(fly);
+          landed++;
+          if(landed >= total) finish(false);
+        }, 580));
+      }, delay));
+    });
+  }
+  return handle;
+}
 var dfPassFxId = 0, dfPassFxSeat = -1, dfPassFxUntil = 0, dfPassFxStart = 0, dfPassFxTarget = null;
 function dfPassTarget(seat){
   if(seat === 0) return $("df-hand");
@@ -4485,9 +4619,33 @@ function dfBoomFx(st){
     banner.className = "fx-banner boom show";
   }
 }
+/* 強いカード演出（バシッ）：state.fxEvent の新しい id を検出したら、スタンプ＋閃光＋画面シェイク＋強めの音を出す。
+   音も含め描画側で出すので、出す側（自分／CPU）によらず同じ演出になる。 */
+var dfFxSeenId = 0;
+function dfStrongFx(st){
+  var stamp = $("df-stamp"), flash = $("df-flash");
+  if(!stamp || !flash) return;
+  if(st.fxEvent && st.fxEvent.id !== dfFxSeenId){
+    dfFxSeenId = st.fxEvent.id;
+    /* 古いイベント（画面を開き直した時など）は演出しない */
+    if(st.fxEvent.ts && (Date.now() - st.fxEvent.ts) <= 5000){
+      stamp.textContent = dfFxText(st.fxEvent);
+      stamp.className = "df-stamp show " + st.fxEvent.kind;
+      flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go");
+      gsShakeScreen($("scr-daifugo"));
+      gsSfx("bashi");
+      if(st.fxEvent.kind === "joker") gsSfx("joker");
+      clearTimeout(stamp._dfFxTimer);
+      stamp._dfFxTimer = setTimeout(function(){ stamp.classList.remove("show"); }, 1300);
+    }
+  }
+}
 function renderDaifugo(){
   var st = dfGame;
   if(!st) return;
+  /* 革命中はゲーム領域全体を暗転＋赤紫トーンにし、バナーも出し続ける（終われば完全に戻る） */
+  $("scr-daifugo").classList.toggle("rev-active", !!st.revolution);
+  $("df-rev-banner").classList.toggle("show", !!st.revolution);
   var box = $("df-cpus"); box.innerHTML = "";
   for(var p=1;p<4;p++){
     var d = document.createElement("div");
@@ -4543,7 +4701,7 @@ function renderDaifugo(){
       else { b.className += " dim"; b.disabled = true; }
     }
     b.addEventListener("click", function(){
-      if(!dfGame || dfGame.over) return;
+      if(!dfGame || dfGame.over || dfDealing) return;
       if(!dfGame.tributePending && dfGame.turn !== 0) return;
       if(dfSelected[c.id]) delete dfSelected[c.id]; else dfSelected[c.id] = 1;
       renderDaifugo();
@@ -4586,7 +4744,8 @@ function renderDaifugo(){
   $("df-play").textContent = (myTurn && ev.ok && ev.foul) ? "⚠️ カードを出す（反則あがり）" : "カードを出す";
   $("df-play").classList.toggle("btn-danger", !!(myTurn && ev.ok && ev.foul));
   $("df-pass").disabled = !(myTurn && (st.field || legal.length === 0));
-  $("df-pass2").disabled = $("df-pass").disabled; /* 手札の隣のパスボタンも同じ条件で無効化 */
+  $("df-pass2").disabled = $("df-pass").disabled; /* 場の近くのパスボタンも同じ条件で無効化 */
+  if(dfDealing){ $("df-play").disabled = true; $("df-pass").disabled = true; $("df-pass2").disabled = true; } /* 配札演出中は操作できない */
   $("df-coach").textContent = dfCoachText(st, sel, ev, legal);
   var rb = $("df-rec");
   if(dfAssistOn() && myTurn && dfRec){
@@ -4602,10 +4761,15 @@ function renderDaifugo(){
     var html = "<b>🏁 結果</b><br>";
     if((save.cards.daifugo.streak || 0) >= 2) html += '<span class="streak-big">🔥 ' + save.cards.daifugo.streak + "連勝中！</span>";
     if(st.miyakoOchi) html += '<span style="color:var(--red);font-weight:800;">🏯 都落ち！ ' + PLAYER_NAMES[st.miyakoPlayer] + " は 前の 大富豪だったけど 1位に なれなかったので 4位（大貧民）に なったよ</span><br>";
-    st.ranks.forEach(function(pp, i){ html += (i+1) + "位：" + PLAYER_NAMES[pp] + (pp === 0 ? " 🎉" : "") + (st.foulOut && st.foulOut.indexOf(pp) >= 0 ? "（🚫反則あがり）" + dfFoulCauseText(st, pp) : "") + "<br>"; });
+    st.ranks.forEach(function(pp, i){
+      var foulTxt = (st.foulOut && st.foulOut.indexOf(pp) >= 0 ? "（🚫反則あがり）" + dfFoulCauseText(st, pp) : "");
+      /* 自分の行は「あなた」を付けず、順位だけ表示する */
+      html += (pp === 0) ? (i + 1) + "位 🎉" + foulTxt + "<br>"
+                         : (i + 1) + "位：" + PLAYER_NAMES[pp] + foulTxt + "<br>";
+    });
     html += "通算 " + save.cards.daifugo.wins + "勝 ／ " + save.cards.daifugo.games + "ゲーム<br>";
     var S = save.cards.daifugo.series;
-    if(S.games) html += "📚 シリーズ " + S.games + "戦 ・ 1位の回数：" + PLAYER_NAMES.map(function(nm, pi){ return nm + " " + S.firsts[pi] + "回"; }).join(" ／ ");
+    if(S.games) html += "📚 シリーズ " + S.games + "戦 ・ 1位の回数：" + PLAYER_NAMES.map(function(nm, pi){ return (pi === 0 ? "自分" : nm) + " " + S.firsts[pi] + "回"; }).join(" ／ ");
     res.innerHTML = html;
     res.style.display = "block";
     $("df-again-top").style.display = "block";
@@ -4615,6 +4779,7 @@ function renderDaifugo(){
   }
   dfPassFx(st);
   dfBoomFx(st);
+  dfStrongFx(st);
 }
 function driveDaifugo(){
   clearTimeout(dfTimer);
@@ -4644,8 +4809,35 @@ function driveDaifugo(){
     driveDaifugo();
   }, 850);
 }
+/* 配札演出中フラグ：true の間は操作できない。終わってから driveDaifugo で対局が動き出す */
+var dfDealing = false, dfDealHandle = null;
+/* スタートボタン方式：大富豪を開いても自動では始まらず、dfShowStart で出す
+   スタートパネルのボタンを押して初めて startDaifugo が呼ばれる。
+   「もう1回」も直接始めず、dfShowStart(true) でボタンを経由する。 */
+var dfStarted = false, dfPendingAgain = false;
+function dfShowStart(again){
+  dfPendingAgain = !!again;
+  dfStarted = false;
+  clearTimeout(dfTimer);
+  if(dfDealHandle){ dfDealHandle.cancel(); dfDealHandle = null; }
+  dfDealing = false;
+  $("df-start-panel").style.display = "block";
+  $("df-game-area").style.display = "none";
+  $("df-start-btn").textContent = again ? "▶️ 次のゲームを始める" : "▶️ ゲームスタート";
+  $("scr-daifugo").classList.remove("rev-active");
+}
+$("df-start-btn").addEventListener("click", function(){
+  dfStarted = true;
+  $("df-start-panel").style.display = "none";
+  $("df-game-area").style.display = "block";
+  startDaifugo(dfPendingAgain);
+});
 function startDaifugo(again){
   clearTimeout(dfTimer);
+  if(dfDealHandle){ dfDealHandle.cancel(); dfDealHandle = null; }
+  dfStarted = true;
+  $("df-start-panel").style.display = "none";
+  $("df-game-area").style.display = "block";
   var prev = (again && dfPrevRanks) ? dfPrevRanks : null;
   dfGame = dfNewGame(dfSettings, prev);
   dfSelected = {};
@@ -4655,15 +4847,35 @@ function startDaifugo(again){
   $("df-trap-modal").classList.remove("show");
   dfPassFxId = 0; dfPassFxSeat = -1; dfPassFxUntil = 0; dfPassFxStart = 0; dfPassFxTarget = null;
   dfBoomFxId = 0; dfBoomFxSeat = -1; dfBoomFxUntil = 0; dfBoomFxStart = 0; dfBoomFxTarget = null;
+  dfFxSeenId = 0;
   dfLastAction = dfGame.tributeLog.length ? dfGame.tributeLog.join("／")
                                           : "♦3を 持っている人から スタート！";
   renderDaifugo();
   if(dfGame.giftGlowUntil) setTimeout(function(){ if(dfGame) renderDaifugo(); }, 6300);
-  driveDaifugo();
+  /* 配札演出（約2秒・タップでスキップ可）：終わるまで操作できず、終わってから対局開始 */
+  dfDealing = true;
+  renderDaifugo();
+  var dealTargets = [];
+  var cpuRow = $("df-cpus");
+  if(cpuRow) for(var di = 0; di < cpuRow.children.length; di++) dealTargets.push(cpuRow.children[di]);
+  dealTargets.push($("df-hand"));
+  var dealSt = dfGame;
+  dfDealHandle = gsSpawnDealFlyers($("df-field-panel"), dealTargets, 5, 65, function(){
+    dfDealHandle = null;
+    dfDealing = false;
+    if(dfGame !== dealSt) return;
+    renderDaifugo();
+    var hb = $("df-hand");
+    if(hb) for(var hi = 0; hi < hb.children.length; hi++){
+      hb.children[hi].classList.add("deal-in");
+      hb.children[hi].style.animationDelay = (hi * 35) + "ms";
+    }
+    driveDaifugo();
+  });
 }
 function dfDoPlay(){
   var st = dfGame;
-  if(!st || st.turn !== 0 || st.over || st.tributePending) return;
+  if(!st || dfDealing || st.turn !== 0 || st.over || st.tributePending) return;
   var sel = st.hands[0].filter(function(c){ return dfSelected[c.id]; });
   if(!dfEvaluateSelection(st, st.hands[0], sel).ok) return;
   $("df-foul-modal").classList.remove("show");
@@ -4698,7 +4910,7 @@ $("df-trap-yes").addEventListener("click", dfDoPlay);
 $("df-trap-no").addEventListener("click", function(){ $("df-trap-modal").classList.remove("show"); });
 $("df-rec").addEventListener("click", function(){
   var st = dfGame;
-  if(!st || st.over || st.tributePending || st.turn !== 0 || !dfAssistOn()) return;
+  if(!st || dfDealing || st.over || st.tributePending || st.turn !== 0 || !dfAssistOn()) return;
   var rec = dfRecommend(st, 0);
   if(rec.type === "pass"){ dfRequestPass(); return; }
   dfSelected = {};
@@ -4722,7 +4934,7 @@ function dfDoPass(){
 }
 function dfRequestPass(){
   var st = dfGame;
-  if(!st || st.turn !== 0 || st.over || st.tributePending) return;
+  if(!st || dfDealing || st.turn !== 0 || st.over || st.tributePending) return;
   var hasSel = st.hands[0].some(function(c){ return dfSelected[c.id]; });
   if(hasSel){
     dfPassConfirmOpen = true;
@@ -4744,20 +4956,21 @@ function dfSkipToResult(){
     if(choice) dfApplyPlay(st, p, choice); else dfApplyPass(st, p);
   }
   gsMuteDepth--;
+  st.fxEvent = null; /* スキップ中の強いカード演出は結果画面に出さない */
   dfLastAction = "⏩ スキップして 結果を 出したよ";
   dfRecordIfOver();
   renderDaifugo();
 }
 $("df-pass").addEventListener("click", dfRequestPass);
-$("df-pass2").addEventListener("click", dfRequestPass); /* 手札の隣のパスボタン：既存パスと完全に同じ処理 */
+$("df-pass2").addEventListener("click", dfRequestPass); /* 場の近くのパスボタン：既存パスと完全に同じ処理 */
 $("df-pass-yes").addEventListener("click", dfDoPass);
 $("df-pass-no").addEventListener("click", function(){
   dfPassConfirmOpen = false;
   $("df-pass-modal").classList.remove("show");
   renderDaifugo();
 });
-$("df-again-top").addEventListener("click", function(){ startDaifugo(true); });
-$("df-coach").addEventListener("click", function(){ if(dfGame && dfGame.over) startDaifugo(true); });
+$("df-again-top").addEventListener("click", function(){ dfShowStart(true); });
+$("df-coach").addEventListener("click", function(){ if(dfGame && dfGame.over) dfShowStart(true); });
 $("df-skip").addEventListener("click", function(){ dfSkipToResult(); });
 $("df-return").addEventListener("click", function(){
   var st = dfGame;
@@ -4784,6 +4997,9 @@ function applyDfToggle(key){
   save.cards.settings.df[key] = dfSettings[key];
   persist();
   syncDfToggles();
+  /* スタート前・対局終了後は自動で始めない（設定だけ変えて、開始はスタートボタンで） */
+  if(!dfGame) return;
+  if(dfGame.over){ dfShowStart(false); return; }
   startDaifugo(false);
   dfLastAction = "⚙️ 設定を 変えたので、その設定で 新しいゲームを 始めたよ";
   renderDaifugo();
@@ -5024,6 +5240,9 @@ function mpNormalizeState(st){
   if(st.passSeq === undefined) st.passSeq = st.passEvent ? (st.passEvent.id || 0) : 0;
   if(st.boomEvent === undefined) st.boomEvent = null;
   if(st.boomSeq === undefined) st.boomSeq = st.boomEvent ? (st.boomEvent.id || 0) : 0;
+  if(st.fxEvent === undefined) st.fxEvent = null;
+  if(st.fxSeq === undefined) st.fxSeq = st.fxEvent ? (st.fxEvent.id || 0) : 0;
+  if(st.dealTs === undefined) st.dealTs = 0;
   st.tributePendings = mpAsArr(st.tributePendings);
   st.tributeLog = mpAsArr(st.tributeLog);
   if(st.field && st.field.cards) st.field.cards = mpAsArr(st.field.cards);
@@ -5117,6 +5336,10 @@ function mpEnterRoom(code, room, pid, note){
          selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
   if(room.state){ mp.state = mpNormalizeState(room.state); if(room.state.ranks && room.state.over){ mp.seriesRanks = room.state.ranks; if(mp.state.winStreaks) mp.seriesStreaks = mp.state.winStreaks.slice(); } }
   mpPassFxId = (mp.state && mp.state.passEvent) ? mp.state.passEvent.id : 0; mpPassFxSeat = -1; mpPassFxUntil = 0;
+  /* 途中参加・復帰では、既存の強いカード演出と配札演出を再生しない（見済みにする） */
+  mpFxSeenId = (mp.state && mp.state.fxEvent) ? mp.state.fxEvent.id : 0;
+  mpDealSeenTs = (mp.state && mp.state.dealTs) || 0;
+  mpDealing = false;
   mpSvFxReset(mp.state);
   if(mp.game === "shogi"){ mpSgFxReset(mp.state); if(mp.state) mpSgEnsureLocal(mp.state); }
   mpSaveSession();
@@ -5303,6 +5526,7 @@ function mpFastForward(st, room){
     moved = true;
   }
   gsMuteDepth--;
+  st.fxEvent = null; /* スキップ中の強いカード演出は結果画面に出さない */
   if(moved) mpSetLast(st, "⏩ スキップして 結果を 出したよ");
   return moved;
 }
@@ -5444,7 +5668,7 @@ function mpStateSig(st, room){
   if(!st) return "";
   var cpu = [0, 1, 2, 3].map(function(s){ return mpSeatIsCpu(room, s) ? 1 : 0; }).join("");
   return JSON.stringify([st.turn, st.field, st.hands.map(function(h){ return h ? h.length : -1; }),
-    st.finished, st.ranks, dfPendings(st), st.over, st.appliedActionId, st.dbActionId, st.actionResult, cpu, st.passEvent, st.foulOut, st.winStreaks]);
+    st.finished, st.ranks, dfPendings(st), st.over, st.appliedActionId, st.dbActionId, st.actionResult, cpu, st.passEvent, st.foulOut, st.winStreaks, st.fxEvent, st.dealTs]);
 }
 function mpHostTick(){
   /* ホスト自身の席が上がった後も、対局が over になるまでこのループは止めない。
@@ -5475,7 +5699,7 @@ function mpHostTick(){
       var ar = isSg ? mpSgApplyAction(st, act, room) : (isSv ? mpSvApplyAction(st, act, room) : mpApplyAction(st, act, room));
       st.actionResult = { id: act.id, ok: !!(ar && ar.ok), reason: (ar && ar.reason) || "" };
     }
-    if(!st.over && !isSg){ if(isSv) mpSvCpuStep(st, room); else mpCpuStep(st, room); }
+    if(!st.over && !isSg){ if(isSv) mpSvCpuStep(st, room); else if(!mpDealing) mpCpuStep(st, room); } /* 大富豪：ホストの配札演出中はCPUを動かさない */
     if(isSg && !st.over && room.status === "playing"){
       /* 将棋はCPU代行なし：相手（ゲスト）の退出・切断を検出したら対局を終了する */
       var sgOpp = mpSeatPlayer(room, 1);
@@ -5525,6 +5749,7 @@ function mpHostStart(again){
   }
   var prev = (again && mp.seriesRanks) ? mp.seriesRanks : null;
   var st = dfNewGame(mp.settings, prev, { names: names, pendingSeats: humanSeats });
+  st.dealTs = Date.now(); /* 配札演出の同期用：各端末がこの時刻を見て自端末で配札演出を出す */
   if(again && mp.seriesStreaks) st.winStreaks = mp.seriesStreaks.slice(); /* 連戦では連勝数を引き継ぐ（部屋を出れば破棄される） */
   st.appliedActionId = room.action ? room.action.id : "";
   st.dbActionId = st.appliedActionId;
@@ -5534,6 +5759,7 @@ function mpHostStart(again){
   mp.state = st; mp.selected = {};
   mpPassFxId = 0; mpPassFxSeat = -1; mpPassFxUntil = 0;
   mpBoomFxId = 0; mpBoomFxSeat = -1; mpBoomFxUntil = 0; mpBoomFxStart = 0; mpBoomFxTarget = null;
+  mpFxSeenId = 0; mpDealSeenTs = 0; mpDealing = false;
   return fbPut(mpRoomPath() + "/state", st).then(function(){
     return fbPatch(mpRoomPath(), { status: "playing" });
   }).then(function(){
@@ -5549,7 +5775,7 @@ function mpGuestSig(st){
   if(!st) return "";
   return JSON.stringify([st.turn, st.field, st.fieldPlayer, st.revolution, st.lockSuits,
     st.hands.map(function(h){ return h ? h.map(function(c){ return c.id; }).join(",") : "-"; }).join("|"),
-    st.finished, st.ranks, st.over, dfPendings(st), st.tributeLog.length, st.lastAction, st.seatCpu, st.miyakoOchi, st.appliedActionId, st.passEvent, st.foulOut, st.winStreaks]);
+    st.finished, st.ranks, st.over, dfPendings(st), st.tributeLog.length, st.lastAction, st.seatCpu, st.miyakoOchi, st.appliedActionId, st.passEvent, st.foulOut, st.winStreaks, st.fxEvent, st.dealTs]);
 }
 function mpGuestPoll(){
   if(!mp || mp.role !== "guest" || mp.left) return Promise.resolve();
@@ -5923,9 +6149,55 @@ function mpBoomFx(st){
     banner.className = "fx-banner boom show";
   }
 }
+/* 強いカード演出（バシッ）（対人）：state.fxEvent の新しい id を検出して全端末で同じ演出を出す。
+   音はエンジン側では鳴らさないので、ホスト・ゲストとも検出時に鳴らす。 */
+var mpFxSeenId = 0;
+function mpStrongFx(st){
+  var stamp = $("mp-stamp"), flash = $("mp-flash");
+  if(!stamp || !flash) return;
+  if(st.fxEvent && st.fxEvent.id !== mpFxSeenId){
+    mpFxSeenId = st.fxEvent.id;
+    /* 古いイベント（入室直後の再表示など）は演出しない */
+    if(st.fxEvent.ts && (Date.now() - st.fxEvent.ts) <= 6000){
+      stamp.textContent = dfFxText(st.fxEvent);
+      stamp.className = "df-stamp show " + st.fxEvent.kind;
+      flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go");
+      gsShakeScreen($("scr-mp"));
+      gsSfx("bashi");
+      if(st.fxEvent.kind === "joker") gsSfx("joker");
+      clearTimeout(stamp._mpFxTimer);
+      stamp._mpFxTimer = setTimeout(function(){ stamp.classList.remove("show"); }, 1300);
+    }
+  }
+}
+/* 配札演出（対人）：新しい対局の state（dealTs が新しく、手札が配りたて）を検出したら
+   自端末で配札アニメーションを出す。演出中は操作できない。ホストもゲストも同じ経路。 */
+var mpDealing = false, mpDealSeenTs = 0, mpDealHandle = null;
+function mpDealFxDetect(st){
+  if(!st || !st.dealTs || st.dealTs === mpDealSeenTs) return;
+  mpDealSeenTs = st.dealTs;
+  if(st.over || (Date.now() - st.dealTs) > 12000) return;
+  var total = 0;
+  for(var p = 0; p < 4; p++) total += st.hands[p] ? st.hands[p].length : 0;
+  if(total < 53) return; /* すでに手が進んでいる対局では配らない */
+  if(mpDealHandle){ mpDealHandle.cancel(); mpDealHandle = null; }
+  mpDealing = true;
+  var targets = [];
+  var row = $("mp-cpus");
+  if(row) for(var i = 0; i < row.children.length; i++) targets.push(row.children[i]);
+  targets.push($("mp-hand"));
+  mpDealHandle = gsSpawnDealFlyers($("mp-field-panel"), targets, 5, 65, function(){
+    mpDealHandle = null;
+    mpDealing = false;
+    if(mp && mp.state) mpRenderGame();
+  });
+}
 function mpRenderGame(){
   var st = mp && mpNormalizeState(mp.state);
   if(!st) return;
+  /* 革命中はゲーム領域全体を暗転＋赤紫トーンにし、バナーも出し続ける（state.revolution で全端末同期） */
+  $("mp-game").classList.toggle("rev-active", !!st.revolution);
+  $("mp-rev-banner").classList.toggle("show", !!st.revolution);
   var seat = mp.seat;
   var banner = $("mp-host-banner");
   if(mp.role === "guest") banner.style.display = (st.updatedAt && (Date.now() - st.updatedAt) > 9000) ? "block" : "none";
@@ -6002,7 +6274,7 @@ function mpRenderGame(){
       else { b.className += " dim"; b.disabled = true; }
     }
     b.addEventListener("click", function(){
-      if(!mp || !mp.state || mp.state.over) return;
+      if(!mp || !mp.state || mp.state.over || mpDealing) return;
       var s2 = mp.state;
       if(!dfPendings(s2).length && s2.turn !== mp.seat) return;
       if(dfPendings(s2).length && !dfPendingFor(s2, mp.seat)) return;
@@ -6049,7 +6321,8 @@ function mpRenderGame(){
   $("mp-play").textContent = (myTurn && ev.ok && ev.foul) ? "⚠️ カードを出す（反則あがり）" : "カードを出す";
   $("mp-play").classList.toggle("btn-danger", !!(myTurn && ev.ok && ev.foul));
   $("mp-pass").disabled = !(myTurn && (st.field || legal.length === 0));
-  $("mp-pass2").disabled = $("mp-pass").disabled; /* 手札の隣のパスボタンも同じ条件で無効化 */
+  $("mp-pass2").disabled = $("mp-pass").disabled; /* 場の近くのパスボタンも同じ条件で無効化 */
+  if(mpDealing){ $("mp-play").disabled = true; $("mp-pass").disabled = true; $("mp-pass2").disabled = true; } /* 配札演出中は操作できない */
   $("mp-coach").textContent = mpCoachText(st, seat);
   if(myTurn && ev.ok && ev.foul) $("mp-coach").textContent = "⚠️ そのカードで あがると 反則あがりで 最下位に なっちゃうよ！（" + dfFoulRuleLabel(st) + "・ジョーカー・8で あがると 反則だよ）本当に 出すなら「カードを出す」を 押してね（確認が 出るよ）。";
   var mrb = $("mp-rec");
@@ -6089,6 +6362,8 @@ function mpRenderGame(){
   mpUpdateSendStatus();
   mpPassFx(st);
   mpBoomFx(st);
+  mpStrongFx(st);
+  mpDealFxDetect(st);
   if(mp) mp.renderedSig = mpGuestSig(st);
 }
 
@@ -6099,7 +6374,7 @@ function mpSelectedCards(){
 }
 function mpDoPlay(){
   var st = mp.state;
-  if(!st || st.over || st.tributePending || st.turn !== mp.seat) return;
+  if(!st || mpDealing || st.over || st.tributePending || st.turn !== mp.seat) return;
   var sel = mpSelectedCards();
   var evPlay = dfEvaluateSelection(st, st.hands[mp.seat], sel);
   if(!evPlay.ok){
@@ -6119,7 +6394,7 @@ $("mp-trap-yes").addEventListener("click", function(){ mpDoPlayConfirmed(); });
 $("mp-trap-no").addEventListener("click", function(){ $("mp-trap-modal").classList.remove("show"); });
 $("mp-rec").addEventListener("click", function(){
   var st = mp && mp.state;
-  if(!st || st.over || dfPendings(st).length || st.turn !== mp.seat || !dfAssistOn()) return;
+  if(!st || mpDealing || st.over || dfPendings(st).length || st.turn !== mp.seat || !dfAssistOn()) return;
   var rec = dfRecommend(st, mp.seat);
   if(rec.type === "pass"){ mpRequestPass(); return; }
   mp.selected = {};
@@ -6146,7 +6421,7 @@ function mpDoPlayConfirmed(){
 function mpDoPass(){
   var st = mp.state;
   $("mp-pass-modal").classList.remove("show");
-  if(!st || st.over || st.tributePending || st.turn !== mp.seat) return;
+  if(!st || mpDealing || st.over || st.tributePending || st.turn !== mp.seat) return;
   mp.selected = {};
   if(mp.role === "host"){
     var act = { id: "host-" + Date.now(), playerId: mp.playerId, seat: mp.seat, type: "pass", cardIds: [] };
@@ -6157,7 +6432,7 @@ function mpDoPass(){
 }
 function mpRequestPass(){
   var st = mp.state;
-  if(!st || st.over || st.tributePending || st.turn !== mp.seat) return;
+  if(!st || mpDealing || st.over || st.tributePending || st.turn !== mp.seat) return;
   if(mpSelectedCards().length){ $("mp-pass-modal").classList.add("show"); return; }
   mpDoPass();
 }
@@ -6166,7 +6441,7 @@ $("mp-play").addEventListener("click", mpDoPlay);
 $("mp-foul-yes").addEventListener("click", mpDoPlayConfirmed);
 $("mp-foul-no").addEventListener("click", function(){ $("mp-foul-modal").classList.remove("show"); });
 $("mp-pass").addEventListener("click", mpRequestPass);
-$("mp-pass2").addEventListener("click", mpRequestPass); /* 手札の隣のパスボタン：既存パスと完全に同じ処理 */
+$("mp-pass2").addEventListener("click", mpRequestPass); /* 場の近くのパスボタン：既存パスと完全に同じ処理 */
 $("mp-pass-yes").addEventListener("click", mpDoPass);
 $("mp-pass-no").addEventListener("click", function(){ $("mp-pass-modal").classList.remove("show"); });
 $("mp-return").addEventListener("click", function(){
@@ -7437,7 +7712,8 @@ syncSvToggles();
 /* ---- カードゲームへの入口 ---- */
 $("go-daifugo").addEventListener("click", function(){
   showScreen("scr-daifugo");
-  if(!dfGame) startDaifugo(false); else { renderDaifugo(); driveDaifugo(); }
+  if(!dfGame) dfShowStart(false); /* 開いただけでは始まらない。スタートボタンを押してから */
+  else { $("df-start-panel").style.display = "none"; $("df-game-area").style.display = "block"; renderDaifugo(); driveDaifugo(); }
 });
 $("go-sevens").addEventListener("click", function(){
   showScreen("scr-sevens");
@@ -11427,7 +11703,7 @@ function refreshHome(){
   if(dfSt && save.cards){
     var dser = save.cards.daifugo.series;
     dfSt.textContent = save.cards.daifugo.games ? "🏆 " + save.cards.daifugo.wins + "勝 ／ " + save.cards.daifugo.games + "ゲーム" +
-      (dser && dser.games ? "（シリーズ" + dser.games + "戦・あなたの1位 " + dser.firsts[0] + "回）" : "") : "まだ あそんでいないよ";
+      (dser && dser.games ? "（シリーズ" + dser.games + "戦・1位 " + dser.firsts[0] + "回）" : "") : "まだ あそんでいないよ";
   }
   var svSt = $("home-sevens-status");
   if(svSt && save.cards) svSt.textContent = save.cards.sevens.games ? "🏆 " + save.cards.sevens.wins + "勝 ／ " + save.cards.sevens.games + "ゲーム" : "まだ あそんでいないよ";
