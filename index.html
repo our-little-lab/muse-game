@@ -442,6 +442,68 @@
   .m-claim{background:var(--gold); color:#6b4e00; font-weight:800; font-size:15px; padding:10px 14px; animation:bounce .7s ease infinite alternate;}
   .m-done{color:var(--accent); font-weight:800; font-size:15px;}
   .m-reward{font-size:13px; color:var(--sub); margin-top:2px;}
+  /* ---- village map（試作：眺めて楽しいマップ表示。シミュレーションには触れない表示レイヤー） ---- */
+  .vmap{
+    position:relative; width:100%; height:250px; border-radius:18px; overflow:hidden;
+    border:2px solid var(--line); margin-bottom:12px;
+    background:linear-gradient(#a9dfb6,#8fce9b 55%,#7cc47f);
+    user-select:none; -webkit-user-select:none;
+  }
+  @supports (aspect-ratio: 16/10){
+    .vmap{height:auto; aspect-ratio:16/10; max-height:380px;}
+  }
+  .vm-layer{position:absolute; inset:0;}
+  .vm-zone{position:absolute; border-radius:50%;}
+  .vm-zone-forest{left:-4%; top:-8%; width:40%; height:56%; background:rgba(46,125,50,.26);}
+  .vm-zone-rock{right:-4%; top:-8%; width:40%; height:54%; background:rgba(120,130,140,.30);}
+  .vm-zone-farm{left:-3%; bottom:-10%; width:40%; height:52%; background:rgba(183,140,74,.32); border-radius:18px;}
+  .vm-decor{position:absolute; transform:translate(-50%,-50%); line-height:1; pointer-events:none; z-index:2;}
+  .vm-tree{animation:vmSway 7s ease-in-out infinite;}
+  @keyframes vmSway{0%,86%,100%{transform:translate(-50%,-50%) rotate(0deg)}90%{transform:translate(-50%,-50%) rotate(-4deg)}94%{transform:translate(-50%,-50%) rotate(4deg)}98%{transform:translate(-50%,-50%) rotate(-2deg)}}
+  .vm-bld{position:absolute; transform:translate(-50%,-50%); text-align:center; line-height:1; pointer-events:none; z-index:3;}
+  .vm-bld .vm-ico{display:inline-block; font-size:30px; filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));}
+  .vm-bld .vm-mini{position:absolute; top:-9px; right:-12px; font-size:15px; filter:drop-shadow(0 1px 1px rgba(0,0,0,.3));}
+  .vm-badge{
+    position:absolute; top:-8px; left:-14px; background:#fff; border:1.5px solid var(--line); color:var(--ink);
+    font-size:10px; font-weight:800; border-radius:999px; padding:1px 5px; z-index:2; white-space:nowrap;
+  }
+  /* 製材所が稼働中：鋸が往復し、建物が小刻みに振動する */
+  #vmap-sawmill.active .vm-mini{animation:vmSawing .45s ease-in-out infinite alternate;}
+  @keyframes vmSawing{from{transform:translateX(-3px) rotate(-8deg)}to{transform:translateX(3px) rotate(8deg)}}
+  #vmap-sawmill.active .vm-ico{animation:vmVibe .24s linear infinite;}
+  @keyframes vmVibe{0%,100%{transform:translateY(0)}50%{transform:translateY(1px)}}
+  /* 風車（CSS製：塔＋回る羽根） */
+  .vm-windmill{position:absolute; width:44px; height:54px; transform:translate(-50%,-50%); z-index:3; pointer-events:none;}
+  .vm-windmill .vm-tower{
+    position:absolute; left:50%; bottom:0; width:17px; height:38px; transform:translateX(-50%);
+    background:linear-gradient(#cfa76e,#a87f4f); clip-path:polygon(26% 0,74% 0,100% 100%,0 100%); z-index:1;
+  }
+  .vm-windmill .vm-blades{position:absolute; left:50%; top:0; width:38px; height:38px; margin-left:-19px; z-index:2; animation:vmSpin 5.5s linear infinite;}
+  .vm-windmill .vm-blade{
+    position:absolute; left:50%; top:50%; width:5px; height:38px; margin:-19px 0 0 -2.5px;
+    background:rgba(255,255,255,.94); border:1px solid rgba(120,90,40,.55); border-radius:3px;
+  }
+  .vm-windmill .vm-blade.b2{transform:rotate(90deg);}
+  .vm-windmill .vm-hub{position:absolute; left:50%; top:19px; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; background:#8a6238; border-radius:50%; z-index:3;}
+  @keyframes vmSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+  /* ロボット：外側要素の transform はJSが位置専用に使う。作業モーションは内側で付ける */
+  .vm-robot{position:absolute; left:0; top:0; width:30px; height:30px; margin:-15px 0 0 -15px; z-index:5; pointer-events:none; will-change:transform;}
+  .vm-bot-in{position:absolute; inset:0; text-align:center; font-size:21px; line-height:30px;}
+  .vm-robot.working .vm-bot-in{animation:vmBob .38s ease-in-out infinite alternate;}
+  @keyframes vmBob{from{transform:translateY(0)}to{transform:translateY(-3.5px)}}
+  .vm-carry{position:absolute; right:-8px; top:-10px; font-size:13px; line-height:1; filter:drop-shadow(0 1px 1px rgba(0,0,0,.3)); display:none; z-index:2;}
+  .vm-robot.carrying .vm-carry{display:block;}
+  .vm-mark{position:absolute; left:-9px; top:-11px; font-size:12px; line-height:1; opacity:0; transition:opacity .3s; z-index:2;}
+  .vmap.hungry .vm-robot.assigned .vm-mark{opacity:1;}
+  .vm-full{
+    position:absolute; transform:translate(-50%,0); background:#e2703a; color:#fff; font-size:11px; font-weight:800;
+    border-radius:999px; padding:2px 8px; z-index:4; display:none; white-space:nowrap; box-shadow:0 2px 4px rgba(0,0,0,.25);
+  }
+  .vm-full.show{display:block;}
+  .vm-more{
+    position:absolute; right:6px; bottom:6px; background:rgba(255,255,255,.88); border:1.5px solid var(--line);
+    border-radius:999px; font-size:11px; font-weight:800; padding:2px 8px; z-index:6; display:none;
+  }
   /* ---- card games ---- */
   .cpu-row{display:flex; gap:8px; margin-bottom:12px;}
   .cpu-box{flex:1; min-width:0; background:var(--panel); border:2px solid var(--line); border-radius:14px; padding:8px 6px; text-align:center; font-size:14px;}
@@ -1400,6 +1462,15 @@
       <div class="sky" id="scene-sky">☀️　　　　☁️</div>
       <div class="ground" id="scene-ground">🌲 🏠 🌲</div>
       <div class="scene-name" id="scene-name">ちいさな村</div>
+    </div>
+
+    <!-- 村マップ（試作：眺めて楽しい表示レイヤー。中身はJSが V の状態から生成する） -->
+    <div class="vmap" id="vmap">
+      <div class="vm-layer" id="vmap-static"></div>
+      <div class="vm-layer" id="vmap-bld"></div>
+      <div class="vm-layer" id="vmap-robots"></div>
+      <div class="vm-full" id="vmap-full" style="left:46%; top:36%;">🈵 倉庫がいっぱい</div>
+      <div class="vm-more" id="vmap-more"></div>
     </div>
 
     <div class="panel">
@@ -3465,6 +3536,7 @@ function renderVillage(){
       persist(); renderVillage();
     });
   }
+  syncVillageMap(); /* 村マップ（表示レイヤー）を最新の状態に合わせる */
 }
 $("hire-btn").addEventListener("click", function(){
   var cost = robotCost();
@@ -3535,6 +3607,229 @@ document.addEventListener("visibilitychange", function(){ if(document.hidden) pe
   }
   persist();
 })();
+
+/* ================= VILLAGE MAP（試作：眺めて楽しいマップ表示） =================
+   シミュレーション（simulate / rates / V の更新）には一切触れない表示レイヤー。
+   renderVillage() の最後に syncVillageMap() が呼ばれ、V の状態に合わせて
+   建物レイヤーとロボットの役割を同期する。歩行は requestAnimationFrame で
+   transform だけを更新する（レイアウト計算を毎フレーム発生させない）。
+   割り切り：ロボットの表示は最大 VM_MAX_BOTS 台まで。実際の台数が多い分は
+   割合を保って代表表示し、余りは「🤖 +N台」バッジで示す。 */
+var VM_MAX_BOTS = 14;
+var VM_SPOTS = { /* マップ上の拠点（%座標：左上原点） */
+  forest:{x:15,y:27}, rock:{x:84,y:27}, farm:{x:15,y:73},
+  saw:{x:63,y:42}, store:{x:46,y:57}, home:{x:38,y:85}
+};
+var VM_JOB_SPOT = { wood:"forest", stone:"rock", food:"farm", plank:"saw" };
+var VM_JOB_CARRY = { wood:"🪵", stone:"🪨", food:"🍎", plank:"🪟" };
+var vmBuilt = false, vmBldSig = "", vmRoleSig = "", vmBots = [], vmLastFrame = 0;
+
+function vmRoleList(){
+  /* 実際の割り当て（係×台数＋待機中）を、表示上限に合わせて均等に間引いた役割リスト */
+  var roles = [], keys = ["wood","stone","food","plank"], k, i;
+  for(k=0;k<keys.length;k++) for(i=0;i<V.assign[keys[k]];i++) roles.push(keys[k]);
+  var idle = V.robots - assignedCount();
+  for(i=0;i<idle;i++) roles.push("idle");
+  if(roles.length <= VM_MAX_BOTS) return roles;
+  var out = [];
+  for(i=0;i<VM_MAX_BOTS;i++) out.push(roles[Math.floor(i*roles.length/VM_MAX_BOTS)]);
+  return out;
+}
+function vmLegs(job){
+  /* 1周分の「行き先・背負う物・着いたら何をするか」の列 */
+  if(job === "plank"){
+    return [
+      {to:"store", carry:null, act:"pick", dur:0.45},
+      {to:"saw",   carry:"🪵", act:"work", dur:2.6},
+      {to:"store", carry:"🪟", act:"drop", dur:0.5}
+    ];
+  }
+  if(job === "idle") return [ {to:"home", carry:null, act:"idle", dur:2.2} ];
+  return [
+    {to:VM_JOB_SPOT[job], carry:null, act:"work", dur:2.4},
+    {to:"store", carry:VM_JOB_CARRY[job], act:"drop", dur:0.5}
+  ];
+}
+function vmMakeBot(job, idx){
+  var el = document.createElement("div");
+  el.className = "vm-robot" + (job !== "idle" ? " assigned" : "");
+  var mark = document.createElement("span"); mark.className = "vm-mark"; mark.textContent = "💦";
+  var carry = document.createElement("span"); carry.className = "vm-carry";
+  var inner = document.createElement("span"); inner.className = "vm-bot-in"; inner.textContent = "🤖";
+  el.appendChild(mark); el.appendChild(carry); el.appendChild(inner);
+  var b = {
+    el: el, carryEl: carry, job: job,
+    x: VM_SPOTS.home.x + (idx%5-2)*2.2, y: VM_SPOTS.home.y + (Math.floor(idx/5)%3)*2.6 - 2,
+    tx: 0, ty: 0, leg: 0, mode: "walk", t: 0,
+    speed: 7.5 + ((idx*37)%10)*0.55,                 /* 台ごとに少しずつ違う速さ（%/秒） */
+    ox: ((idx*53)%7-3)*1.1, oy: ((idx*29)%5-2)*1.2,  /* 拠点まわりで重ならないための個人オフセット */
+    legs: vmLegs(job)
+  };
+  b.tx = b.x; b.ty = b.y;
+  vmSetDest(b);
+  return b;
+}
+function vmSetDest(b){
+  var leg = b.legs[b.leg % b.legs.length];
+  var s = VM_SPOTS[leg.to];
+  if(b.job === "idle"){ /* 待機中は小屋のまわりを少しだけうろうろする */
+    b.tx = s.x + b.ox + (Math.random()*6-3);
+    b.ty = s.y + b.oy + (Math.random()*3-1.5);
+  } else {
+    b.tx = s.x + b.ox; b.ty = s.y + b.oy;
+  }
+  b.mode = "walk";
+  if(leg.carry){ b.carryEl.textContent = leg.carry; b.el.classList.add("carrying"); }
+  else b.el.classList.remove("carrying");
+}
+function vmArrive(b){
+  var leg = b.legs[b.leg % b.legs.length];
+  b.leg++;
+  if(leg.act === "work"){
+    b.mode = "work";
+    b.t = leg.dur * (0.8 + ((b.leg*31)%10)*0.05);
+    b.el.classList.add("working");
+    b.el.classList.remove("carrying"); /* 作業中は背負い物を下ろしている扱い */
+  } else {
+    b.mode = "pause";
+    b.t = leg.dur;
+    b.el.classList.remove("working");
+  }
+}
+function vmReconcileBots(roles){
+  /* 役割の増減分だけロボットを出し入れする（既存のロボットは歩行状態を保つ） */
+  var want = {}, i;
+  for(i=0;i<roles.length;i++) want[roles[i]] = (want[roles[i]]||0)+1;
+  var layer = $("vmap-robots");
+  var kept = [], have = {};
+  for(i=0;i<vmBots.length;i++){
+    var b = vmBots[i];
+    have[b.job] = (have[b.job]||0)+1;
+    if(have[b.job] <= (want[b.job]||0)) kept.push(b);
+    else if(b.el.parentNode) b.el.parentNode.removeChild(b.el);
+  }
+  var counts = {};
+  for(i=0;i<kept.length;i++) counts[kept[i].job] = (counts[kept[i].job]||0)+1;
+  for(i=0;i<roles.length;i++){
+    var r = roles[i];
+    if((counts[r]||0) < (want[r]||0)){
+      var bot = vmMakeBot(r, kept.length);
+      layer.appendChild(bot.el);
+      kept.push(bot);
+      counts[r] = (counts[r]||0)+1;
+    }
+  }
+  vmBots = kept;
+}
+function vmBuildStatic(){
+  var layer = $("vmap-static");
+  if(!layer) return;
+  var html = '<div class="vm-zone vm-zone-forest"></div><div class="vm-zone vm-zone-rock"></div><div class="vm-zone vm-zone-farm"></div>';
+  var trees = [[7,14],[15,10],[24,15],[9,38],[22,40],[30,26],[16,21]];
+  for(var i=0;i<trees.length;i++)
+    html += '<span class="vm-decor vm-tree" style="left:' + trees[i][0] + '%;top:' + trees[i][1] + '%;font-size:' + (26+(i%3)*5) + 'px;animation-delay:' + (i*1.3).toFixed(1) + 's">' + (i%3===1 ? "🌳" : "🌲") + '</span>';
+  var rocks = [[78,13],[88,10],[95,20],[80,38],[93,36]];
+  for(var j=0;j<rocks.length;j++)
+    html += '<span class="vm-decor" style="left:' + rocks[j][0] + '%;top:' + rocks[j][1] + '%;font-size:' + (17+(j%3)*4) + 'px">🪨</span>';
+  layer.innerHTML = html;
+}
+function vmBuildBld(){
+  var layer = $("vmap-bld");
+  if(!layer) return;
+  var B = V.bld, html = "";
+  function badge(n){ return n>1 ? '<span class="vm-badge">×' + n + '</span>' : ''; }
+  function bld(x, y, ico, extra, idAttr){
+    return '<div class="vm-bld"' + (idAttr ? ' id="' + idAttr + '"' : '') + ' style="left:' + x + '%;top:' + y + '%">' +
+      (extra||"") + '<span class="vm-ico">' + ico + '</span></div>';
+  }
+  /* 時計台（村の目印として上部中央に大きく） */
+  if(B.clocktower > 0)
+    html += '<div class="vm-bld" style="left:56%;top:14%"><span class="vm-ico" style="font-size:40px">🕰️</span></div>';
+  /* 製材所（レベルバッジ＋鋸。稼働アニメは #vmap-sawmill.active で付く） */
+  if(B.sawmill > 0)
+    html += bld(63, 40, "🏠", '<span class="vm-badge">Lv.' + B.sawmill + '</span><span class="vm-mini">🪚</span>', "vmap-sawmill");
+  /* 大工小屋（製材所の近く） */
+  if(B.carpenter > 0)
+    html += bld(76, 57, "🏠", badge(B.carpenter) + '<span class="vm-mini">🔨</span>');
+  /* 倉庫（みんなの届け先） */
+  if(B.warehouse > 0)
+    html += bld(46, 50, "🏚️", badge(B.warehouse), "vmap-warehouse");
+  else
+    html += bld(46, 50, "📦", "", "vmap-warehouse"); /* 倉庫が無くても届け先の目印は出す */
+  /* 小屋（最大3棟まで並べ、残りは数バッジ） */
+  var hutPos = [[29,84],[38,89],[47,84]];
+  var hutShown = Math.min(B.hut, hutPos.length);
+  for(var hi=0; hi<hutShown; hi++)
+    html += bld(hutPos[hi][0], hutPos[hi][1], "🏠", hi===0 ? badge(B.hut) : "");
+  /* 畑（実っている様子＋苗の畝） */
+  if(B.farm > 0){
+    html += bld(24, 64, "🌾", badge(B.farm));
+    var sprouts = [[8,66],[16,66],[8,84],[16,84],[24,84],[30,74]];
+    var sN = Math.min(sprouts.length, 2 + B.farm);
+    for(var si=0; si<sN; si++)
+      html += '<span class="vm-decor" style="left:' + sprouts[si][0] + '%;top:' + sprouts[si][1] + '%;font-size:14px;opacity:.8">🌱</span>';
+  }
+  /* 風車（CSS製：回る羽根） */
+  if(B.windmill > 0)
+    html += '<div class="vm-windmill" style="left:86%;top:72%">' + badge(B.windmill) +
+      '<div class="vm-tower"></div><div class="vm-blades"><div class="vm-blade"></div><div class="vm-blade b2"></div></div><div class="vm-hub"></div></div>';
+  layer.innerHTML = html;
+}
+function syncVillageMap(){
+  var map = $("vmap");
+  if(!map) return;
+  if(!vmBuilt){ vmBuildStatic(); vmBuilt = true; vmBldSig = ""; vmRoleSig = ""; }
+  var B = V.bld;
+  var bsig = [B.sawmill, B.hut, B.warehouse, B.farm, B.windmill, B.carpenter, B.clocktower].join(",");
+  if(bsig !== vmBldSig){ vmBldSig = bsig; vmBuildBld(); }
+  var saw = $("vmap-sawmill");
+  if(saw) saw.classList.toggle("active", V.assign.plank > 0 && V.wood > 0);
+  var cap = storageCap();
+  var fullEl = $("vmap-full");
+  if(fullEl) fullEl.classList.toggle("show", V.wood >= cap || V.stone >= cap || V.food >= cap || V.plank >= cap);
+  var rsig = V.robots + ":" + V.assign.wood + "," + V.assign.stone + "," + V.assign.food + "," + V.assign.plank;
+  if(rsig !== vmRoleSig){
+    vmRoleSig = rsig;
+    var roles = vmRoleList();
+    vmReconcileBots(roles);
+    var more = $("vmap-more");
+    if(more){
+      if(V.robots > roles.length){ more.textContent = "🤖 +" + (V.robots - roles.length) + "台"; more.style.display = "block"; }
+      else more.style.display = "none";
+    }
+  }
+}
+function vmFrame(ts){
+  if(typeof requestAnimationFrame === "function") requestAnimationFrame(vmFrame);
+  if(!vmBuilt) { vmLastFrame = ts; return; }
+  var scr = $("scr-village");
+  if(!scr || !scr.classList.contains("on") || document.hidden){ vmLastFrame = ts; return; }
+  var map = $("vmap");
+  if(!map) { vmLastFrame = ts; return; }
+  var dt = Math.min(0.05, Math.max(0, (ts - vmLastFrame)/1000 || 0));
+  vmLastFrame = ts;
+  if(dt <= 0) return;
+  var w = map.clientWidth, h = map.clientHeight;
+  if(!w || !h) return;
+  var hungry = isHungry();
+  map.classList.toggle("hungry", hungry);
+  var spdMul = Math.min(2.2, speedMultiplier()) * (hungry ? 0.55 : 1);
+  for(var i=0;i<vmBots.length;i++){
+    var b = vmBots[i];
+    if(b.mode === "walk"){
+      var dx = b.tx - b.x, dy = b.ty - b.y;
+      var dist = Math.sqrt(dx*dx + dy*dy);
+      var step = b.speed * spdMul * dt;
+      if(dist <= step + 0.001){ b.x = b.tx; b.y = b.ty; vmArrive(b); }
+      else { b.x += dx/dist*step; b.y += dy/dist*step; }
+    } else {
+      b.t -= dt;
+      if(b.t <= 0){ b.el.classList.remove("working"); vmSetDest(b); }
+    }
+    b.el.style.transform = "translate(" + (b.x/100*w).toFixed(1) + "px," + (b.y/100*h).toFixed(1) + "px)";
+  }
+}
+if(typeof requestAnimationFrame === "function") requestAnimationFrame(vmFrame);
 
 /* ================= CARD GAMES ================= */
 /*CARDS-LOGIC-BEGIN*/
