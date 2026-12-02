@@ -343,6 +343,14 @@
     aspect-ratio:1/1; background:#fff; border:1px solid #d8cdb4; border-radius:5px;
     display:flex; align-items:center; justify-content:center;
     font-size:var(--sd-fs,26px); line-height:1; cursor:pointer;
+    position:relative;
+  }
+  /* 固定マス（最初からある絵・ヒントで埋まった絵）の目印：左上の青い丸ピン。
+     セルの背景や赤い警告（box-shadow）とは別要素なので、重なり警告中も消えない */
+  .sd-fixed-mark{
+    position:absolute; top:3px; left:3px; width:11px; height:11px; border-radius:50%;
+    background:#2563eb; border:2px solid #fff; box-shadow:0 0 3px rgba(0,0,0,.55);
+    pointer-events:none; z-index:2;
   }
   .sd-cell.brd-r{border-right:3px solid #8a6b46;}
   .sd-cell.brd-b{border-bottom:3px solid #8a6b46;}
@@ -1227,7 +1235,7 @@
         <ul>
           <li>空いている マスを タップして えらんで、下の 絵の ボタンを タップすると その絵が 置けるよ。</li>
           <li>まちがえたら、その マスを えらんで「✖ 消す」で 消せるよ。</li>
-          <li>最初から 置いてある 薄い青の マスは ヒント。変えることは できないよ。</li>
+          <li>最初から 置いてある 薄い青の マスは ヒント。左上に 青い ● マークが ついていて、変えることは できないよ。自分で 置いた 絵には ● マークは つかないよ。</li>
         </ul>
         <h4>⚠️ 重なったら</h4>
         <ul>
@@ -1237,7 +1245,7 @@
         <h4>↩️ こまったら</h4>
         <ul>
           <li>「↩️ もどす」で 直前に 置いたり 消したりした 操作を 1つ 取り消せるよ。</li>
-          <li>「💡 ヒント」を 押すと、空いている マス（なければ まちがっている マス）を 1つ 正しい絵で うめてくれるよ。ヒントで うまった マスは 緑色になって、変えられなくなるよ。</li>
+          <li>「💡 ヒント」を 押すと、まず 自分で 置いた 絵の 中に まちがいが あれば、それを 外してくれるよ。まちがいが なければ、空いている マスを 1つ 正しい絵で うめてくれるよ。ヒントで うまった マスは 緑色になって 青い ● マークが つき、変えられなくなるよ。</li>
           <li>「はじめから」で 今の 問題を 最初から やり直せるよ。</li>
           <li>「ちがう問題」で 同じステージの 別の問題に 変えられるよ。問題は いつも 答えが 1つだけに なるように 作っているよ。</li>
         </ul>
@@ -10259,7 +10267,9 @@ function sdUndo(){
   sdRender();
   return true;
 }
-/* ヒント：空きマス（なければ間違っているマス）を1つ正解で埋め、固定マス扱いにする */
+/* ヒント：自分で置いた絵に間違いがあれば、まずその間違った絵を全部外す（空きに戻す）。
+   間違いがなければ、空きマスを1つ正解で埋めて固定マス扱いにする。
+   どちらの動作もヒント使用1回として数える。固定マス（given・hinted）は常に対象外 */
 function sdHint(){
   if(!sdState.hasPuzzle || sdState.clearedNow) return false;
   var empties = [], wrongs = [], i;
@@ -10268,9 +10278,18 @@ function sdHint(){
     if(sdState.grid[i] === 0) empties.push(i);
     else if(sdState.grid[i] !== sdState.solution[i]) wrongs.push(i);
   }
-  var pool = empties.length ? empties : wrongs;
-  if(!pool.length) return false;
-  var cell = pool[Math.floor(Math.random() * pool.length)];
+  if(wrongs.length){
+    for(i = 0; i < wrongs.length; i++){
+      sdState.history.push({ cell: wrongs[i], prev: sdState.grid[wrongs[i]] });
+      sdState.grid[wrongs[i]] = 0;
+    }
+    sdState.hintsUsed++;
+    sdState.selected = wrongs[0];
+    sdAfterChange();
+    return true;
+  }
+  if(!empties.length) return false;
+  var cell = empties[Math.floor(Math.random() * empties.length)];
   sdState.grid[cell] = sdState.solution[cell];
   sdState.hinted[cell] = true;
   sdState.hintsUsed++;
@@ -10327,6 +10346,13 @@ function sdRender(){
       if(y % sdState.bh === sdState.bh - 1 && y !== sdState.size - 1) cls += " brd-b";
       d.className = cls;
       d.textContent = sdState.grid[cell] ? sdState.theme[sdState.grid[cell] - 1] : "";
+      /* 固定マス（最初からある絵・ヒントで埋まった絵）には常時表示の目印を付ける。
+         自分で置いた絵には付けない。警告（conflict）時も要素は残る */
+      if(sdState.given[cell] || sdState.hinted[cell]){
+        var mk = document.createElement("span");
+        mk.className = "sd-fixed-mark";
+        d.appendChild(mk);
+      }
       d.addEventListener("click", function(){ sdSelect(cell); });
       board.appendChild(d);
     })(i);
