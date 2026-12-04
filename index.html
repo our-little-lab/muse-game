@@ -405,6 +405,10 @@
     position:relative; color:#c0392b; font-weight:900;
   }
   .nl-cell.filled{background:var(--nl-color,#3a86ff); border-color:rgba(0,0,0,.28);}
+  /* クリア時：色付きの絵がポップしながら浮き出てくる */
+  .nl-board.done{box-shadow:0 0 0 3px #ffd94d,0 0 22px rgba(255,180,0,.55);}
+  .nl-board.done .nl-cell.filled{animation:nlPop .55s both;}
+  @keyframes nlPop{0%{transform:scale(.5); filter:brightness(1.9);}60%{transform:scale(1.14); filter:brightness(1.25);}100%{transform:scale(1); filter:brightness(1);}}
   .nl-cell.brd-r{border-right:3px solid #8a6b46;}
   .nl-cell.brd-b{border-bottom:3px solid #8a6b46;}
   /* ヒントで開いたマス（固定）の目印：右下の白い丸。塗り色の上に乗るので常に見える */
@@ -1414,7 +1418,7 @@
         <ul>
           <li>左と 上の 数字は、その 行・列で「続けて ぬる マスの数」。たとえば「3」なら 3マス 続けて ぬるよ。</li>
           <li>数字が 2つ あるときは、その 順番で ぬって、間には 1マス以上 あけるよ。たとえば「2 1」なら、2マス ぬって、1マス以上 あけて、1マス ぬる。</li>
-          <li>ぜんぶの マスを 正しく ぬれたら、絵が 完成して クリア！ ステージは 全8つ。5×5から 始まって、7×7、10×10と だんだん 大きくなるよ。</li>
+          <li>ぜんぶの マスを 正しく ぬれたら、絵が 完成して クリア！ クリアすると、絵に 色が ついて 浮き出てくるよ。ステージは 全14こ。5×5から 始まって、7×7、10×10と だんだん 大きくなるよ。</li>
         </ul>
         <h4>👆 ぬり方</h4>
         <ul>
@@ -1481,7 +1485,7 @@
         <h4>↩️ こまったら</h4>
         <ul>
           <li>「↩️ もどす」で 直前の 操作を 1つ 取り消せるよ。</li>
-          <li>「💡 ヒント」を 押すと、今できる 手を 1つ、関係する カードを 光らせて 教えてくれるよ。手が 無いときは、山札を めくることや、詰んでしまった 可能性を 正直に 教えてくれるよ。</li>
+          <li>「💡 ヒント」を 押すと、今できる 手を 1つ、関係する カードを 光らせて 教えてくれるよ。同じ カードを 行ったり来たり させるだけの、意味の 無い 手は 教えないよ。手が 無いときは、山札を めくることや、詰んでしまった 可能性を 正直に 教えてくれるよ。</li>
           <li>場のカードが 全部 表向きに なると、「✨ まとめて 組札へ」ボタンが 出てくるよ。押すと 組札へ 自動で どんどん 送ってくれるよ。</li>
         </ul>
       </div>
@@ -10748,88 +10752,153 @@ $("go-sudoku").addEventListener("click", function(){
    なければ正解のマスを1つ開けて固定マス扱いにする。どちらの動作も
    ヒント使用1回として数える。✕メモは考えるための印なので、間違いの
    訂正対象にもクリア判定にも含めない。 */
+/* ステージの pic は「.」が空き、それ以外の文字が塗りマス。文字ごとに
+   完成時の色が決まる：「#」は color（プレイ中の塗り色でもある）、
+   それ以外の文字は palette で色を指定する。プレイ中は全部 color で
+   塗られ、クリアした瞬間に色付きの絵へ切り替わる。
+   既存8ステージは塗りマスの配置（解）を変えずに色分けだけを追加し、
+   新規6ステージ（9〜14）を末尾に追加したので、ステージ番号で持つ
+   クリア記録（save.nonogram.cleared）の互換は保たれる。全14ステージ
+   とも「数字ヒントから解が1つだけに定まる」ことを検証済み。 */
 var NL_STAGES = [
-  { name:"ハート", emoji:"❤️", color:"#e63946", pic:[
-    "##.##",
+  { name:"ハート", emoji:"❤️", color:"#e63946", palette:{ w:"#ffffff" }, pic:[
+    "w#.##",
     "#####",
     "#####",
     ".###.",
     "..#.."
   ]},
-  { name:"ほし", emoji:"⭐", color:"#f4a900", pic:[
+  { name:"ほし", emoji:"⭐", color:"#f4a900", palette:{ o:"#e07b00" }, pic:[
     "..#..",
     ".###.",
     "#####",
     ".###.",
-    ".#.#."
+    ".o.o."
   ]},
-  { name:"ねこ", emoji:"🐱", color:"#f28c28", pic:[
-    "#.....#",
+  { name:"ねこ", emoji:"🐱", color:"#f28c28", palette:{ p:"#fb6f92" }, pic:[
+    "p.....p",
     "##...##",
     "#######",
     "#######",
     "##.#.##",
-    "#######",
+    "###p###",
     ".#####."
   ]},
-  { name:"さかな", emoji:"🐟", color:"#3a86ff", pic:[
-    "..##.#.",
-    ".######",
-    "##.####",
-    "#######",
-    "##.####",
-    ".######",
-    "..##.#."
+  { name:"さかな", emoji:"🐟", color:"#3a86ff", palette:{ o:"#ff8c42" }, pic:[
+    "..##.o.",
+    ".#####o",
+    "##.###o",
+    "######o",
+    "##.###o",
+    ".#####o",
+    "..##.o."
   ]},
-  { name:"くるま", emoji:"🚗", color:"#d64541", pic:[
-    "..###..",
-    ".#####.",
+  { name:"くるま", emoji:"🚗", color:"#d64541", palette:{ g:"#aee2ff", k:"#333333" }, pic:[
+    "..ggg..",
+    ".#ggg#.",
     "#######",
     "#######",
     "#######",
-    ".#...#.",
-    ".#...#."
+    ".k...k.",
+    ".k...k."
   ]},
-  { name:"うさぎ", emoji:"🐰", color:"#fb6f92", pic:[
-    ".##....##.",
-    ".##....##.",
-    ".##....##.",
+  { name:"うさぎ", emoji:"🐰", color:"#fb6f92", palette:{ l:"#ffd0dc", d:"#e75480" }, pic:[
+    ".#l....l#.",
+    ".#l....l#.",
+    ".#l....l#.",
     ".########.",
     "##########",
     "##.####.##",
-    "##########",
+    "####d#####",
     "##########",
     ".########.",
     "..######.."
   ]},
-  { name:"おうち", emoji:"🏠", color:"#b5651d", pic:[
-    "....##....",
-    "...####...",
-    "..######..",
-    ".########.",
-    "##########",
+  { name:"おうち", emoji:"🏠", color:"#b5651d", palette:{ r:"#d64541" }, pic:[
+    "....rr....",
+    "...rrrr...",
+    "..rrrrrr..",
+    ".rrrrrrrr.",
+    "rrrrrrrrrr",
     ".########.",
     ".#.####.#.",
     ".###..###.",
     ".###..###.",
     ".###..###."
   ]},
-  { name:"ロケット", emoji:"🚀", color:"#8338ec", pic:[
+  { name:"ロケット", emoji:"🚀", color:"#8338ec", palette:{ g:"#aee2ff", r:"#e63946", o:"#ff8c42" }, pic:[
     "....##....",
     "...####...",
-    "...####...",
+    "...#g##...",
     "..######..",
-    "..##..##..",
+    "..rr..rr..",
     "..######..",
     "..######..",
     ".########.",
-    ".##.##.##.",
-    "....##...."
+    ".rr.##.rr.",
+    "....oo...."
+  ]},
+  { name:"きのこ", emoji:"🍄", color:"#e63946", palette:{ w:"#ffffff", c:"#f5e6c8" }, pic:[
+    ".###.",
+    "#w#w#",
+    "#####",
+    "..c..",
+    ".ccc."
+  ]},
+  { name:"りんご", emoji:"🍎", color:"#e63946", palette:{ g:"#2e9e5b", w:"#ffffff" }, pic:[
+    "..g..",
+    ".w##.",
+    "#####",
+    "#####",
+    ".###."
+  ]},
+  { name:"ペンギン", emoji:"🐧", color:"#2d3a4a", palette:{ w:"#ffffff", o:"#ff8c42" }, pic:[
+    ".#####.",
+    "#wwwww#",
+    "#w#w#w#",
+    "#wwoww#",
+    ".#www#.",
+    ".#www#.",
+    ".o...o."
+  ]},
+  { name:"アイス", emoji:"🍦", color:"#e8a04c", palette:{ p:"#fb6f92", r:"#e63946" }, pic:[
+    "..#r#..",
+    ".ppppp.",
+    "ppppppp",
+    "ppppppp",
+    "..###..",
+    "..###..",
+    "...#..."
+  ]},
+  { name:"くま", emoji:"🐻", color:"#b5651d", palette:{ c:"#f5e6c8", k:"#333333" }, pic:[
+    ".#c....c#.",
+    ".###..###.",
+    ".########.",
+    "##########",
+    "###....###",
+    "##.ckcc.##",
+    "##########",
+    "##########",
+    ".########.",
+    "..######.."
+  ]},
+  { name:"ふね", emoji:"⛵", color:"#b5651d", palette:{ w:"#ffffff", r:"#e63946" }, pic:[
+    "....rw....",
+    "....www...",
+    "....ww....",
+    "....ww....",
+    "....ww....",
+    "##########",
+    "##########",
+    ".########.",
+    "..######..",
+    "...####..."
   ]}
 ];
 var nlState = {
   stage: 1, w: 0, h: 0,
   sol: [],          /* 正解：0/1 の配列 */
+  solColor: [],     /* 完成時の色：塗りマスごとの色（クリア表示用） */
   grid: [],         /* 現在：0=空き・1=ぬった・2=✕メモ */
   rowClues: [], colClues: [],
   mode: 1,          /* 1=ぬる・2=✕メモ */
@@ -10861,10 +10930,16 @@ function nlStartStage(stage){
   nlState.w = def.pic[0].length;
   nlState.h = def.pic.length;
   nlState.sol = [];
+  nlState.solColor = [];
   var x, y;
   for(y = 0; y < nlState.h; y++)
-    for(x = 0; x < nlState.w; x++)
-      nlState.sol.push(def.pic[y].charAt(x) === "#" ? 1 : 0);
+    for(x = 0; x < nlState.w; x++){
+      var ch = def.pic[y].charAt(x);
+      nlState.sol.push(ch === "." ? 0 : 1);
+      /* 完成時の色：「#」は color、それ以外の文字は palette で引く */
+      nlState.solColor.push(ch === "." ? "" :
+        (def.palette && def.palette[ch]) || def.color);
+    }
   /* 数字ヒントは正解データから自動計算する */
   nlState.rowClues = [];
   for(y = 0; y < nlState.h; y++){
@@ -11024,8 +11099,17 @@ function nlPaintCell(cell){
   if(x % 5 === 4 && x !== nlState.w - 1) cls += " brd-r";
   if(y % 5 === 4 && y !== nlState.h - 1) cls += " brd-b";
   el.className = cls;
+  /* クリア時は元になった絵の色で塗り直して浮き出させる（盤の done クラスで
+     ポップアニメーションがかかる。マスごとに少しずつ遅らせて波打たせる） */
+  if(nlState.clearedNow && nlState.grid[cell] === 1 && nlState.solColor[cell]){
+    el.style.background = nlState.solColor[cell];
+    el.style.animationDelay = (cell * 22) + "ms";
+  } else {
+    el.style.background = "";
+    el.style.animationDelay = "";
+  }
   el.textContent = (!nlState.clearedNow && nlState.grid[cell] === 2) ? "✕" : "";
-  if(nlState.hinted[cell]){
+  if(nlState.hinted[cell] && !nlState.clearedNow){
     var mk = document.createElement("span");
     mk.className = "nl-fixed-mark";
     el.appendChild(mk);
@@ -11059,6 +11143,7 @@ function nlRender(){
   }
   $("nl-info").textContent = nlState.clearedNow ? "クリア！" : "ぬった マス： " + filled + " / " + total;
   var board = $("nl-board");
+  board.className = "nl-board" + (nlState.clearedNow ? " done" : "");
   board.style.gridTemplateColumns = "auto repeat(" + nlState.w + ", 1fr)";
   if(board.style && typeof board.style.setProperty === "function")
     board.style.setProperty("--nl-color", def.color);
@@ -11173,15 +11258,21 @@ $("go-nonogram").addEventListener("click", function(){
    操作はタップ→タップ：動かしたいカード（束）を選んでから置き先をタップする。
    選んだカードをもう一度タップすると、組札へ自動で移せるか試す。
    もどすはスナップショット方式（手を進める前に状態を丸ごと保存する）。
-   ヒントは合法手を列挙して優先順に1つ提示し、関係するカードを光らせる。
-   手が無ければ山札をめくる案内、山札も尽きていれば詰みの可能性を正直に伝える。
+   ヒントは進展のある手を列挙して優先順に1つ提示し、関係するカードを
+   光らせる。同じ束を行ったり来たりさせるだけの「進展のない移動」は
+   候補から外し、直前の移動の逆手も連続で提示しない。「山札をめくる」
+   も正規の候補として提示する。手が本当に無ければ詰みの可能性を
+   正直に伝える。
    場札が全部表向きになったら「まとめて組札へ」（オートコンプリート）を出す。 */
 function soNewState(){
   return {
     stock: [], waste: [], found: [[], [], [], []], tab: [[], [], [], [], [], [], []],
     sel: null,          /* {type:"waste"|"tab"|"found", col, idx} 選択中の束の起点 */
     history: [], won: false, playing: false, moves: 0,
-    hintIds: {}, hintText: "", autoTimer: null
+    hintIds: {}, hintText: "", autoTimer: null,
+    hintStock: false,   /* ヒントで山札（または戻せる捨て札）を光らせているか */
+    hintCycle: 0,       /* ヒント提示のローテーション用カウンタ */
+    lastTabMove: null   /* 直前の場→場移動 {stackId, backTopId}。逆手の連続提示を防ぐ */
   };
 }
 var soState = soNewState();
@@ -11205,6 +11296,7 @@ function soRestore(json){
   soState.stock = d.stock; soState.waste = d.waste;
   soState.found = d.found; soState.tab = d.tab; soState.moves = d.moves;
   soState.sel = null; soState.hintIds = {}; soState.hintText = "";
+  soState.hintStock = false; soState.lastTabMove = null;
 }
 function soStopAuto(){
   if(soState.autoTimer){ clearInterval(soState.autoTimer); soState.autoTimer = null; }
@@ -11272,7 +11364,7 @@ function soAfterMove(){
     if(t.length && !t[t.length - 1].up){ t[t.length - 1].up = true; gsSfx("place"); }
   }
   soState.sel = null;
-  soState.hintIds = {}; soState.hintText = "";
+  soState.hintIds = {}; soState.hintText = ""; soState.hintStock = false;
   soState.moves++;
   soCheckWin();
   soRender();
@@ -11283,6 +11375,13 @@ function soTryMoveToTab(col){
   if(soState.sel.type === "tab" && soState.sel.col === col) return false;
   if(!soCanTab(cards[0], col)) return false;
   soPushHistory();
+  if(soState.sel.type === "tab"){
+    /* 逆手（同じ束を元の場所へ戻す手）をヒントで連続提示しないための記録。
+       backTopId は移動で外した後に移動元のてっぺんになるカード（無ければ null） */
+    var srcCol = soState.tab[soState.sel.col];
+    soState.lastTabMove = { stackId: cards[0].id,
+      backTopId: soState.sel.idx > 0 ? srcCol[soState.sel.idx - 1].id : null };
+  }
   var mv = soRemoveSel();
   for(var i = 0; i < mv.length; i++) soState.tab[col].push(mv[i]);
   gsSfx("play");
@@ -11321,7 +11420,7 @@ function soClickStock(){
     c = soState.stock.pop();
     c.up = true;
     soState.waste.push(c);
-    soState.sel = null; soState.hintIds = {}; soState.hintText = "";
+    soState.sel = null; soState.hintIds = {}; soState.hintText = ""; soState.hintStock = false;
     soState.moves++;
     gsSfx("place");
     soRender();
@@ -11331,7 +11430,7 @@ function soClickStock(){
     for(i = 0; i < w.length; i++) w[i].up = false;
     soState.stock = w;
     soState.waste = [];
-    soState.sel = null; soState.hintIds = {}; soState.hintText = "";
+    soState.sel = null; soState.hintIds = {}; soState.hintText = ""; soState.hintStock = false;
     soState.moves++;
     gsSfx("pass");
     soRender();
@@ -11339,7 +11438,7 @@ function soClickStock(){
 }
 function soSelect(sel){
   soState.sel = sel;
-  soState.hintIds = {}; soState.hintText = "";
+  soState.hintIds = {}; soState.hintText = ""; soState.hintStock = false;
   gsSfx("place");
   soRender();
 }
@@ -11466,11 +11565,45 @@ function soStartAuto(){
   if(!soAutoAvailable() || soState.autoTimer) return;
   soPushHistory();
   soState.sel = null;
-  soState.hintIds = {}; soState.hintText = "";
+  soState.hintIds = {}; soState.hintText = ""; soState.hintStock = false;
   soState.autoTimer = setInterval(soAutoStep, 70);
 }
 /* ---- ヒント ---- */
-/* 合法手を列挙する。pri が小さい手ほど優先（組札→裏返し→捨て札→場移動→組札戻し） */
+/* 「進展のない移動」はヒント候補から原則として外す。進展のない移動とは：
+   裏向きカードをめくれず、移動元が空き列にもならず、組札への進行も無い、
+   同じ束を等価な置き場へ移すだけの場→場移動（例：◆9の束を ♣10 と ♠10 の
+   間で行ったり来たりする手）。以前はこれが最優先で提示され続け、ヒントが
+   往復を繰り返すだけになる不具合があった。
+   ただし「束をどかすと下のカードが組札へ行ける／捨て札や別の束の置き場に
+   なる」ような下準備の手（soMoveEnables）は、低優先度で候補に残す。
+   また直前の場→場移動の単純な逆手は連続で提示しない。
+   「山札をめくる」も正規の候補（pri 3、捨て札→場と同じ段）として扱い、
+   山札が尽きていれば捨て札を山札へ戻す案内を候補にする。 */
+/* 場→場移動（fromCol の fromIdx から toCol へ）が「下準備」になるか：
+   束をどかした跡に顔を出すカード（移動元の新しい一番上）が、
+   組札へ行ける／捨て札の置き場になる／裏向きをめくれる束の置き場になる場合 */
+function soMoveEnables(fromCol, fromIdx, toCol){
+  if(fromIdx <= 0) return false;
+  var nt = soState.tab[fromCol][fromIdx - 1];
+  if(!nt || !nt.up) return false;
+  var f, c, i;
+  for(f = 0; f < 4; f++) if(soCanFound(nt, f)) return true;
+  var wTop = soState.waste.length ? soState.waste[soState.waste.length - 1] : null;
+  if(wTop && soIsRed(wTop) !== soIsRed(nt) && nt.r === wTop.r + 1) return true;
+  for(c = 0; c < 7; c++){
+    if(c === fromCol || c === toCol) continue;
+    var t = soState.tab[c];
+    var fu = t.length;
+    for(i = 0; i < t.length; i++) if(t[i].up){ fu = i; break; }
+    if(fu > 0 && fu < t.length){
+      var b = t[fu];
+      if(soIsRed(b) !== soIsRed(nt) && nt.r === b.r + 1) return true;
+    }
+  }
+  return false;
+}
+/* 合法手のうち「口先だけの往復」にならない手を列挙する。
+   pri が小さい手ほど優先（組札→裏返し→捨て札／山札→下準備→組札戻し） */
 function soFindMoves(){
   var moves = [];
   var col, d, f, i, j;
@@ -11499,11 +11632,20 @@ function soFindMoves(){
         var dst = soState.tab[d];
         if(!soCanTab(card, d)) continue;
         if(!dst.length && j === 0) continue; /* 列まるごとの空き列への移動は意味がない */
+        var uncovers = (j === firstUp && firstUp > 0);
+        var pri;
+        if(uncovers) pri = 2;
+        else if(j === 0) pri = 5; /* 列まるごと移動：空き列ができる分だけ意味がある */
+        else if(soMoveEnables(col, j, d)) pri = 5; /* 下準備になる手 */
+        else continue; /* 進展のない移動は候補から外す */
+        /* 直前の移動の単純な逆手（同じ束を元のてっぺんへ戻す）は提示しない */
+        var lt = soState.lastTabMove;
+        if(lt && !uncovers && card.id === lt.stackId &&
+           (dst.length ? dst[dst.length - 1].id : null) === lt.backTopId) continue;
         var ids = [];
         for(var k = j; k < src.length; k++) ids.push(src[k].id);
         if(dst.length) ids.push(dst[dst.length - 1].id);
-        var uncovers = (j === firstUp && firstUp > 0);
-        moves.push({ pri: uncovers ? 2 : 4, ids: ids,
+        moves.push({ pri: pri, ids: ids,
           text: "場の " + cardLabel(card) + (src.length - j > 1 ? " の束" : "") + " を " +
                 (dst.length ? cardLabel(dst[dst.length - 1]) + " の上に" : "空いた列へ") + " 動かせるよ" });
       }
@@ -11520,6 +11662,14 @@ function soFindMoves(){
               (dst2.length ? cardLabel(dst2[dst2.length - 1]) + " の上に" : "空いた列へ") + " 動かせるよ" });
     }
   }
+  /* 山札をめくる（尽きていれば捨て札を山札へ戻す）も正規の候補 */
+  if(soState.stock.length){
+    moves.push({ pri: 3, draw: true, ids: [],
+      text: "山札を めくってみてね。新しい カードで 状況が 変わるかも。" });
+  } else if(soState.waste.length){
+    moves.push({ pri: 3, draw: true, ids: [],
+      text: "捨て札を タップすると、裏返して 山札に 戻せるよ。もう一周 めくってみてね。" });
+  }
   for(f = 0; f < 4; f++){
     var fp = soState.found[f];
     if(!fp.length) continue;
@@ -11528,7 +11678,7 @@ function soFindMoves(){
       var dst3 = soState.tab[d];
       if(!dst3.length) continue;
       if(!soCanTab(fc, d)) continue;
-      moves.push({ pri: 5, ids: [fc.id, dst3[dst3.length - 1].id],
+      moves.push({ pri: 6, ids: [fc.id, dst3[dst3.length - 1].id],
         text: "組札の " + cardLabel(fc) + " を 場の " + cardLabel(dst3[dst3.length - 1]) + " の上に 戻せるよ" });
     }
   }
@@ -11540,16 +11690,21 @@ function soHint(){
   var moves = soFindMoves();
   soState.sel = null;
   soState.hintIds = {};
+  soState.hintStock = false;
   if(!moves.length){
-    soState.hintText = (soState.stock.length || soState.waste.length)
-      ? "いま 出せる カードは なさそう。山札を めくってみてね。"
-      : "出せる手が ないみたい…。詰んでしまったかも。🆕 新しいゲームで やり直してみてね。";
+    soState.hintText = "出せる手が ないみたい…。詰んでしまったかも。🆕 新しいゲームで やり直してみてね。";
     soRender();
     return true;
   }
-  moves.sort(function(a, b){ return a.pri - b.pri; });
-  var m = moves[0];
-  for(var i = 0; i < m.ids.length; i++) soState.hintIds[m.ids[i]] = true;
+  /* 最も優先度の高い段の中から、押すたびに順送りで選ぶ（同じ手ばかりにしない） */
+  var minPri = moves[0].pri, i;
+  for(i = 1; i < moves.length; i++) if(moves[i].pri < minPri) minPri = moves[i].pri;
+  var pool = [];
+  for(i = 0; i < moves.length; i++) if(moves[i].pri === minPri) pool.push(moves[i]);
+  var m = pool[soState.hintCycle % pool.length];
+  soState.hintCycle++;
+  if(m.draw) soState.hintStock = true;
+  else for(i = 0; i < m.ids.length; i++) soState.hintIds[m.ids[i]] = true;
   soState.hintText = "💡 " + m.text;
   gsSfx("place");
   soRender();
@@ -11601,11 +11756,11 @@ function soRender(){
   var i, f, col;
   /* 山札 */
   if(soState.stock.length){
-    var stEl = soCardEl({ s: 0, r: 1, up: false }, "");
+    var stEl = soCardEl({ s: 0, r: 1, up: false }, soState.hintStock ? "hint" : "");
     stEl.addEventListener("click", function(){ soClickStock(); });
     top.appendChild(stEl);
   } else {
-    var stEmpty = soEmptyEl(soState.waste.length ? "↻" : "", "");
+    var stEmpty = soEmptyEl(soState.waste.length ? "↻" : "", soState.hintStock ? "hint" : "");
     stEmpty.addEventListener("click", function(){ soClickStock(); });
     top.appendChild(stEmpty);
   }
@@ -11808,6 +11963,7 @@ function mnOpen(idx){
     st.over = true;
     mnStopTimer();
     gsSfx("boom");
+    gsShakeScreen($("scr-mines")); /* 大富豪の8切りと同じ画面シェイク */
     mnRender();
     return true;
   }
