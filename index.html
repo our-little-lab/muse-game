@@ -539,6 +539,8 @@
   .pcard .c-sub{font-size:9px; font-weight:700;}
   .pcard.red{color:#d33;}
   .pcard.joker{background:#fff7d6;}
+  /* カードの裏面（配札演出中に手札を伏せて出す用：飛んでいくカード .deal-fly と同じ柄） */
+  .pcard.back{background:repeating-linear-gradient(45deg,#3a86ff 0 7px,#2b6cb0 7px 14px); border-color:#2b6cb0;}
   .pcard.playable{border-color:var(--accent); box-shadow:0 0 0 2px #bfe9d2;}
   .pcard.sel{transform:translateY(-10px); border-color:var(--blue); box-shadow:0 4px 0 var(--blue);}
   .pcard.dim{opacity:.35;}
@@ -551,7 +553,8 @@
   .card-btns button{flex:1; font-size:17px; font-weight:800; padding:12px 4px;}
   .btn-play{background:var(--accent); color:#fff;}
   .btn-pass{background:#efe7d6; color:var(--ink);}
-  /* 場パネル内のパスボタン専用：薄ベージュ＋無効時の opacity で溶けて見づらい問題への対策。
+  /* 場パネル内の統合ボタン専用（パス／カードを出す／献上確定を1つで切り替える）：
+     薄ベージュ＋無効時の opacity で溶けて見づらい問題への対策。
      押せる時はボタンと一目で分かる濃い青＋白文字＋太枠にし、無効時は opacity を使わず
      「押せないと分かるが文字は読める」濃さに留める（全体 button:disabled の opacity:.45 を上書き） */
   .btn-field-pass{
@@ -562,6 +565,14 @@
   .btn-field-pass:disabled{
     opacity:1; background:#e9e2cf; color:#57503f; border-color:#b3a888;
     box-shadow:none; cursor:default;
+  }
+  /* 場ボタンの「カードを出す／献上確定」モード（有効時のみ。無効時は上のベージュに戻る）。
+     緑＝出せる・献上できる、赤＝反則あがり。どちらも白文字でコントラスト 4.5:1 以上を確保 */
+  .btn-field-pass.play:not(:disabled){
+    background:#1e7d46; border-color:#14632f; box-shadow:0 3px 0 #14632f;
+  }
+  .btn-field-pass.foul:not(:disabled){
+    background:#c62828; border-color:#8e1414; box-shadow:0 3px 0 #8e1414;
   }
   .toggle-row{display:flex; gap:8px; margin-bottom:4px;}
   .toggle-btn{flex:1; background:#efe7d6; border:2px solid transparent; font-size:15px; font-weight:700; padding:10px 4px;}
@@ -654,6 +665,7 @@
   .df-stamp.joker{background:linear-gradient(135deg,#8338ec,#5a189a);}
   .df-stamp.lock{background:linear-gradient(135deg,#d9a400,#8a5a00);}
   .df-stamp.strong{background:linear-gradient(135deg,#ff7b00,#d35400);}
+  .df-stamp.revolution{background:linear-gradient(135deg,#ff2e88,#a413c7);}
   /* ---- 大富豪：都落ち演出（王冠が落ち、雨が降り、パネルが灰色に沈む「落ちぶれた」表現。
      バシッ演出とは逆の質感：シェイクや閃光は使わず、沈み込む動きと下降音で見せる） ---- */
   /* スタンプは df-stamp と同じく場パネル内に absolute 配置する（fixed にするとシェイク時に位置が跳ぶ） */
@@ -1602,7 +1614,7 @@
     <div id="df-game-area" style="display:none;">
     <div class="panel" id="df-tribute" style="display:none; border-color:var(--gold); background:#fff8e6;">
       <div id="df-tribute-text" style="font-size:15px;"></div>
-      <div style="font-size:13px; margin-top:6px;">返すカードは 手札を タップで 選んでね。決めたら 画面下の「選んだカードを渡す」を 押してね。</div>
+      <div style="font-size:13px; margin-top:6px;">返すカードは 手札を タップで 選んでね。決めたら 場の「選んだカードを渡す」ボタンを 押してね。</div>
     </div>
 
     <div class="cpu-row" id="df-cpus"></div>
@@ -1632,15 +1644,10 @@
     <div class="my-rank" id="df-my-rank"></div>
     <div class="hand-row" id="df-hand"></div>
 
-    <div class="card-btns">
-      <button class="btn-play" id="df-play">カードを出す</button>
-      <button class="btn-pass" id="df-pass">パス</button>
-    </div>
     <button class="again-btn" id="df-rec" style="background:#ffe0b2; color:#8a4a12;">⭐ おすすめを出す</button>
     <button class="again-btn" id="df-skip" style="background:#ffe9a8; color:#7a5200;">⏩ 結果までスキップ</button>
     <div class="sticky-bar" id="df-return-bar" style="display:none;">
-      <div id="df-return-hint" style="font-weight:800; margin-bottom:8px;"></div>
-      <button class="btn-play" id="df-return">選んだカードを渡す</button>
+      <div id="df-return-hint" style="font-weight:800;"></div>
     </div>
 
     <button class="again-btn" id="df-again-top">🔄 もう1回</button>
@@ -1771,15 +1778,10 @@
       <div class="my-prev" id="mp-my-prev"></div>
       <div class="my-rank" id="mp-my-rank"></div>
       <div class="hand-row" id="mp-hand"></div>
-      <div class="card-btns">
-        <button class="btn-play" id="mp-play">カードを出す</button>
-        <button class="btn-pass" id="mp-pass">パス</button>
-      </div>
       <button class="again-btn" id="mp-rec" style="background:#ffe0b2; color:#8a4a12; display:none;">⭐ おすすめを出す</button>
       <button class="again-btn" id="mp-skip" style="background:#ffe9a8; color:#7a5200; display:none;">⏩ 結果までスキップ</button>
       <div class="sticky-bar" id="mp-return-bar" style="display:none;">
-        <div id="mp-return-hint" style="font-weight:800; margin-bottom:8px;"></div>
-        <button class="btn-play" id="mp-return">選んだカードを渡す</button>
+        <div id="mp-return-hint" style="font-weight:800;"></div>
       </div>
       <div class="panel result-panel" id="mp-result" style="display:none; margin-top:12px;"></div>
       <button class="again-btn" id="mp-again" style="display:none;">🔄 もう1回（ホスト）</button>
@@ -2210,17 +2212,6 @@
   </div>
 </div>
 
-<div class="modal-bg" id="df-pass-modal">
-  <div class="modal">
-    <p><b>カードが 選ばれているよ。</b><br>本当に パスする？</p>
-    <div class="row">
-      <button class="btn-cancel" id="df-pass-no">やっぱり出す</button>
-      <button class="btn-danger" id="df-pass-yes">パスする</button>
-    </div>
-  </div>
-</div>
-
-
 <div class="modal-bg" id="df-foul-modal">
   <div class="modal">
     <p id="df-foul-text"><b>⚠️ このカードで あがると 反則あがりだよ。</b><br>2・ジョーカー・8で あがると 反則負けで 最下位に なっちゃうよ。本当に 出す？</p>
@@ -2237,16 +2228,6 @@
     <div class="row">
       <button class="btn-cancel" id="df-trap-no">やめる</button>
       <button class="btn-danger" id="df-trap-yes">このまま出す</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-bg" id="mp-pass-modal">
-  <div class="modal">
-    <p><b>カードが 選ばれているよ。</b><br>本当に パスする？</p>
-    <div class="row">
-      <button class="btn-cancel" id="mp-pass-no">やっぱり出す</button>
-      <button class="btn-danger" id="mp-pass-yes">パスする</button>
     </div>
   </div>
 </div>
@@ -4284,20 +4265,26 @@ function dfApplyPlay(st, p, combo){
     if(lk) st.lockSuits = lk;
   }
   var eight = combo.some(function(c){ return !c.joker && c.r === 8; });
-  /* 強いカード演出（バシッ）の判定：8切り／スート縛り発動／ジョーカー／最強の数字。
+  /* 強いカード演出（バシッ）の判定と優先順位：革命の発生（開始／終了の切り替え）が最優先。
+     革命が起きる手は、ジョーカー・8切り・縛り・最強数字が重なっていても「革命」スタンプにする
+     （例：5・5・5＋ジョーカーの4枚組は「ジョーカー」ではなく「革命」）。
+     革命が起きない手では従来通り 8切り＞スート縛り発動＞ジョーカー＞最強の数字。
      「最強」は革命トグル前の強さで判定する（この手で革命が起きても、出した時点の最強で扱う）。
      イベントは state.fxEvent に載せ、描画側が検出して全端末で同じ演出を出す（対人同期）。 */
+  var revToggle = !!(st.settings.revolution && combo.length >= 4);
   var fxKind = "";
-  if(eight) fxKind = "eight";
+  if(revToggle) fxKind = "revolution";
+  else if(eight) fxKind = "eight";
   else if(lockWasEmpty && st.lockSuits && st.lockSuits.length) fxKind = "lock";
   else if(combo.some(function(c){ return c.joker; })) fxKind = "joker";
   else if(combo.some(function(c){ return !c.joker && c.r === dfForbiddenRank(st); })) fxKind = "strong";
   if(fxKind){
     st.fxSeq = (st.fxSeq || 0) + 1;
     st.fxEvent = { kind: fxKind, seat: p, id: st.fxSeq, ts: Date.now(),
-                   rank: fxKind === "strong" ? dfForbiddenRank(st) : 0 };
+                   rank: fxKind === "strong" ? dfForbiddenRank(st) : 0,
+                   revOn: revToggle ? !st.revolution : !!st.revolution };
   }
-  if(st.settings.revolution && combo.length >= 4) st.revolution = !st.revolution;
+  if(revToggle) st.revolution = !st.revolution;
   dfFinishCheck(st, p);
   if(st.over) return {eightCut: eight, supe3: supe3Ret};
   if(supe3Ret && st.hands[p].length > 0){
@@ -4669,6 +4656,12 @@ function cardEl(card, cls, isBtn){
                             : SUITS[card.s] + "<span class='c-rank'>" + rankLabel(card.r) + "</span>";
   return el;
 }
+/* カードの裏面要素（.pcard と同じ大きさなので、伏せてもレイアウトがガタつかない） */
+function cardBackEl(){
+  var el = document.createElement("div");
+  el.className = "pcard back";
+  return el;
+}
 /* 確定順位（1始まり）。まだ確定していない／反則脱落／七並べ脱落の人は 0 を返す。
    確定とみなすのは「手札を出し切って あがった人」と「都落ちで抜けた人（手札は除外される）」、
    および対局終了後の全員（ただし脱落系は既存の脱落表示を優先して常に 0）。 */
@@ -4902,6 +4895,7 @@ function gsShakeScreen(el){
 function dfFxText(ev){
   if(!ev) return "";
   switch(ev.kind){
+    case "revolution": return ev.revOn ? "🔄 革命！" : "🔄 革命 おわり！";
     case "eight": return "💥 8切り！";
     case "lock": return "🔒 スート縛り！";
     case "joker": return "🃏 ジョーカー！";
@@ -5137,7 +5131,11 @@ function renderDaifugo(){
   var dfRecIds = {};
   if(dfRec && dfRec.combo) dfRec.combo.forEach(function(c){ dfRecIds[c.id] = 1; });
   var hb = $("df-hand"); hb.innerHTML = "";
-  st.hands[0].forEach(function(c){
+  if(dfDealing){
+    /* 配札演出中は手札を裏向きで出す（表向きだと配る前から中身が見えてしまうため）。
+       枚数分の裏面を並べるのでレイアウトは変わらない。配り終えたら通常描画に戻る */
+    st.hands[0].forEach(function(){ hb.appendChild(cardBackEl()); });
+  } else st.hands[0].forEach(function(c){
     var b = cardEl(c, "", true);
     if(foulIds[c.id]) b.classList.add("foul");
     if(dfRecIds[c.id]){
@@ -5183,9 +5181,8 @@ function renderDaifugo(){
     $("df-tribute-text").innerHTML = st.tributeLog.map(function(t){ return t + "<br>"; }).join("") +
       "<b>" + PLAYER_NAMES[st.tributePending.to] + " に 返すカードを " + st.tributePending.count + "枚 選んでね。</b>";
     var selCount = st.hands[0].filter(function(c){ return dfSelected[c.id]; }).length;
-    $("df-return").disabled = selCount !== st.tributePending.count;
     $("df-return-bar").style.display = "block";
-    $("df-return-hint").textContent = selCount < st.tributePending.count ? "返すカードを あと" + (st.tributePending.count - selCount) + "枚 選んでね" : "これでOKなら 下のボタンを 押してね";
+    $("df-return-hint").textContent = selCount < st.tributePending.count ? "返すカードを あと" + (st.tributePending.count - selCount) + "枚 選んでね" : "これでOKなら 場のボタンを 押してね";
   } else {
     trib.style.display = "none";
     $("df-return-bar").style.display = "none";
@@ -5193,12 +5190,23 @@ function renderDaifugo(){
   var sel = st.hands[0].filter(function(c){ return dfSelected[c.id]; });
   var ev = dfEvaluateSelection(st, st.hands[0], sel);
   var legal = myTurn ? dfLegalCombos(st, 0) : [];
-  $("df-play").disabled = !(myTurn && ev.ok);
-  $("df-play").textContent = (myTurn && ev.ok && ev.foul) ? "⚠️ カードを出す（反則あがり）" : "カードを出す";
-  $("df-play").classList.toggle("btn-danger", !!(myTurn && ev.ok && ev.foul));
-  $("df-pass").disabled = !(myTurn && (st.field || legal.length === 0));
-  $("df-pass2").disabled = $("df-pass").disabled; /* 場の近くのパスボタンも同じ条件で無効化 */
-  if(dfDealing){ $("df-play").disabled = true; $("df-pass").disabled = true; $("df-pass2").disabled = true; } /* 配札演出中は操作できない */
+  /* 場パネルの統合ボタン（#df-pass2）：献上中は献上確定／カード選択中は「カードを出す」／未選択は「パス」。
+     手札下の旧ボタン（出す・パス）とスティッキーバーの献上確定ボタンはこのボタンに統合済み */
+  var dfBtn = $("df-pass2");
+  dfBtn.classList.remove("play"); dfBtn.classList.remove("foul");
+  if(tributePhase){
+    dfBtn.textContent = "選んだカードを渡す";
+    dfBtn.disabled = sel.length !== st.tributePending.count; /* 必要枚数を選ぶまで押せない（従来の確定ボタンと同じ） */
+    if(!dfBtn.disabled) dfBtn.classList.add("play");
+  } else if(sel.length){
+    dfBtn.textContent = (myTurn && ev.ok && ev.foul) ? "⚠️ カードを出す（反則あがり）" : "カードを出す";
+    dfBtn.disabled = !(myTurn && ev.ok);
+    if(!dfBtn.disabled) dfBtn.classList.add(ev.foul ? "foul" : "play");
+  } else {
+    dfBtn.textContent = "パス";
+    dfBtn.disabled = !(myTurn && (st.field || legal.length === 0));
+  }
+  if(dfDealing) dfBtn.disabled = true; /* 配札演出中は操作できない */
   $("df-coach").textContent = dfCoachText(st, sel, ev, legal);
   var rb = $("df-rec");
   if(dfAssistOn() && myTurn && dfRec){
@@ -5307,8 +5315,6 @@ function startDaifugo(again){
   var prev = (again && dfPrevRanks) ? dfPrevRanks : null;
   dfGame = dfNewGame(dfSettings, prev);
   dfSelected = {};
-  dfPassConfirmOpen = false;
-  $("df-pass-modal").classList.remove("show");
   $("df-foul-modal").classList.remove("show");
   $("df-trap-modal").classList.remove("show");
   dfPassFxId = 0; dfPassFxSeat = -1; dfPassFxUntil = 0; dfPassFxStart = 0; dfPassFxTarget = null;
@@ -5358,9 +5364,10 @@ function dfDoPlay(){
   renderDaifugo();
   driveDaifugo();
 }
-$("df-play").addEventListener("click", function(){
+/* 「カードを出す」の入口（場の統合ボタンから呼ばれる）：検証→反則確認→罠警告→実行 */
+function dfRequestPlay(){
   var st = dfGame;
-  if(!st || st.turn !== 0 || st.over || st.tributePending) return;
+  if(!st || dfDealing || st.turn !== 0 || st.over || st.tributePending) return;
   var sel = st.hands[0].filter(function(c){ return dfSelected[c.id]; });
   var ev = dfEvaluateSelection(st, st.hands[0], sel);
   if(!ev.ok) return;
@@ -5372,7 +5379,7 @@ $("df-play").addEventListener("click", function(){
     $("df-trap-modal").classList.add("show"); return;
   }
   dfDoPlay();
-});
+}
 $("df-trap-yes").addEventListener("click", dfDoPlay);
 $("df-trap-no").addEventListener("click", function(){ $("df-trap-modal").classList.remove("show"); });
 $("df-rec").addEventListener("click", function(){
@@ -5386,12 +5393,9 @@ $("df-rec").addEventListener("click", function(){
 });
 $("df-foul-yes").addEventListener("click", dfDoPlay);
 $("df-foul-no").addEventListener("click", function(){ $("df-foul-modal").classList.remove("show"); });
-var dfPassConfirmOpen = false;
 function dfDoPass(){
   var st = dfGame;
   if(!st || st.turn !== 0 || st.over || st.tributePending) return;
-  dfPassConfirmOpen = false;
-  $("df-pass-modal").classList.remove("show");
   var pr = dfApplyPass(st, 0);
   dfSelected = {};
   dfLastAction = "あなたは パスしたよ" + (pr.flow ? "（場が 流れたよ）" : "");
@@ -5399,15 +5403,11 @@ function dfDoPass(){
   renderDaifugo();
   driveDaifugo();
 }
+/* パスは場の統合ボタン（未選択時）からのみ呼ばれる。選択中のパス確認モーダルは
+   ボタン統合により発生し得なくなったため廃止し、ここでは即パスする */
 function dfRequestPass(){
   var st = dfGame;
   if(!st || dfDealing || st.turn !== 0 || st.over || st.tributePending) return;
-  var hasSel = st.hands[0].some(function(c){ return dfSelected[c.id]; });
-  if(hasSel){
-    dfPassConfirmOpen = true;
-    $("df-pass-modal").classList.add("show");
-    return;
-  }
   dfDoPass();
 }
 function dfSkipToResult(){
@@ -5429,18 +5429,8 @@ function dfSkipToResult(){
   dfRecordIfOver();
   renderDaifugo();
 }
-$("df-pass").addEventListener("click", dfRequestPass);
-$("df-pass2").addEventListener("click", dfRequestPass); /* 場の近くのパスボタン：既存パスと完全に同じ処理 */
-$("df-pass-yes").addEventListener("click", dfDoPass);
-$("df-pass-no").addEventListener("click", function(){
-  dfPassConfirmOpen = false;
-  $("df-pass-modal").classList.remove("show");
-  renderDaifugo();
-});
-$("df-again-top").addEventListener("click", function(){ dfShowStart(true); });
-$("df-coach").addEventListener("click", function(){ if(dfGame && dfGame.over) dfShowStart(true); });
-$("df-skip").addEventListener("click", function(){ dfSkipToResult(); });
-$("df-return").addEventListener("click", function(){
+/* 献上の確定（場の統合ボタンから呼ばれる）：枚数検証は dfCompleteReturn 側でも行う */
+function dfDoReturn(){
   var st = dfGame;
   if(!st || !st.tributePending) return;
   var sel = st.hands[0].filter(function(c){ return dfSelected[c.id]; });
@@ -5449,7 +5439,19 @@ $("df-return").addEventListener("click", function(){
   dfLastAction = st.tributeLog[st.tributeLog.length - 1] + "／♦3を 持っている人から スタート！";
   renderDaifugo();
   driveDaifugo();
+}
+/* 場パネルの統合ボタン：献上中は献上確定／選択中は「カードを出す」／未選択は「パス」 */
+$("df-pass2").addEventListener("click", function(){
+  var st = dfGame;
+  if(!st || dfDealing || st.over) return;
+  if(st.tributePending){ dfDoReturn(); return; }
+  if(st.turn !== 0) return;
+  var sel = st.hands[0].filter(function(c){ return dfSelected[c.id]; });
+  if(sel.length) dfRequestPlay(); else dfRequestPass();
 });
+$("df-again-top").addEventListener("click", function(){ dfShowStart(true); });
+$("df-coach").addEventListener("click", function(){ if(dfGame && dfGame.over) dfShowStart(true); });
+$("df-skip").addEventListener("click", function(){ dfSkipToResult(); });
 var DF_TOGGLE_LABELS = { revolution: "🔄 革命：", supe3: "♠ スペ3：", stairs: "🪜 階段：", lock: "🔒 スート縛り：", assist: "🤖 おまかせアシスト：" };
 var DF_TOGGLE_IDS = { revolution: "df-opt-rev", supe3: "df-opt-supe3", stairs: "df-opt-stairs", lock: "df-opt-lock", assist: "df-opt-assist" };
 function syncDfToggles(){
@@ -6701,6 +6703,7 @@ function mpDealFxDetect(st){
   if(total < 53) return; /* すでに手が進んでいる対局では配らない */
   if(mpDealHandle){ mpDealHandle.cancel(); mpDealHandle = null; }
   mpDealing = true;
+  mpRenderGame(); /* 演出フラグを立てた状態で再描画し、手札を裏向きに切り替える（この検出は描画の最後に呼ばれるので、表向きの描画が画面に出る前に裏面へ差し替わる） */
   gsScrollToField($("mp-field-panel")); /* 対局開始：場が見える位置まで自動スクロール（ホスト・ゲスト共通の開始検出なので両端末で効く） */
   var targets = [];
   var row = $("mp-cpus");
@@ -6777,7 +6780,10 @@ function mpRenderGame(){
   var mpRecIds = {};
   if(mpRec && mpRec.combo) mpRec.combo.forEach(function(c){ mpRecIds[c.id] = 1; });
   var hb = $("mp-hand"); hb.innerHTML = "";
-  st.hands[seat].forEach(function(c){
+  if(mpDealing){
+    /* 配札演出中は手札を裏向きで出す（ソロと同じ：表向きだと配る前から中身が見えてしまうため） */
+    st.hands[seat].forEach(function(){ hb.appendChild(cardBackEl()); });
+  } else st.hands[seat].forEach(function(c){
     var b = cardEl(c, "", true);
     if(foulIds[c.id]) b.classList.add("foul");
     if(mpRecIds[c.id]){
@@ -6830,19 +6836,29 @@ function mpRenderGame(){
   } else trib.style.display = "none";
   if(myPend){
     var selCount = st.hands[seat].filter(function(c){ return mp.selected[c.id]; }).length;
-    $("mp-return").disabled = selCount !== myPendObj.count;
     $("mp-return-bar").style.display = "block";
-    $("mp-return-hint").textContent = selCount < myPendObj.count ? "返すカードを あと" + (myPendObj.count - selCount) + "枚 選んでね" : "これでOKなら 下のボタンを 押してね";
+    $("mp-return-hint").textContent = selCount < myPendObj.count ? "返すカードを あと" + (myPendObj.count - selCount) + "枚 選んでね" : "これでOKなら 場のボタンを 押してね";
   } else $("mp-return-bar").style.display = "none";
   var sel = st.hands[seat].filter(function(c){ return mp.selected[c.id]; });
   var ev = dfEvaluateSelection(st, st.hands[seat], sel);
   var legal = myTurn ? dfLegalCombos(st, seat) : [];
-  $("mp-play").disabled = !(myTurn && ev.ok);
-  $("mp-play").textContent = (myTurn && ev.ok && ev.foul) ? "⚠️ カードを出す（反則あがり）" : "カードを出す";
-  $("mp-play").classList.toggle("btn-danger", !!(myTurn && ev.ok && ev.foul));
-  $("mp-pass").disabled = !(myTurn && (st.field || legal.length === 0));
-  $("mp-pass2").disabled = $("mp-pass").disabled; /* 場の近くのパスボタンも同じ条件で無効化 */
-  if(mpDealing){ $("mp-play").disabled = true; $("mp-pass").disabled = true; $("mp-pass2").disabled = true; } /* 配札演出中は操作できない */
+  /* 場パネルの統合ボタン（#mp-pass2）：自分の献上待ちは献上確定／カード選択中は「カードを出す」／未選択は「パス」。
+     手札下の旧ボタン（出す・パス）とスティッキーバーの献上確定ボタンはこのボタンに統合済み */
+  var mpBtn = $("mp-pass2");
+  mpBtn.classList.remove("play"); mpBtn.classList.remove("foul");
+  if(myPend){
+    mpBtn.textContent = "選んだカードを渡す";
+    mpBtn.disabled = sel.length !== myPendObj.count; /* 必要枚数を選ぶまで押せない（従来の確定ボタンと同じ） */
+    if(!mpBtn.disabled) mpBtn.classList.add("play");
+  } else if(sel.length){
+    mpBtn.textContent = (myTurn && ev.ok && ev.foul) ? "⚠️ カードを出す（反則あがり）" : "カードを出す";
+    mpBtn.disabled = !(myTurn && ev.ok);
+    if(!mpBtn.disabled) mpBtn.classList.add(ev.foul ? "foul" : "play");
+  } else {
+    mpBtn.textContent = "パス";
+    mpBtn.disabled = !(myTurn && (st.field || legal.length === 0));
+  }
+  if(mpDealing) mpBtn.disabled = true; /* 配札演出中は操作できない */
   $("mp-coach").textContent = mpCoachText(st, seat);
   if(myTurn && ev.ok && ev.foul) $("mp-coach").textContent = "⚠️ そのカードで あがると 反則あがりで 最下位に なっちゃうよ！（" + dfFoulRuleLabel(st) + "・ジョーカー・8で あがると 反則だよ）本当に 出すなら「カードを出す」を 押してね（確認が 出るよ）。";
   var mrb = $("mp-rec");
@@ -6941,7 +6957,6 @@ function mpDoPlayConfirmed(){
 }
 function mpDoPass(){
   var st = mp.state;
-  $("mp-pass-modal").classList.remove("show");
   if(!st || mpDealing || st.over || st.tributePending || st.turn !== mp.seat) return;
   mp.selected = {};
   if(mp.role === "host"){
@@ -6951,21 +6966,16 @@ function mpDoPass(){
     mpPublishState();
   } else mpSendAction("pass", []);
 }
+/* パスは場の統合ボタン（未選択時）からのみ呼ばれる。選択中のパス確認モーダルは
+   ボタン統合により発生し得なくなったため廃止し、ここでは即パスする */
 function mpRequestPass(){
   var st = mp.state;
   if(!st || mpDealing || st.over || st.tributePending || st.turn !== mp.seat) return;
-  if(mpSelectedCards().length){ $("mp-pass-modal").classList.add("show"); return; }
   mpDoPass();
 }
-$("mp-resend").addEventListener("click", function(){ mpResendAction(); });
-$("mp-play").addEventListener("click", mpDoPlay);
-$("mp-foul-yes").addEventListener("click", mpDoPlayConfirmed);
-$("mp-foul-no").addEventListener("click", function(){ $("mp-foul-modal").classList.remove("show"); });
-$("mp-pass").addEventListener("click", mpRequestPass);
-$("mp-pass2").addEventListener("click", mpRequestPass); /* 場の近くのパスボタン：既存パスと完全に同じ処理 */
-$("mp-pass-yes").addEventListener("click", mpDoPass);
-$("mp-pass-no").addEventListener("click", function(){ $("mp-pass-modal").classList.remove("show"); });
-$("mp-return").addEventListener("click", function(){
+/* 献上の確定（場の統合ボタンから呼ばれる）：ホストはその場で適用して公開、
+   ゲストはアクション送信（適用はホスト側・到着順）という従来の仕組みのまま */
+function mpDoReturn(){
   var st = mp.state;
   var pend = st ? dfPendingFor(st, mp.seat) : null;
   if(!st || !pend) return;
@@ -6977,7 +6987,18 @@ $("mp-return").addEventListener("click", function(){
     if(dfCompleteReturnFor(st, mp.seat, sel)) mpSetLast(st, st.tributeLog[st.tributeLog.length - 1]);
     mpPublishState();
   } else mpSendAction("return", ids);
+}
+/* 場パネルの統合ボタン：自分の献上待ちは献上確定／選択中は「カードを出す」／未選択は「パス」 */
+$("mp-pass2").addEventListener("click", function(){
+  var st = mp && mp.state;
+  if(!st || mpDealing || st.over) return;
+  if(dfPendingFor(st, mp.seat)){ mpDoReturn(); return; }
+  if(st.turn !== mp.seat) return;
+  if(mpSelectedCards().length) mpDoPlay(); else mpRequestPass();
 });
+$("mp-resend").addEventListener("click", function(){ mpResendAction(); });
+$("mp-foul-yes").addEventListener("click", mpDoPlayConfirmed);
+$("mp-foul-no").addEventListener("click", function(){ $("mp-foul-modal").classList.remove("show"); });
 $("mp-skip").addEventListener("click", function(){
   var st = mp.state;
   if(!st || st.over || !st.finished[mp.seat]) return;
