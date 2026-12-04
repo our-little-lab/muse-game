@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>レーダーアプリ｜位置共有</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f4f6f8; color: #222; }
+  .hidden { display: none !important; }
+
+  /* ===== 入室画面 ===== */
+  #entryView { max-width: 480px; margin: 0 auto; padding: 32px 20px 40px; }
+  #entryView h1 { font-size: 34px; margin: 8px 0 4px; text-align: center; }
+  #entryView .sub { text-align: center; color: #666; font-size: 14px; margin-bottom: 24px; line-height: 1.6; }
+  .card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  .card label { display: block; font-size: 13px; font-weight: 600; color: #555; margin: 14px 0 6px; }
+  .card label:first-child { margin-top: 0; }
+  .card input, .card select {
+    width: 100%; font-size: 17px; padding: 12px; border: 1.5px solid #ccc; border-radius: 10px; background: #fff; appearance: none;
+  }
+  .card input:focus, .card select:focus { outline: none; border-color: #2470c2; }
+  /* モード・役割のチップ選択 */
+  .segrow { display: flex; gap: 8px; }
+  .card label.seg {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 2px;
+    margin: 0; padding: 11px 6px; font-size: 15px; font-weight: 700; color: #333;
+    border: 1.5px solid #ccc; border-radius: 10px; background: #fff; cursor: pointer; text-align: center;
+  }
+  .card label.seg.checked { border-color: #2470c2; background: #eaf3fc; color: #14509a; }
+  .card label.seg input { width: auto; padding: 0; margin: 0 4px 0 0; appearance: auto; }
+  #gameOpts { margin-top: 4px; }
+  #startBtn {
+    width: 100%; margin-top: 22px; padding: 15px; font-size: 18px; font-weight: 700; color: #fff;
+    background: #2470c2; border: none; border-radius: 12px; cursor: pointer;
+  }
+  #startBtn:active { background: #1a5aa0; }
+  #entryMsg { margin-top: 14px; font-size: 14px; color: #c0392b; text-align: center; min-height: 1.2em; line-height: 1.5; }
+  .note { margin-top: 18px; font-size: 12.5px; color: #888; line-height: 1.7; }
+
+  /* ===== 共有画面 ===== */
+  #mainView { max-width: 640px; margin: 0 auto; padding: 10px 10px 30px; }
+  #map { height: 44vh; min-height: 260px; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.12); z-index: 1; }
+  .pin-wrap { background: transparent; border: none; }
+  .pin-dot {
+    width: 20px; height: 20px; border-radius: 50%; border: 3px solid #fff;
+    box-shadow: 0 1px 5px rgba(0,0,0,.45); margin: 0 auto;
+  }
+  .pin-name {
+    margin-top: 2px; font-size: 11.5px; font-weight: 700; color: #111; text-align: center; white-space: nowrap;
+    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff;
+  }
+  .pin-stale { opacity: .45; filter: grayscale(70%); }
+
+  #distPanel {
+    margin-top: 10px; border-radius: 14px; padding: 14px 16px; color: #fff; text-align: center;
+    transition: background-color .5s; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  }
+  #distTarget { font-size: 14px; font-weight: 600; opacity: .92; }
+  #distValue { font-size: 46px; font-weight: 800; line-height: 1.15; letter-spacing: .5px; }
+  #distMsg { font-size: 17px; font-weight: 700; }
+  #distHint { font-size: 11.5px; opacity: .85; margin-top: 4px; }
+
+  /* ===== 逃走中モード ===== */
+  #gamePanel {
+    margin-top: 10px; background: #fff; border-radius: 14px; padding: 14px 16px; text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,.1);
+  }
+  #gameStatus { font-size: 17px; font-weight: 800; }
+  #gameTime { font-size: 32px; font-weight: 800; color: #c0392b; line-height: 1.2; min-height: 1.2em; }
+  #gameRemain { font-size: 14.5px; color: #555; margin-top: 2px; }
+  .gameBtns { display: flex; gap: 10px; margin-top: 12px; }
+  .gameBtns button {
+    flex: 1; padding: 13px 8px; font-size: 16px; font-weight: 700; border-radius: 12px; border: none; cursor: pointer; color: #fff;
+  }
+  #gameStartBtn { background: #27ae60; }
+  #gameStartBtn:active { background: #1e8449; }
+  #gameEndBtn { background: #7f8c8d; }
+  #gameEndBtn:active { background: #616a6b; }
+
+  #hunterPanel {
+    margin-top: 10px; border-radius: 14px; padding: 14px 16px; color: #fff; text-align: center;
+    transition: background-color .5s; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  }
+  #hpTitle { font-size: 14px; font-weight: 600; opacity: .92; }
+  #hpValue { font-size: 42px; font-weight: 800; line-height: 1.15; }
+  #hpMsg { font-size: 18px; font-weight: 800; }
+  #hpApproach { font-size: 15px; font-weight: 800; margin-top: 4px; min-height: 1.25em; }
+
+  #caughtPanel {
+    margin-top: 10px; background: #eceff1; border: 3px dashed #607d8b; color: #37474f;
+    border-radius: 14px; text-align: center; padding: 18px 12px;
+  }
+  #caughtPanel .stamp {
+    display: inline-block; font-size: 30px; font-weight: 900; color: #546e7a;
+    border: 3.5px solid #607d8b; background: #fff; padding: 4px 16px; border-radius: 10px;
+    transform: rotate(-3deg); letter-spacing: 2px;
+  }
+  #caughtBy { margin-top: 10px; font-size: 14px; }
+
+  #statusBar {
+    margin-top: 10px; background: #fff; border-radius: 12px; padding: 10px 14px; font-size: 13.5px;
+    line-height: 1.9; box-shadow: 0 1px 5px rgba(0,0,0,.07);
+  }
+  #statusBar .lbl { color: #888; font-size: 12px; margin-right: 4px; }
+  #geoError {
+    margin-top: 10px; background: #fdecea; color: #922; border: 1px solid #f0b8b0; border-radius: 12px;
+    padding: 10px 14px; font-size: 13.5px; line-height: 1.6;
+  }
+
+  .controls { display: flex; gap: 10px; margin-top: 12px; }
+  .controls button {
+    flex: 1; padding: 14px 8px; font-size: 16px; font-weight: 700; border-radius: 12px; border: none; cursor: pointer;
+  }
+  #detectorBtn { background: #e8edf2; color: #333; }
+  #detectorBtn.on { background: #8e44ad; color: #fff; }
+  #stopBtn { background: #e74c3c; color: #fff; }
+
+  h3.sec { font-size: 14px; color: #555; margin: 20px 4px 8px; }
+  #plist { list-style: none; margin: 0; padding: 0; }
+  #plist li {
+    background: #fff; border-radius: 12px; padding: 11px 14px; margin-bottom: 8px; font-size: 15px;
+    display: flex; align-items: center; gap: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.06); cursor: pointer;
+  }
+  #plist li.target { outline: 2.5px solid #2470c2; }
+  #plist li.stale { color: #999; }
+  #plist li.caught { background: #eceff1; color: #78909c; }
+  #plist .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; border: 2px solid #fff; box-shadow: 0 0 3px rgba(0,0,0,.4); }
+  #plist .nm { font-weight: 700; }
+  #plist .meta { margin-left: auto; text-align: right; font-size: 13px; color: #666; }
+  #plist li.stale .meta { color: #aaa; }
+  #meetLog, #gameLog { list-style: none; margin: 0; padding: 0; }
+  #meetLog li { background: #fff8e6; border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; font-size: 14px; }
+  #gameLog li { background: #eef7ee; border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; font-size: 14px; }
+  #meetLog .empty, #plist .empty, #gameLog .empty { color: #999; font-size: 13.5px; background: transparent; box-shadow: none; cursor: default; }
+
+  #safetyNote { margin-top: 18px; font-size: 11.5px; color: #999; text-align: center; line-height: 1.6; }
+
+  /* ===== バナー＆花吹雪 ===== */
+  #banner {
+    position: fixed; left: 50%; top: 14%; transform: translateX(-50%); z-index: 2000;
+    background: rgba(20,20,30,.92); color: #fff; font-size: 21px; font-weight: 800; text-align: center;
+    padding: 16px 26px; border-radius: 16px; box-shadow: 0 6px 24px rgba(0,0,0,.4); max-width: 88vw; line-height: 1.5;
+  }
+  #banner.big { font-size: 27px; background: rgba(142,35,110,.94); }
+  #confettiCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1999; }
+</style>
+</head>
+<body>
+
+<!-- ===== 入室画面 ===== -->
+<div id="entryView">
+  <h1>📡 レーダーアプリ</h1>
+  <p class="sub">ページを開いている間だけ、<br>家族や知人と現在地を共有するアプリです。</p>
+  <div class="card">
+    <label for="roomInput">合言葉（部屋）</label>
+    <input id="roomInput" type="text" autocomplete="off" placeholder="例：かぞく">
+    <label for="nameInput">あなたの名前</label>
+    <input id="nameInput" type="text" autocomplete="off" placeholder="例：パパ">
+    <label for="durSelect">共有する時間</label>
+    <select id="durSelect">
+      <option value="3600">1時間</option>
+      <option value="10800">3時間</option>
+      <option value="28800">8時間</option>
+      <option value="0">手動で止めるまで</option>
+    </select>
+    <label>モード</label>
+    <div class="segrow">
+      <label class="seg"><input type="radio" name="mode" value="normal" checked>📍 通常共有</label>
+      <label class="seg"><input type="radio" name="mode" value="game">🏃 逃走中モード</label>
+    </div>
+    <div id="gameOpts" class="hidden">
+      <label>役割</label>
+      <div class="segrow">
+        <label class="seg"><input type="radio" name="role" value="runner" checked>🏃 逃走者</label>
+        <label class="seg"><input type="radio" name="role" value="hunter">🕵️ ハンター</label>
+      </div>
+      <label for="gameDurSelect">ゲーム時間</label>
+      <select id="gameDurSelect">
+        <option value="5">5分</option>
+        <option value="10" selected>10分</option>
+        <option value="15">15分</option>
+      </select>
+    </div>
+    <button id="startBtn">共有スタート</button>
+    <div id="entryMsg"></div>
+  </div>
+  <p class="note">
+    ・同じ合言葉を入れた人同士で位置が見えます。<br>
+    ・画面を閉じると共有は止まります（最後の位置は残りません）。<br>
+    ・位置情報の許可を求められたら「許可」してください。<br>
+    ・「逃走中モード」では、ハンターと逃走者に分かれて追いかけっこができます。逃走者にはハンターの正確な位置は見えず、近づいてくることだけが分かります。<br>
+    ・安全な場所で遊んでね。歩きスマホと車に注意。
+  </p>
+</div>
+
+<!-- ===== 共有画面 ===== -->
+<div id="mainView" class="hidden">
+  <div id="map"></div>
+
+  <div id="gamePanel" class="hidden">
+    <div id="gameStatus">ゲームは始まっていません</div>
+    <div id="gameTime"></div>
+    <div id="gameRemain"></div>
+    <div class="gameBtns">
+      <button id="gameStartBtn">▶ ゲームスタート</button>
+      <button id="gameEndBtn">■ ゲーム終了</button>
+    </div>
+  </div>
+
+  <div id="caughtPanel" class="hidden">
+    <span class="stamp">つかまった！</span>
+    <div id="caughtBy"></div>
+  </div>
+
+  <div id="distPanel" style="background:#7f8c8d">
+    <div id="distTarget">相手を探しています…</div>
+    <div id="distValue">---</div>
+    <div id="distMsg"></div>
+    <div id="distHint">参加者をタップすると対象を固定できます（もう一度タップで自動に戻る）</div>
+  </div>
+
+  <div id="hunterPanel" class="hidden" style="background:#7f8c8d">
+    <div id="hpTitle">🕵️ 一番近いハンターまでの距離（およそ）</div>
+    <div id="hpValue">---</div>
+    <div id="hpMsg">接近情報はまだありません</div>
+    <div id="hpApproach"></div>
+  </div>
+
+  <div id="statusBar">
+    <div><span class="lbl">状態</span><span id="stSharing">共有中</span></div>
+    <div><span class="lbl">経過</span><span id="stElapsed">0:00</span><span class="lbl" style="margin-left:12px">最終送信</span><span id="stLastSent">―</span></div>
+    <div><span class="lbl">GPS精度</span><span id="stAcc">―</span><span class="lbl" style="margin-left:12px">部屋</span><span id="stRoom"></span></div>
+  </div>
+
+  <div id="geoError" class="hidden"></div>
+
+  <div class="controls">
+    <button id="detectorBtn">🔊 探知機モード：OFF</button>
+    <button id="stopBtn">■ 共有を止める</button>
+  </div>
+
+  <h3 class="sec">参加者</h3>
+  <ul id="plist"></ul>
+
+  <h3 class="sec">🎉 今日の合流ログ</h3>
+  <ul id="meetLog"></ul>
+
+  <div id="gameLogWrap" class="hidden">
+    <h3 class="sec">🏆 ゲーム結果</h3>
+    <ul id="gameLog"></ul>
+  </div>
+
+  <p id="safetyNote">⚠️ 安全な場所で遊んでね。歩きスマホと車に注意</p>
+</div>
+
+<div id="banner" class="hidden"></div>
+<canvas id="confettiCanvas"></canvas>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var DB = 'https://muse-game-f6982-default-rtdb.firebaseio.com';
+  var LS_ROOM = 'radar_room';
+  var LS_NAME = 'radar_name';
+  var LS_DUR = 'radar_duration';
+  var LS_LOG = 'radar_meetlog';
+  var LS_MODE = 'radar_mode';
+  var LS_ROLE = 'radar_role';
+  var LS_GAMEDUR = 'radar_gamedur';
+  var LS_GAMELOG = 'radar_gamelog';
+
+  var OTHER_COLORS = ['#e74c3c', '#f39c12', '#9b59b6', '#1abc9c', '#e67e22', '#fd79a8', '#00b894', '#6c5ce7', '#d63031', '#0984e3'];
+  var SELF_COLOR = '#2470c2';
+  var FRESH_MS = 60 * 1000;      // 探知機・合流判定に使う「新しい」基準
+  var STALE_MS = 3 * 60 * 1000;  // グレー表示の基準
+  var CAPTURE_RADIUS = 25;       // 捕獲半径（m）
+
+  var STAGES = [
+    { max: 50,       msg: '目の前！',     color: '#e84393' },
+    { max: 100,      msg: 'すぐそこ！',   color: '#e67e22' },
+    { max: 200,      msg: 'もうすぐ',     color: '#d4a017' },
+    { max: 500,      msg: 'だいぶ近い',   color: '#27ae60' },
+    { max: 1000,     msg: '近づいてきた', color: '#16a085' },
+    { max: Infinity, msg: 'まだ遠い',     color: '#7f8c8d' }
+  ];
+  // 逃走者向け：ハンター接近の段階（概算距離は25m単位に丸められている）
+  function hunterStageFor(d) {
+    if (d < 30)  return { msg: '目の前！！',     color: '#c0392b' };
+    if (d <= 75) return { msg: 'すぐ近く！',     color: '#e74c3c' };
+    if (d <= 150) return { msg: '近い！',        color: '#e67e22' };
+    if (d <= 300) return { msg: '近づいている', color: '#d4a017' };
+    return { msg: 'まだ遠い', color: '#27ae60' };
+  }
+
+  function $(id) { return document.getElementById(id); }
+  function enc(s) { return encodeURIComponent(String(s)).replace(/\./g, '%2E'); }
+  function dec(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtClock(ts) { var d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  function fmtHM(ts) { var d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function fmtAge(ms) {
+    var s = Math.floor(ms / 1000);
+    if (s < 60) return s + '秒前';
+    var m = Math.floor(s / 60);
+    if (m < 60) return m + '分前';
+    return Math.floor(m / 60) + '時間前';
+  }
+  function fmtElapsed(ms) {
+    var s = Math.floor(ms / 1000);
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+    return (h > 0 ? h + ':' + pad(m) : m) + ':' + pad(ss);
+  }
+  function haversine(lat1, lng1, lat2, lng2) {
+    var R = 6371000, toRad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * toRad, dLng = (lng2 - lng1) * toRad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) *
+            Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+  function fmtDist(m) {
+    if (m == null || !isFinite(m)) return '---';
+    if (m < 1000) return Math.round(m) + ' m';
+    return (m / 1000).toFixed(1) + ' km';
+  }
+  function stageFor(d) {
+    for (var i = 0; i < STAGES.length; i++) if (d <= STAGES[i].max) return STAGES[i];
+    return STAGES[STAGES.length - 1];
+  }
+  function detectorParams(d) {
+    if (d > 500) return { iv: 2000, f: 660 };
+    if (d > 300) return { iv: 1400, f: 720 };
+    if (d > 200) return { iv: 1000, f: 780 };
+    if (d > 100) return { iv: 700,  f: 840 };
+    if (d > 50)  return { iv: 450,  f: 900 };
+    if (d > 30)  return { iv: 300,  f: 950 };
+    return { iv: 180, f: 990 };
+  }
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  /* ================= 状態 ================= */
+  var state = {
+    sharing: false,
+    room: '', name: '', roomEnc: '', nameEnc: '',
+    mode: 'normal',          // 'normal' | 'game'
+    role: null,              // 'hunter' | 'runner' | null
+    gameDurMs: 10 * 60 * 1000,
+    game: null,              // radar/{room}/game の内容
+    hunterDist: {},          // radar/{room}/hunterDist の内容
+    resultFor: null,         // 結果バナーを出したゲームの startedAt
+    approxDist: null, approxTs: 0, prevApprox: null,
+    wasHiding: false,
+    watchId: null, pollTimer: null, tickTimer: null, hbTimer: null,
+    latestPos: null, lastSentAt: 0,
+    startAt: 0, durationMs: 0,
+    participants: {},   // encName -> {lat,lng,ts,acc,role}
+    markers: {},        // encName -> L.marker
+    selfMarker: null,
+    colorMap: {},       // encName -> color
+    targetKey: null, targetAuto: true,
+    targetDist: null, targetFresh: false,
+    prevDist: {},       // encName -> distance (前回計算値)
+    allGathered: false,
+    detectorOn: false, audioCtx: null, detectorTimer: null,
+    wakeLock: null,
+    map: null, mapFitted: false,
+    ending: false
+  };
+
+  function ownUrl() {
+    return DB + '/radar/' + state.roomEnc + '/' + state.nameEnc + '.json';
+  }
+  function roomUrl() {
+    return DB + '/radar/' + state.roomEnc + '.json';
+  }
+  function gameUrl() {
+    return DB + '/radar/' + state.roomEnc + '/game.json';
+  }
+  function myHunterDistUrl() {
+    return DB + '/radar/' + state.roomEnc + '/hunterDist/' + state.nameEnc + '.json';
+  }
+  function caughtUrl(runnerEnc) {
+    return DB + '/radar/' + state.roomEnc + '/game/caught/' + runnerEnc + '.json';
+  }
+  function colorFor(key) {
+    if (key === state.nameEnc) return SELF_COLOR;
+    if (!state.colorMap[key]) {
+      var idx = Object.keys(state.colorMap).length % OTHER_COLORS.length;
+      state.colorMap[key] = OTHER_COLORS[idx];
+    }
+    return state.colorMap[key];
+  }
+  function isGamePlayingRaw() {
+    return !!(state.game && state.game.status === 'playing');
+  }
+  // ハンターが座標を隠すべき状態か（ゲーム中かつそのゲームの結果がまだ出ていない）
+  function hunterHidingNow() {
+    return state.mode === 'game' && state.role === 'hunter' &&
+      isGamePlayingRaw() && state.resultFor !== state.game.startedAt;
+  }
+  function runnerKeys() {
+    return Object.keys(state.participants).filter(function (key) {
+      var r = state.participants[key];
+      return r && r.role === 'runner';
+    });
+  }
+
+  /* ================= 合流ログ ================= */
+  function loadMeetLog() {
+    try {
+      var raw = localStorage.getItem(LS_LOG);
+      if (!raw) return [];
+      var obj = JSON.parse(raw);
+      if (!obj || obj.date !== todayKey() || !Array.isArray(obj.entries)) return [];
+      return obj.entries;
+    } catch (e) { return []; }
+  }
+  function addMeetLog(name, allGathered) {
+    var entries = loadMeetLog();
+    entries.push({ t: Date.now(), name: name, all: !!allGathered });
+    try { localStorage.setItem(LS_LOG, JSON.stringify({ date: todayKey(), entries: entries })); } catch (e) {}
+    renderMeetLog();
+  }
+  function renderMeetLog() {
+    var ul = $('meetLog');
+    var entries = loadMeetLog();
+    if (!entries.length) {
+      ul.innerHTML = '<li class="empty">まだ合流の記録はありません</li>';
+      return;
+    }
+    var html = '';
+    for (var i = entries.length - 1; i >= 0; i--) {
+      var e = entries[i];
+      html += '<li>' + fmtHM(e.t) + '　' +
+        (e.all ? '🎊 全員集合！' : '🎉 ' + esc(e.name) + 'さんと合流') + '</li>';
+    }
+    ul.innerHTML = html;
+  }
+
+  /* ================= ゲーム結果ログ ================= */
+  function loadGameLog() {
+    try {
+      var a = JSON.parse(localStorage.getItem(LS_GAMELOG) || '[]');
+      return Array.isArray(a) ? a : [];
+    } catch (e) { return []; }
+  }
+  function addGameLog(text) {
+    var a = loadGameLog();
+    a.push({ t: Date.now(), text: text });
+    if (a.length > 20) a = a.slice(a.length - 20);
+    try { localStorage.setItem(LS_GAMELOG, JSON.stringify(a)); } catch (e) {}
+    renderGameLog();
+  }
+  function renderGameLog() {
+    var a = loadGameLog();
+    $('gameLogWrap').classList.toggle('hidden', !(state.mode === 'game' || a.length > 0));
+    var ul = $('gameLog');
+    if (!a.length) {
+      ul.innerHTML = '<li class="empty">まだゲーム結果はありません</li>';
+      return;
+    }
+    var html = '';
+    for (var i = a.length - 1; i >= 0; i--) {
+      var d = new Date(a[i].t);
+      html += '<li>' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + fmtHM(a[i].t) + '　' + esc(a[i].text) + '</li>';
+    }
+    ul.innerHTML = html;
+  }
+
+  /* ================= 音 ================= */
+  function ensureAudio() {
+    if (!state.audioCtx) {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) state.audioCtx = new AC();
+      } catch (e) { state.audioCtx = null; }
+    }
+    if (state.audioCtx && state.audioCtx.state === 'suspended') {
+      state.audioCtx.resume();
+    }
+    return state.audioCtx;
+  }
+  function beep(freq, dur, when, vol) {
+    var ctx = state.audioCtx;
+    if (!ctx) return;
+    var t = ctx.currentTime + (when || 0);
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(vol || 0.18, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.09));
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t + (dur || 0.09) + 0.05);
+  }
+  function playArpeggio(big) {
+    if (!ensureAudio()) return;
+    var notes = [523.25, 659.25, 783.99, 1046.5];
+    if (big) notes = notes.concat([783.99, 1046.5, 1318.5]);
+    for (var i = 0; i < notes.length; i++) beep(notes[i], 0.16, i * 0.09, 0.16);
+  }
+
+  /* ================= 花吹雪 ================= */
+  var confetti = { parts: [], raf: null };
+  function launchConfetti(big) {
+    var canvas = $('confettiCanvas');
+    var ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    var colors = ['#e84393', '#f39c12', '#27ae60', '#2470c2', '#9b59b6', '#e74c3c', '#1abc9c'];
+    var n = big ? 180 : 80;
+    for (var i = 0; i < n; i++) {
+      confetti.parts.push({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * canvas.height * 0.35,
+        vx: (Math.random() - 0.5) * 1.6,
+        vy: 1.6 + Math.random() * 2.6,
+        w: 5 + Math.random() * 6,
+        h: 3 + Math.random() * 5,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.25,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life: 0,
+        maxLife: 170 + Math.random() * 90
+      });
+    }
+    if (!confetti.raf) confettiStep();
+    function confettiStep() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      confetti.parts = confetti.parts.filter(function (p) { return p.life < p.maxLife && p.y < canvas.height + 30; });
+      for (var j = 0; j < confetti.parts.length; j++) {
+        var p = confetti.parts[j];
+        p.x += p.vx + Math.sin((p.life + p.y) * 0.03) * 0.7;
+        p.y += p.vy;
+        p.rot += p.vr;
+        p.life++;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, 1 - p.life / p.maxLife);
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+      if (confetti.parts.length) {
+        confetti.raf = requestAnimationFrame(confettiStep);
+      } else {
+        confetti.raf = null;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+  }
+
+  /* ================= バナー ================= */
+  var bannerTimer = null;
+  function showBanner(text, big, ms) {
+    var b = $('banner');
+    b.textContent = text;
+    b.className = big ? 'big' : '';
+    b.classList.remove('hidden');
+    if (bannerTimer) clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function () { b.classList.add('hidden'); }, ms || 4200);
+  }
+
+  /* ================= 送信 ================= */
+  function sendPosition(force) {
+    if (!state.sharing || !state.latestPos) return;
+    var now = Date.now();
+    if (!force && now - state.lastSentAt < 5000) return; // 5秒スロットル
+    state.lastSentAt = now;
+    var p = state.latestPos;
+    var acc = Math.round(p.coords.accuracy || 0);
+    var rec;
+    if (hunterHidingNow()) {
+      // ハンターはゲーム中、正確な座標を書かない（在席を示すハートビートのみ）
+      rec = { lat: null, lng: null, ts: now, acc: acc, role: 'hunter' };
+    } else {
+      rec = {
+        lat: p.coords.latitude,
+        lng: p.coords.longitude,
+        ts: now,
+        acc: acc
+      };
+      if (state.mode === 'game' && state.role) rec.role = state.role;
+    }
+    fetch(ownUrl(), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(rec)
+    }).then(function () {
+      $('stLastSent').textContent = fmtClock(Date.now());
+    }).catch(function () { /* 次回に再試行 */ });
+    $('stAcc').textContent = acc ? '±' + acc + ' m' : '―';
+  }
+  function deleteOwnRecord(keepalive) {
+    var opt = { method: 'DELETE' };
+    if (keepalive) opt.keepalive = true;
+    try { fetch(ownUrl(), opt).catch(function () {}); } catch (e) {}
+  }
+  function deleteMyHunterDist(keepalive) {
+    if (state.mode !== 'game' || state.role !== 'hunter') return;
+    var opt = { method: 'DELETE' };
+    if (keepalive) opt.keepalive = true;
+    try { fetch(myHunterDistUrl(), opt).catch(function () {}); } catch (e) {}
+  }
+
+  /* ================= 逃走中モード：ゲーム進行 ================= */
+  function patchGame(obj) {
+    fetch(gameUrl(), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(obj)
+    }).catch(function () { /* 次回ポーリングで整合 */ });
+  }
+  function updateGamePanel() {
+    if (state.mode !== 'game') return;
+    var g = state.game;
+    var now = Date.now();
+    if (!g || !g.status) {
+      $('gameStatus').textContent = 'ゲームは始まっていません';
+      $('gameTime').textContent = '';
+    } else if (g.status === 'playing') {
+      $('gameStatus').textContent = '🏃💨 逃走中！ ゲーム中';
+      $('gameTime').textContent = '⏱ 残り ' + fmtElapsed(Math.max(0, g.endsAt - now));
+    } else {
+      $('gameStatus').textContent = 'ゲーム終了';
+      $('gameTime').textContent = '';
+    }
+    var runners = runnerKeys();
+    if (runners.length) {
+      var caught = (g && g.caught) || {};
+      var remain = runners.filter(function (k) { return !caught[k]; }).length;
+      $('gameRemain').textContent = '🏃 残りの逃走者 ' + remain + '人（全' + runners.length + '人）';
+    } else {
+      $('gameRemain').textContent = '逃走者はまだいません';
+    }
+  }
+  function finishGame(winner) {
+    var g = state.game;
+    if (!g) return;
+    state.resultFor = g.startedAt;
+    patchGame({ status: 'ended' });
+    state.game.status = 'ended';
+    var text = winner === 'hunter' ? '🕵️ ハンターの勝ち！' : '🏃 逃げ切り！逃走者の勝ち！';
+    var myWin = (winner === 'hunter') === (state.role === 'hunter');
+    if (myWin) { launchConfetti(true); playArpeggio(true); }
+    showBanner(text, true, 6000);
+    addGameLog(text);
+    sendPosition(true); // ハンターは座標を書く状態に戻す
+    updateGamePanel();
+  }
+  function evalGame() {
+    if (state.mode !== 'game') return;
+    var g = state.game;
+    if (g && g.status === 'playing' && state.resultFor !== g.startedAt) {
+      var runners = runnerKeys();
+      var caught = g.caught || {};
+      var remain = runners.filter(function (k) { return !caught[k]; });
+      if (runners.length > 0 && remain.length === 0) {
+        finishGame('hunter');
+      } else if (runners.length > 0 && Date.now() >= g.endsAt) {
+        finishGame('runner');
+      }
+    }
+    updateGamePanel();
+  }
+  // ハンター端末の仕事：概算距離の公開と捕獲検知
+  function hunterDuties() {
+    if (state.mode !== 'game' || state.role !== 'hunter') return;
+    var g = state.game;
+    if (!g || g.status !== 'playing' || state.resultFor === g.startedAt) return;
+    if (!state.latestPos) return;
+    var now = Date.now();
+    var myLat = state.latestPos.coords.latitude;
+    var myLng = state.latestPos.coords.longitude;
+    var distObj = { ts: now };
+    runnerKeys().forEach(function (key) {
+      var r = state.participants[key];
+      if (!r || typeof r.lat !== 'number' || typeof r.lng !== 'number') return;
+      if (now - r.ts > STALE_MS) return;
+      var d = haversine(myLat, myLng, r.lat, r.lng);
+      distObj[key] = Math.round(d / 25) * 25; // 25m単位に丸めて公開
+      // 捕獲検知（新しい位置同士でのみ判定）
+      if (now - r.ts <= FRESH_MS && d <= CAPTURE_RADIUS && !(g.caught && g.caught[key])) {
+        if (!g.caught) g.caught = {};
+        g.caught[key] = { by: state.name, ts: now };
+        fetch(caughtUrl(key), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ by: state.name, ts: now })
+        }).catch(function () {});
+        showBanner('🎯 ' + dec(key) + 'さんをつかまえた！', false, 4000);
+      }
+    });
+    fetch(myHunterDistUrl(), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(distObj)
+    }).catch(function () { /* 次回に再試行 */ });
+  }
+
+  /* ================= 地図・UI更新 ================= */
+  function markerIcon(key, stale) {
+    var name = dec(key);
+    var html = '<div class="' + (stale ? 'pin-stale' : '') + '">' +
+      '<div class="pin-dot" style="background:' + colorFor(key) + '"></div>' +
+      '<div class="pin-name">' + esc(name) + '</div></div>';
+    return L.divIcon({ className: 'pin-wrap', html: html, iconSize: [64, 40], iconAnchor: [32, 12] });
+  }
+  function computeDistances() {
+    var dists = {};
+    if (!state.latestPos) return dists;
+    var myLat = state.latestPos.coords.latitude;
+    var myLng = state.latestPos.coords.longitude;
+    Object.keys(state.participants).forEach(function (key) {
+      if (key === state.nameEnc) return;
+      var r = state.participants[key];
+      if (r && typeof r.lat === 'number' && typeof r.lng === 'number') {
+        dists[key] = haversine(myLat, myLng, r.lat, r.lng);
+      }
+    });
+    return dists;
+  }
+  function pickTarget(dists) {
+    var now = Date.now();
+    if (!state.targetAuto && state.targetKey && state.participants[state.targetKey]) {
+      return state.targetKey;
+    }
+    var best = null, bestD = Infinity;
+    Object.keys(dists).forEach(function (key) {
+      var r = state.participants[key];
+      if (r && now - r.ts <= FRESH_MS && dists[key] < bestD) { bestD = dists[key]; best = key; }
+    });
+    // fresh がいなければ一番近い人
+    if (!best) {
+      Object.keys(dists).forEach(function (key) {
+        if (dists[key] < bestD) { bestD = dists[key]; best = key; }
+      });
+    }
+    state.targetKey = best;
+    return best;
+  }
+  // 逃走者用：全ハンターの公開概算距離から、自分への最小値を取る
+  function computeApprox() {
+    state.approxDist = null;
+    state.approxTs = 0;
+    Object.keys(state.hunterDist).forEach(function (hk) {
+      var e = state.hunterDist[hk];
+      if (!e) return;
+      var v = e[state.nameEnc];
+      if (typeof v === 'number' && (state.approxDist == null || v < state.approxDist)) {
+        state.approxDist = v;
+        state.approxTs = e.ts || 0;
+      }
+    });
+  }
+  function renderHunterPanel(now) {
+    var panel = $('hunterPanel');
+    if (state.approxDist == null) {
+      panel.style.background = '#7f8c8d';
+      $('hpValue').textContent = '---';
+      $('hpMsg').textContent = 'ハンターの接近情報はまだありません';
+      $('hpApproach').textContent = '';
+      return;
+    }
+    var fresh = now - state.approxTs <= FRESH_MS;
+    var st = hunterStageFor(state.approxDist);
+    panel.style.background = fresh ? st.color : '#95a5a6';
+    $('hpValue').textContent = '約 ' + fmtDist(state.approxDist);
+    $('hpMsg').textContent = fresh ? st.msg : 'ハンターの情報が古いです';
+    var approach = '';
+    if (fresh && state.prevApprox != null) {
+      if (state.approxDist < state.prevApprox) approach = '⚠️ 近づいてきている！';
+      else if (state.approxDist > state.prevApprox) approach = '遠ざかっている';
+    }
+    $('hpApproach').textContent = approach;
+    state.prevApprox = state.approxDist;
+  }
+  function refreshUI() {
+    if (!state.sharing) return;
+    var now = Date.now();
+    var dists = computeDistances();
+    var inGame = state.mode === 'game';
+    var runnerView = inGame && state.role === 'runner';
+
+    /* --- パネルの出し分け --- */
+    $('gamePanel').classList.toggle('hidden', !inGame);
+    $('distPanel').classList.toggle('hidden', runnerView);
+    $('hunterPanel').classList.toggle('hidden', !runnerView);
+
+    /* --- 逃走者：ハンター接近 --- */
+    if (runnerView) {
+      computeApprox();
+      renderHunterPanel(now);
+      // 探知機は公開された概算距離で駆動する
+      state.targetDist = state.approxDist;
+      state.targetFresh = state.approxDist != null && (now - state.approxTs <= FRESH_MS);
+    }
+
+    /* --- マーカー --- */
+    if (state.map) {
+      // 自分マーカー（端末の最新位置から常に描く。座標非公開中のハンターでも自分には見える）
+      if (state.latestPos) {
+        var selfLL = [state.latestPos.coords.latitude, state.latestPos.coords.longitude];
+        if (state.selfMarker) {
+          state.selfMarker.setLatLng(selfLL);
+          state.selfMarker.setIcon(markerIcon(state.nameEnc, false));
+        } else {
+          state.selfMarker = L.marker(selfLL, { icon: markerIcon(state.nameEnc, false) });
+          state.selfMarker.addTo(state.map);
+        }
+      }
+      var seen = {};
+      Object.keys(state.participants).forEach(function (key) {
+        if (key === state.nameEnc) return; // 自分は selfMarker で描く
+        var r = state.participants[key];
+        if (!r || typeof r.lat !== 'number') return;
+        seen[key] = true;
+        var stale = now - r.ts > STALE_MS;
+        if (state.markers[key]) {
+          state.markers[key].setLatLng([r.lat, r.lng]);
+          state.markers[key].setIcon(markerIcon(key, stale));
+        } else {
+          var m = L.marker([r.lat, r.lng], { icon: markerIcon(key, stale) });
+          m.on('click', function () { selectTarget(key); });
+          m.addTo(state.map);
+          state.markers[key] = m;
+        }
+      });
+      Object.keys(state.markers).forEach(function (key) {
+        if (!seen[key]) { state.map.removeLayer(state.markers[key]); delete state.markers[key]; }
+      });
+      if (!state.mapFitted) {
+        var pts = [];
+        Object.keys(state.participants).forEach(function (key) {
+          var r = state.participants[key];
+          if (r && typeof r.lat === 'number') pts.push([r.lat, r.lng]);
+        });
+        if (state.latestPos) pts.push([state.latestPos.coords.latitude, state.latestPos.coords.longitude]);
+        if (pts.length > 1) { state.map.fitBounds(pts, { padding: [40, 40] }); state.mapFitted = true; }
+        else if (pts.length === 1) { state.map.setView(pts[0], 16); state.mapFitted = true; }
+      }
+    }
+
+    /* --- 対象と距離パネル（逃走者ビュー以外） --- */
+    if (!runnerView) {
+      var targetKey = pickTarget(dists);
+      var panel = $('distPanel');
+      if (targetKey && dists[targetKey] != null) {
+        var d = dists[targetKey];
+        var rec = state.participants[targetKey];
+        var fresh = rec && now - rec.ts <= FRESH_MS;
+        state.targetDist = d;
+        state.targetFresh = !!fresh;
+        var st = stageFor(d);
+        panel.style.background = fresh ? st.color : '#95a5a6';
+        $('distTarget').textContent = '🎯 ' + dec(targetKey) + 'さんまで' + (fresh ? '' : '（更新が古いです）');
+        $('distValue').textContent = fmtDist(d);
+        $('distMsg').textContent = fresh ? st.msg : '相手の最新位置が分かりません';
+      } else {
+        state.targetDist = null;
+        state.targetFresh = false;
+        panel.style.background = '#7f8c8d';
+        $('distTarget').textContent = '相手を探しています…';
+        $('distValue').textContent = '---';
+        $('distMsg').textContent = Object.keys(state.participants).length <= 1
+          ? '同じ合言葉で入った人がまだいません' : '';
+      }
+    }
+
+    /* --- 捕獲された表示（逃走者） --- */
+    var g = state.game;
+    var myCaught = runnerView && g && g.caught && g.caught[state.nameEnc];
+    $('caughtPanel').classList.toggle('hidden', !myCaught);
+    if (myCaught) {
+      $('caughtBy').textContent = '🕵️ ' + (g.caught[state.nameEnc].by || 'ハンター') + ' につかまった…';
+    }
+    $('map').style.filter = myCaught ? 'grayscale(75%)' : '';
+
+    /* --- 参加者リスト --- */
+    var caughtMap = (g && g.caught) || {};
+    var keys = Object.keys(state.participants).sort(function (a, b) {
+      if (a === state.nameEnc) return -1;
+      if (b === state.nameEnc) return 1;
+      var da = dists[a] == null ? Infinity : dists[a];
+      var db = dists[b] == null ? Infinity : dists[b];
+      return da - db;
+    });
+    var html = '';
+    keys.forEach(function (key) {
+      var r = state.participants[key];
+      if (!r) return;
+      var age = now - r.ts;
+      var stale = age > STALE_MS;
+      var isSelf = key === state.nameEnc;
+      var isCaught = !!caughtMap[key];
+      var badge = '';
+      if (r.role === 'hunter') badge = ' 🕵️';
+      else if (r.role === 'runner') badge = ' 🏃';
+      if (isCaught) badge += ' ✔捕獲済み';
+      var meta;
+      if (isSelf) meta = 'あなた<br>' + fmtAge(age);
+      else if (dists[key] != null) meta = fmtDist(dists[key]) + '<br>' + fmtAge(age);
+      else if (inGame && r.role === 'hunter') meta = '位置は非公開<br>' + fmtAge(age);
+      else meta = fmtAge(age);
+      html += '<li data-key="' + esc(key) + '" class="' +
+        (stale ? 'stale' : '') + (isCaught ? ' caught' : '') + (key === state.targetKey && !isSelf ? ' target' : '') + '">' +
+        '<span class="dot" style="background:' + colorFor(key) + '"></span>' +
+        '<span class="nm">' + esc(dec(key)) + badge + '</span>' +
+        '<span class="meta">' + meta + '</span></li>';
+    });
+    if (!keys.length) html = '<li class="empty">参加者はまだいません</li>';
+    var plist = $('plist');
+    plist.innerHTML = html;
+    Array.prototype.forEach.call(plist.querySelectorAll('li[data-key]'), function (li) {
+      li.addEventListener('click', function () { selectTarget(li.getAttribute('data-key')); });
+    });
+
+    /* --- 合流判定（ゲーム中は発火させない） --- */
+    if (state.mode !== 'game') checkMeetings(dists, now);
+    state.prevDist = dists;
+
+    /* --- ゲーム進行の判定 --- */
+    evalGame();
+  }
+  function selectTarget(key) {
+    if (key === state.nameEnc) return;
+    if (!state.targetAuto && state.targetKey === key) {
+      state.targetAuto = true; // もう一度タップで自動に戻す
+    } else {
+      state.targetAuto = false;
+      state.targetKey = key;
+    }
+    refreshUI();
+  }
+  function checkMeetings(dists, now) {
+    var freshKeys = Object.keys(dists).filter(function (key) {
+      var r = state.participants[key];
+      return r && now - r.ts <= FRESH_MS;
+    });
+    freshKeys.forEach(function (key) {
+      var prev = state.prevDist[key];
+      var d = dists[key];
+      if (prev != null && prev > 30 && d <= 30) {
+        launchConfetti(false);
+        playArpeggio(false);
+        showBanner('🎉 ' + dec(key) + 'さんと合流した！', false, 4200);
+        addMeetLog(dec(key), false);
+      }
+    });
+    var gathered = freshKeys.length > 0 && freshKeys.every(function (key) { return dists[key] <= 30; });
+    if (gathered && !state.allGathered) {
+      state.allGathered = true;
+      launchConfetti(true);
+      playArpeggio(true);
+      showBanner('🎊 全員集合！', true, 6000);
+      addMeetLog('', true);
+    } else if (!gathered) {
+      state.allGathered = false;
+    }
+  }
+
+  /* ================= ポーリング ================= */
+  function poll() {
+    if (!state.sharing) return;
+    fetch(roomUrl()).then(function (res) { return res.json(); }).then(function (data) {
+      var d = data || {};
+      state.game = d.game || null;
+      state.hunterDist = d.hunterDist || {};
+      var parts = {};
+      Object.keys(d).forEach(function (k) {
+        if (k !== 'game' && k !== 'hunterDist') parts[k] = d[k];
+      });
+      state.participants = parts;
+      hunterDuties();
+      // ハンターの座標公開/非公開が切り替わったら即座に書き直す
+      var hiding = hunterHidingNow();
+      if (hiding !== state.wasHiding) {
+        state.wasHiding = hiding;
+        sendPosition(true);
+      }
+      refreshUI();
+    }).catch(function () { /* 次回に再試行 */ });
+  }
+
+  /* ================= 探知機 ================= */
+  function detectorTick() {
+    if (!state.detectorOn || !state.sharing) return;
+    if (state.targetFresh && state.targetDist != null) {
+      var p = detectorParams(state.targetDist);
+      beep(p.f, 0.09, 0, 0.2);
+      state.detectorTimer = setTimeout(detectorTick, p.iv);
+    } else {
+      state.detectorTimer = setTimeout(detectorTick, 900);
+    }
+  }
+  function setDetector(on) {
+    state.detectorOn = on;
+    $('detectorBtn').textContent = on ? '🔊 探知機モード：ON' : '🔊 探知機モード：OFF';
+    $('detectorBtn').classList.toggle('on', on);
+    if (state.detectorTimer) { clearTimeout(state.detectorTimer); state.detectorTimer = null; }
+    if (on) { ensureAudio(); detectorTick(); }
+  }
+
+  /* ================= Wake Lock ================= */
+  function acquireWakeLock() {
+    try {
+      if ('wakeLock' in navigator) {
+        navigator.wakeLock.request('screen').then(function (wl) { state.wakeLock = wl; }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (state.sharing && document.visibilityState === 'visible') acquireWakeLock();
+  });
+
+  /* ================= 位置情報エラー ================= */
+  function geoErrorText(e) {
+    if (!e) return '';
+    switch (e.code) {
+      case 1: return '位置情報が許可されていません。iPhoneの「設定」→「プライバシーとセキュリティ」→「位置情報サービス」をONにし、Safari（Webサイト）の位置情報を「許可」にしてください。その後、このページを開き直してください。';
+      case 2: return '現在地を取得できませんでした。電波の良い場所でもう一度お試しください。';
+      case 3: return '位置情報の取得がタイムアウトしました。しばらくすると自動で再試行します。';
+      default: return '位置情報の取得でエラーが発生しました。';
+    }
+  }
+  function showGeoError(e) {
+    var el = $('geoError');
+    el.textContent = '⚠️ ' + geoErrorText(e);
+    el.classList.remove('hidden');
+  }
+  function hideGeoError() { $('geoError').classList.add('hidden'); }
+
+  /* ================= 開始・終了 ================= */
+  function startSharing() {
+    var room = $('roomInput').value.trim();
+    var name = $('nameInput').value.trim();
+    var msg = $('entryMsg');
+    if (!room) { msg.textContent = '合言葉を入力してください。'; return; }
+    if (!name) { msg.textContent = '名前を入力してください。'; return; }
+    if (!('geolocation' in navigator)) {
+      msg.textContent = 'このブラウザでは位置情報が使えません。';
+      return;
+    }
+    msg.textContent = '';
+    var durSec = parseInt($('durSelect').value, 10) || 0;
+    var modeEl = document.querySelector('input[name="mode"]:checked');
+    var roleEl = document.querySelector('input[name="role"]:checked');
+    var mode = modeEl ? modeEl.value : 'normal';
+    var role = roleEl ? roleEl.value : 'runner';
+    var gameDurMin = parseInt($('gameDurSelect').value, 10) || 10;
+
+    try {
+      localStorage.setItem(LS_ROOM, room);
+      localStorage.setItem(LS_NAME, name);
+      localStorage.setItem(LS_DUR, String(durSec));
+      localStorage.setItem(LS_MODE, mode);
+      localStorage.setItem(LS_ROLE, role);
+      localStorage.setItem(LS_GAMEDUR, String(gameDurMin));
+    } catch (e) {}
+
+    state.room = room; state.name = name;
+    state.roomEnc = enc(room); state.nameEnc = enc(name);
+    state.mode = mode;
+    state.role = mode === 'game' ? role : null;
+    state.gameDurMs = gameDurMin * 60 * 1000;
+    state.game = null;
+    state.hunterDist = {};
+    state.resultFor = null;
+    state.approxDist = null; state.approxTs = 0; state.prevApprox = null;
+    state.wasHiding = false;
+    state.durationMs = durSec * 1000;
+    state.startAt = Date.now();
+    state.lastSentAt = 0;
+    state.latestPos = null;
+    state.participants = {};
+    state.prevDist = {};
+    state.allGathered = false;
+    state.targetAuto = true; state.targetKey = null;
+    state.mapFitted = false;
+    state.ending = false;
+    state.sharing = true;
+
+    $('stRoom').textContent = room;
+    $('stSharing').textContent = '共有中（' + name +
+      (state.role === 'hunter' ? '・🕵️ハンター' : state.role === 'runner' ? '・🏃逃走者' : '') + '）';
+    $('stLastSent').textContent = '―';
+    $('stAcc').textContent = '―';
+    $('gamePanel').classList.toggle('hidden', mode !== 'game');
+    $('caughtPanel').classList.add('hidden');
+    $('map').style.filter = '';
+    hideGeoError();
+    renderMeetLog();
+    renderGameLog();
+    updateGamePanel();
+
+    $('entryView').classList.add('hidden');
+    $('mainView').classList.remove('hidden');
+
+    if (!state.map) {
+      state.map = L.map('map').setView([35.68, 139.69], 5);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(state.map);
+    }
+    setTimeout(function () { if (state.map) state.map.invalidateSize(); }, 60);
+
+    ensureAudio(); // スタートのタップをきっかけに音声を有効化（合流音のため）
+    acquireWakeLock();
+
+    state.watchId = navigator.geolocation.watchPosition(function (pos) {
+      hideGeoError();
+      state.latestPos = pos;
+      sendPosition(false);
+      refreshUI();
+    }, function (err) {
+      showGeoError(err);
+    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+
+    // ハートビート：最低15秒に1回は送信
+    state.hbTimer = setInterval(function () { sendPosition(true); }, 15000);
+    // 参加者ポーリング：5秒ごと
+    poll();
+    state.pollTimer = setInterval(poll, 5000);
+    // 経過時間表示と期限チェック：1秒ごと
+    state.tickTimer = setInterval(function () {
+      if (!state.sharing) return;
+      var elapsed = Date.now() - state.startAt;
+      $('stElapsed').textContent = fmtElapsed(elapsed) +
+        (state.durationMs > 0 ? ' / ' + fmtElapsed(state.durationMs) : '');
+      if (state.mode === 'game') evalGame(); // カウントダウン更新と時間切れ判定
+      if (state.durationMs > 0 && elapsed >= state.durationMs) {
+        endSharing(true);
+      }
+    }, 1000);
+  }
+
+  function endSharing(expired) {
+    if (state.ending) return;
+    state.ending = true;
+    var wasSharing = state.sharing;
+    state.sharing = false;
+    if (state.watchId != null) { navigator.geolocation.clearWatch(state.watchId); state.watchId = null; }
+    if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+    if (state.tickTimer) { clearInterval(state.tickTimer); state.tickTimer = null; }
+    if (state.hbTimer) { clearInterval(state.hbTimer); state.hbTimer = null; }
+    setDetector(false);
+    if (wasSharing) {
+      deleteOwnRecord(false);
+      deleteMyHunterDist(false);
+    }
+    if (state.wakeLock) {
+      try { state.wakeLock.release(); } catch (e) {}
+      state.wakeLock = null;
+    }
+    if (state.map) {
+      Object.keys(state.markers).forEach(function (key) {
+        state.map.removeLayer(state.markers[key]);
+      });
+      state.markers = {};
+      if (state.selfMarker) { state.map.removeLayer(state.selfMarker); state.selfMarker = null; }
+      $('map').style.filter = '';
+    }
+    $('mainView').classList.add('hidden');
+    $('entryView').classList.remove('hidden');
+    $('entryMsg').style.color = expired ? '#2470c2' : '#c0392b';
+    $('entryMsg').textContent = expired
+      ? '共有時間が終了しました。おつかれさまでした！'
+      : (wasSharing ? '共有を停止しました。' : '');
+    state.ending = false;
+  }
+
+  // ページを閉じる・離れるときは自分のレコードを消す
+  function cleanupOnHide() {
+    if (state.sharing) {
+      deleteOwnRecord(true);
+      deleteMyHunterDist(true);
+    }
+  }
+  window.addEventListener('pagehide', cleanupOnHide);
+  window.addEventListener('beforeunload', cleanupOnHide);
+
+  /* ================= ゲームのスタート・終了ボタン ================= */
+  $('gameStartBtn').addEventListener('click', function () {
+    if (!state.sharing || state.mode !== 'game') return;
+    ensureAudio();
+    var now = Date.now();
+    var g = { status: 'playing', startedAt: now, endsAt: now + state.gameDurMs };
+    state.game = g;
+    state.resultFor = null;
+    state.prevApprox = null;
+    fetch(gameUrl(), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(g)
+    }).catch(function () { /* 次回ポーリングで整合 */ });
+    showBanner('🏃💨 ゲームスタート！', true, 3000);
+    state.wasHiding = hunterHidingNow();
+    sendPosition(true); // ハンターは即座に座標を隠す
+    updateGamePanel();
+  });
+  $('gameEndBtn').addEventListener('click', function () {
+    if (!state.sharing || state.mode !== 'game' || !state.game) return;
+    state.resultFor = state.game.startedAt; // 勝敗バナーを出さない
+    patchGame({ status: 'ended' });
+    state.game.status = 'ended';
+    showBanner('ゲームを終了しました', false, 3000);
+    state.wasHiding = hunterHidingNow();
+    sendPosition(true); // ハンターは座標を書く状態に戻す
+    updateGamePanel();
+  });
+
+  /* ================= 入室画面のモード切替 ================= */
+  function syncSegs() {
+    Array.prototype.forEach.call(document.querySelectorAll('.seg'), function (lb) {
+      var inp = lb.querySelector('input');
+      lb.classList.toggle('checked', !!(inp && inp.checked));
+    });
+  }
+  function syncModeUI() {
+    var modeEl = document.querySelector('input[name="mode"]:checked');
+    var mode = modeEl ? modeEl.value : 'normal';
+    $('gameOpts').classList.toggle('hidden', mode !== 'game');
+    syncSegs();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="mode"]'), function (el) {
+    el.addEventListener('change', syncModeUI);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="role"]'), function (el) {
+    el.addEventListener('change', syncSegs);
+  });
+
+  /* ================= 初期化 ================= */
+  function restoreSelect(id, saved) {
+    if (saved == null) return;
+    var sel = $(id);
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === saved) { sel.selectedIndex = i; break; }
+    }
+  }
+  function restoreRadio(name, saved) {
+    if (!saved) return;
+    var el = document.querySelector('input[name="' + name + '"][value="' + saved + '"]');
+    if (el) el.checked = true;
+  }
+  try {
+    var savedRoom = localStorage.getItem(LS_ROOM);
+    var savedName = localStorage.getItem(LS_NAME);
+    if (savedRoom) $('roomInput').value = savedRoom;
+    if (savedName) $('nameInput').value = savedName;
+    restoreSelect('durSelect', localStorage.getItem(LS_DUR));
+    restoreSelect('gameDurSelect', localStorage.getItem(LS_GAMEDUR));
+    restoreRadio('mode', localStorage.getItem(LS_MODE));
+    restoreRadio('role', localStorage.getItem(LS_ROLE));
+  } catch (e) {}
+  syncModeUI();
+
+  $('startBtn').addEventListener('click', startSharing);
+  $('stopBtn').addEventListener('click', function () { endSharing(false); });
+  $('detectorBtn').addEventListener('click', function () { setDetector(!state.detectorOn); });
+})();
+</script>
+</body>
+</html>
