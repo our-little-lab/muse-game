@@ -405,10 +405,16 @@
     position:relative; color:#c0392b; font-weight:900;
   }
   .nl-cell.filled{background:var(--nl-color,#3a86ff); border-color:rgba(0,0,0,.28);}
-  /* クリア時：色付きの絵がポップしながら浮き出てくる */
-  .nl-board.done{box-shadow:0 0 0 3px #ffd94d,0 0 22px rgba(255,180,0,.55);}
-  .nl-board.done .nl-cell.filled{animation:nlPop .55s both;}
-  @keyframes nlPop{0%{transform:scale(.5); filter:brightness(1.9);}60%{transform:scale(1.14); filter:brightness(1.25);}100%{transform:scale(1); filter:brightness(1);}}
+  /* クリア時：盤面全体が「完成絵モード」になる。数字ヒントは出さず、
+     マスの隙間・枠・角丸・影を消して色タイルを密着させ、完成した絵が
+     盤面にそのまま載った1枚絵として見せる。切り替えの演出は盤面全体の
+     穏やかなフェードインのみ（マスごとのポップはしない） */
+  .nl-board.done{
+    gap:0; box-shadow:0 0 0 3px #ffd94d,0 0 22px rgba(255,180,0,.55);
+    animation:nlDoneFade .9s ease both;
+  }
+  @keyframes nlDoneFade{from{opacity:.2;}to{opacity:1;}}
+  .nl-board.done .nl-cell{border:none; border-radius:0; box-shadow:none; cursor:default;}
   .nl-cell.brd-r{border-right:3px solid #8a6b46;}
   .nl-cell.brd-b{border-bottom:3px solid #8a6b46;}
   /* ヒントで開いたマス（固定）の目印：右下の白い丸。塗り色の上に乗るので常に見える */
@@ -1094,7 +1100,6 @@
     <button class="game-card" id="go-solitaire">
       <span class="gc-title">♠️ ソリティア</span>
       <span class="gc-desc">トランプの ひとり遊び。場のカードは 赤と 黒を かわりばんこに 大きい順に 重ねて、組札に Aから Kまで そろえよう。ヒントも あるよ。</span>
-      <span class="gc-status" id="home-solitaire-status"></span>
     </button>
 
     <button class="game-card" id="go-mines">
@@ -1418,7 +1423,7 @@
         <ul>
           <li>左と 上の 数字は、その 行・列で「続けて ぬる マスの数」。たとえば「3」なら 3マス 続けて ぬるよ。</li>
           <li>数字が 2つ あるときは、その 順番で ぬって、間には 1マス以上 あけるよ。たとえば「2 1」なら、2マス ぬって、1マス以上 あけて、1マス ぬる。</li>
-          <li>ぜんぶの マスを 正しく ぬれたら、絵が 完成して クリア！ クリアすると、絵に 色が ついて 浮き出てくるよ。ステージは 全14こ。5×5から 始まって、7×7、10×10と だんだん 大きくなるよ。</li>
+          <li>ぜんぶの マスを 正しく ぬれたら、絵が 完成して クリア！ クリアすると、盤面が 色付きの 完成絵に 切り替わって、絵が そのまま 見られるよ。ステージは 全14こ。5×5から 始まって、7×7、10×10と だんだん 大きくなるよ。</li>
         </ul>
         <h4>👆 ぬり方</h4>
         <ul>
@@ -1466,7 +1471,6 @@
       <button class="btn-hint" id="so-hint">💡 ヒント</button>
       <button class="btn-new" id="so-new">🆕 新しいゲーム</button>
     </div>
-    <p class="howto" id="so-stats" style="text-align:center;"></p>
     <div class="howto-acc" data-howto="solitaire">
       <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
       <div class="howto-body">
@@ -2588,7 +2592,6 @@ function defaultSave(){
     sokoban: { cleared: {} },
     sudoku: { cleared: {} },
     nonogram: { cleared: {} },
-    solitaire: { wins: 0, games: 0 },
     mines: { best: {} },
     parking: { cleared: {} },
     cblocks: { cleared: {} },
@@ -2650,10 +2653,8 @@ if(!save.sudoku.cleared) save.sudoku.cleared = {};
 /* イラストロジックの記録（旧セーブには無いので補完する） */
 if(!save.nonogram) save.nonogram = { cleared: {} };
 if(!save.nonogram.cleared) save.nonogram.cleared = {};
-/* ソリティアの記録（旧セーブには無いので補完する） */
-if(!save.solitaire) save.solitaire = { wins: 0, games: 0 };
-if(typeof save.solitaire.wins !== "number") save.solitaire.wins = 0;
-if(typeof save.solitaire.games !== "number") save.solitaire.games = 0;
+/* ソリティアは勝敗を記録しない（利用者の希望）。旧セーブに solitaire
+   キーが残っていても、読み書きせずそのままにする */
 /* マインスイーパの記録（旧セーブには無いので補完する） */
 if(!save.mines) save.mines = { best: {} };
 if(!save.mines.best) save.mines.best = {};
@@ -10755,27 +10756,31 @@ $("go-sudoku").addEventListener("click", function(){
 /* ステージの pic は「.」が空き、それ以外の文字が塗りマス。文字ごとに
    完成時の色が決まる：「#」は color（プレイ中の塗り色でもある）、
    それ以外の文字は palette で色を指定する。プレイ中は全部 color で
-   塗られ、クリアした瞬間に色付きの絵へ切り替わる。
+   塗られる。クリアすると盤面は「完成絵モード」に切り替わり、数字
+   ヒントを出さず、塗りマスは絵の色、空きマスは bg（ステージごとの
+   背景色）で、隙間なく密着した色タイルの1枚絵として表示される。
+   空きマスにも色があるので、帆のような白・淡色のパーツも背景と
+   同化せずに読める。
    既存8ステージは塗りマスの配置（解）を変えずに色分けだけを追加し、
    新規6ステージ（9〜14）を末尾に追加したので、ステージ番号で持つ
    クリア記録（save.nonogram.cleared）の互換は保たれる。全14ステージ
    とも「数字ヒントから解が1つだけに定まる」ことを検証済み。 */
 var NL_STAGES = [
-  { name:"ハート", emoji:"❤️", color:"#e63946", palette:{ w:"#ffffff" }, pic:[
+  { name:"ハート", emoji:"❤️", color:"#e63946", bg:"#ffe9f0", palette:{ w:"#ffffff" }, pic:[
     "w#.##",
     "#####",
     "#####",
     ".###.",
     "..#.."
   ]},
-  { name:"ほし", emoji:"⭐", color:"#f4a900", palette:{ o:"#e07b00" }, pic:[
+  { name:"ほし", emoji:"⭐", color:"#f4a900", bg:"#e3ecfd", palette:{ o:"#e07b00" }, pic:[
     "..#..",
     ".###.",
     "#####",
     ".###.",
     ".o.o."
   ]},
-  { name:"ねこ", emoji:"🐱", color:"#f28c28", palette:{ p:"#fb6f92" }, pic:[
+  { name:"ねこ", emoji:"🐱", color:"#f28c28", bg:"#fdf0dc", palette:{ p:"#fb6f92" }, pic:[
     "p.....p",
     "##...##",
     "#######",
@@ -10784,7 +10789,7 @@ var NL_STAGES = [
     "###p###",
     ".#####."
   ]},
-  { name:"さかな", emoji:"🐟", color:"#3a86ff", palette:{ o:"#ff8c42" }, pic:[
+  { name:"さかな", emoji:"🐟", color:"#3a86ff", bg:"#dff3ff", palette:{ o:"#ff8c42" }, pic:[
     "..##.o.",
     ".#####o",
     "##.###o",
@@ -10793,7 +10798,7 @@ var NL_STAGES = [
     ".#####o",
     "..##.o."
   ]},
-  { name:"くるま", emoji:"🚗", color:"#d64541", palette:{ g:"#aee2ff", k:"#333333" }, pic:[
+  { name:"くるま", emoji:"🚗", color:"#d64541", bg:"#e9f2f8", palette:{ g:"#aee2ff", k:"#333333" }, pic:[
     "..ggg..",
     ".#ggg#.",
     "#######",
@@ -10802,7 +10807,7 @@ var NL_STAGES = [
     ".k...k.",
     ".k...k."
   ]},
-  { name:"うさぎ", emoji:"🐰", color:"#fb6f92", palette:{ l:"#ffd0dc", d:"#e75480" }, pic:[
+  { name:"うさぎ", emoji:"🐰", color:"#fb6f92", bg:"#e7f6e3", palette:{ l:"#ffd0dc", d:"#e75480" }, pic:[
     ".#l....l#.",
     ".#l....l#.",
     ".#l....l#.",
@@ -10814,7 +10819,7 @@ var NL_STAGES = [
     ".########.",
     "..######.."
   ]},
-  { name:"おうち", emoji:"🏠", color:"#b5651d", palette:{ r:"#d64541" }, pic:[
+  { name:"おうち", emoji:"🏠", color:"#b5651d", bg:"#dff1fb", palette:{ r:"#d64541" }, pic:[
     "....rr....",
     "...rrrr...",
     "..rrrrrr..",
@@ -10826,7 +10831,7 @@ var NL_STAGES = [
     ".###..###.",
     ".###..###."
   ]},
-  { name:"ロケット", emoji:"🚀", color:"#8338ec", palette:{ g:"#aee2ff", r:"#e63946", o:"#ff8c42" }, pic:[
+  { name:"ロケット", emoji:"🚀", color:"#8338ec", bg:"#e9e6fb", palette:{ g:"#aee2ff", r:"#e63946", o:"#ff8c42" }, pic:[
     "....##....",
     "...####...",
     "...#g##...",
@@ -10838,21 +10843,21 @@ var NL_STAGES = [
     ".rr.##.rr.",
     "....oo...."
   ]},
-  { name:"きのこ", emoji:"🍄", color:"#e63946", palette:{ w:"#ffffff", c:"#f5e6c8" }, pic:[
+  { name:"きのこ", emoji:"🍄", color:"#e63946", bg:"#e4f5e0", palette:{ w:"#ffffff", c:"#f5e6c8" }, pic:[
     ".###.",
     "#w#w#",
     "#####",
     "..c..",
     ".ccc."
   ]},
-  { name:"りんご", emoji:"🍎", color:"#e63946", palette:{ g:"#2e9e5b", w:"#ffffff" }, pic:[
+  { name:"りんご", emoji:"🍎", color:"#e63946", bg:"#ffedb5", palette:{ g:"#2e9e5b", w:"#ffffff" }, pic:[
     "..g..",
     ".w##.",
     "#####",
     "#####",
     ".###."
   ]},
-  { name:"ペンギン", emoji:"🐧", color:"#2d3a4a", palette:{ w:"#ffffff", o:"#ff8c42" }, pic:[
+  { name:"ペンギン", emoji:"🐧", color:"#2d3a4a", bg:"#d9f0f7", palette:{ w:"#ffffff", o:"#ff8c42" }, pic:[
     ".#####.",
     "#wwwww#",
     "#w#w#w#",
@@ -10861,8 +10866,8 @@ var NL_STAGES = [
     ".#www#.",
     ".o...o."
   ]},
-  { name:"アイス", emoji:"🍦", color:"#e8a04c", palette:{ p:"#fb6f92", r:"#e63946" }, pic:[
-    "..#r#..",
+  { name:"アイス", emoji:"🍦", color:"#e8a04c", bg:"#e8f6ff", palette:{ p:"#fb6f92", r:"#e63946" }, pic:[
+    "..prp..",
     ".ppppp.",
     "ppppppp",
     "ppppppp",
@@ -10870,11 +10875,11 @@ var NL_STAGES = [
     "..###..",
     "...#..."
   ]},
-  { name:"くま", emoji:"🐻", color:"#b5651d", palette:{ c:"#f5e6c8", k:"#333333" }, pic:[
+  { name:"くま", emoji:"🐻", color:"#b5651d", bg:"#f5e6c8", palette:{ c:"#f5e6c8", k:"#333333" }, pic:[
     ".#c....c#.",
     ".###..###.",
     ".########.",
-    "##########",
+    "###k##k###",
     "###....###",
     "##.ckcc.##",
     "##########",
@@ -10882,12 +10887,12 @@ var NL_STAGES = [
     ".########.",
     "..######.."
   ]},
-  { name:"ふね", emoji:"⛵", color:"#b5651d", palette:{ w:"#ffffff", r:"#e63946" }, pic:[
+  { name:"ふね", emoji:"⛵", color:"#b5651d", bg:"#aedcf5", palette:{ w:"#ffffff", r:"#e63946", m:"#8a5a2b" }, pic:[
     "....rw....",
-    "....www...",
-    "....ww....",
-    "....ww....",
-    "....ww....",
+    "....mww...",
+    "....mw....",
+    "....mw....",
+    "....mw....",
     "##########",
     "##########",
     ".########.",
@@ -10899,6 +10904,7 @@ var nlState = {
   stage: 1, w: 0, h: 0,
   sol: [],          /* 正解：0/1 の配列 */
   solColor: [],     /* 完成時の色：塗りマスごとの色（クリア表示用） */
+  bgColor: "",      /* 完成時の背景色：空きマスに付けるステージごとの色 */
   grid: [],         /* 現在：0=空き・1=ぬった・2=✕メモ */
   rowClues: [], colClues: [],
   mode: 1,          /* 1=ぬる・2=✕メモ */
@@ -10931,6 +10937,7 @@ function nlStartStage(stage){
   nlState.h = def.pic.length;
   nlState.sol = [];
   nlState.solColor = [];
+  nlState.bgColor = def.bg || "#fdfaf0";
   var x, y;
   for(y = 0; y < nlState.h; y++)
     for(x = 0; x < nlState.w; x++){
@@ -11093,23 +11100,26 @@ function nlSetMode(m){
 function nlPaintCell(cell){
   var el = nlCellEls[cell];
   if(!el) return;
+  /* 完成絵モード：全マスに色を持たせる（塗りマスは絵の色、空きマスは
+     ステージの背景色）。枠・区切り線・✕・固定マークは付けず、盤の
+     done クラスで隙間なく密着した1枚絵に見せる */
+  if(nlState.clearedNow){
+    el.className = "nl-cell";
+    el.style.background = nlState.sol[cell] ? nlState.solColor[cell] : nlState.bgColor;
+    el.style.animationDelay = "";
+    el.textContent = "";
+    return;
+  }
   var x = cell % nlState.w, y = Math.floor(cell / nlState.w);
   var cls = "nl-cell";
   if(nlState.grid[cell] === 1) cls += " filled";
   if(x % 5 === 4 && x !== nlState.w - 1) cls += " brd-r";
   if(y % 5 === 4 && y !== nlState.h - 1) cls += " brd-b";
   el.className = cls;
-  /* クリア時は元になった絵の色で塗り直して浮き出させる（盤の done クラスで
-     ポップアニメーションがかかる。マスごとに少しずつ遅らせて波打たせる） */
-  if(nlState.clearedNow && nlState.grid[cell] === 1 && nlState.solColor[cell]){
-    el.style.background = nlState.solColor[cell];
-    el.style.animationDelay = (cell * 22) + "ms";
-  } else {
-    el.style.background = "";
-    el.style.animationDelay = "";
-  }
-  el.textContent = (!nlState.clearedNow && nlState.grid[cell] === 2) ? "✕" : "";
-  if(nlState.hinted[cell] && !nlState.clearedNow){
+  el.style.background = "";
+  el.style.animationDelay = "";
+  el.textContent = nlState.grid[cell] === 2 ? "✕" : "";
+  if(nlState.hinted[cell]){
     var mk = document.createElement("span");
     mk.className = "nl-fixed-mark";
     el.appendChild(mk);
@@ -11144,35 +11154,43 @@ function nlRender(){
   $("nl-info").textContent = nlState.clearedNow ? "クリア！" : "ぬった マス： " + filled + " / " + total;
   var board = $("nl-board");
   board.className = "nl-board" + (nlState.clearedNow ? " done" : "");
-  board.style.gridTemplateColumns = "auto repeat(" + nlState.w + ", 1fr)";
+  /* 完成絵モードでは数字ヒントと隅のアイコンを出さず、マスだけを
+     盤面いっぱいに並べて完成した絵そのものを見せる */
+  board.style.gridTemplateColumns = nlState.clearedNow
+    ? "repeat(" + nlState.w + ", 1fr)"
+    : "auto repeat(" + nlState.w + ", 1fr)";
   if(board.style && typeof board.style.setProperty === "function")
     board.style.setProperty("--nl-color", def.color);
   board.innerHTML = "";
   nlCellEls = [];
-  var corner = document.createElement("div");
-  corner.className = "nl-corner";
-  corner.textContent = def.emoji;
-  board.appendChild(corner);
   var x, y;
-  for(x = 0; x < nlState.w; x++){
-    var cc = document.createElement("div");
-    cc.className = "nl-clue-col" + (nlColDone(x) ? " nl-clue-done" : "");
-    nlState.colClues[x].forEach(function(n){
-      var s = document.createElement("span");
-      s.textContent = n;
-      cc.appendChild(s);
-    });
-    board.appendChild(cc);
+  if(!nlState.clearedNow){
+    var corner = document.createElement("div");
+    corner.className = "nl-corner";
+    corner.textContent = def.emoji;
+    board.appendChild(corner);
+    for(x = 0; x < nlState.w; x++){
+      var cc = document.createElement("div");
+      cc.className = "nl-clue-col" + (nlColDone(x) ? " nl-clue-done" : "");
+      nlState.colClues[x].forEach(function(n){
+        var s = document.createElement("span");
+        s.textContent = n;
+        cc.appendChild(s);
+      });
+      board.appendChild(cc);
+    }
   }
   for(y = 0; y < nlState.h; y++){
-    var rc = document.createElement("div");
-    rc.className = "nl-clue-row" + (nlRowDone(y) ? " nl-clue-done" : "");
-    nlState.rowClues[y].forEach(function(n){
-      var s2 = document.createElement("span");
-      s2.textContent = n;
-      rc.appendChild(s2);
-    });
-    board.appendChild(rc);
+    if(!nlState.clearedNow){
+      var rc = document.createElement("div");
+      rc.className = "nl-clue-row" + (nlRowDone(y) ? " nl-clue-done" : "");
+      nlState.rowClues[y].forEach(function(n){
+        var s2 = document.createElement("span");
+        s2.textContent = n;
+        rc.appendChild(s2);
+      });
+      board.appendChild(rc);
+    }
     for(x = 0; x < nlState.w; x++){
       (function(cell){
         var d = document.createElement("div");
@@ -11277,12 +11295,6 @@ function soNewState(){
 }
 var soState = soNewState();
 function soIsRed(c){ return SUIT_RED[c.s]; }
-function soSaveRef(){
-  if(!save.solitaire) save.solitaire = { wins: 0, games: 0 };
-  if(typeof save.solitaire.wins !== "number") save.solitaire.wins = 0;
-  if(typeof save.solitaire.games !== "number") save.solitaire.games = 0;
-  return save.solitaire;
-}
 function soSnapshot(){
   return JSON.stringify({ stock: soState.stock, waste: soState.waste,
     found: soState.found, tab: soState.tab, moves: soState.moves });
@@ -11317,8 +11329,6 @@ function soNewGame(){
   st.stock = deck;
   st.playing = true;
   soState = st;
-  soSaveRef().games++;
-  persist();
   soRender();
 }
 /* ---- 移動ルール ---- */
@@ -11501,8 +11511,6 @@ function soCheckWin(){
   if(soFoundCount() === 52){
     soState.won = true;
     soStopAuto();
-    soSaveRef().wins++;
-    persist();
     gsSfx("win");
     gsCelebrate("🎉 クリア！", "ソリティアを 完成させたよ！🏆");
   }
@@ -11821,8 +11829,6 @@ function soRender(){
     })(col);
   }
   $("so-info").textContent = "山札 あと " + soState.stock.length + "枚 ・ 手数 " + soState.moves;
-  var sv = soSaveRef();
-  $("so-stats").textContent = "🏆 " + sv.wins + "勝 ／ " + sv.games + "ゲーム";
   var undoBtn = $("so-undo");
   if(undoBtn) undoBtn.disabled = !soState.history.length || soState.won;
   var autoWrap = $("so-auto-wrap");
@@ -13954,8 +13960,6 @@ function refreshHome(){
     var nlCleared = save.nonogram ? Object.keys(save.nonogram.cleared).length : 0;
     nlSt.textContent = nlCleared ? "✅ クリア済み " + nlCleared + " / 8 ステージ" : "まだ あそんでいないよ";
   }
-  var soSt = $("home-solitaire-status");
-  if(soSt) soSt.textContent = (save.solitaire && save.solitaire.games) ? "🏆 " + save.solitaire.wins + "勝 ／ " + save.solitaire.games + "ゲーム" : "まだ あそんでいないよ";
   var mnSt = $("home-mines-status");
   if(mnSt){
     var mnBest = (save.mines && save.mines.best) || {};
