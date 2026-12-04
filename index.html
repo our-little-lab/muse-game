@@ -377,6 +377,102 @@
   .sd-pal-check{position:absolute; top:-7px; right:-5px; font-size:14px; font-weight:900; color:#2e9e5b; text-shadow:0 1px 0 #fff, 0 0 3px #fff; line-height:1; pointer-events:none;}
   /* 各絵柄の配置数バッジ（置いた数／必要な数）。✓（右上）と重ならないよう右下に置く */
   .sd-pal-count{position:absolute; bottom:-7px; right:-5px; font-size:11px; font-weight:800; color:var(--ink); background:#fff; border:1.5px solid var(--line); border-radius:999px; padding:1px 5px; line-height:1.2; pointer-events:none;}
+  /* ---- nonogram (イラストロジック) ---- */
+  .nl-board{
+    display:grid; gap:2px; margin:6px auto 2px; width:min(100%,430px);
+    background:#fdfaf0; border:3px solid #8a6b46; border-radius:12px; padding:6px;
+    user-select:none; -webkit-user-select:none; touch-action:none;
+  }
+  .nl-corner{display:flex; align-items:center; justify-content:center; font-size:20px; line-height:1;}
+  /* 上の数字（列ヒント）：下寄せで縦に積む */
+  .nl-clue-col{
+    display:flex; flex-direction:column; justify-content:flex-end; align-items:center;
+    padding:2px 0; font-weight:800; color:var(--ink); line-height:1.2;
+    font-size:var(--nl-cfs,13px);
+  }
+  /* 左の数字（行ヒント）：右寄せで横に並べる */
+  .nl-clue-row{
+    display:flex; flex-direction:row; justify-content:flex-end; align-items:center;
+    gap:5px; padding:0 4px; font-weight:800; color:var(--ink); line-height:1;
+    font-size:var(--nl-cfs,13px); white-space:nowrap;
+  }
+  /* そろった（満たした）行・列の数字は薄くして知らせる */
+  .nl-clue-done{color:#c2b493;}
+  .nl-cell{
+    aspect-ratio:1/1; background:#fff; border:1px solid #d8cdb4; border-radius:4px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:var(--nl-xfs,16px); line-height:1; cursor:pointer;
+    position:relative; color:#c0392b; font-weight:900;
+  }
+  .nl-cell.filled{background:var(--nl-color,#3a86ff); border-color:rgba(0,0,0,.28);}
+  .nl-cell.brd-r{border-right:3px solid #8a6b46;}
+  .nl-cell.brd-b{border-bottom:3px solid #8a6b46;}
+  /* ヒントで開いたマス（固定）の目印：右下の白い丸。塗り色の上に乗るので常に見える */
+  .nl-fixed-mark{
+    position:absolute; bottom:3px; right:3px; width:9px; height:9px; border-radius:50%;
+    background:#fff; box-shadow:0 0 3px rgba(0,0,0,.6);
+    pointer-events:none; z-index:2;
+  }
+  /* ぬる／✕メモの切り替えボタン */
+  .nl-modes{display:flex; gap:8px; margin:10px auto 0; max-width:430px;}
+  .nl-mode-btn{
+    flex:1; font-size:16px; font-weight:800; padding:10px 4px;
+    border:2px solid var(--line); border-radius:12px; background:#fffdf4;
+    color:var(--ink); cursor:pointer; touch-action:manipulation;
+  }
+  .nl-mode-btn.cur{background:#3a86ff; border-color:#2563eb; color:#fff;}
+  .nl-mode-btn.cur.xmode{background:#e4572e; border-color:#b23c17;}
+  /* ---- solitaire (ソリティア) ---- */
+  .so-top{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-bottom:12px;}
+  .so-tab{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; align-items:start;}
+  .so-col{min-height:60px;}
+  .so-card{
+    width:100%; aspect-ratio:5/7; background:#fff; border:2px solid #cbbfa5; border-radius:8px;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+    padding:3px 2px; color:var(--ink); font-weight:800; line-height:1.1;
+    user-select:none; -webkit-user-select:none; touch-action:manipulation; cursor:pointer;
+    position:relative;
+  }
+  .so-card .so-corner{align-self:flex-start; font-size:clamp(10px,3.4vw,17px); letter-spacing:-1px;}
+  .so-card .so-big{font-size:clamp(14px,5.2vw,26px); margin-top:2px;}
+  .so-card.red{color:#d33;}
+  .so-card.back{background:repeating-linear-gradient(45deg,#3a86ff 0 7px,#2b6cb0 7px 14px); border-color:#2b6cb0;}
+  .so-card.empty{
+    background:rgba(255,255,255,.45); border:2px dashed #c4b48d; color:#b3a888;
+    align-items:center; justify-content:center; font-size:clamp(13px,4.5vw,22px);
+  }
+  .so-card.sel{border-color:var(--blue); box-shadow:0 0 0 3px var(--blue); transform:translateY(-6px); z-index:3;}
+  .so-card.hint{border-color:#ff9800; box-shadow:0 0 0 3px #ffcc80,0 0 14px rgba(255,152,0,.8); z-index:3;}
+  /* 場札の重なり：カード幅に対する％マージンで帯だけ見せる（幅に連動して伸縮する） */
+  .so-tcard{margin-top:-106%;}
+  .so-tcard.down{margin-top:-124%;}
+  .so-tcard:first-child{margin-top:0;}
+  .so-msg{
+    text-align:center; font-size:16px; font-weight:700; color:#17457e; background:#eef6ff;
+    border:2px solid var(--blue); border-radius:12px; padding:8px 10px; margin-bottom:12px;
+    display:none;
+  }
+  .so-msg.show{display:block;}
+  .so-auto-wrap{margin-top:10px; display:none;}
+  .so-auto-wrap.show{display:block;}
+  #so-auto{width:100%; font-size:17px; font-weight:800; padding:12px;}
+  /* ---- minesweeper (マインスイーパ) ---- */
+  .mn-board{
+    display:grid; gap:2px; margin:6px auto 2px; background:#fdfaf0; border:3px solid #8a6b46;
+    border-radius:12px; padding:6px; user-select:none; -webkit-user-select:none; touch-action:none;
+  }
+  .mn-cell{
+    aspect-ratio:1/1; display:flex; align-items:center; justify-content:center;
+    font-weight:900; line-height:1; border-radius:5px; cursor:pointer;
+    background:#b7d99a; border:2px solid #8fbc72; box-shadow:inset 0 -3px 0 rgba(0,0,0,.12);
+    font-size:var(--mn-fs,18px); color:var(--ink);
+  }
+  .mn-cell.open{background:#fffdf4; border:1px solid #e0d6bd; box-shadow:none; cursor:default;}
+  .mn-cell.hit{background:#e4572e; border-color:#b23c17;}
+  .mn-cell.mine-shown{background:#fdecec;}
+  .mn-cell.n1{color:#2563eb;} .mn-cell.n2{color:#2e9e5b;} .mn-cell.n3{color:#e4572e;}
+  .mn-cell.n4{color:#6d28d9;} .mn-cell.n5{color:#b45309;} .mn-cell.n6{color:#0e7490;}
+  .mn-cell.n7{color:#374151;} .mn-cell.n8{color:#9ca3af;}
   .howto{font-size:14px; color:var(--sub); margin:8px 2px 0;}
   /* 遊び方・ルールのアコーディオン（初期は閉。開閉は .open クラスで切り替え、状態はJS変数で保持） */
   .howto-acc{margin:10px 0 4px; border:2px solid var(--line); border-radius:14px; background:#fffdf4; overflow:hidden;}
@@ -985,6 +1081,24 @@
       <span class="gc-status" id="home-sudoku-status"></span>
     </button>
 
+    <button class="game-card" id="go-nonogram">
+      <span class="gc-title">🎨 イラストロジック</span>
+      <span class="gc-desc">タテと ヨコの 数字を ヒントに マスを ぬると、かわいい 絵が 出てくるよ。まちがえたら ヒントボタンが 直してくれる。全8ステージ。</span>
+      <span class="gc-status" id="home-nonogram-status"></span>
+    </button>
+
+    <button class="game-card" id="go-solitaire">
+      <span class="gc-title">♠️ ソリティア</span>
+      <span class="gc-desc">トランプの ひとり遊び。場のカードは 赤と 黒を かわりばんこに 大きい順に 重ねて、組札に Aから Kまで そろえよう。ヒントも あるよ。</span>
+      <span class="gc-status" id="home-solitaire-status"></span>
+    </button>
+
+    <button class="game-card" id="go-mines">
+      <span class="gc-title">💣 マインスイーパ</span>
+      <span class="gc-desc">数字を ヒントに、地雷を ふまないように マスを 開けていく 懐かしい パズル。旗モードと ヒントで サポートするよ。</span>
+      <span class="gc-status" id="home-mines-status"></span>
+    </button>
+
     <button class="game-card" id="go-parking">
       <span class="gc-title">🚗 パーキングパズル</span>
       <span class="gc-desc">車を タップすると、向いている 方向に スーッと 出ていくよ。前が 空いている車から 順に 出して、ぜんぶ 出せたら クリア！ 全8ステージ。</span>
@@ -1260,6 +1374,165 @@
           <li>「💡 ヒント」を 押すと、まず 自分で 置いた 絵の 中に まちがいが あれば、それを 外してくれるよ。まちがいが なければ、空いている マスを 1つ 正しい絵で うめてくれるよ。ヒントで うまった マスは 緑色になって 青い ● マークが つき、変えられなくなるよ。</li>
           <li>「はじめから」で 今の 問題を 最初から やり直せるよ。</li>
           <li>「ちがう問題」で 同じステージの 別の問題に 変えられるよ。問題は いつも 答えが 1つだけに なるように 作っているよ。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ NONOGRAM ============ -->
+  <section id="scr-nonogram" class="screen">
+    <button class="back-btn" data-back>← ゲーム選択</button>
+    <h1 style="font-size:26px;">🎨 イラストロジック</h1>
+    <p class="lead">タテと ヨコの 数字は、その 列で「続けて ぬる マスの数」だよ。数字を 手がかりに マスを ぬっていくと、かわいい 絵が 出てくるよ。</p>
+
+    <div class="stage-row" id="nl-stage-row"></div>
+
+    <div class="banner good" id="nl-clear"></div>
+
+    <div class="panel">
+      <div class="sort-info">
+        <span id="nl-stage-name">ステージ 1</span>
+        <span id="nl-info"></span>
+      </div>
+      <div class="nl-board" id="nl-board"></div>
+      <div class="nl-modes">
+        <button class="nl-mode-btn" id="nl-mode-fill" type="button">🖌️ ぬる</button>
+        <button class="nl-mode-btn" id="nl-mode-x" type="button">✕ メモ</button>
+      </div>
+    </div>
+
+    <div class="sort-btns">
+      <button class="btn-undo" id="nl-undo">↩️ もどす</button>
+      <button class="btn-hint" id="nl-hint">💡 ヒント</button>
+      <button class="btn-restart" id="nl-restart">🔄 はじめから</button>
+    </div>
+    <p class="howto" id="nl-hint-count" style="text-align:center;">💡 ヒント： 0回</p>
+    <div class="howto-acc" data-howto="nonogram">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 目的</h4>
+        <ul>
+          <li>左と 上の 数字は、その 行・列で「続けて ぬる マスの数」。たとえば「3」なら 3マス 続けて ぬるよ。</li>
+          <li>数字が 2つ あるときは、その 順番で ぬって、間には 1マス以上 あけるよ。たとえば「2 1」なら、2マス ぬって、1マス以上 あけて、1マス ぬる。</li>
+          <li>ぜんぶの マスを 正しく ぬれたら、絵が 完成して クリア！ ステージは 全8つ。5×5から 始まって、7×7、10×10と だんだん 大きくなるよ。</li>
+        </ul>
+        <h4>👆 ぬり方</h4>
+        <ul>
+          <li>マスを タップすると ぬれるよ。もう一度 タップすると 消えるよ。</li>
+          <li>指で なぞると、続けて たくさん ぬれるよ。消すときも 同じように なぞれるよ。</li>
+          <li>「✕ メモ」に 切り替えると、ぬらないと 決めた マスに ✕ の メモが 付けられるよ。メモは 考えるための 印だから、まちがえても クリアには 関係ないよ。</li>
+        </ul>
+        <h4>🔢 数字の色</h4>
+        <ul>
+          <li>その 行・列の ぬり方が 数字と そろうと、数字が 薄くなるよ。「ここは できた」の 目印に してね。</li>
+        </ul>
+        <h4>↩️ こまったら</h4>
+        <ul>
+          <li>「↩️ もどす」で 直前の 操作を 1つ 取り消せるよ。</li>
+          <li>「💡 ヒント」を 押すと、まず まちがえて ぬった マスが あれば、それを 外してくれるよ。まちがいが なければ、正しい マスを 1つ 開けてくれるよ。ヒントで 開いた マスは 白い ● マークが ついて、変えられなくなるよ。</li>
+          <li>「はじめから」で 今の 問題を 最初から やり直せるよ。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SOLITAIRE ============ -->
+  <section id="scr-solitaire" class="screen">
+    <button class="back-btn" data-back>← ゲーム選択</button>
+    <h1 style="font-size:26px;">♠️ ソリティア</h1>
+    <p class="lead">組札（上の 4つの 置き場）に、Aから Kまで 同じマークどうしで 順番に そろえるのが 目的だよ。場のカードは 赤と 黒を かわりばんこに、大きい数から 小さい数へ 重ねていくよ。</p>
+
+    <div class="banner clear" id="so-clear"></div>
+
+    <div class="panel">
+      <div class="sort-info">
+        <span>ソリティア（クロンダイク）</span>
+        <span id="so-info"></span>
+      </div>
+      <div class="so-top" id="so-top"></div>
+      <div class="so-msg" id="so-msg"></div>
+      <div class="so-tab" id="so-tab"></div>
+      <div class="so-auto-wrap" id="so-auto-wrap">
+        <button class="btn-play" id="so-auto" type="button">✨ まとめて 組札へ</button>
+      </div>
+    </div>
+
+    <div class="sort-btns">
+      <button class="btn-undo" id="so-undo">↩️ もどす</button>
+      <button class="btn-hint" id="so-hint">💡 ヒント</button>
+      <button class="btn-new" id="so-new">🆕 新しいゲーム</button>
+    </div>
+    <p class="howto" id="so-stats" style="text-align:center;"></p>
+    <div class="howto-acc" data-howto="solitaire">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 目的</h4>
+        <ul>
+          <li>上の 4つの 置き場（組札）に、A→2→3…→K の 順で、同じマークどうし そろえていくよ。4つ 全部 そろったら クリア！</li>
+        </ul>
+        <h4>👆 動かし方</h4>
+        <ul>
+          <li>動かしたい カードを タップして 選んでから、置きたい 場所を タップするよ。場のカードは、表向きの カードが 何枚も 重なっていたら、束ごと 動かせるよ。</li>
+          <li>場では「赤のカードの 次は 黒、黒の 次は 赤」と かわりばんこに、大きい数から 小さい数へ 重ねていくよ。たとえば 黒の 8 には 赤の 7 が 置けるよ。</li>
+          <li>空っぽに なった 列に 置けるのは K だけだよ。</li>
+          <li>山札を タップすると、捨て札に 1枚 めくれるよ。山札が 無くなったら、捨て札を タップすると 裏返して 山札に 戻せるよ。</li>
+          <li>選んだ カードを もう一度 タップすると、組札へ 置けるときは 自動で 置いてくれるよ。</li>
+        </ul>
+        <h4>↩️ こまったら</h4>
+        <ul>
+          <li>「↩️ もどす」で 直前の 操作を 1つ 取り消せるよ。</li>
+          <li>「💡 ヒント」を 押すと、今できる 手を 1つ、関係する カードを 光らせて 教えてくれるよ。手が 無いときは、山札を めくることや、詰んでしまった 可能性を 正直に 教えてくれるよ。</li>
+          <li>場のカードが 全部 表向きに なると、「✨ まとめて 組札へ」ボタンが 出てくるよ。押すと 組札へ 自動で どんどん 送ってくれるよ。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MINESWEEPER ============ -->
+  <section id="scr-mines" class="screen">
+    <button class="back-btn" data-back>← ゲーム選択</button>
+    <h1 style="font-size:26px;">💣 マインスイーパ</h1>
+    <p class="lead">開けた マスの 数字は、まわり 8マスに ある 地雷の 数だよ。地雷を ふまないように、地雷以外の マスを 全部 開けたら クリア！ 最初の タップでは 絶対に 地雷を ふまないよ。</p>
+
+    <div class="stage-row" id="mn-diff-row"></div>
+
+    <div class="banner" id="mn-banner"></div>
+
+    <div class="panel">
+      <div class="sort-info">
+        <span id="mn-mines-left">💣 あと 10こ</span>
+        <span id="mn-time">⏱️ 0秒</span>
+      </div>
+      <div class="mn-board" id="mn-board"></div>
+      <div class="nl-modes">
+        <button class="nl-mode-btn" id="mn-mode-open" type="button">👆 ひらく</button>
+        <button class="nl-mode-btn" id="mn-mode-flag" type="button">🚩 旗モード</button>
+      </div>
+    </div>
+
+    <div class="sort-btns">
+      <button class="btn-hint" id="mn-hint">💡 ヒント</button>
+      <button class="btn-new" id="mn-new">🆕 新しいゲーム</button>
+    </div>
+    <p class="howto" id="mn-hint-count" style="text-align:center;">💡 ヒント： 0回</p>
+    <div class="howto-acc" data-howto="minesweeper">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 目的</h4>
+        <ul>
+          <li>地雷が 隠れている マスを ふまないように、地雷以外の マスを 全部 開けたら クリア！ かかった 時間が 記録されるよ。</li>
+          <li>開けた マスの 数字は、その マスの まわり 8マスに 地雷が いくつ あるか、という ヒントだよ。数字が 無い マスは、まわりに 地雷が 1つも 無いから、まわりも まとめて 開くよ。</li>
+        </ul>
+        <h4>👆 開け方・旗の立て方</h4>
+        <ul>
+          <li>マスを タップすると 開くよ。最初の タップでは、その マスと まわりには 地雷が 無いから、安心して 始めてね。</li>
+          <li>「地雷が ありそう」と 思う マスには 旗を 立てよう。「🚩 旗モード」に 切り替えて タップするか、マスを 長押しすると 旗が 立つよ。旗を 立てた マスは タップしても 開かないよ。</li>
+          <li>上の「💣 あと ○こ」は、地雷の 数から 立てた 旗の 数を 引いた 目安だよ。</li>
+        </ul>
+        <h4>💡 こまったら</h4>
+        <ul>
+          <li>「💡 ヒント」を 押すと、まず まちがえた 旗（地雷じゃない マスに 立てた旗）が あれば、それを 全部 外してくれるよ。まちがいが 無ければ、安全な マスを 1つ 開けてくれるよ。どちらの 動きも ヒント 1回分として 数えるよ。</li>
+          <li>難易度は 上の ボタンで 変えられるよ。変えると 新しい ゲームが 始まるよ。</li>
         </ul>
       </div>
     </div>
@@ -2310,6 +2583,9 @@ function defaultSave(){
     pipe: { cleared: {} },
     sokoban: { cleared: {} },
     sudoku: { cleared: {} },
+    nonogram: { cleared: {} },
+    solitaire: { wins: 0, games: 0 },
+    mines: { best: {} },
     parking: { cleared: {} },
     cblocks: { cleared: {} },
     tower: { cleared: {}, randomClears: 0 },
@@ -2367,6 +2643,16 @@ if(!save.sokoban.cleared) save.sokoban.cleared = {};
 /* 絵数独の記録（旧セーブには無いので補完する） */
 if(!save.sudoku) save.sudoku = { cleared: {} };
 if(!save.sudoku.cleared) save.sudoku.cleared = {};
+/* イラストロジックの記録（旧セーブには無いので補完する） */
+if(!save.nonogram) save.nonogram = { cleared: {} };
+if(!save.nonogram.cleared) save.nonogram.cleared = {};
+/* ソリティアの記録（旧セーブには無いので補完する） */
+if(!save.solitaire) save.solitaire = { wins: 0, games: 0 };
+if(typeof save.solitaire.wins !== "number") save.solitaire.wins = 0;
+if(typeof save.solitaire.games !== "number") save.solitaire.games = 0;
+/* マインスイーパの記録（旧セーブには無いので補完する） */
+if(!save.mines) save.mines = { best: {} };
+if(!save.mines.best) save.mines.best = {};
 /* パーキングパズルの記録（旧セーブには無いので補完する） */
 if(!save.parking) save.parking = { cleared: {} };
 if(!save.parking.cleared) save.parking.cleared = {};
@@ -10452,6 +10738,1273 @@ $("go-sudoku").addEventListener("click", function(){
   if(!sdState.hasPuzzle) sdStartStage(1); else sdRender();
 });
 
+/* ================= NONOGRAM（イラストロジック） =================
+   行と列の数字ヒントを手がかりにマスを塗ると絵が浮かび上がる定番パズル。
+   ステージは固定のドット絵題材（全ステージ「数字ヒントから解が1つだけに
+   定まる」ことを検証済み）。数字ヒントは正解データから自動計算する。
+   マスの状態は 0=空き・1=ぬった・2=✕メモ。セルは cell = y*w+x。
+   ヒントボタンは絵数独と同仕様：自分で塗ったマスに間違い（正解では空きの
+   マスを塗っている）があれば、まずその間違った塗りを全部外す。間違いが
+   なければ正解のマスを1つ開けて固定マス扱いにする。どちらの動作も
+   ヒント使用1回として数える。✕メモは考えるための印なので、間違いの
+   訂正対象にもクリア判定にも含めない。 */
+var NL_STAGES = [
+  { name:"ハート", emoji:"❤️", color:"#e63946", pic:[
+    "##.##",
+    "#####",
+    "#####",
+    ".###.",
+    "..#.."
+  ]},
+  { name:"ほし", emoji:"⭐", color:"#f4a900", pic:[
+    "..#..",
+    ".###.",
+    "#####",
+    ".###.",
+    ".#.#."
+  ]},
+  { name:"ねこ", emoji:"🐱", color:"#f28c28", pic:[
+    "#.....#",
+    "##...##",
+    "#######",
+    "#######",
+    "##.#.##",
+    "#######",
+    ".#####."
+  ]},
+  { name:"さかな", emoji:"🐟", color:"#3a86ff", pic:[
+    "..##.#.",
+    ".######",
+    "##.####",
+    "#######",
+    "##.####",
+    ".######",
+    "..##.#."
+  ]},
+  { name:"くるま", emoji:"🚗", color:"#d64541", pic:[
+    "..###..",
+    ".#####.",
+    "#######",
+    "#######",
+    "#######",
+    ".#...#.",
+    ".#...#."
+  ]},
+  { name:"うさぎ", emoji:"🐰", color:"#fb6f92", pic:[
+    ".##....##.",
+    ".##....##.",
+    ".##....##.",
+    ".########.",
+    "##########",
+    "##.####.##",
+    "##########",
+    "##########",
+    ".########.",
+    "..######.."
+  ]},
+  { name:"おうち", emoji:"🏠", color:"#b5651d", pic:[
+    "....##....",
+    "...####...",
+    "..######..",
+    ".########.",
+    "##########",
+    ".########.",
+    ".#.####.#.",
+    ".###..###.",
+    ".###..###.",
+    ".###..###."
+  ]},
+  { name:"ロケット", emoji:"🚀", color:"#8338ec", pic:[
+    "....##....",
+    "...####...",
+    "...####...",
+    "..######..",
+    "..##..##..",
+    "..######..",
+    "..######..",
+    ".########.",
+    ".##.##.##.",
+    "....##...."
+  ]}
+];
+var nlState = {
+  stage: 1, w: 0, h: 0,
+  sol: [],          /* 正解：0/1 の配列 */
+  grid: [],         /* 現在：0=空き・1=ぬった・2=✕メモ */
+  rowClues: [], colClues: [],
+  mode: 1,          /* 1=ぬる・2=✕メモ */
+  clearedNow: false, hasPuzzle: false,
+  history: [],      /* もどす用：[{cell, prev}, ...] の配列（1操作=1要素。ドラッグは複数マスを1要素にまとめる） */
+  hinted: {},       /* ヒントで開いたマス（固定マス扱い） */
+  hintsUsed: 0
+};
+var nlCellEls = []; /* 描画済みマス要素（ドラッグ中の部分更新用） */
+var nlDrag = null;  /* ドラッグ中：{action, fromState, entry, visited} */
+/* 0/1 の並びから「続けて塗るマスの数」の一覧を作る。塗りが無ければ [0] */
+function nlRunsOf(bits){
+  var out = [], run = 0, i;
+  for(i = 0; i < bits.length; i++){
+    if(bits[i]) run++;
+    else if(run){ out.push(run); run = 0; }
+  }
+  if(run) out.push(run);
+  return out.length ? out : [0];
+}
+function nlArrEq(a, b){
+  if(a.length !== b.length) return false;
+  for(var i = 0; i < a.length; i++) if(a[i] !== b[i]) return false;
+  return true;
+}
+function nlStartStage(stage){
+  nlState.stage = stage;
+  var def = NL_STAGES[stage - 1];
+  nlState.w = def.pic[0].length;
+  nlState.h = def.pic.length;
+  nlState.sol = [];
+  var x, y;
+  for(y = 0; y < nlState.h; y++)
+    for(x = 0; x < nlState.w; x++)
+      nlState.sol.push(def.pic[y].charAt(x) === "#" ? 1 : 0);
+  /* 数字ヒントは正解データから自動計算する */
+  nlState.rowClues = [];
+  for(y = 0; y < nlState.h; y++){
+    var rowBits = [];
+    for(x = 0; x < nlState.w; x++) rowBits.push(nlState.sol[y * nlState.w + x]);
+    nlState.rowClues.push(nlRunsOf(rowBits));
+  }
+  nlState.colClues = [];
+  for(x = 0; x < nlState.w; x++){
+    var colBits = [];
+    for(y = 0; y < nlState.h; y++) colBits.push(nlState.sol[y * nlState.w + x]);
+    nlState.colClues.push(nlRunsOf(colBits));
+  }
+  nlState.grid = [];
+  for(var i = 0; i < nlState.w * nlState.h; i++) nlState.grid.push(0);
+  nlState.hinted = {};
+  nlState.history = [];
+  nlState.hintsUsed = 0;
+  nlState.clearedNow = false;
+  nlState.hasPuzzle = true;
+  nlDrag = null;
+  nlRender();
+}
+function nlRestart(){
+  if(!nlState.hasPuzzle) return;
+  for(var i = 0; i < nlState.grid.length; i++) nlState.grid[i] = 0;
+  nlState.hinted = {};
+  nlState.history = [];
+  nlState.hintsUsed = 0;
+  nlState.clearedNow = false;
+  nlDrag = null;
+  nlRender();
+}
+/* 完成判定：塗りマス（状態1）の集合が正解と完全一致したときだけクリア。
+   ✕メモ（状態2）は判定に含めない */
+function nlCheckClear(){
+  if(!nlState.hasPuzzle) return false;
+  for(var i = 0; i < nlState.grid.length; i++)
+    if((nlState.grid[i] === 1) !== (nlState.sol[i] === 1)) return false;
+  return true;
+}
+function nlAfterChange(){
+  if(!nlState.clearedNow && nlCheckClear()){
+    nlState.clearedNow = true;
+    if(!save.nonogram) save.nonogram = { cleared: {} };
+    if(!save.nonogram.cleared) save.nonogram.cleared = {};
+    save.nonogram.cleared[nlState.stage] = true;
+    persist();
+    gsSfx("win");
+    var def = NL_STAGES[nlState.stage - 1];
+    gsCelebrate("🎉 クリア！", def.emoji + " 「" + def.name + "」の 絵が できたよ！");
+  }
+  nlRender();
+}
+/* その行（列）の現在の塗り方が数字ヒントとそろっているか（数字を薄くする判定） */
+function nlRowDone(y){
+  var bits = [];
+  for(var x = 0; x < nlState.w; x++) bits.push(nlState.grid[y * nlState.w + x] === 1 ? 1 : 0);
+  return nlArrEq(nlRunsOf(bits), nlState.rowClues[y]);
+}
+function nlColDone(x){
+  var bits = [];
+  for(var y = 0; y < nlState.h; y++) bits.push(nlState.grid[y * nlState.w + x] === 1 ? 1 : 0);
+  return nlArrEq(nlRunsOf(bits), nlState.colClues[x]);
+}
+/* ドラッグ操作：最初に触れたマスで「塗る／消す」を決める。
+   今のモードと同じ状態のマスから始めたら、その状態だけを消していく。
+   違う状態から始めたら、モードの状態に塗り替えていく。
+   1回のドラッグで同じマスは1回だけ処理する（往復で反転しないように）。 */
+function nlDragStart(cell){
+  if(!nlState.hasPuzzle || nlState.clearedNow) return;
+  if(nlState.hinted[cell]) return;
+  var from = nlState.grid[cell];
+  var action = (from === nlState.mode) ? 0 : nlState.mode;
+  nlDrag = { action: action, fromState: from, entry: [], visited: {} };
+  if(action === 1) gsSfx("place");
+  nlDragCell(cell);
+}
+function nlDragCell(cell){
+  if(!nlDrag) return;
+  if(cell < 0 || cell >= nlState.grid.length) return;
+  if(nlDrag.visited[cell]) return;
+  nlDrag.visited[cell] = true;
+  if(nlState.hinted[cell]) return;
+  if(nlDrag.action === 0){
+    if(nlState.grid[cell] !== nlDrag.fromState) return;
+  } else if(nlState.grid[cell] === nlDrag.action) return;
+  nlDrag.entry.push({ cell: cell, prev: nlState.grid[cell] });
+  nlState.grid[cell] = nlDrag.action;
+  nlPaintCell(cell);
+}
+function nlDragEnd(){
+  if(!nlDrag) return;
+  if(nlDrag.entry.length) nlState.history.push(nlDrag.entry);
+  nlDrag = null;
+  nlAfterChange();
+}
+/* 直前の操作（タップ／ドラッグ／ヒントの訂正）を1つ取り消す。固定マスは対象外 */
+function nlUndo(){
+  if(!nlState.hasPuzzle || nlState.clearedNow) return false;
+  var entry = nlState.history.pop();
+  if(!entry) return false;
+  for(var i = entry.length - 1; i >= 0; i--){
+    if(nlState.hinted[entry[i].cell]) continue;
+    nlState.grid[entry[i].cell] = entry[i].prev;
+  }
+  nlRender();
+  return true;
+}
+/* ヒント（絵数独と同仕様）：自分で塗ったマスに間違い（正解では空きのマスを
+   塗っている）があれば、まずその間違った塗りを全部外す。間違いがなければ、
+   正解のマスを1つ開けて固定マス扱いにする。どちらの動作もヒント使用1回
+   として数える。✕メモは間違いとして扱わない（メモは自由に付けてよい） */
+function nlHint(){
+  if(!nlState.hasPuzzle || nlState.clearedNow) return false;
+  var wrongs = [], targets = [], i;
+  for(i = 0; i < nlState.grid.length; i++){
+    if(nlState.hinted[i]) continue;
+    if(nlState.grid[i] === 1 && nlState.sol[i] === 0) wrongs.push(i);
+    else if(nlState.grid[i] !== 1 && nlState.sol[i] === 1) targets.push(i);
+  }
+  if(wrongs.length){
+    var entry = [];
+    for(i = 0; i < wrongs.length; i++){
+      entry.push({ cell: wrongs[i], prev: nlState.grid[wrongs[i]] });
+      nlState.grid[wrongs[i]] = 0;
+    }
+    nlState.history.push(entry);
+    nlState.hintsUsed++;
+    nlAfterChange();
+    return true;
+  }
+  if(!targets.length) return false;
+  var cell = targets[Math.floor(Math.random() * targets.length)];
+  nlState.grid[cell] = 1;
+  nlState.hinted[cell] = true;
+  nlState.hintsUsed++;
+  /* ヒントで固定されたマスの過去の操作は、もどす対象から外す */
+  nlState.history = nlState.history.map(function(en){
+    return en.filter(function(ch){ return ch.cell !== cell; });
+  }).filter(function(en){ return en.length; });
+  gsSfx("place");
+  nlAfterChange();
+  return true;
+}
+function nlSetMode(m){
+  nlState.mode = m;
+  nlRender();
+}
+/* マス1つの見た目を現在の状態に合わせる（全体描画とドラッグ中の部分更新で共用） */
+function nlPaintCell(cell){
+  var el = nlCellEls[cell];
+  if(!el) return;
+  var x = cell % nlState.w, y = Math.floor(cell / nlState.w);
+  var cls = "nl-cell";
+  if(nlState.grid[cell] === 1) cls += " filled";
+  if(x % 5 === 4 && x !== nlState.w - 1) cls += " brd-r";
+  if(y % 5 === 4 && y !== nlState.h - 1) cls += " brd-b";
+  el.className = cls;
+  el.textContent = (!nlState.clearedNow && nlState.grid[cell] === 2) ? "✕" : "";
+  if(nlState.hinted[cell]){
+    var mk = document.createElement("span");
+    mk.className = "nl-fixed-mark";
+    el.appendChild(mk);
+  }
+}
+function nlRenderStageRow(){
+  var row = $("nl-stage-row");
+  if(!row) return;
+  row.innerHTML = "";
+  for(var s = 1; s <= NL_STAGES.length; s++){
+    (function(s){
+      var def = NL_STAGES[s - 1];
+      var b = document.createElement("button");
+      b.className = "stage-btn" + (s === nlState.stage ? " cur" : "");
+      var cleared = save.nonogram && save.nonogram.cleared[s];
+      b.innerHTML = (cleared ? "✅ " : "") + "ステージ" + s +
+        '<span class="best">' + def.pic[0].length + "×" + def.pic.length + "・" + def.name + "</span>";
+      b.addEventListener("click", function(){ nlStartStage(s); });
+      row.appendChild(b);
+    })(s);
+  }
+}
+function nlRender(){
+  nlRenderStageRow();
+  var def = NL_STAGES[nlState.stage - 1];
+  $("nl-stage-name").textContent = "ステージ " + nlState.stage + "（" + nlState.w + "×" + nlState.h + "・" + def.name + "）";
+  var filled = 0, total = 0, i;
+  for(i = 0; i < nlState.grid.length; i++){
+    if(nlState.grid[i] === 1) filled++;
+    if(nlState.sol[i]) total++;
+  }
+  $("nl-info").textContent = nlState.clearedNow ? "クリア！" : "ぬった マス： " + filled + " / " + total;
+  var board = $("nl-board");
+  board.style.gridTemplateColumns = "auto repeat(" + nlState.w + ", 1fr)";
+  if(board.style && typeof board.style.setProperty === "function")
+    board.style.setProperty("--nl-color", def.color);
+  board.innerHTML = "";
+  nlCellEls = [];
+  var corner = document.createElement("div");
+  corner.className = "nl-corner";
+  corner.textContent = def.emoji;
+  board.appendChild(corner);
+  var x, y;
+  for(x = 0; x < nlState.w; x++){
+    var cc = document.createElement("div");
+    cc.className = "nl-clue-col" + (nlColDone(x) ? " nl-clue-done" : "");
+    nlState.colClues[x].forEach(function(n){
+      var s = document.createElement("span");
+      s.textContent = n;
+      cc.appendChild(s);
+    });
+    board.appendChild(cc);
+  }
+  for(y = 0; y < nlState.h; y++){
+    var rc = document.createElement("div");
+    rc.className = "nl-clue-row" + (nlRowDone(y) ? " nl-clue-done" : "");
+    nlState.rowClues[y].forEach(function(n){
+      var s2 = document.createElement("span");
+      s2.textContent = n;
+      rc.appendChild(s2);
+    });
+    board.appendChild(rc);
+    for(x = 0; x < nlState.w; x++){
+      (function(cell){
+        var d = document.createElement("div");
+        if(d.dataset) d.dataset.nlCell = cell;
+        board.appendChild(d);
+        nlCellEls[cell] = d;
+        nlPaintCell(cell);
+      })(y * nlState.w + x);
+    }
+  }
+  /* 数字と✕の大きさをマス幅に合わせる（実ブラウザのみ。スタブ環境では CSS の既定値を使う） */
+  if(board.style && typeof board.style.setProperty === "function"){
+    var bw2 = board.clientWidth || 0;
+    if(bw2 > 0){
+      var cellPx = (bw2 - 12) / (nlState.w + 1.6);
+      board.style.setProperty("--nl-cfs", Math.max(9, Math.min(15, Math.floor(cellPx * 0.42))) + "px");
+      board.style.setProperty("--nl-xfs", Math.max(11, Math.floor(cellPx * 0.58)) + "px");
+    }
+  }
+  /* モード切り替えボタンの選択状態 */
+  var mf = $("nl-mode-fill"), mx = $("nl-mode-x");
+  if(mf) mf.className = "nl-mode-btn" + (nlState.mode === 1 ? " cur" : "");
+  if(mx) mx.className = "nl-mode-btn" + (nlState.mode === 2 ? " cur xmode" : "");
+  var undoBtn = $("nl-undo");
+  if(undoBtn) undoBtn.disabled = !nlState.history.length || nlState.clearedNow;
+  var hintBtn = $("nl-hint");
+  if(hintBtn) hintBtn.disabled = nlState.clearedNow;
+  var hintCount = $("nl-hint-count");
+  if(hintCount) hintCount.textContent = "💡 ヒント： " + nlState.hintsUsed + "回";
+  var clearEl = $("nl-clear");
+  if(nlState.clearedNow){
+    clearEl.className = "banner good show";
+    clearEl.innerHTML = "🎉 クリア！ " + def.emoji + " 「" + def.name + "」の 絵が 完成したよ！" +
+      (nlState.stage < NL_STAGES.length
+        ? ' <button id="nl-next" style="background:#2e9e5b;color:#fff;font-weight:800;padding:10px 18px;font-size:16px;margin-left:6px;">つぎのステージ →</button>'
+        : " ぜんぶのステージ クリア おめでとう！🏆");
+    var nx = $("nl-next");
+    if(nx) nx.addEventListener("click", function(){ nlStartStage(nlState.stage + 1); });
+  } else {
+    clearEl.className = "banner good";
+    clearEl.innerHTML = "";
+  }
+}
+$("nl-undo").addEventListener("click", function(){ nlUndo(); });
+$("nl-hint").addEventListener("click", function(){ nlHint(); });
+$("nl-restart").addEventListener("click", function(){ nlRestart(); });
+$("nl-mode-fill").addEventListener("click", function(){ nlSetMode(1); });
+$("nl-mode-x").addEventListener("click", function(){ nlSetMode(2); });
+/* タップ＆ドラッグ操作：盤をなぞると続けて塗れる。
+   pointerdown の対象はマス自身、pointermove はタッチの暗黙キャプチャで
+   対象が固定されるため elementFromPoint で指の下のマスを取り直す */
+(function(){
+  var board = $("nl-board");
+  if(!board) return;
+  function cellFromTarget(el){
+    while(el && el !== board){
+      if(el.dataset && el.dataset.nlCell !== undefined) return parseInt(el.dataset.nlCell, 10);
+      el = el.parentNode;
+    }
+    return -1;
+  }
+  board.addEventListener("pointerdown", function(e){
+    if(e.preventDefault) e.preventDefault();
+    var cell = cellFromTarget(e.target);
+    if(cell >= 0) nlDragStart(cell);
+  });
+  board.addEventListener("pointermove", function(e){
+    if(!nlDrag) return;
+    if(!document.elementFromPoint) return;
+    var cell = cellFromTarget(document.elementFromPoint(e.clientX, e.clientY));
+    if(cell >= 0) nlDragCell(cell);
+  });
+  document.addEventListener("pointerup", function(){ nlDragEnd(); });
+  document.addEventListener("pointercancel", function(){ nlDragEnd(); });
+})();
+$("go-nonogram").addEventListener("click", function(){
+  showScreen("scr-nonogram");
+  if(!nlState.hasPuzzle) nlStartStage(1); else nlRender();
+});
+
+/* ================= SOLITAIRE（ソリティア／クロンダイク） =================
+   定番のクロンダイク。場札7列（各列いちばん上だけ表向き）、山札は1枚めくり。
+   操作はタップ→タップ：動かしたいカード（束）を選んでから置き先をタップする。
+   選んだカードをもう一度タップすると、組札へ自動で移せるか試す。
+   もどすはスナップショット方式（手を進める前に状態を丸ごと保存する）。
+   ヒントは合法手を列挙して優先順に1つ提示し、関係するカードを光らせる。
+   手が無ければ山札をめくる案内、山札も尽きていれば詰みの可能性を正直に伝える。
+   場札が全部表向きになったら「まとめて組札へ」（オートコンプリート）を出す。 */
+function soNewState(){
+  return {
+    stock: [], waste: [], found: [[], [], [], []], tab: [[], [], [], [], [], [], []],
+    sel: null,          /* {type:"waste"|"tab"|"found", col, idx} 選択中の束の起点 */
+    history: [], won: false, playing: false, moves: 0,
+    hintIds: {}, hintText: "", autoTimer: null
+  };
+}
+var soState = soNewState();
+function soIsRed(c){ return SUIT_RED[c.s]; }
+function soSaveRef(){
+  if(!save.solitaire) save.solitaire = { wins: 0, games: 0 };
+  if(typeof save.solitaire.wins !== "number") save.solitaire.wins = 0;
+  if(typeof save.solitaire.games !== "number") save.solitaire.games = 0;
+  return save.solitaire;
+}
+function soSnapshot(){
+  return JSON.stringify({ stock: soState.stock, waste: soState.waste,
+    found: soState.found, tab: soState.tab, moves: soState.moves });
+}
+function soPushHistory(){
+  soState.history.push(soSnapshot());
+  if(soState.history.length > 300) soState.history.shift();
+}
+function soRestore(json){
+  var d = JSON.parse(json);
+  soState.stock = d.stock; soState.waste = d.waste;
+  soState.found = d.found; soState.tab = d.tab; soState.moves = d.moves;
+  soState.sel = null; soState.hintIds = {}; soState.hintText = "";
+}
+function soStopAuto(){
+  if(soState.autoTimer){ clearInterval(soState.autoTimer); soState.autoTimer = null; }
+}
+function soNewGame(){
+  soStopAuto();
+  var deck = shuffledDeck(false);
+  var st = soNewState();
+  var col, k, card, i;
+  for(col = 0; col < 7; col++){
+    for(k = 0; k <= col; k++){
+      card = deck.pop();
+      card.up = (k === col);
+      st.tab[col].push(card);
+    }
+  }
+  for(i = 0; i < deck.length; i++) deck[i].up = false;
+  st.stock = deck;
+  st.playing = true;
+  soState = st;
+  soSaveRef().games++;
+  persist();
+  soRender();
+}
+/* ---- 移動ルール ---- */
+function soCanFound(card, f){
+  var p = soState.found[f];
+  if(!p.length) return card.r === 1;
+  var top = p[p.length - 1];
+  return card.s === top.s && card.r === top.r + 1;
+}
+function soCanTab(card, col){
+  var p = soState.tab[col];
+  if(!p.length) return card.r === 13;
+  var top = p[p.length - 1];
+  return !!top.up && soIsRed(top) !== soIsRed(card) && top.r === card.r + 1;
+}
+/* 選択中の束（カード配列）を返す。無効な選択なら null */
+function soSelCards(){
+  var sel = soState.sel;
+  if(!sel) return null;
+  if(sel.type === "waste"){
+    return soState.waste.length ? [soState.waste[soState.waste.length - 1]] : null;
+  }
+  if(sel.type === "found"){
+    var p = soState.found[sel.col];
+    return p.length ? [p[p.length - 1]] : null;
+  }
+  var t = soState.tab[sel.col];
+  if(sel.idx < 0 || sel.idx >= t.length || !t[sel.idx].up) return null;
+  return t.slice(sel.idx);
+}
+function soRemoveSel(){
+  var sel = soState.sel;
+  var cards = soSelCards();
+  if(sel.type === "waste") soState.waste.pop();
+  else if(sel.type === "found") soState.found[sel.col].pop();
+  else soState.tab[sel.col].splice(sel.idx);
+  return cards;
+}
+/* 移動後の共通処理：場札の新しい一番上が裏向きなら表にし、勝利判定と再描画 */
+function soAfterMove(){
+  for(var col = 0; col < 7; col++){
+    var t = soState.tab[col];
+    if(t.length && !t[t.length - 1].up){ t[t.length - 1].up = true; gsSfx("place"); }
+  }
+  soState.sel = null;
+  soState.hintIds = {}; soState.hintText = "";
+  soState.moves++;
+  soCheckWin();
+  soRender();
+}
+function soTryMoveToTab(col){
+  var cards = soSelCards();
+  if(!cards) return false;
+  if(soState.sel.type === "tab" && soState.sel.col === col) return false;
+  if(!soCanTab(cards[0], col)) return false;
+  soPushHistory();
+  var mv = soRemoveSel();
+  for(var i = 0; i < mv.length; i++) soState.tab[col].push(mv[i]);
+  gsSfx("play");
+  soAfterMove();
+  return true;
+}
+function soTryMoveToFound(f){
+  var cards = soSelCards();
+  if(!cards || cards.length !== 1) return false;
+  if(soState.sel.type === "found" && soState.sel.col === f) return false;
+  if(!soCanFound(cards[0], f)) return false;
+  soPushHistory();
+  var mv = soRemoveSel();
+  soState.found[f].push(mv[0]);
+  gsSfx("play");
+  soAfterMove();
+  return true;
+}
+/* 選択中の1枚を、置ける組札へ自動で移す（ダブルタップ相当） */
+function soTryAutoFound(){
+  var cards = soSelCards();
+  if(!cards || cards.length !== 1) return false;
+  for(var f = 0; f < 4; f++){
+    if(soState.sel.type === "found" && soState.sel.col === f) continue;
+    if(soCanFound(cards[0], f)) return soTryMoveToFound(f);
+  }
+  return false;
+}
+/* ---- タップ操作 ---- */
+function soClickStock(){
+  if(!soState.playing || soState.won) return;
+  soStopAuto();
+  var i, c;
+  if(soState.stock.length){
+    soPushHistory();
+    c = soState.stock.pop();
+    c.up = true;
+    soState.waste.push(c);
+    soState.sel = null; soState.hintIds = {}; soState.hintText = "";
+    soState.moves++;
+    gsSfx("place");
+    soRender();
+  } else if(soState.waste.length){
+    soPushHistory();
+    var w = soState.waste.reverse();
+    for(i = 0; i < w.length; i++) w[i].up = false;
+    soState.stock = w;
+    soState.waste = [];
+    soState.sel = null; soState.hintIds = {}; soState.hintText = "";
+    soState.moves++;
+    gsSfx("pass");
+    soRender();
+  }
+}
+function soSelect(sel){
+  soState.sel = sel;
+  soState.hintIds = {}; soState.hintText = "";
+  gsSfx("place");
+  soRender();
+}
+function soClickWaste(){
+  if(!soState.playing || soState.won || !soState.waste.length) return;
+  soStopAuto();
+  if(soState.sel && soState.sel.type === "waste"){
+    if(!soTryAutoFound()){ soState.sel = null; soRender(); }
+    return;
+  }
+  soSelect({ type: "waste", col: -1, idx: 0 });
+}
+function soClickFound(f){
+  if(!soState.playing || soState.won) return;
+  soStopAuto();
+  if(soState.sel){
+    if(soTryMoveToFound(f)) return;
+    if(soState.found[f].length){
+      soState.sel = { type: "found", col: f, idx: soState.found[f].length - 1 };
+      soRender();
+    }
+    return;
+  }
+  if(soState.found[f].length)
+    soSelect({ type: "found", col: f, idx: soState.found[f].length - 1 });
+}
+function soClickTab(col, idx){
+  if(!soState.playing || soState.won) return;
+  soStopAuto();
+  var t = soState.tab[col];
+  var card = t[idx];
+  if(!card || !card.up) return;
+  var isTop = idx === t.length - 1;
+  if(soState.sel){
+    /* まず置き先として試す（列の一番上のカードをタップしたときだけ） */
+    if(isTop && soTryMoveToTab(col)) return;
+    /* 同じ束をもう一度タップ → 組札へ自動移動を試し、ダメなら選択解除 */
+    if(soState.sel.type === "tab" && soState.sel.col === col && soState.sel.idx === idx){
+      if(!soTryAutoFound()){ soState.sel = null; soRender(); }
+      return;
+    }
+    soSelect({ type: "tab", col: col, idx: idx });
+    return;
+  }
+  soSelect({ type: "tab", col: col, idx: idx });
+}
+function soClickTabEmpty(col){
+  if(!soState.playing || soState.won) return;
+  soStopAuto();
+  if(soState.sel) soTryMoveToTab(col);
+}
+/* ---- 勝利・オートコンプリート ---- */
+function soFoundCount(){
+  var n = 0;
+  for(var f = 0; f < 4; f++) n += soState.found[f].length;
+  return n;
+}
+function soCheckWin(){
+  if(soState.won) return;
+  if(soFoundCount() === 52){
+    soState.won = true;
+    soStopAuto();
+    soSaveRef().wins++;
+    persist();
+    gsSfx("win");
+    gsCelebrate("🎉 クリア！", "ソリティアを 完成させたよ！🏆");
+  }
+}
+function soAllRevealed(){
+  for(var col = 0; col < 7; col++)
+    for(var i = 0; i < soState.tab[col].length; i++)
+      if(!soState.tab[col][i].up) return false;
+  return true;
+}
+function soAutoAvailable(){
+  return soState.playing && !soState.won && soFoundCount() < 52 && soAllRevealed();
+}
+function soAutoStep(){
+  if(!soState.playing || soState.won){ soStopAuto(); return; }
+  /* 組札へ移せる一番小さいカードを探す（捨て札→場札の順に候補を見る） */
+  var best = null, col, f;
+  function consider(card, fromType, c){
+    if(!card) return;
+    for(var ff = 0; ff < 4; ff++){
+      if(soCanFound(card, ff)){
+        if(!best || card.r < best.card.r) best = { card: card, fromType: fromType, col: c, f: ff };
+        break;
+      }
+    }
+  }
+  if(soState.waste.length) consider(soState.waste[soState.waste.length - 1], "waste", -1);
+  for(col = 0; col < 7; col++){
+    var t = soState.tab[col];
+    if(t.length) consider(t[t.length - 1], "tab", col);
+  }
+  if(best){
+    if(best.fromType === "waste") soState.waste.pop();
+    else soState.tab[best.col].pop();
+    soState.found[best.f].push(best.card);
+    soState.moves++;
+    gsSfx("play");
+    soCheckWin();
+    soRender();
+    return;
+  }
+  if(soState.stock.length){
+    var c = soState.stock.pop();
+    c.up = true;
+    soState.waste.push(c);
+    soRender();
+    return;
+  }
+  if(soState.waste.length){
+    var w = soState.waste.reverse(), i;
+    for(i = 0; i < w.length; i++) w[i].up = false;
+    soState.stock = w;
+    soState.waste = [];
+    soRender();
+    return;
+  }
+  soStopAuto();
+}
+function soStartAuto(){
+  if(!soAutoAvailable() || soState.autoTimer) return;
+  soPushHistory();
+  soState.sel = null;
+  soState.hintIds = {}; soState.hintText = "";
+  soState.autoTimer = setInterval(soAutoStep, 70);
+}
+/* ---- ヒント ---- */
+/* 合法手を列挙する。pri が小さい手ほど優先（組札→裏返し→捨て札→場移動→組札戻し） */
+function soFindMoves(){
+  var moves = [];
+  var col, d, f, i, j;
+  var wTop = soState.waste.length ? soState.waste[soState.waste.length - 1] : null;
+  if(wTop){
+    for(f = 0; f < 4; f++) if(soCanFound(wTop, f))
+      moves.push({ pri: 1, ids: [wTop.id], text: "捨て札の " + cardLabel(wTop) + " を 組札へ 置けるよ" });
+  }
+  for(col = 0; col < 7; col++){
+    var t = soState.tab[col];
+    if(t.length){
+      var top = t[t.length - 1];
+      for(f = 0; f < 4; f++) if(soCanFound(top, f))
+        moves.push({ pri: 1, ids: [top.id], text: "場の " + cardLabel(top) + " を 組札へ 置けるよ" });
+    }
+  }
+  for(col = 0; col < 7; col++){
+    var src = soState.tab[col];
+    if(!src.length) continue;
+    var firstUp = src.length;
+    for(i = 0; i < src.length; i++) if(src[i].up){ firstUp = i; break; }
+    for(j = firstUp; j < src.length; j++){
+      var card = src[j];
+      for(d = 0; d < 7; d++){
+        if(d === col) continue;
+        var dst = soState.tab[d];
+        if(!soCanTab(card, d)) continue;
+        if(!dst.length && j === 0) continue; /* 列まるごとの空き列への移動は意味がない */
+        var ids = [];
+        for(var k = j; k < src.length; k++) ids.push(src[k].id);
+        if(dst.length) ids.push(dst[dst.length - 1].id);
+        var uncovers = (j === firstUp && firstUp > 0);
+        moves.push({ pri: uncovers ? 2 : 4, ids: ids,
+          text: "場の " + cardLabel(card) + (src.length - j > 1 ? " の束" : "") + " を " +
+                (dst.length ? cardLabel(dst[dst.length - 1]) + " の上に" : "空いた列へ") + " 動かせるよ" });
+      }
+    }
+  }
+  if(wTop){
+    for(d = 0; d < 7; d++){
+      var dst2 = soState.tab[d];
+      if(!soCanTab(wTop, d)) continue;
+      var ids2 = [wTop.id];
+      if(dst2.length) ids2.push(dst2[dst2.length - 1].id);
+      moves.push({ pri: 3, ids: ids2,
+        text: "捨て札の " + cardLabel(wTop) + " を " +
+              (dst2.length ? cardLabel(dst2[dst2.length - 1]) + " の上に" : "空いた列へ") + " 動かせるよ" });
+    }
+  }
+  for(f = 0; f < 4; f++){
+    var fp = soState.found[f];
+    if(!fp.length) continue;
+    var fc = fp[fp.length - 1];
+    for(d = 0; d < 7; d++){
+      var dst3 = soState.tab[d];
+      if(!dst3.length) continue;
+      if(!soCanTab(fc, d)) continue;
+      moves.push({ pri: 5, ids: [fc.id, dst3[dst3.length - 1].id],
+        text: "組札の " + cardLabel(fc) + " を 場の " + cardLabel(dst3[dst3.length - 1]) + " の上に 戻せるよ" });
+    }
+  }
+  return moves;
+}
+function soHint(){
+  if(!soState.playing || soState.won) return false;
+  soStopAuto();
+  var moves = soFindMoves();
+  soState.sel = null;
+  soState.hintIds = {};
+  if(!moves.length){
+    soState.hintText = (soState.stock.length || soState.waste.length)
+      ? "いま 出せる カードは なさそう。山札を めくってみてね。"
+      : "出せる手が ないみたい…。詰んでしまったかも。🆕 新しいゲームで やり直してみてね。";
+    soRender();
+    return true;
+  }
+  moves.sort(function(a, b){ return a.pri - b.pri; });
+  var m = moves[0];
+  for(var i = 0; i < m.ids.length; i++) soState.hintIds[m.ids[i]] = true;
+  soState.hintText = "💡 " + m.text;
+  gsSfx("place");
+  soRender();
+  return true;
+}
+function soUndo(){
+  if(!soState.history.length || soState.won) return false;
+  soStopAuto();
+  soRestore(soState.history.pop());
+  soRender();
+  return true;
+}
+/* ---- 描画 ---- */
+function soCardEl(card, cls){
+  var el = document.createElement("div");
+  if(!card.up){
+    el.className = "so-card back" + (cls ? " " + cls : "");
+    return el;
+  }
+  el.className = "so-card" + (SUIT_RED[card.s] ? " red" : "") + (cls ? " " + cls : "");
+  var corner = document.createElement("span");
+  corner.className = "so-corner";
+  corner.textContent = rankLabel(card.r) + SUITS[card.s];
+  var big = document.createElement("span");
+  big.className = "so-big";
+  big.textContent = SUITS[card.s];
+  el.appendChild(corner);
+  el.appendChild(big);
+  return el;
+}
+function soEmptyEl(label, cls){
+  var el = document.createElement("div");
+  el.className = "so-card empty" + (cls ? " " + cls : "");
+  el.textContent = label;
+  return el;
+}
+function soIsSelCard(type, col, idx){
+  var sel = soState.sel;
+  if(!sel) return false;
+  if(sel.type !== type) return false;
+  if(type === "waste") return true;
+  if(type === "found") return col === sel.col && idx === soState.found[col].length - 1;
+  return col === sel.col && idx >= sel.idx;
+}
+function soRender(){
+  var top = $("so-top");
+  if(!top) return;
+  top.innerHTML = "";
+  var i, f, col;
+  /* 山札 */
+  if(soState.stock.length){
+    var stEl = soCardEl({ s: 0, r: 1, up: false }, "");
+    stEl.addEventListener("click", function(){ soClickStock(); });
+    top.appendChild(stEl);
+  } else {
+    var stEmpty = soEmptyEl(soState.waste.length ? "↻" : "", "");
+    stEmpty.addEventListener("click", function(){ soClickStock(); });
+    top.appendChild(stEmpty);
+  }
+  /* 捨て札（一番上だけ見せる） */
+  if(soState.waste.length){
+    var wCard = soState.waste[soState.waste.length - 1];
+    var wEl = soCardEl(wCard,
+      (soIsSelCard("waste", -1, 0) ? " sel" : "") + (soState.hintIds[wCard.id] ? " hint" : ""));
+    wEl.addEventListener("click", function(){ soClickWaste(); });
+    top.appendChild(wEl);
+  } else {
+    top.appendChild(soEmptyEl("", ""));
+  }
+  /* 空きスペース */
+  top.appendChild(document.createElement("div"));
+  /* 組札 */
+  for(f = 0; f < 4; f++){
+    (function(f){
+      var pile = soState.found[f];
+      if(pile.length){
+        var c = pile[pile.length - 1];
+        var el = soCardEl(c,
+          (soIsSelCard("found", f, pile.length - 1) ? " sel" : "") + (soState.hintIds[c.id] ? " hint" : ""));
+        el.addEventListener("click", function(){ soClickFound(f); });
+        top.appendChild(el);
+      } else {
+        var em = soEmptyEl("A", "");
+        em.addEventListener("click", function(){ soClickFound(f); });
+        top.appendChild(em);
+      }
+    })(f);
+  }
+  /* 場札 */
+  var tab = $("so-tab");
+  tab.innerHTML = "";
+  for(col = 0; col < 7; col++){
+    (function(col){
+      var colEl = document.createElement("div");
+      colEl.className = "so-col";
+      var cards = soState.tab[col];
+      if(!cards.length){
+        var em = soEmptyEl("K", "");
+        em.addEventListener("click", function(){ soClickTabEmpty(col); });
+        colEl.appendChild(em);
+      } else {
+        for(var idx = 0; idx < cards.length; idx++){
+          (function(idx){
+            var c = cards[idx];
+            var cls = "so-tcard" + (!c.up ? " down" : "") +
+              (soIsSelCard("tab", col, idx) ? " sel" : "") + (soState.hintIds[c.id] ? " hint" : "");
+            var el = soCardEl(c, cls);
+            el.addEventListener("click", function(){ soClickTab(col, idx); });
+            colEl.appendChild(el);
+          })(idx);
+        }
+      }
+      tab.appendChild(colEl);
+    })(col);
+  }
+  $("so-info").textContent = "山札 あと " + soState.stock.length + "枚 ・ 手数 " + soState.moves;
+  var sv = soSaveRef();
+  $("so-stats").textContent = "🏆 " + sv.wins + "勝 ／ " + sv.games + "ゲーム";
+  var undoBtn = $("so-undo");
+  if(undoBtn) undoBtn.disabled = !soState.history.length || soState.won;
+  var autoWrap = $("so-auto-wrap");
+  if(autoWrap) autoWrap.className = "so-auto-wrap" + (soAutoAvailable() ? " show" : "");
+  var msg = $("so-msg");
+  if(msg){
+    msg.className = "so-msg" + (soState.hintText ? " show" : "");
+    msg.textContent = soState.hintText || "";
+  }
+  var clearEl = $("so-clear");
+  if(clearEl){
+    if(soState.won){
+      clearEl.className = "banner clear show";
+      clearEl.textContent = "🎉 クリア！ ソリティア 完成！ おめでとう！🏆";
+    } else {
+      clearEl.className = "banner clear";
+      clearEl.textContent = "";
+    }
+  }
+}
+$("so-undo").addEventListener("click", function(){ soUndo(); });
+$("so-hint").addEventListener("click", function(){ soHint(); });
+$("so-new").addEventListener("click", function(){ soNewGame(); });
+$("so-auto").addEventListener("click", function(){ soStartAuto(); });
+$("go-solitaire").addEventListener("click", function(){
+  showScreen("scr-solitaire");
+  if(!soState.playing) soNewGame(); else soRender();
+});
+
+/* ================= MINESWEEPER（マインスイーパ） =================
+   数字は周囲8マスの地雷数。地雷は最初のタップのときに、初手のマスと
+   その周囲（と、先に立っている旗のマス）を避けて配置するので、初手で
+   絶対に地雷を踏まない。空白マスは連鎖開放する。
+   操作はタップで開く／旗モード切替／長押しで旗。
+   ヒントは絵数独と同パターン：間違った旗（地雷でないマスへの旗）があれば
+   まず全部外し、無ければ安全なマスを1つ開ける。どちらもヒント1回分。 */
+var MN_DIFFS = {
+  easy:   { label: "かんたん",   w: 9,  h: 9,  mines: 10 },
+  normal: { label: "ふつう",     w: 12, h: 12, mines: 28 },
+  hard:   { label: "むずかしい", w: 16, h: 16, mines: 40 }
+};
+var MN_ORDER = ["easy", "normal", "hard"];
+function mnFreshState(diff){
+  var d = MN_DIFFS[diff];
+  return {
+    diff: diff, w: d.w, h: d.h, mines: d.mines,
+    mine: [], num: [], open: [], flag: [],
+    placed: false, over: false, won: false, hasGame: true,
+    openCount: 0, flagsUsed: 0, hintsUsed: 0,
+    t0: 0, elapsed: 0, timer: null, flagMode: false, hitIdx: -1
+  };
+}
+var mnState = mnFreshState("easy");
+mnState.hasGame = false; /* 最初はまだ盤面を作っていない */
+var mnCellEls = [];
+function mnSaveRef(){
+  if(!save.mines) save.mines = { best: {} };
+  if(!save.mines.best) save.mines.best = {};
+  return save.mines;
+}
+function mnIdx(x, y){ return y * mnState.w + x; }
+function mnNeighbors(idx){
+  var x = idx % mnState.w, y = Math.floor(idx / mnState.w), out = [];
+  for(var dy = -1; dy <= 1; dy++) for(var dx = -1; dx <= 1; dx++){
+    if(!dx && !dy) continue;
+    var nx = x + dx, ny = y + dy;
+    if(nx >= 0 && nx < mnState.w && ny >= 0 && ny < mnState.h) out.push(ny * mnState.w + nx);
+  }
+  return out;
+}
+function mnNewGame(diff){
+  if(mnState.timer) clearInterval(mnState.timer);
+  var keepMode = mnState.flagMode;
+  mnState = mnFreshState(diff || mnState.diff || "easy");
+  mnState.flagMode = keepMode;
+  var n = mnState.w * mnState.h;
+  for(var i = 0; i < n; i++){
+    mnState.mine.push(false); mnState.num.push(0);
+    mnState.open.push(false); mnState.flag.push(false);
+  }
+  mnRender();
+}
+/* 地雷の配置：初手のマスとその周囲には置かない。旗が先に立っているマスも
+   避ける（旗が多すぎて置ききれない場合だけ旗のマスも候補に戻す） */
+function mnPlaceMines(safeIdx){
+  var st = mnState;
+  var banned = {};
+  banned[safeIdx] = true;
+  mnNeighbors(safeIdx).forEach(function(i){ banned[i] = true; });
+  var cand = [], i;
+  for(i = 0; i < st.w * st.h; i++) if(!banned[i] && !st.flag[i]) cand.push(i);
+  if(cand.length < st.mines){
+    cand = [];
+    for(i = 0; i < st.w * st.h; i++) if(!banned[i]) cand.push(i);
+  }
+  for(i = cand.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1)), t = cand[i]; cand[i] = cand[j]; cand[j] = t;
+  }
+  for(i = 0; i < st.mines; i++) st.mine[cand[i]] = true;
+  for(i = 0; i < st.w * st.h; i++){
+    if(st.mine[i]) continue;
+    var cnt = 0;
+    mnNeighbors(i).forEach(function(nb){ if(st.mine[nb]) cnt++; });
+    st.num[i] = cnt;
+  }
+  st.placed = true;
+}
+function mnStartTimer(){
+  var st = mnState;
+  st.t0 = Date.now() - st.elapsed * 1000;
+  if(st.timer) clearInterval(st.timer);
+  st.timer = setInterval(function(){
+    st.elapsed = Math.floor((Date.now() - st.t0) / 1000);
+    var scr = $("scr-mines");
+    if(scr && scr.classList.contains("on")){
+      var t = $("mn-time");
+      if(t) t.textContent = "⏱️ " + st.elapsed + "秒";
+    }
+  }, 500);
+}
+function mnStopTimer(){
+  var st = mnState;
+  if(st.timer){ clearInterval(st.timer); st.timer = null; }
+  if(st.t0) st.elapsed = Math.floor((Date.now() - st.t0) / 1000);
+}
+/* マスを開く。空白（数字0）は周囲を連鎖開放する */
+function mnOpen(idx){
+  var st = mnState;
+  if(st.over || st.won) return false;
+  if(st.open[idx] || st.flag[idx]) return false;
+  if(!st.placed){
+    mnPlaceMines(idx);
+    mnStartTimer();
+  }
+  if(st.mine[idx]){
+    st.open[idx] = true;
+    st.hitIdx = idx;
+    st.over = true;
+    mnStopTimer();
+    gsSfx("boom");
+    mnRender();
+    return true;
+  }
+  var stack = [idx];
+  while(stack.length){
+    var cur = stack.pop();
+    if(st.open[cur] || st.flag[cur] || st.mine[cur]) continue;
+    st.open[cur] = true;
+    st.openCount++;
+    if(st.num[cur] === 0)
+      mnNeighbors(cur).forEach(function(nb){ if(!st.open[nb]) stack.push(nb); });
+  }
+  gsSfx("place");
+  mnCheckWin();
+  mnRender();
+  return true;
+}
+function mnToggleFlag(idx){
+  var st = mnState;
+  if(st.over || st.won || st.open[idx]) return false;
+  st.flag[idx] = !st.flag[idx];
+  st.flagsUsed += st.flag[idx] ? 1 : -1;
+  gsSfx("place");
+  mnRender();
+  return true;
+}
+function mnCheckWin(){
+  var st = mnState;
+  if(st.won || st.over) return;
+  if(st.openCount !== st.w * st.h - st.mines) return;
+  st.won = true;
+  mnStopTimer();
+  /* 残りの地雷には自動で旗を立てる */
+  for(var i = 0; i < st.mine.length; i++) if(st.mine[i]) st.flag[i] = true;
+  st.flagsUsed = st.mines;
+  var sv = mnSaveRef();
+  if(!sv.best[st.diff] || st.elapsed < sv.best[st.diff]) sv.best[st.diff] = st.elapsed;
+  persist();
+  gsSfx("win");
+  gsCelebrate("🎉 クリア！", MN_DIFFS[st.diff].label + " を " + st.elapsed + "秒で クリア！");
+}
+/* ヒント（絵数独と同パターン）：間違った旗があればまず全部外す。
+   無ければ安全なマスを1つ開ける。どちらもヒント1回分として数える */
+function mnHint(){
+  var st = mnState;
+  if(st.over || st.won || !st.hasGame) return false;
+  var i;
+  if(!st.placed){
+    /* まだ始まっていない：旗の立っていないマスを最初のタップとして開ける（初手は安全） */
+    var start = mnIdx(Math.floor(st.w / 2), Math.floor(st.h / 2));
+    if(st.flag[start]){
+      start = -1;
+      for(i = 0; i < st.flag.length; i++) if(!st.flag[i]){ start = i; break; }
+    }
+    if(start < 0) return false;
+    st.hintsUsed++;
+    mnOpen(start);
+    return true;
+  }
+  var wrong = [];
+  for(i = 0; i < st.flag.length; i++) if(st.flag[i] && !st.mine[i]) wrong.push(i);
+  if(wrong.length){
+    for(i = 0; i < wrong.length; i++){ st.flag[wrong[i]] = false; st.flagsUsed--; }
+    st.hintsUsed++;
+    gsSfx("pass");
+    mnRender();
+    return true;
+  }
+  var safe = [];
+  for(i = 0; i < st.open.length; i++)
+    if(!st.open[i] && !st.mine[i] && !st.flag[i]) safe.push(i);
+  if(!safe.length) return false;
+  var cell = safe[Math.floor(Math.random() * safe.length)];
+  st.hintsUsed++;
+  mnOpen(cell);
+  return true;
+}
+/* ---- 描画 ---- */
+function mnRenderDiffRow(){
+  var row = $("mn-diff-row");
+  if(!row) return;
+  row.innerHTML = "";
+  MN_ORDER.forEach(function(d){
+    var def = MN_DIFFS[d];
+    var b = document.createElement("button");
+    b.className = "stage-btn" + (d === mnState.diff ? " cur" : "");
+    var best = mnSaveRef().best[d];
+    b.innerHTML = def.label + '<span class="best">' + def.w + "×" + def.h + "・💣" + def.mines +
+      (best ? "・ベスト " + best + "秒" : "") + "</span>";
+    b.addEventListener("click", function(){ mnNewGame(d); });
+    row.appendChild(b);
+  });
+}
+function mnRender(){
+  mnRenderDiffRow();
+  var st = mnState;
+  $("mn-mines-left").textContent = "💣 あと " + Math.max(0, st.mines - st.flagsUsed) + "こ";
+  $("mn-time").textContent = "⏱️ " + st.elapsed + "秒";
+  var board = $("mn-board");
+  board.style.gridTemplateColumns = "repeat(" + st.w + ", 1fr)";
+  board.style.width = "100%";
+  board.style.maxWidth = (st.w <= 9 ? 360 : st.w <= 12 ? 470 : 580) + "px";
+  if(board.style && typeof board.style.setProperty === "function")
+    board.style.setProperty("--mn-fs", (st.w <= 9 ? 20 : st.w <= 12 ? 17 : 14) + "px");
+  board.innerHTML = "";
+  mnCellEls = [];
+  for(var i = 0; i < st.w * st.h; i++){
+    (function(idx){
+      var d = document.createElement("div");
+      if(d.dataset) d.dataset.mnCell = idx;
+      var cls = "mn-cell";
+      if(st.over && st.flag[idx] && !st.mine[idx]){
+        cls += " open mine-shown"; d.textContent = "✕"; /* まちがえた旗 */
+      } else if(st.open[idx]){
+        cls += " open";
+        if(st.mine[idx]){ cls += " hit"; d.textContent = "💣"; }
+        else if(st.num[idx] > 0){ cls += " n" + st.num[idx]; d.textContent = "" + st.num[idx]; }
+      } else if(st.mine[idx] && st.over){
+        cls += " open mine-shown"; d.textContent = "💣";
+      } else if(st.flag[idx]){
+        d.textContent = "🚩";
+      }
+      d.className = cls;
+      board.appendChild(d);
+      mnCellEls[idx] = d;
+    })(i);
+  }
+  var mo = $("mn-mode-open"), mf = $("mn-mode-flag");
+  if(mo) mo.className = "nl-mode-btn" + (!st.flagMode ? " cur" : "");
+  if(mf) mf.className = "nl-mode-btn" + (st.flagMode ? " cur xmode" : "");
+  var hintBtn = $("mn-hint");
+  if(hintBtn) hintBtn.disabled = st.over || st.won;
+  var hintCount = $("mn-hint-count");
+  if(hintCount) hintCount.textContent = "💡 ヒント： " + st.hintsUsed + "回";
+  var banner = $("mn-banner");
+  if(banner){
+    if(st.won){
+      banner.className = "banner good show";
+      banner.textContent = "🎉 クリア！ " + MN_DIFFS[st.diff].label + " を " + st.elapsed + "秒で 開けきったよ！";
+    } else if(st.over){
+      banner.className = "banner warn show";
+      banner.textContent = "💥 地雷を 踏んじゃった…。🆕 新しいゲームで もう一度 チャレンジしてね。";
+    } else {
+      banner.className = "banner";
+      banner.textContent = "";
+    }
+  }
+}
+/* タップで開く／長押しで旗／旗モードではタップで旗。
+   pointerdown で長押しタイマーを仕掛け、pointerup が早ければタップとして扱う */
+var mnPress = null;
+(function(){
+  var board = $("mn-board");
+  if(!board) return;
+  function cellFromTarget(el){
+    while(el && el !== board){
+      if(el.dataset && el.dataset.mnCell !== undefined) return parseInt(el.dataset.mnCell, 10);
+      el = el.parentNode;
+    }
+    return -1;
+  }
+  board.addEventListener("pointerdown", function(e){
+    if(e.preventDefault) e.preventDefault();
+    var idx = cellFromTarget(e.target);
+    if(idx < 0) return;
+    if(mnState.flagMode){ mnToggleFlag(idx); return; }
+    mnPress = { idx: idx, fired: false, timer: null };
+    mnPress.timer = setTimeout(function(){
+      if(mnPress && mnPress.idx === idx){
+        mnPress.fired = true;
+        mnToggleFlag(idx);
+      }
+    }, 450);
+  });
+  board.addEventListener("pointerup", function(e){
+    if(!mnPress) return;
+    clearTimeout(mnPress.timer);
+    var p = mnPress;
+    mnPress = null;
+    if(p.fired) return;
+    var idx = e && e.target ? cellFromTarget(e.target) : p.idx;
+    if(idx === p.idx) mnOpen(idx);
+  });
+  board.addEventListener("pointercancel", function(){
+    if(mnPress){ clearTimeout(mnPress.timer); mnPress = null; }
+  });
+  board.addEventListener("contextmenu", function(e){ if(e.preventDefault) e.preventDefault(); });
+})();
+$("mn-hint").addEventListener("click", function(){ mnHint(); });
+$("mn-new").addEventListener("click", function(){ mnNewGame(mnState.diff); });
+$("mn-mode-open").addEventListener("click", function(){ mnState.flagMode = false; mnRender(); });
+$("mn-mode-flag").addEventListener("click", function(){ mnState.flagMode = true; mnRender(); });
+$("go-mines").addEventListener("click", function(){
+  showScreen("scr-mines");
+  if(!mnState.hasGame) mnNewGame("easy"); else mnRender();
+});
+
 /* ================= PARKING（パーキングパズル） =================
    駐車場の車をタップすると、向いている方向にまっすぐ走って外へ出ていく。
    前方に他の車やコーン（🚧）がある車は出られず、少し揺れて知らせる。
@@ -12240,6 +13793,20 @@ function refreshHome(){
     var sdCleared = save.sudoku ? Object.keys(save.sudoku.cleared).length : 0;
     sdSt.textContent = sdCleared ? "✅ クリア済み " + sdCleared + " / 8 ステージ" : "まだ あそんでいないよ";
   }
+  var nlSt = $("home-nonogram-status");
+  if(nlSt){
+    var nlCleared = save.nonogram ? Object.keys(save.nonogram.cleared).length : 0;
+    nlSt.textContent = nlCleared ? "✅ クリア済み " + nlCleared + " / 8 ステージ" : "まだ あそんでいないよ";
+  }
+  var soSt = $("home-solitaire-status");
+  if(soSt) soSt.textContent = (save.solitaire && save.solitaire.games) ? "🏆 " + save.solitaire.wins + "勝 ／ " + save.solitaire.games + "ゲーム" : "まだ あそんでいないよ";
+  var mnSt = $("home-mines-status");
+  if(mnSt){
+    var mnBest = (save.mines && save.mines.best) || {};
+    var mnParts = [];
+    MN_ORDER.forEach(function(d){ if(mnBest[d]) mnParts.push(MN_DIFFS[d].label + " " + mnBest[d] + "秒"); });
+    mnSt.textContent = mnParts.length ? "🏆 ベスト：" + mnParts.join(" ／ ") : "まだ あそんでいないよ";
+  }
   var pkSt = $("home-parking-status");
   if(pkSt){
     var pkCleared = save.parking ? Object.keys(save.parking.cleared).length : 0;
@@ -12913,6 +14480,10 @@ $("reset-ok").addEventListener("click", function(){
   save = defaultSave();
   V = defaultVillage(); save.village = V;
   sortState.initial = []; sortState.tubes = []; sortState.history = [];
+  soStopAuto();
+  soState = soNewState();
+  if(mnState.timer) clearInterval(mnState.timer);
+  mnState = mnFreshState("easy"); mnState.hasGame = false;
   lastSceneStage = -1;
   lastClockTower = -1;
   persist();
