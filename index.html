@@ -11598,7 +11598,10 @@ $("go-nonogram").addEventListener("click", function(){
    （途中のどの局面でも手が生まれず）同じ局面に戻ってきたら「詰み」と
    判定して正直に知らせる。局面の署名を記録して再訪を検出する方式で、
    手が1つでもある周回では絶対に判定しない（誤検知防止を最優先）。
-   場札が全部表向きになったら「まとめて組札へ」（オートコンプリート）を出す。 */
+   場札が全部表向きになったら「まとめて組札へ」（オートコンプリート）を出す。
+   配布時は「最悪パターンだけ除く」配り分けを行う：Aと2を5〜7列目の
+   裏向きの下半分に置かず、Aを最低1枚は山札に入れる（soDealAcceptable）。
+   必ず解ける配置を作るものではなく、それ以外は完全ランダム。 */
 function soNewState(){
   return {
     stock: [], waste: [], found: [[], [], [], []], tab: [[], [], [], [], [], [], []],
@@ -11698,20 +11701,54 @@ function soOnDraw(){
   }
   soCheckDeadEnd();
 }
-function soNewGame(){
-  soStopAuto();
+/* ---- 配り分けルール（最悪パターンだけ除く） ----
+   「最初から希望のない配置」を減らすため、配布後の配置が次の条件を
+   満たすまでシャッフルし直す（リジェクション方式）。必ず解ける配置を
+   作るものではなく、それ以外の配置は従来通り完全ランダム。
+   ① Aと2は、5〜7列目の裏向きカードの「下半分」に置かない。
+      下半分とは列の底に近い深い側（先に配られた位置）の半分で、
+      少なくとも各列の一番奥（最深）にAや2が来ないことを保証する。
+      場札の配列は [0] が一番奥（底）で、末尾が表向きのトップ。
+   ② Aは最低1枚、山札（ストック24枚）の中に入っていること。
+   試行は上限200回までで、到達したら最後の配布をそのまま採用する
+   （通常は数回以内に条件を満たす）。 */
+function soDealOnce(){
   var deck = shuffledDeck(false);
-  var st = soNewState();
+  var tab = [[], [], [], [], [], [], []];
   var col, k, card, i;
   for(col = 0; col < 7; col++){
     for(k = 0; k <= col; k++){
       card = deck.pop();
       card.up = (k === col);
-      st.tab[col].push(card);
+      tab[col].push(card);
     }
   }
   for(i = 0; i < deck.length; i++) deck[i].up = false;
-  st.stock = deck;
+  return { tab: tab, stock: deck };
+}
+function soDealAcceptable(tab, stock){
+  var col, i, n, half, c;
+  for(col = 4; col < 7; col++){ /* 5〜7列目（0始まりで 4,5,6） */
+    n = col; /* 裏向きカードの枚数（その列は col+1 枚で末尾だけ表向き） */
+    half = Math.ceil(n / 2);
+    for(i = 0; i < half; i++){
+      c = tab[col][i];
+      if(c.r === 1 || c.r === 2) return false;
+    }
+  }
+  for(i = 0; i < stock.length; i++) if(stock[i].r === 1) return true;
+  return false;
+}
+function soNewGame(){
+  soStopAuto();
+  var deal = null, attempt;
+  for(attempt = 0; attempt < 200; attempt++){
+    deal = soDealOnce();
+    if(soDealAcceptable(deal.tab, deal.stock)) break;
+  }
+  var st = soNewState();
+  st.tab = deal.tab;
+  st.stock = deal.stock;
   st.playing = true;
   soState = st;
   soResetCycle();
