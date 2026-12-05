@@ -406,20 +406,13 @@
     position:relative; color:#c0392b; font-weight:900;
   }
   .nl-cell.filled{background:var(--nl-color,#3a86ff); border-color:rgba(0,0,0,.28);}
-  /* クリア時：盤面全体が「完成絵モード」になる。数字ヒントは出さず、
-     マスの隙間・枠・角丸・影を消して色タイルを密着させ、完成した絵が
-     盤面にそのまま載った1枚絵として見せる。切り替えの演出は盤面全体の
-     穏やかなフェードインのみ（マスごとのポップはしない） */
-  .nl-board.done{
-    gap:0; box-shadow:0 0 0 3px #ffd94d,0 0 22px rgba(255,180,0,.55);
-    animation:nlDoneFade .9s ease both;
-    overflow:hidden;
-  }
-  @keyframes nlDoneFade{from{opacity:.2;}to{opacity:1;}}
-  /* クリア時：完成絵（モザイク）の上に、そのステージの絵文字が中央に
-     小さく現れて盤面いっぱいまで大きくなり、少し止まってから消える
-     オーバーレイ演出。タップでスキップできる。絵文字の大きさは
-     JS が盤面サイズから決めて span の font-size に入れる */
+  /* クリア時：盤面はプレイ中の通常表示のまま（数字ヒント・マスの
+     隙間・枠・プレイ中の塗り色を維持する）。以前あった「完成絵モード」
+     （数字を消して色タイルを密着させるモザイク表示）は利用者の再指示で
+     廃止した。その代わり、完成した盤面の上に、そのステージの絵文字が
+     中央に小さく現れて盤面いっぱいまで大きくなり、少し止まってから
+     消えるオーバーレイ演出だけを行う。タップでスキップできる。
+     絵文字の大きさは JS が盤面サイズから決めて span の font-size に入れる */
   .nl-emoji-fx{
     position:absolute; inset:0; z-index:5;
     display:flex; align-items:center; justify-content:center;
@@ -436,7 +429,6 @@
     76%{transform:scale(1); opacity:1;}
     100%{transform:scale(1); opacity:0;}
   }
-  .nl-board.done .nl-cell{border:none; border-radius:0; box-shadow:none; cursor:default;}
   .nl-cell.brd-r{border-right:3px solid #8a6b46;}
   .nl-cell.brd-b{border-bottom:3px solid #8a6b46;}
   /* ヒントで開いたマス（固定）の目印：右下の白い丸。塗り色の上に乗るので常に見える */
@@ -1445,7 +1437,7 @@
         <ul>
           <li>左と 上の 数字は、その 行・列で「続けて ぬる マスの数」。たとえば「3」なら 3マス 続けて ぬるよ。</li>
           <li>数字が 2つ あるときは、その 順番で ぬって、間には 1マス以上 あけるよ。たとえば「2 1」なら、2マス ぬって、1マス以上 あけて、1マス ぬる。</li>
-          <li>ぜんぶの マスを 正しく ぬれたら、絵が 完成して クリア！ クリアすると、盤面が 色付きの 完成絵に 切り替わって、その 絵の 絵文字が 大きく 出てくるよ（タップすると すぐ 消えるよ）。ステージは 全14こ。5×5から 始まって、7×7、10×10と だんだん 大きくなるよ。</li>
+          <li>ぜんぶの マスを 正しく ぬれたら、絵が 完成して クリア！ クリアすると、その 絵の 絵文字が 盤面の 上に 大きく 出てくるよ（タップすると すぐ 消えるよ）。ステージは 全14こ。5×5から 始まって、7×7、10×10と だんだん 大きくなるよ。</li>
         </ul>
         <h4>👆 ぬり方</h4>
         <ul>
@@ -10775,14 +10767,12 @@ $("go-sudoku").addEventListener("click", function(){
    なければ正解のマスを1つ開けて固定マス扱いにする。どちらの動作も
    ヒント使用1回として数える。✕メモは考えるための印なので、間違いの
    訂正対象にもクリア判定にも含めない。 */
-/* ステージの pic は「.」が空き、それ以外の文字が塗りマス。文字ごとに
-   完成時の色が決まる：「#」は color（プレイ中の塗り色でもある）、
-   それ以外の文字は palette で色を指定する。プレイ中は全部 color で
-   塗られる。クリアすると盤面は「完成絵モード」に切り替わり、数字
-   ヒントを出さず、塗りマスは絵の色、空きマスは bg（ステージごとの
-   背景色）で、隙間なく密着した色タイルの1枚絵として表示される。
-   空きマスにも色があるので、帆のような白・淡色のパーツも背景と
-   同化せずに読める。
+/* ステージの pic は「.」が空き、それ以外の文字が塗りマス。プレイ中の
+   塗り色は全部 color で統一される。pic の文字ごとの palette や bg は
+   以前「完成絵モード」の色付けに使っていたが、利用者の再指示で完成時も
+   通常表示のままになったため、現在は表示に使っていない（データとして
+   残してあるだけ）。クリア時は盤面を通常表示のままにし、その上に
+   ステージの絵文字が大きくなるオーバーレイ演出だけを行う。
    既存8ステージは塗りマスの配置（解）を変えずに色分けだけを追加し、
    新規6ステージ（9〜14）を末尾に追加したので、ステージ番号で持つ
    クリア記録（save.nonogram.cleared）の互換は保たれる。全14ステージ
@@ -10925,8 +10915,8 @@ var NL_STAGES = [
 var nlState = {
   stage: 1, w: 0, h: 0,
   sol: [],          /* 正解：0/1 の配列 */
-  solColor: [],     /* 完成時の色：塗りマスごとの色（クリア表示用） */
-  bgColor: "",      /* 完成時の背景色：空きマスに付けるステージごとの色 */
+  solColor: [],     /* 旧「完成絵モード」用の色データ。現在は表示に未使用 */
+  bgColor: "",      /* 旧「完成絵モード」用の背景色。現在は表示に未使用 */
   grid: [],         /* 現在：0=空き・1=ぬった・2=✕メモ */
   rowClues: [], colClues: [],
   mode: 1,          /* 1=ぬる・2=✕メモ */
@@ -10965,7 +10955,7 @@ function nlStartStage(stage){
     for(x = 0; x < nlState.w; x++){
       var ch = def.pic[y].charAt(x);
       nlState.sol.push(ch === "." ? 0 : 1);
-      /* 完成時の色：「#」は color、それ以外の文字は palette で引く */
+      /* 旧「完成絵モード」用の色（現在は表示に未使用。データ構築だけ残す） */
       nlState.solColor.push(ch === "." ? "" :
         (def.palette && def.palette[ch]) || def.color);
     }
@@ -11024,11 +11014,12 @@ function nlAfterChange(){
     justCleared = true;
   }
   nlRender();
-  /* 完成絵が表示された直後に、そのステージの絵文字を盤面の上に重ねて
-     大きくなる演出を出す（nlRender の後に付けないと描画で消えてしまう） */
+  /* クリア直後に、そのステージの絵文字を盤面（通常表示のまま）の上に
+     重ねて大きくなる演出を出す（nlRender の後に付けないと描画で
+     消えてしまう） */
   if(justCleared) nlEmojiFx(NL_STAGES[nlState.stage - 1].emoji);
 }
-/* 完成絵の上に重ねる絵文字オーバーレイ。中央に小さく現れて盤面の
+/* 完成した盤面の上に重ねる絵文字オーバーレイ。中央に小さく現れて盤面の
    8〜9割まで大きくなり、少し止まってからフェードアウトする（約3秒）。
    タップでスキップ。ステージ切り替え・再描画のときは nlRender が
    先に nlClearEmojiFx を呼ぶので、古い演出が残ることはない */
@@ -11158,16 +11149,8 @@ function nlSetMode(m){
 function nlPaintCell(cell){
   var el = nlCellEls[cell];
   if(!el) return;
-  /* 完成絵モード：全マスに色を持たせる（塗りマスは絵の色、空きマスは
-     ステージの背景色）。枠・区切り線・✕・固定マークは付けず、盤の
-     done クラスで隙間なく密着した1枚絵に見せる */
-  if(nlState.clearedNow){
-    el.className = "nl-cell";
-    el.style.background = nlState.sol[cell] ? nlState.solColor[cell] : nlState.bgColor;
-    el.style.animationDelay = "";
-    el.textContent = "";
-    return;
-  }
+  /* クリア後もプレイ中とまったく同じ通常描画（塗り色・枠・区切り線・
+     ✕メモ・固定マークをそのまま残す） */
   var x = cell % nlState.w, y = Math.floor(cell / nlState.w);
   var cls = "nl-cell";
   if(nlState.grid[cell] === 1) cls += " filled";
@@ -11214,44 +11197,38 @@ function nlRender(){
   }
   $("nl-info").textContent = nlState.clearedNow ? "クリア！" : "ぬった マス： " + filled + " / " + total;
   var board = $("nl-board");
-  board.className = "nl-board" + (nlState.clearedNow ? " done" : "");
-  /* 完成絵モードでは数字ヒントと隅のアイコンを出さず、マスだけを
-     盤面いっぱいに並べて完成した絵そのものを見せる */
-  board.style.gridTemplateColumns = nlState.clearedNow
-    ? "repeat(" + nlState.w + ", 1fr)"
-    : "auto repeat(" + nlState.w + ", 1fr)";
+  board.className = "nl-board";
+  /* クリア後も盤面は通常表示のまま：数字ヒント・隅のアイコン・マスの
+     枠つきグリッドを常に出す（旧「完成絵モード」のモザイク描画は廃止） */
+  board.style.gridTemplateColumns = "auto repeat(" + nlState.w + ", 1fr)";
   if(board.style && typeof board.style.setProperty === "function")
     board.style.setProperty("--nl-color", def.color);
   board.innerHTML = "";
   nlCellEls = [];
   var x, y;
-  if(!nlState.clearedNow){
-    var corner = document.createElement("div");
-    corner.className = "nl-corner";
-    corner.textContent = def.emoji;
-    board.appendChild(corner);
-    for(x = 0; x < nlState.w; x++){
-      var cc = document.createElement("div");
-      cc.className = "nl-clue-col" + (nlColDone(x) ? " nl-clue-done" : "");
-      nlState.colClues[x].forEach(function(n){
-        var s = document.createElement("span");
-        s.textContent = n;
-        cc.appendChild(s);
-      });
-      board.appendChild(cc);
-    }
+  var corner = document.createElement("div");
+  corner.className = "nl-corner";
+  corner.textContent = def.emoji;
+  board.appendChild(corner);
+  for(x = 0; x < nlState.w; x++){
+    var cc = document.createElement("div");
+    cc.className = "nl-clue-col" + (nlColDone(x) ? " nl-clue-done" : "");
+    nlState.colClues[x].forEach(function(n){
+      var s = document.createElement("span");
+      s.textContent = n;
+      cc.appendChild(s);
+    });
+    board.appendChild(cc);
   }
   for(y = 0; y < nlState.h; y++){
-    if(!nlState.clearedNow){
-      var rc = document.createElement("div");
-      rc.className = "nl-clue-row" + (nlRowDone(y) ? " nl-clue-done" : "");
-      nlState.rowClues[y].forEach(function(n){
-        var s2 = document.createElement("span");
-        s2.textContent = n;
-        rc.appendChild(s2);
-      });
-      board.appendChild(rc);
-    }
+    var rc = document.createElement("div");
+    rc.className = "nl-clue-row" + (nlRowDone(y) ? " nl-clue-done" : "");
+    nlState.rowClues[y].forEach(function(n){
+      var s2 = document.createElement("span");
+      s2.textContent = n;
+      rc.appendChild(s2);
+    });
+    board.appendChild(rc);
     for(x = 0; x < nlState.w; x++){
       (function(cell){
         var d = document.createElement("div");
