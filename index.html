@@ -382,6 +382,7 @@
     display:grid; gap:2px; margin:6px auto 2px; width:min(100%,430px);
     background:#fdfaf0; border:3px solid #8a6b46; border-radius:12px; padding:6px;
     user-select:none; -webkit-user-select:none; touch-action:none;
+    position:relative;
   }
   .nl-corner{display:flex; align-items:center; justify-content:center; font-size:20px; line-height:1;}
   /* 上の数字（列ヒント）：下寄せで縦に積む */
@@ -412,8 +413,29 @@
   .nl-board.done{
     gap:0; box-shadow:0 0 0 3px #ffd94d,0 0 22px rgba(255,180,0,.55);
     animation:nlDoneFade .9s ease both;
+    overflow:hidden;
   }
   @keyframes nlDoneFade{from{opacity:.2;}to{opacity:1;}}
+  /* クリア時：完成絵（モザイク）の上に、そのステージの絵文字が中央に
+     小さく現れて盤面いっぱいまで大きくなり、少し止まってから消える
+     オーバーレイ演出。タップでスキップできる。絵文字の大きさは
+     JS が盤面サイズから決めて span の font-size に入れる */
+  .nl-emoji-fx{
+    position:absolute; inset:0; z-index:5;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; -webkit-tap-highlight-color:transparent;
+  }
+  .nl-emoji-fx span{
+    display:block; line-height:1; pointer-events:none;
+    animation:nlEmojiPop 3s linear both;
+  }
+  @keyframes nlEmojiPop{
+    0%{transform:scale(.1); opacity:0; animation-timing-function:cubic-bezier(.34,1.45,.64,1);}
+    8%{opacity:1;}
+    55%{transform:scale(1); opacity:1;}
+    76%{transform:scale(1); opacity:1;}
+    100%{transform:scale(1); opacity:0;}
+  }
   .nl-board.done .nl-cell{border:none; border-radius:0; box-shadow:none; cursor:default;}
   .nl-cell.brd-r{border-right:3px solid #8a6b46;}
   .nl-cell.brd-b{border-bottom:3px solid #8a6b46;}
@@ -1423,7 +1445,7 @@
         <ul>
           <li>左と 上の 数字は、その 行・列で「続けて ぬる マスの数」。たとえば「3」なら 3マス 続けて ぬるよ。</li>
           <li>数字が 2つ あるときは、その 順番で ぬって、間には 1マス以上 あけるよ。たとえば「2 1」なら、2マス ぬって、1マス以上 あけて、1マス ぬる。</li>
-          <li>ぜんぶの マスを 正しく ぬれたら、絵が 完成して クリア！ クリアすると、盤面が 色付きの 完成絵に 切り替わって、絵が そのまま 見られるよ。ステージは 全14こ。5×5から 始まって、7×7、10×10と だんだん 大きくなるよ。</li>
+          <li>ぜんぶの マスを 正しく ぬれたら、絵が 完成して クリア！ クリアすると、盤面が 色付きの 完成絵に 切り替わって、その 絵の 絵文字が 大きく 出てくるよ（タップすると すぐ 消えるよ）。ステージは 全14こ。5×5から 始まって、7×7、10×10と だんだん 大きくなるよ。</li>
         </ul>
         <h4>👆 ぬり方</h4>
         <ul>
@@ -10989,6 +11011,7 @@ function nlCheckClear(){
   return true;
 }
 function nlAfterChange(){
+  var justCleared = false;
   if(!nlState.clearedNow && nlCheckClear()){
     nlState.clearedNow = true;
     if(!save.nonogram) save.nonogram = { cleared: {} };
@@ -10998,8 +11021,43 @@ function nlAfterChange(){
     gsSfx("win");
     var def = NL_STAGES[nlState.stage - 1];
     gsCelebrate("🎉 クリア！", def.emoji + " 「" + def.name + "」の 絵が できたよ！");
+    justCleared = true;
   }
   nlRender();
+  /* 完成絵が表示された直後に、そのステージの絵文字を盤面の上に重ねて
+     大きくなる演出を出す（nlRender の後に付けないと描画で消えてしまう） */
+  if(justCleared) nlEmojiFx(NL_STAGES[nlState.stage - 1].emoji);
+}
+/* 完成絵の上に重ねる絵文字オーバーレイ。中央に小さく現れて盤面の
+   8〜9割まで大きくなり、少し止まってからフェードアウトする（約3秒）。
+   タップでスキップ。ステージ切り替え・再描画のときは nlRender が
+   先に nlClearEmojiFx を呼ぶので、古い演出が残ることはない */
+var nlFxEl = null;
+var nlFxTimer = null;
+function nlEmojiFx(emoji){
+  var board = $("nl-board");
+  if(!board) return;
+  nlClearEmojiFx();
+  var ov = document.createElement("div");
+  ov.className = "nl-emoji-fx";
+  var sp = document.createElement("span");
+  sp.textContent = emoji;
+  var bw = board.clientWidth || 320;
+  var bh = board.clientHeight || bw;
+  sp.style.fontSize = Math.max(40, Math.round(Math.min(bw, bh) * 0.82)) + "px";
+  ov.appendChild(sp);
+  ov.addEventListener("pointerdown", function(){ nlClearEmojiFx(); });
+  board.appendChild(ov);
+  nlFxEl = ov;
+  var done = function(){ if(nlFxEl === ov) nlClearEmojiFx(); };
+  sp.addEventListener("animationend", done);
+  /* animationend が来ない環境でも必ず消えるようにする保険 */
+  nlFxTimer = setTimeout(done, 3300);
+}
+function nlClearEmojiFx(){
+  if(nlFxTimer){ clearTimeout(nlFxTimer); nlFxTimer = null; }
+  if(nlFxEl && nlFxEl.parentNode) nlFxEl.parentNode.removeChild(nlFxEl);
+  nlFxEl = null;
 }
 /* その行（列）の現在の塗り方が数字ヒントとそろっているか（数字を薄くする判定） */
 function nlRowDone(y){
@@ -11143,6 +11201,9 @@ function nlRenderStageRow(){
   }
 }
 function nlRender(){
+  /* 再描画で盤面を作り直す前に、絵文字オーバーレイ演出が残っていたら
+     片付ける（ステージ切り替え時に演出が残らないようにするため） */
+  nlClearEmojiFx();
   nlRenderStageRow();
   var def = NL_STAGES[nlState.stage - 1];
   $("nl-stage-name").textContent = "ステージ " + nlState.stage + "（" + nlState.w + "×" + nlState.h + "・" + def.name + "）";
