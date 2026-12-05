@@ -11319,6 +11319,10 @@ $("go-nonogram").addEventListener("click", function(){
    候補から外し、直前の移動の逆手も連続で提示しない。「山札をめくる」
    も正規の候補として提示する。手が本当に無ければ詰みの可能性を
    正直に伝える。
+   詰み検知：めくり以外の手が1つも無い状態で山札を1周めくっても
+   （途中のどの局面でも手が生まれず）同じ局面に戻ってきたら「詰み」と
+   判定して正直に知らせる。局面の署名を記録して再訪を検出する方式で、
+   手が1つでもある周回では絶対に判定しない（誤検知防止を最優先）。
    場札が全部表向きになったら「まとめて組札へ」（オートコンプリート）を出す。 */
 function soNewState(){
   return {
@@ -11328,7 +11332,10 @@ function soNewState(){
     hintIds: {}, hintText: "", autoTimer: null,
     hintStock: false,   /* ヒントで山札（または戻せる捨て札）を光らせているか */
     hintCycle: 0,       /* ヒント提示のローテーション用カウンタ */
-    lastTabMove: null   /* 直前の場→場移動 {stackId, backTopId}。逆手の連続提示を防ぐ */
+    lastTabMove: null,  /* 直前の場→場移動 {stackId, backTopId}。逆手の連続提示を防ぐ */
+    cycleSigs: {},      /* 詰み検知：最後の実手以降にめくりだけで訪れた局面の署名 */
+    cycleHasMove: false,/* その周回中のどこかで「めくり以外の手」があったか */
+    stuck: false        /* 詰みと判定して表示中か */
   };
 }
 var soState = soNewState();
@@ -11347,9 +11354,74 @@ function soRestore(json){
   soState.found = d.found; soState.tab = d.tab; soState.moves = d.moves;
   soState.sel = null; soState.hintIds = {}; soState.hintText = "";
   soState.hintStock = false; soState.lastTabMove = null;
+  /* もどすで戻ったら詰み表示は解除し、周回記録もここから数え直す */
+  soResetCycle();
 }
 function soStopAuto(){
   if(soState.autoTimer){ clearInterval(soState.autoTimer); soState.autoTimer = null; }
+}
+/* ---- 詰み検知 ----
+   考え方：カードを動かす・組札へ送る等の「実手」が行われるたびに周回
+   記録をリセットし、その時点の局面を署名として記録する。その後は
+   山札をめくる（捨て札を裏返して戻す操作も含む）たびに署名を記録して
+   いき、すでに記録済みの署名が再び現れたら「1周して同じ局面に戻った」
+   と分かる。その周回の途中（開始局面を含む）のどこかで一度でも
+   「めくり以外の手」があった周回では詰みと判定しない。さらに判定の
+   瞬間にも手が無いことを確認する。これにより、山札の途中に使える
+   カードが眠っている局面や、手が残っている局面では絶対に誤検知しない。
+   署名は場札・組札・山札・捨て札の並びと表裏だけで作り、手数や選択
+   状態は含めない（めくりだけでは手数だけが増えていくため）。 */
+var SO_STUCK_MSG = "🚧 もう 動かせる手が なさそう。詰みだね。" +
+  "↩️「もどす」で 少し戻るか、🆕「新しいゲーム」で やり直してみてね。";
+function soSig(){
+  function ids(a){
+    var out = [];
+    for(var i = 0; i < a.length; i++) out.push(a[i].id + (a[i].up ? "u" : "d"));
+    return out.join(",");
+  }
+  return JSON.stringify({ s: ids(soState.stock), w: ids(soState.waste),
+    f: [ids(soState.found[0]), ids(soState.found[1]), ids(soState.found[2]), ids(soState.found[3])],
+    t: [ids(soState.tab[0]), ids(soState.tab[1]), ids(soState.tab[2]), ids(soState.tab[3]),
+        ids(soState.tab[4]), ids(soState.tab[5]), ids(soState.tab[6])] });
+}
+/* 「めくり以外の手」が今あるか。ヒント候補と同じ物差し（進展のない
+   往復移動は手と数えない）で判定する＝ゲーム自身の「手がある」の定義 */
+function soHasAnyRealMove(){
+  var moves = soFindMoves();
+  for(var i = 0; i < moves.length; i++) if(!moves[i].draw) return true;
+  return false;
+}
+/* 実手・もどす・新規ゲームのあとに呼ぶ：詰み表示を解除し、現在局面を
+   周回の起点として記録し直す */
+function soResetCycle(){
+  soState.cycleSigs = {};
+  soState.stuck = false;
+  soState.cycleHasMove = false;
+  if(soState.playing && !soState.won){
+    soState.cycleSigs[soSig()] = true;
+    soState.cycleHasMove = soHasAnyRealMove();
+  }
+}
+/* 山札も捨て札も無く、手も無い行き止まり（周回を待つまでもない詰み） */
+function soCheckDeadEnd(){
+  if(!soState.playing || soState.won || soState.stuck) return;
+  if(soAutoAvailable()) return;
+  if(soState.stock.length || soState.waste.length) return;
+  if(!soHasAnyRealMove()) soState.stuck = true;
+}
+/* 山札をめくる／捨て札を山札へ戻す操作の直後に呼ぶ */
+function soOnDraw(){
+  if(!soState.playing || soState.won || soState.stuck) return;
+  if(soAutoAvailable()) return; /* 全表向き局面では詰み表示を出さない */
+  if(soHasAnyRealMove()) soState.cycleHasMove = true;
+  var sig = soSig();
+  if(soState.cycleSigs[sig]){
+    /* 1周して同じ局面に戻った。周回中ずっと手が無く、今も無ければ詰み */
+    if(!soState.cycleHasMove && !soHasAnyRealMove()) soState.stuck = true;
+  } else {
+    soState.cycleSigs[sig] = true;
+  }
+  soCheckDeadEnd();
 }
 function soNewGame(){
   soStopAuto();
@@ -11367,6 +11439,7 @@ function soNewGame(){
   st.stock = deck;
   st.playing = true;
   soState = st;
+  soResetCycle();
   soRender();
 }
 /* ---- 移動ルール ---- */
@@ -11415,6 +11488,10 @@ function soAfterMove(){
   soState.hintIds = {}; soState.hintText = ""; soState.hintStock = false;
   soState.moves++;
   soCheckWin();
+  /* 実手が入ったので周回記録はリセット（詰み表示も解除）。そのうえで
+     山札・捨て札とも無い行き止まりになっていないかだけ確認する */
+  soResetCycle();
+  soCheckDeadEnd();
   soRender();
 }
 function soTryMoveToTab(col){
@@ -11471,6 +11548,7 @@ function soClickStock(){
     soState.sel = null; soState.hintIds = {}; soState.hintText = ""; soState.hintStock = false;
     soState.moves++;
     gsSfx("place");
+    soOnDraw();
     soRender();
   } else if(soState.waste.length){
     soPushHistory();
@@ -11481,6 +11559,7 @@ function soClickStock(){
     soState.sel = null; soState.hintIds = {}; soState.hintText = ""; soState.hintStock = false;
     soState.moves++;
     gsSfx("pass");
+    soOnDraw();
     soRender();
   }
 }
@@ -11548,6 +11627,7 @@ function soCheckWin(){
   if(soState.won) return;
   if(soFoundCount() === 52){
     soState.won = true;
+    soState.stuck = false;
     soStopAuto();
     gsSfx("win");
     gsCelebrate("🎉 クリア！", "ソリティアを 完成させたよ！🏆");
@@ -11587,6 +11667,7 @@ function soAutoStep(){
     soState.moves++;
     gsSfx("play");
     soCheckWin();
+    soResetCycle(); /* 実手（組札への移動）が入ったので周回記録をリセット */
     soRender();
     return;
   }
@@ -11733,6 +11814,16 @@ function soFindMoves(){
 function soHint(){
   if(!soState.playing || soState.won) return false;
   soStopAuto();
+  if(soState.stuck){
+    /* 詰み判定中は「山札をめくって」を繰り返さず、詰みと選択肢を提示する */
+    soState.sel = null;
+    soState.hintIds = {};
+    soState.hintStock = false;
+    soState.hintText = SO_STUCK_MSG;
+    gsSfx("pass");
+    soRender();
+    return true;
+  }
   var moves = soFindMoves();
   soState.sel = null;
   soState.hintIds = {};
@@ -11873,8 +11964,10 @@ function soRender(){
   if(autoWrap) autoWrap.className = "so-auto-wrap" + (soAutoAvailable() ? " show" : "");
   var msg = $("so-msg");
   if(msg){
-    msg.className = "so-msg" + (soState.hintText ? " show" : "");
-    msg.textContent = soState.hintText || "";
+    /* 詰み表示は、選択やヒント文のクリアで消えないよう最優先で出す */
+    var msgText = soState.stuck ? SO_STUCK_MSG : soState.hintText;
+    msg.className = "so-msg" + (msgText ? " show" : "");
+    msg.textContent = msgText || "";
   }
   var clearEl = $("so-clear");
   if(clearEl){
