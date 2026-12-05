@@ -575,6 +575,20 @@
   }
   .sh-choice-btn .sh-choice-title{display:block; font-size:18px; font-weight:900;}
   .sh-choice-btn .sh-choice-desc{display:block; font-size:13px; font-weight:700; color:#4a6b96; margin-top:2px;}
+  /* 特殊強化の選択モーダルは、ゲーム画面の枠（.sh-field は overflow:hidden で
+     背の高い内容が上下で切れ、下の選択肢に触れなくなる）ではなく、
+     ビューポート全体への固定表示にする（.modal-bg と同じ流儀）。
+     パネルは max-height＋縦スクロールで、低い画面でも全選択肢に届くようにする。 */
+  .sh-overlay.sh-overlay-fixed{position:fixed; inset:0; z-index:60; padding:12px;}
+  .sh-panel-choice{
+    max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px);
+    overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 14px;
+  }
+  .sh-panel-choice h2{font-size:24px;}
+  .sh-panel-choice p{font-size:13px;}
+  .sh-panel-choice .sh-choice-btn{margin-top:8px; padding:10px 11px;}
+  .sh-panel-choice .sh-choice-title{font-size:16px;}
+  .sh-panel-choice .sh-choice-desc{font-size:12px;}
   /* ---- shooter 協力プレイ（並走） ---- */
   .sh-coop{margin-top:12px; border:2px solid #bfd9ff; background:#f4faff; border-radius:14px; padding:10px 12px 12px; font-size:14px; text-align:left;}
   .sh-coop-title{font-size:16px; font-weight:900; color:#17457e; margin-bottom:4px;}
@@ -1715,9 +1729,9 @@
           </div>
         </div>
 
-        <div class="sh-overlay sh-top sh-hidden" id="sh-choice-overlay">
-          <div class="sh-panel" style="max-width:380px;">
-            <div style="font-size:40px;">🎁</div>
+        <div class="sh-overlay sh-top sh-overlay-fixed sh-hidden" id="sh-choice-overlay">
+          <div class="sh-panel sh-panel-choice" style="max-width:380px;">
+            <div style="font-size:30px;">🎁</div>
             <h2>特殊強化を えらぼう！</h2>
             <p>基本強化が 上限まで 育ちきった ごほうび。1つ えらんでね。上限が 伸びたら、アイテムで また 育て直して、次のボスで また えらべるよ。</p>
             <div id="sh-choice-list"></div>
@@ -1807,7 +1821,7 @@
           <li>弾・連射・威力は まず Lv10まで、磁石は Lv5まで、僚機は 4機まで、最大ハートは 8まで 強くなるよ。レベルが 高いほど 上がりにくくなるよ。</li>
           <li>僚機アイテムでは 小さな仲間が 一緒に 撃ってくれる。磁石アイテムでは、近くの アイテムが 引き寄せられるよ。</li>
           <li>🎁 基本強化が 上限まで 育ちきった状態で ボスを たおすと、特殊強化が 1つ えらべるよ。限界突破（弾・連射・威力の上限+5）、誘導ミサイル（装備→アイテムで成長）、防御強化（シールド自動回復・最大ハートの上限+5）、僚機+3機（10機からは僚機火力）。上限が 伸びたら アイテムで また 育て直せるよ。</li>
-          <li>弾の レベルが 上がると、弾の 色や 太さも 段階的に 派手になるよ。敵は こちらの 強さに 合わせて 強く・多くなるよ。序盤は サクサク、後半は 歯ごたえが あるよ。</li>
+          <li>弾の レベルが 上がると、弾の 色や 太さも 少しずつ 派手になるよ。いちばん上（Lv45）まで 上がると 虹色に なるよ。敵は こちらの 強さに 合わせて 強く・多くなるよ。序盤は サクサク、後半は 歯ごたえが あるよ。</li>
         </ul>
         <h4>👥 協力プレイ（並走）</h4>
         <ul>
@@ -12702,21 +12716,64 @@ var shApi = (function(){
          + pl.options * 2 + pl.magnet + Math.max(0, pl.maxHp - 5)
          + pl.missile * 2 + pl.shieldRegen + pl.dronePower * 2;
   }
-  /* 自機弾の見た目（弾レベル帯で色・太さ・長さが段階的に派手になる）。
-     band 5（Lv15以上）は描画時に虹色に光る。 */
-  function shBulletStyle(lv){
-    if(lv >= 15) return { band: 5, body: "#f0abfc", core: "#ffffff", w: 4.6, len: 24, rainbow: true };
-    if(lv >= 10) return { band: 4, body: "#c084fc", core: "#fdf4ff", w: 4.0, len: 22 };
-    if(lv >= 7)  return { band: 3, body: "#22d3ee", core: "#ecfeff", w: 3.4, len: 20 };
-    if(lv >= 4)  return { band: 2, body: "#fb923c", core: "#fff7ed", w: 3.0, len: 18 };
-    return { band: 1, body: "#fef08a", core: "#ffffff", w: 2.5, len: 16 };
+  /* 色の進み方：Lv1→絶対上限（SH_CAP_ABS=45）まで色相を少しずつずらし、
+     太さ・長さ・光（ハロー）も少しずつ増やす。虹色は絶対上限に届いたときだけ。
+     色相ストップは [レベル, 色相] の並びで、間は直線補間する
+     （隣のレベル同士の色相差は最大でも約9度に収まる）。 */
+  var SH_BULLET_HUE = [[1,55],[5,36],[10,78],[15,118],[20,160],[25,195],[30,225],[35,258],[40,290],[44,318]];
+  var SH_MISSILE_HUE = [[1,28],[8,60],[15,105],[22,150],[29,195],[36,240],[41,285],[44,315]];
+  function shInterpHue(lv, stops){
+    if(lv <= stops[0][0]) return stops[0][1];
+    for(var i = 1; i < stops.length; i++){
+      if(lv <= stops[i][0]){
+        var a = stops[i - 1], b = stops[i];
+        return Math.round(a[1] + (b[1] - a[1]) * (lv - a[0]) / (b[0] - a[0]));
+      }
+    }
+    return stops[stops.length - 1][1];
   }
-  /* 僚機弾の見た目（僚機火力レベルで変わる） */
+  /* 自機弾の見た目。Lv45（絶対上限）でのみ rainbow、それ以外は単色で緩やかに変化する */
+  function shBulletStyle(lv){
+    lv = Math.max(1, Math.min(SH_CAP_ABS, (lv | 0) || 1));
+    var p = (lv - 1) / (SH_CAP_ABS - 1);
+    var hue = shInterpHue(lv, SH_BULLET_HUE);
+    var st = {
+      band: Math.min(5, 1 + Math.floor(p * 5)),
+      body: "hsl(" + hue + ",95%,68%)",
+      core: "hsl(" + hue + ",100%,90%)",
+      w: Math.round((2.5 + 2.3 * p) * 10) / 10,
+      len: Math.round(16 + 9 * p),
+      glow: p
+    };
+    if(lv >= SH_CAP_ABS) st.rainbow = true;
+    return st;
+  }
+  /* 誘導ミサイルの見た目。自機弾と同じ考え方で、色と大きさが上限まで緩やかに進む */
+  function shMissileStyle(mlv){
+    var lv = Math.max(1, Math.min(SH_CAP_ABS, (mlv | 0) || 1));
+    var p = (lv - 1) / (SH_CAP_ABS - 1);
+    var hue = shInterpHue(lv, SH_MISSILE_HUE);
+    var st = {
+      body: "hsl(" + hue + ",92%,62%)",
+      scale: Math.round((1 + 0.6 * p) * 100) / 100,
+      glow: p
+    };
+    if(lv >= SH_CAP_ABS) st.rainbow = true;
+    return st;
+  }
+  /* 僚機弾の見た目（僚機火力レベルで変わる）。火力Lv0→20で水色→青→緑→黄→金へ緩やかに移る */
   function shDroneBulletStyle(dp){
-    if(dp >= 6) return { band: 4, body: "#fbbf24", core: "#fffbeb", w: 2.6, len: 15 };
-    if(dp >= 3) return { band: 3, body: "#4ade80", core: "#f0fdf4", w: 2.3, len: 14 };
-    if(dp >= 1) return { band: 2, body: "#93c5fd", core: "#eff6ff", w: 2.1, len: 13 };
-    return { band: 1, body: "#a5f3fc", core: "#ffffff", w: 2.0, len: 12 };
+    var d = Math.max(0, dp | 0);
+    var p = Math.min(1, d / 20);
+    var hue = Math.round(192 - 147 * p);
+    return {
+      band: 1 + Math.floor(p * 3.99),
+      body: "hsl(" + hue + ",90%,70%)",
+      core: "hsl(" + hue + ",100%,92%)",
+      w: Math.round((2.0 + 0.7 * p) * 10) / 10,
+      len: Math.round(12 + 4 * p),
+      glow: p
+    };
   }
   /* 自機の発射パターン。Lv10までは従来の表、Lv11以上は表10に角度つきの
      追加弾を少しずつ足す（1斉射の弾数は最大でも 16 発に抑える） */
@@ -14066,10 +14123,10 @@ var shApi = (function(){
     for(i = 0; i < state.bullets.length; i++){
       var b = state.bullets[i];
       if(b.kind === "missile"){
-        /* 誘導ミサイルは Lv帯で大きさと色が変わる（〜4：橙、5〜9：水色で少し大きく、10〜：紫でさらに大きく） */
-        var mScale = b.mlv >= 10 ? 1.5 : (b.mlv >= 5 ? 1.25 : 1);
-        var mBody = b.mlv >= 10 ? "#c084fc" : (b.mlv >= 5 ? "#38bdf8" : "#fb923c");
-        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2); ctx.scale(mScale, mScale);
+        /* 誘導ミサイルは自機弾と同じく、Lvで色と大きさが上限まで緩やかに変わる（上限でのみ虹色） */
+        var ms = shMissileStyle(b.mlv || 1);
+        var mBody = ms.rainbow ? "hsl(" + Math.floor((state.time * 260 + b.y * 1.5) % 360) + ",92%,68%)" : ms.body;
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2); ctx.scale(ms.scale, ms.scale);
         ctx.fillStyle = mBody; ctx.fillRect(-4, -11, 8, 18);
         ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(4.5, -9); ctx.lineTo(-4.5, -9); ctx.closePath(); ctx.fill();
         ctx.fillStyle = "#f43f5e"; ctx.fillRect(-6, 4, 4, 6); ctx.fillRect(2, 4, 4, 6);
@@ -14077,15 +14134,15 @@ var shApi = (function(){
         ctx.restore();
         continue;
       }
-      /* 自機弾は弾レベル帯、僚機弾は僚機火力レベルで色・太さが変わる */
+      /* 自機弾は弾レベル、僚機弾は僚機火力レベルで色・太さ・光が緩やかに変わる */
       var bs = b.drone ? shDroneBulletStyle(b.dlv || 0) : shBulletStyle(b.lv || 1);
       var bodyCol = bs.body;
       if(bs.rainbow) bodyCol = "hsl(" + Math.floor((state.time * 260 + b.y * 1.5) % 360) + ",95%,72%)";
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.vx / 900);
-      if(bs.band >= 3){
-        ctx.globalAlpha = 0.3;
+      if(bs.glow > 0.25){
+        ctx.globalAlpha = 0.10 + 0.25 * bs.glow;
         ctx.fillStyle = bodyCol;
-        ctx.beginPath(); ctx.arc(0, 0, bs.w * 2.1, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, bs.w * (1.6 + 0.9 * bs.glow), 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
       }
       ctx.fillStyle = bodyCol; ctx.fillRect(-bs.w / 2, -bs.len * 0.62, bs.w, bs.len);
@@ -14358,6 +14415,7 @@ var shApi = (function(){
       upgradeTotal: shUpgradeTotal,
       growth: shPlayerGrowth,
       bulletStyle: shBulletStyle,
+      missileStyle: shMissileStyle,
       droneBulletStyle: shDroneBulletStyle,
       shotPattern: shShotPattern,
       droneOffset: shDroneOffset,
