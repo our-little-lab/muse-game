@@ -497,6 +497,54 @@
   .mn-cell.n1{color:#2563eb;} .mn-cell.n2{color:#2e9e5b;} .mn-cell.n3{color:#e4572e;}
   .mn-cell.n4{color:#6d28d9;} .mn-cell.n5{color:#b45309;} .mn-cell.n6{color:#0e7490;}
   .mn-cell.n7{color:#374151;} .mn-cell.n8{color:#9ca3af;}
+  /* ---- shooter (シューティング) ---- */
+  .sh-stage{max-width:480px; margin:0 auto;}
+  .sh-hud{
+    display:grid; grid-template-columns:1fr auto 1fr; gap:6px; align-items:center;
+    margin-bottom:8px; font-weight:800;
+  }
+  .sh-hud .sh-hud-r{text-align:right;}
+  .sh-hud .sh-hud-c{text-align:center; color:#17457e;}
+  .sh-status{
+    display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:8px;
+    font-size:13px; font-weight:800;
+  }
+  .sh-chip{background:#eef6ff; border:2px solid #bfd9ff; border-radius:999px; padding:4px 9px;}
+  .sh-chip.hp{background:#fff1f2; border-color:#fecdd3;}
+  .sh-chip.shield{background:#ecfeff; border-color:#a5f3fc;}
+  .sh-field{
+    position:relative; border-radius:20px; overflow:hidden; line-height:0;
+    background:#07142e; box-shadow:0 10px 0 rgba(0,0,0,.15), inset 0 0 0 4px rgba(255,255,255,.18);
+  }
+  .sh-field canvas{display:block; width:100%; height:auto; touch-action:none; user-select:none; -webkit-user-select:none;}
+  .sh-overlay{
+    position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center;
+    padding:18px; background:rgba(3,10,28,.68); line-height:1.45;
+  }
+  .sh-hidden{display:none !important;}
+  .sh-panel{
+    width:100%; max-width:350px; text-align:center; color:#fff8dc; background:rgba(10,25,54,.92);
+    border:2px solid rgba(255,255,255,.35); border-radius:20px; padding:22px 18px;
+    box-shadow:0 12px 30px rgba(0,0,0,.35);
+  }
+  .sh-panel h2{font-size:30px; margin:0 0 8px; color:#fff;}
+  .sh-panel p{margin:6px 0; font-size:15px;}
+  .sh-big-btn{
+    width:100%; margin-top:14px; padding:14px 10px; border-radius:14px;
+    background:#ffb703; color:#4a2c00; font-size:20px; font-weight:900;
+    box-shadow:0 5px 0 #c47f00; cursor:pointer;
+  }
+  .sh-sub-btn{
+    width:100%; margin-top:9px; padding:11px 10px; border-radius:12px;
+    background:#e8f4ff; color:#17457e; font-size:16px; font-weight:800; cursor:pointer;
+  }
+  .sh-controls{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;}
+  .sh-controls button{padding:12px 8px; font-size:16px; font-weight:800; border-radius:12px; cursor:pointer;}
+  .sh-msg{
+    min-height:24px; text-align:center; font-size:15px; font-weight:800; color:#17457e;
+    margin-top:9px;
+  }
+  .sh-final-score{font-size:42px; font-weight:900; color:#ffd93d; line-height:1.1;}
   .howto{font-size:14px; color:var(--sub); margin:8px 2px 0;}
   /* 遊び方・ルールのアコーディオン（初期は閉。開閉は .open クラスで切り替え、状態はJS変数で保持） */
   .howto-acc{margin:10px 0 4px; border:2px solid var(--line); border-radius:14px; background:#fffdf4; overflow:hidden;}
@@ -1122,6 +1170,12 @@
       <span class="gc-status" id="home-mines-status"></span>
     </button>
 
+
+    <button class="game-card" id="go-shooter">
+      <span class="gc-title">🚀 シューティング</span>
+      <span class="gc-desc">弾は自動！ 指をすべらせて敵弾をよけ、アイテムで自機をどんどん強化しよう。5ウェーブごとにボス戦。</span>
+      <span class="gc-status" id="home-shooter-status"></span>
+    </button>
     <button class="game-card" id="go-parking">
       <span class="gc-title">🚗 パーキングパズル</span>
       <span class="gc-desc">車を タップすると、向いている 方向に スーッと 出ていくよ。前が 空いている車から 順に 出して、ぜんぶ 出せたら クリア！ 全8ステージ。</span>
@@ -1560,6 +1614,98 @@
     </div>
   </section>
 
+
+  <!-- ============ SHOOTER ============ -->
+  <section id="scr-shooter" class="screen">
+    <button class="back-btn" data-back id="sh-back">← ゲーム選択</button>
+    <h1 style="font-size:26px;">🚀 シューティング</h1>
+    <p class="lead">弾は 自動で 出つづけるよ。指を すべらせて 自機を 動かし、敵の弾を よけながら 撃ち落とそう！</p>
+
+    <div class="sh-stage">
+      <div class="sh-hud">
+        <span id="sh-score">スコア 0</span>
+        <span class="sh-hud-c" id="sh-wave">WAVE 1</span>
+        <span class="sh-hud-r" id="sh-best">ベスト 0</span>
+      </div>
+      <div class="sh-status">
+        <span class="sh-chip hp" id="sh-hp">❤️❤️❤️❤️❤️</span>
+        <span class="sh-chip shield" id="sh-shield">🛡️ シールド 0</span>
+        <span class="sh-chip" id="sh-power">弾 Lv1・連射 Lv1・威力 Lv1</span>
+        <span class="sh-chip" id="sh-support">僚機 0・磁石 Lv0</span>
+      </div>
+
+      <div class="sh-field">
+        <canvas id="sh-canvas" width="420" height="640" aria-label="シューティングのゲーム画面"></canvas>
+
+        <div class="sh-overlay" id="sh-start-overlay">
+          <div class="sh-panel">
+            <div style="font-size:46px;">🚀</div>
+            <h2>シューティング</h2>
+            <p>👆 指を すべらせると、自機も 同じだけ 動くよ。</p>
+            <p>弾は 自動。アイテムで どんどん 強くなろう。</p>
+            <p>当たっても ハートが あれば 大丈夫。中心の 小さな核だけが 当たり判定だよ。</p>
+            <button class="sh-big-btn" id="sh-start-btn" type="button">▶️ スタート</button>
+          </div>
+        </div>
+
+        <div class="sh-overlay sh-hidden" id="sh-pause-overlay">
+          <div class="sh-panel">
+            <div style="font-size:42px;">⏸️</div>
+            <h2>一時停止中</h2>
+            <p>つづける ときは 下のボタンを 押してね。</p>
+            <button class="sh-big-btn" id="sh-resume-btn" type="button">▶️ つづける</button>
+            <button class="sh-sub-btn" id="sh-pause-restart-btn" type="button">🔄 はじめから</button>
+          </div>
+        </div>
+
+        <div class="sh-overlay sh-hidden" id="sh-over-overlay">
+          <div class="sh-panel">
+            <div style="font-size:42px;">💥</div>
+            <h2>ゲームオーバー</h2>
+            <div class="sh-final-score" id="sh-final-score">0</div>
+            <p id="sh-final-detail">WAVE 1</p>
+            <p id="sh-final-best">ベスト 0</p>
+            <button class="sh-big-btn" id="sh-retry-btn" type="button">🔄 もう1回</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sh-controls">
+        <button class="btn-hint" id="sh-pause-btn" type="button">⏸️ 一時停止</button>
+        <button class="btn-new" id="sh-restart-btn" type="button">🔄 はじめから</button>
+      </div>
+      <div class="sh-msg" id="sh-msg"></div>
+    </div>
+
+    <div class="howto-acc" data-howto="shooter">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 目的</h4>
+        <ul>
+          <li>上から 来る敵を 撃ち落として、できるだけ 高いスコアと 遠くのウェーブを 目指そう。</li>
+          <li>5ウェーブごとに 大きなボスが 出てくるよ。ボスの体力は 上のバーで 見られるよ。</li>
+        </ul>
+        <h4>👆 操作</h4>
+        <ul>
+          <li>スマホでは、ゲーム画面に 触れて 指を すべらせてね。自機は 指の動きに 合わせて 相対的に 動くので、指で 自機が 隠れにくいよ。</li>
+          <li>パソコンでは マウスを 押しながら 動かすか、矢印キー／WASDでも 動かせるよ。Pキーや Escで 一時停止だよ。</li>
+          <li>弾は 自動で 出つづけるから、移動と 回避に 集中してね。</li>
+        </ul>
+        <h4>✨ アイテムと強化</h4>
+        <ul>
+          <li>敵を 倒すと、たまに アイテムを 落とすよ。取ると、弾の数・連射・威力が 上がったり、シールドや ハートが 増えたりするよ。</li>
+          <li>僚機アイテムでは 小さな仲間が 一緒に 撃ってくれる。磁石アイテムでは、近くの アイテムが 引き寄せられるよ。</li>
+          <li>ウェーブが 進むほど 敵も 強くなるから、アイテムを 集めることが 大事だよ。</li>
+        </ul>
+        <h4>❤️ ダメージ</h4>
+        <ul>
+          <li>自機の 当たり判定は 中心の 小さな核だけ。敵弾や 敵に 当たると ハートが 1つ 減るけど、約2秒間は 無敵になるよ。</li>
+          <li>シールドが あるときは、先に シールドが 身代わりに なってくれるよ。</li>
+          <li>効果音の オン／オフは、ホーム画面の「🔊 効果音」で 切り替えてね。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
   <!-- ============ PARKING ============ -->
   <section id="scr-parking" class="screen">
     <button class="back-btn" data-back>← ゲーム選択</button>
@@ -2606,6 +2752,7 @@ function defaultSave(){
     sokoban: { cleared: {} },
     sudoku: { cleared: {} },
     nonogram: { cleared: {} },
+    shooter: { best: 0 },
     mines: { best: {} },
     parking: { cleared: {} },
     cblocks: { cleared: {} },
@@ -2672,6 +2819,9 @@ if(!save.nonogram.cleared) save.nonogram.cleared = {};
 /* マインスイーパの記録（旧セーブには無いので補完する） */
 if(!save.mines) save.mines = { best: {} };
 if(!save.mines.best) save.mines.best = {};
+/* シューティングの記録（旧セーブには無いので補完する） */
+if(!save.shooter) save.shooter = { best: 0 };
+if(typeof save.shooter.best !== "number" || !(save.shooter.best >= 0)) save.shooter.best = 0;
 /* パーキングパズルの記録（旧セーブには無いので補完する） */
 if(!save.parking) save.parking = { cleared: {} };
 if(!save.parking.cleared) save.parking.cleared = {};
@@ -2887,6 +3037,12 @@ function gsSfx(name){
       gsTone(130, 0, 0.13, "square", 0.16, 65); gsTone(98, 0.02, 0.10, "sine", 0.18, 55); break;
     case "slide":  /* カラーブロック：ブロックが滑るシュッという音 */
       gsTone(280, 0, 0.16, "sine", 0.13, 660); break;
+    case "shot":   /* シューティング：自機のショット（小さく短く、呼び出し側で間引く） */
+      gsTone(920, 0, 0.045, "square", 0.032, 540); break;
+    case "powerup": /* シューティング：アイテム取得・強化 */
+      gsTone(660, 0, 0.08, "sine", 0.14); gsTone(990, 0.07, 0.11, "sine", 0.13); break;
+    case "hurt":   /* シューティング：被弾 */
+      gsTone(300, 0, 0.20, "sawtooth", 0.13, 90); gsTone(150, 0.03, 0.16, "square", 0.10, 60); break;
   }
 }
 /* ---- 共通の勝利・クリア演出：紙吹雪＋大きな表示 ----
@@ -12298,6 +12454,929 @@ $("go-mines").addEventListener("click", function(){
   if(!mnState.hasGame) mnNewGame("easy"); else mnRender();
 });
 
+
+/* ================= SHOOTER（縦スクロール・シューティング） =================
+   スマホ前提の王道シューティング。ショットは自動連射で、操作は自機移動だけ。
+   移動はポインタの相対移動（指を滑らせた量だけ自機が動く）なので、指の下に
+   自機が隠れにくい。PCではマウスドラッグ／矢印キー／WASDでも動かせる。
+   当たり判定は自機中心の小さな核（半径5px）のみ、HP制＋被弾後約2秒無敵で、
+   子どもでも立て直せる難易度にしている。敵はウェーブごとに HP・速度・弾が
+   少しずつ増え、アイテムで自機を育てないと後半は厳しくなる。
+   スコアの自己ベストは gameSpaceSaveV1（save.shooter.best）に保存する。 */
+var shApi = (function(){
+  var W = 420, H = 640;
+  var canvas = $("sh-canvas");
+  if(!canvas || !canvas.getContext) return { showStart: function(){}, showEntry: function(){}, pauseGame: function(){}, _test: { available: false } };
+  var ctx = canvas.getContext("2d");
+  var screenEl = $("scr-shooter");
+  var scoreEl = $("sh-score"), bestEl = $("sh-best"), waveEl = $("sh-wave");
+  var hpEl = $("sh-hp"), shieldEl = $("sh-shield"), powerEl = $("sh-power"), supportEl = $("sh-support");
+  var msgEl = $("sh-msg");
+  var startOverlay = $("sh-start-overlay"), pauseOverlay = $("sh-pause-overlay"), overOverlay = $("sh-over-overlay");
+  var finalScoreEl = $("sh-final-score"), finalDetailEl = $("sh-final-detail"), finalBestEl = $("sh-final-best");
+
+  var MAX_PLAYER_BULLETS = 170, MAX_ENEMY_BULLETS = 90, MAX_ENEMIES = 24, MAX_PARTICLES = 240;
+  var ITEM_TYPES = {
+    power:  { label: "弾", icon: "✦", color: "#3a86ff" },
+    rapid:  { label: "連射", icon: "≫", color: "#8338ec" },
+    damage: { label: "威力", icon: "🔥", color: "#e4572e" },
+    shield: { label: "シールド", icon: "🛡️", color: "#00a6c7" },
+    life:   { label: "ハート", icon: "❤️", color: "#e63946" },
+    option: { label: "僚機", icon: "🛩️", color: "#2a9d8f" },
+    magnet: { label: "磁石", icon: "🧲", color: "#d1495b" }
+  };
+
+  function shClamp(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
+  function shDist2(ax, ay, bx, by){ var dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; }
+  function shBest(){
+    if(!save.shooter) save.shooter = { best: 0 };
+    return (typeof save.shooter.best === "number" && save.shooter.best > 0) ? Math.floor(save.shooter.best) : 0;
+  }
+  function shDefaultPlayer(){
+    return {
+      x: W / 2, y: H - 88, tx: W / 2, ty: H - 88,
+      hp: 5, maxHp: 5, shield: 0, shieldMax: 3,
+      invuln: 0, fireTimer: 0, droneTimer: 0, shotSfxTimer: 0,
+      power: 1, rapid: 1, damage: 1, options: 0, magnet: 0
+    };
+  }
+  function shNewState(){
+    return {
+      mode: "title", autoPaused: false,
+      time: 0, score: 0, kills: 0, shotsFired: 0, hits: 0, itemsTaken: 0, damageTaken: 0,
+      wave: 1, wavePhase: "fight", spawnLeft: 0, spawnTimer: 0, interWaveTimer: 0,
+      bossSpawned: false, bossGone: false, bossAddTimer: 0, waveTime: 0,
+      banner: "", bannerTimer: 0, message: "", messageTimer: 0,
+      shake: 0, flash: 0, hudTimer: 0,
+      player: shDefaultPlayer(),
+      bullets: [], enemyBullets: [], enemies: [], items: [], particles: [], floaters: []
+    };
+  }
+  var state = shNewState();
+  var raf = null, lastTs = 0;
+  var keys = {};
+  var pointer = { active: false, id: null, lastX: 0, lastY: 0 };
+  var stars = [];
+  for(var si = 0; si < 95; si++){
+    stars.push({ x: Math.random() * W, y: Math.random() * H, s: Math.random() < 0.18 ? 2.4 : 1.3, v: 28 + Math.random() * 78 });
+  }
+
+  function shWaveParams(n){
+    n = Math.max(1, n || 1);
+    var bossIndex = Math.floor(n / 5);
+    return {
+      wave: n,
+      boss: n % 5 === 0,
+      bossIndex: bossIndex,
+      hpMul: 1 + (n - 1) * 0.30,
+      speedMul: Math.min(1.75, 1 + (n - 1) * 0.055),
+      bulletSpeed: Math.min(190, 104 + (n - 1) * 6),
+      fireMul: Math.max(0.55, 1 - (n - 1) * 0.035),
+      count: n % 5 === 0 ? 1 : Math.min(10 + n * 2, 26)
+    };
+  }
+  function shSetBanner(text, sec){ state.banner = text; state.bannerTimer = sec || 1.7; }
+  function shSetMessage(text, sec){ state.message = text; state.messageTimer = sec || 2.4; }
+  function shStartWave(n){
+    var p = shWaveParams(n);
+    state.wave = n;
+    state.wavePhase = "fight";
+    state.spawnLeft = p.count;
+    state.spawnTimer = n === 1 ? 0.7 : 0.45;
+    state.waveTime = 0;
+    state.bossSpawned = false;
+    state.bossGone = false;
+    state.bossAddTimer = 8;
+    state.interWaveTimer = 0;
+    shSetBanner(p.boss ? "⚠️ ボス接近！ WAVE " + n : "WAVE " + n, p.boss ? 2.2 : 1.5);
+    if(p.boss && typeof gsSfx === "function") gsSfx("foul");
+  }
+  function shEnemyBase(type){
+    switch(type){
+      case "weaver": return { r: 15, hp: 2, vy: 82, score: 150, fireKind: "rare" };
+      case "shooter": return { r: 18, hp: 6, vy: 52, score: 250, fireKind: "aim" };
+      case "tank": return { r: 28, hp: 18, vy: 25, score: 400, fireKind: "spread" };
+      case "boss": return { r: 50, hp: 300, vy: 34, score: 5000, fireKind: "boss" };
+      default: return { r: 16, hp: 3, vy: 55, score: 100, fireKind: "basic" };
+    }
+  }
+  function shSpawnEnemy(type, x, y, opts){
+    opts = opts || {};
+    var p = shWaveParams(state.wave);
+    var b = shEnemyBase(type);
+    var hp = b.hp * p.hpMul;
+    if(type === "boss") hp = 300 * (1 + Math.max(0, p.bossIndex - 1) * 0.55) * (1 + Math.max(0, state.wave - 5) * 0.012);
+    var e = {
+      type: type, x: (typeof x === "number") ? x : W / 2, y: (typeof y === "number") ? y : -40,
+      baseX: (typeof x === "number") ? x : W / 2, r: b.r, hp: hp, maxHp: hp,
+      vy: b.vy * p.speedMul, age: 0, phase: Math.random() * Math.PI * 2,
+      fireKind: b.fireKind, fireTimer: 1.4 + Math.random() * 1.8,
+      targetY: 105 + Math.random() * 75, dir: Math.random() < 0.5 ? -1 : 1,
+      score: b.score, elite: !!opts.elite, dead: false
+    };
+    if(e.elite){ e.hp *= 1.8; e.maxHp = e.hp; e.score *= 3; e.r += 3; }
+    if(type === "boss"){ e.x = W / 2; e.baseX = W / 2; e.y = -70; e.targetY = 104; e.fireTimer = 1.6; }
+    if(state.enemies.length < MAX_ENEMIES) state.enemies.push(e);
+    return e;
+  }
+  function shSpawnGroup(){
+    var p = shWaveParams(state.wave);
+    if(p.boss){
+      if(!state.bossSpawned){
+        shSpawnEnemy("boss", W / 2, -70);
+        state.bossSpawned = true;
+        state.spawnLeft = 0;
+      }
+      return;
+    }
+    var remain = state.spawnLeft;
+    if(remain <= 0) return;
+    var wave = state.wave;
+    var roll = Math.random();
+    var made = 0;
+    if(wave >= 3 && roll < 0.14 && remain >= 1){
+      shSpawnEnemy("tank", 70 + Math.random() * (W - 140), -55, { elite: Math.random() < 0.10 });
+      made = 1;
+    } else if(wave >= 2 && roll < 0.38 && remain >= 1){
+      shSpawnEnemy("shooter", 55 + Math.random() * (W - 110), -45, { elite: Math.random() < 0.08 });
+      made = 1;
+    } else if(roll < 0.62){
+      var n = Math.min(remain, 2 + Math.floor(Math.random() * 3));
+      var cx = 55 + Math.random() * (W - 110);
+      for(var i = 0; i < n; i++) shSpawnEnemy("weaver", shClamp(cx + (i - (n - 1) / 2) * 38, 28, W - 28), -35 - Math.abs(i - (n - 1) / 2) * 16);
+      made = n;
+    } else {
+      var n2 = Math.min(remain, 3 + Math.floor(Math.random() * 3));
+      var startX = 45 + Math.random() * Math.max(20, W - 90 - (n2 - 1) * 42);
+      for(var j = 0; j < n2; j++) shSpawnEnemy("basic", startX + j * 42, -35);
+      made = n2;
+    }
+    state.spawnLeft -= made;
+    state.spawnTimer = Math.max(0.62, 1.15 - state.wave * 0.035) + Math.random() * 0.45;
+  }
+  function shChooseDropType(){
+    var pl = state.player;
+    var pool = [];
+    function add(type, w){ if(w > 0) pool.push([type, w]); }
+    if(pl.power < 5) add("power", 3);
+    if(pl.rapid < 5) add("rapid", 3);
+    if(pl.damage < 5) add("damage", 2);
+    if(pl.shield < pl.shieldMax) add("shield", 3);
+    if(pl.maxHp < 8 || pl.hp < pl.maxHp) add("life", 2);
+    if(pl.options < 2) add("option", 2);
+    if(pl.magnet < 3) add("magnet", 2);
+    if(!pool.length) return "life";
+    var total = 0, i;
+    for(i = 0; i < pool.length; i++) total += pool[i][1];
+    var r = Math.random() * total;
+    for(i = 0; i < pool.length; i++){ r -= pool[i][1]; if(r <= 0) return pool[i][0]; }
+    return pool[pool.length - 1][0];
+  }
+  function shMaybeDrop(x, y, chance){
+    if(Math.random() > chance) return null;
+    var it = { x: x, y: y, vy: 74, type: shChooseDropType(), r: 15, age: 0, magnetized: false };
+    state.items.push(it);
+    return it;
+  }
+  function shUpgradeTotal(){
+    var pl = state.player;
+    return (pl.power - 1) + (pl.rapid - 1) + (pl.damage - 1) + pl.options + pl.magnet + (pl.maxHp - 5) + Math.max(0, pl.shield);
+  }
+  function shApplyItem(type){
+    var pl = state.player;
+    var text = "";
+    switch(type){
+      case "power": pl.power = Math.min(5, pl.power + 1); text = "弾アップ！ Lv" + pl.power; break;
+      case "rapid": pl.rapid = Math.min(5, pl.rapid + 1); text = "連射アップ！ Lv" + pl.rapid; break;
+      case "damage": pl.damage = Math.min(5, pl.damage + 1); text = "威力アップ！ Lv" + pl.damage; break;
+      case "shield":
+        if(pl.shield <= 0){ pl.shield = 2; text = "シールド装備！"; }
+        else { pl.shield = Math.min(pl.shieldMax, pl.shield + 1); text = "シールド回復！"; }
+        break;
+      case "life":
+        if(pl.maxHp < 8){ pl.maxHp++; pl.hp = Math.min(pl.maxHp, pl.hp + 1); text = "最大ハート＋1！"; }
+        else { pl.hp = Math.min(pl.maxHp, pl.hp + 2); text = "ハート回復！"; }
+        break;
+      case "option": pl.options = Math.min(2, pl.options + 1); text = "僚機が来た！ " + pl.options + "機"; break;
+      case "magnet": pl.magnet = Math.min(3, pl.magnet + 1); text = "磁石アップ！ Lv" + pl.magnet; break;
+      default: text = "アイテム！"; break;
+    }
+    state.itemsTaken++;
+    shSetMessage("✨ " + text, 2.2);
+    if(typeof gsSfx === "function") gsSfx("powerup");
+    return text;
+  }
+
+  function shAddParticles(x, y, color, n, speed){
+    for(var i = 0; i < n; i++){
+      if(state.particles.length >= MAX_PARTICLES) state.particles.shift();
+      var a = Math.random() * Math.PI * 2, sp = (speed || 130) * (0.25 + Math.random() * 0.9);
+      state.particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 25, age: 0, life: 0.35 + Math.random() * 0.4, color: color, r: 2 + Math.random() * 3 });
+    }
+  }
+  function shAddFloater(x, y, text, color){ state.floaters.push({ x: x, y: y, text: text, color: color || "#fff", age: 0, life: 0.95 }); }
+  function shPushPlayerBullet(x, y, vx, damage){
+    if(state.bullets.length >= MAX_PLAYER_BULLETS) return;
+    state.bullets.push({ x: x, y: y, vx: vx, vy: -575, r: 5, damage: damage });
+    state.shotsFired++;
+  }
+  function shFireWeapons(dt){
+    var pl = state.player;
+    pl.fireTimer -= dt;
+    pl.droneTimer -= dt;
+    pl.shotSfxTimer -= dt;
+    if(pl.fireTimer <= 0){
+      var interval = 0.25 - (pl.rapid - 1) * 0.03;
+      pl.fireTimer = Math.max(0.10, interval);
+      var patterns = {
+        1: [[0, 0]],
+        2: [[-9, 0], [9, 0]],
+        3: [[0, 0], [-14, -92], [14, 92]],
+        4: [[-15, 0], [15, 0], [-7, -82], [7, 82]],
+        5: [[0, 0], [-17, 0], [17, 0], [-10, -118], [10, 118]]
+      };
+      var pat = patterns[pl.power] || patterns[1];
+      for(var i = 0; i < pat.length; i++) shPushPlayerBullet(pl.x + pat[i][0], pl.y - 24, pat[i][1], pl.damage);
+      if(pl.shotSfxTimer <= 0){ if(typeof gsSfx === "function") gsSfx("shot"); pl.shotSfxTimer = 0.13; }
+    }
+    if(pl.options > 0 && pl.droneTimer <= 0){
+      pl.droneTimer = 0.34;
+      var droneDamage = Math.max(1, Math.floor(pl.damage / 2));
+      for(var d = 0; d < pl.options; d++){
+        var dx = d === 0 ? -36 : 36;
+        shPushPlayerBullet(pl.x + dx, pl.y - 8, 0, droneDamage);
+      }
+    }
+  }
+  function shEnemyShoot(e, count, spread, speedScale){
+    var p = shWaveParams(state.wave);
+    var pl = state.player;
+    var base = Math.atan2(pl.y - e.y, pl.x - e.x);
+    var speed = p.bulletSpeed * (speedScale || 1);
+    for(var i = 0; i < count; i++){
+      if(state.enemyBullets.length >= MAX_ENEMY_BULLETS) return;
+      var a = base + (count === 1 ? 0 : (i - (count - 1) / 2) * (spread || 0.22));
+      state.enemyBullets.push({ x: e.x, y: e.y + e.r * 0.55, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, r: 5 });
+    }
+  }
+  function shBossShoot(e){
+    var p = shWaveParams(state.wave);
+    var mode = Math.floor(e.age / 3.2) % 3;
+    if(mode === 0){
+      shEnemyShoot(e, state.wave >= 10 ? 5 : 3, 0.20, 1.0);
+    } else if(mode === 1){
+      var n = state.wave >= 10 ? 12 : 9;
+      for(var i = 0; i < n; i++){
+        if(state.enemyBullets.length >= MAX_ENEMY_BULLETS) break;
+        var a = (Math.PI * 2 * i / n) + e.age * 0.35;
+        var sp = p.bulletSpeed * 0.82;
+        state.enemyBullets.push({ x: e.x + Math.cos(a) * 34, y: e.y + Math.sin(a) * 22, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 5 });
+      }
+    } else {
+      shEnemyShoot(e, 1, 0, 1.12);
+      shEnemyShoot(e, 1, 0, 0.92);
+    }
+  }
+  function shKillEnemy(e, award){
+    e.dead = true;
+    state.kills++;
+    if(award !== false) state.score += e.score;
+    var colors = { basic: "#ff5964", weaver: "#b388ff", shooter: "#ffb703", tank: "#adb5bd", boss: "#ffd93d" };
+    shAddParticles(e.x, e.y, colors[e.type] || "#fff", e.type === "boss" ? 70 : (e.type === "tank" ? 30 : 15), e.type === "boss" ? 230 : 165);
+    shAddFloater(e.x, e.y - 8, "+" + e.score, "#ffe66d");
+    if(e.type === "boss"){
+      state.bossGone = true;
+      state.shake = Math.max(state.shake, 10);
+      shMaybeDrop(e.x - 22, e.y, 1);
+      shMaybeDrop(e.x + 22, e.y, 1);
+      if(typeof gsSfx === "function") gsSfx("boom");
+      shSetMessage("🎉 ボスを たおした！", 3);
+    } else {
+      var chance = e.type === "tank" ? 0.38 : (e.elite ? 0.35 : 0.16);
+      shMaybeDrop(e.x, e.y, chance);
+      if(typeof gsSfx === "function") gsSfx(e.type === "tank" ? "boom" : "place");
+    }
+  }
+  function shGameOver(){
+    if(state.mode !== "playing") return;
+    state.mode = "over";
+    state.player.hp = 0;
+    var best = shBest();
+    var isBest = state.score > best;
+    if(isBest){
+      save.shooter.best = Math.floor(state.score);
+      persist();
+      if(typeof refreshHome === "function") refreshHome();
+    }
+    finalScoreEl.textContent = fmtFull(state.score);
+    finalDetailEl.textContent = "WAVE " + state.wave + " ・ " + state.kills + "機 撃破";
+    finalBestEl.textContent = isBest ? "✨ 新しいベスト！" : "ベスト " + fmtFull(Math.max(best, state.score));
+    startOverlay.classList.add("sh-hidden");
+    pauseOverlay.classList.add("sh-hidden");
+    overOverlay.classList.remove("sh-hidden");
+    if(typeof gsSfx === "function") gsSfx("boom");
+    shRenderHud(true);
+  }
+  function shDamagePlayer(amount){
+    var pl = state.player;
+    if(state.mode !== "playing" || pl.invuln > 0 || amount <= 0) return false;
+    state.damageTaken += amount;
+    if(pl.shield > 0){
+      pl.shield--;
+      pl.invuln = 1.25;
+      state.flash = 0.22;
+      shAddParticles(pl.x, pl.y, "#7de3ff", 12, 130);
+      shAddFloater(pl.x, pl.y - 34, "シールド！", "#7de3ff");
+      if(typeof gsSfx === "function") gsSfx("place");
+      shRenderHud(true);
+      return true;
+    }
+    pl.hp -= amount;
+    pl.invuln = 2.0;
+    state.shake = Math.max(state.shake, 7);
+    state.flash = 0.32;
+    shAddParticles(pl.x, pl.y, "#ff5964", 18, 170);
+    if(typeof gsSfx === "function") gsSfx("hurt");
+    shRenderHud(true);
+    if(pl.hp <= 0) shGameOver();
+    return true;
+  }
+  function shUpdateEnemies(dt){
+    var p = shWaveParams(state.wave);
+    for(var i = 0; i < state.enemies.length; i++){
+      var e = state.enemies[i];
+      e.age += dt;
+      if(e.type === "basic"){
+        e.y += e.vy * dt;
+        e.x = e.baseX + Math.sin(e.age * 2.1 + e.phase) * 20;
+      } else if(e.type === "weaver"){
+        e.y += e.vy * dt;
+        e.x = e.baseX + Math.sin(e.age * 3.4 + e.phase) * 52;
+      } else if(e.type === "shooter"){
+        if(e.y < e.targetY) e.y += e.vy * dt;
+        else {
+          e.x += e.dir * 42 * dt;
+          if(e.x < 48){ e.x = 48; e.dir = 1; }
+          if(e.x > W - 48){ e.x = W - 48; e.dir = -1; }
+        }
+      } else if(e.type === "tank"){
+        e.y += e.vy * dt;
+        e.x = e.baseX + Math.sin(e.age * 0.9 + e.phase) * 13;
+      } else if(e.type === "boss"){
+        if(e.y < e.targetY) e.y += e.vy * dt;
+        else e.x = W / 2 + Math.sin(e.age * 0.55) * 104;
+        if(e.age > 75 && !e.dead){
+          e.dead = true;
+          state.bossGone = true;
+          shAddFloater(e.x, e.y, "ボスが にげた…", "#dbeafe");
+          shSetMessage("ボスは にげたけど、つぎへ 進めるよ", 2.6);
+        }
+      }
+      e.x = shClamp(e.x, e.r - 6, W - e.r + 6);
+      if(e.y > H + 70) e.dead = true;
+      if(!e.dead && e.y > -15 && e.y < H * 0.72){
+        e.fireTimer -= dt;
+        if(e.fireTimer <= 0){
+          if(e.type === "shooter"){
+            shEnemyShoot(e, state.wave >= 7 ? 2 : 1, 0.16, 1);
+            e.fireTimer = Math.max(1.25, 2.35 * p.fireMul) + Math.random() * 0.6;
+          } else if(e.type === "tank"){
+            shEnemyShoot(e, 3, 0.24, 0.94);
+            e.fireTimer = Math.max(1.8, 3.1 * p.fireMul) + Math.random() * 0.6;
+          } else if(e.type === "boss"){
+            shBossShoot(e);
+            e.fireTimer = Math.max(1.15, 1.75 * p.fireMul);
+          } else if(e.type === "basic" && state.wave >= 2){
+            shEnemyShoot(e, 1, 0, 0.92);
+            e.fireTimer = 3.4 + Math.random() * 2.4;
+          } else if(e.type === "weaver" && state.wave >= 4){
+            shEnemyShoot(e, 1, 0, 0.95);
+            e.fireTimer = 3.8 + Math.random() * 2.4;
+          } else {
+            e.fireTimer = 1.2 + Math.random() * 1.6;
+          }
+        }
+      }
+    }
+    state.enemies = state.enemies.filter(function(e){ return !e.dead; });
+  }
+  function shUpdateCollisions(){
+    var pl = state.player;
+    var bi, ei, ii;
+    for(bi = state.bullets.length - 1; bi >= 0; bi--){
+      var b = state.bullets[bi];
+      var consumed = false;
+      for(ei = 0; ei < state.enemies.length; ei++){
+        var e = state.enemies[ei];
+        if(e.dead) continue;
+        var rr = e.r + b.r;
+        if(shDist2(b.x, b.y, e.x, e.y) < rr * rr){
+          state.bullets.splice(bi, 1);
+          consumed = true;
+          state.hits++;
+          e.hp -= b.damage;
+          shAddParticles(b.x, b.y - 4, "#ffe66d", 3, 95);
+          if(e.hp <= 0) shKillEnemy(e, true);
+          break;
+        }
+      }
+      if(consumed) continue;
+    }
+    state.enemies = state.enemies.filter(function(e){ return !e.dead; });
+    if(pl.invuln <= 0){
+      for(bi = state.enemyBullets.length - 1; bi >= 0; bi--){
+        var eb = state.enemyBullets[bi];
+        var coreR = 5 + eb.r;
+        if(shDist2(eb.x, eb.y, pl.x, pl.y) < coreR * coreR){
+          state.enemyBullets.splice(bi, 1);
+          shDamagePlayer(1);
+          break;
+        }
+      }
+    }
+    if(pl.invuln <= 0 && state.mode === "playing"){
+      for(ei = 0; ei < state.enemies.length; ei++){
+        var en = state.enemies[ei];
+        var contactR = 7 + en.r * 0.62;
+        if(shDist2(en.x, en.y, pl.x, pl.y) < contactR * contactR){
+          if(en.type !== "boss") shKillEnemy(en, false);
+          shDamagePlayer(1);
+          break;
+        }
+      }
+      state.enemies = state.enemies.filter(function(e){ return !e.dead; });
+    }
+    for(ii = state.items.length - 1; ii >= 0; ii--){
+      var it = state.items[ii];
+      var pr = 25;
+      if(shDist2(it.x, it.y, pl.x, pl.y) < pr * pr){
+        var type = it.type;
+        state.items.splice(ii, 1);
+        shApplyItem(type);
+      }
+    }
+  }
+
+  function shUpdate(dt){
+    if(state.mode !== "playing") return;
+    state.time += dt;
+    state.waveTime += dt;
+    var pl = state.player;
+    if(pl.invuln > 0) pl.invuln = Math.max(0, pl.invuln - dt);
+    if(state.bannerTimer > 0) state.bannerTimer = Math.max(0, state.bannerTimer - dt);
+    if(state.messageTimer > 0) state.messageTimer = Math.max(0, state.messageTimer - dt);
+    if(state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
+    if(state.flash > 0) state.flash = Math.max(0, state.flash - dt);
+
+    var kvx = 0, kvy = 0;
+    if(keys.ArrowLeft || keys.KeyA) kvx -= 1;
+    if(keys.ArrowRight || keys.KeyD) kvx += 1;
+    if(keys.ArrowUp || keys.KeyW) kvy -= 1;
+    if(keys.ArrowDown || keys.KeyS) kvy += 1;
+    if(kvx || kvy){
+      pointer.active = false;
+      pl.tx = shClamp(pl.x + kvx * 330 * dt, 24, W - 24);
+      pl.ty = shClamp(pl.y + kvy * 330 * dt, 74, H - 32);
+    }
+    var mdx = pl.tx - pl.x, mdy = pl.ty - pl.y;
+    var maxStep = 980 * dt;
+    var md = Math.sqrt(mdx * mdx + mdy * mdy);
+    if(md > 0.1){
+      var step = Math.min(md, maxStep);
+      pl.x += mdx / md * step;
+      pl.y += mdy / md * step;
+    }
+    pl.x = shClamp(pl.x, 24, W - 24);
+    pl.y = shClamp(pl.y, 74, H - 32);
+
+    for(var si2 = 0; si2 < stars.length; si2++){
+      var st = stars[si2];
+      st.y += st.v * dt;
+      if(st.y > H + 4){ st.y = -4; st.x = Math.random() * W; }
+    }
+
+    if(state.wavePhase === "fight"){
+      state.spawnTimer -= dt;
+      var params = shWaveParams(state.wave);
+      if(params.boss){
+        if(!state.bossSpawned && state.spawnTimer <= 0) shSpawnGroup();
+        else if(state.bossSpawned && !state.bossGone){
+          state.bossAddTimer -= dt;
+          if(state.bossAddTimer <= 0 && state.enemies.length < 4){
+            shSpawnEnemy("basic", 55 + Math.random() * (W - 110), -35);
+            state.bossAddTimer = 11 + Math.random() * 4;
+          }
+        }
+      } else if(state.spawnLeft > 0 && state.spawnTimer <= 0 && state.enemies.length < MAX_ENEMIES - 4){
+        shSpawnGroup();
+      }
+      if((params.boss ? state.bossGone && state.enemies.length === 0 : state.spawnLeft <= 0 && state.enemies.length === 0)){
+        state.wavePhase = "clear";
+        state.interWaveTimer = 1.7;
+        var bonus = 150 + state.wave * 50;
+        state.score += bonus;
+        shSetMessage("🎉 WAVE " + state.wave + " クリア！ ボーナス +" + bonus, 2.2);
+        if(typeof gsSfx === "function") gsSfx("joker");
+      }
+    } else if(state.wavePhase === "clear"){
+      state.interWaveTimer -= dt;
+      if(state.interWaveTimer <= 0) shStartWave(state.wave + 1);
+    }
+
+    shFireWeapons(dt);
+    shUpdateEnemies(dt);
+
+    var i;
+    for(i = state.bullets.length - 1; i >= 0; i--){
+      var pb = state.bullets[i];
+      pb.x += pb.vx * dt; pb.y += pb.vy * dt;
+      if(pb.y < -25 || pb.x < -20 || pb.x > W + 20) state.bullets.splice(i, 1);
+    }
+    for(i = state.enemyBullets.length - 1; i >= 0; i--){
+      var eb2 = state.enemyBullets[i];
+      eb2.x += eb2.vx * dt; eb2.y += eb2.vy * dt;
+      if(eb2.y < -25 || eb2.y > H + 25 || eb2.x < -25 || eb2.x > W + 25) state.enemyBullets.splice(i, 1);
+    }
+    for(i = state.items.length - 1; i >= 0; i--){
+      var it = state.items[i];
+      it.age += dt;
+      var magnetR = pl.magnet > 0 ? 52 + pl.magnet * 46 : 0;
+      var d2 = shDist2(it.x, it.y, pl.x, pl.y);
+      if(magnetR && d2 < magnetR * magnetR){
+        it.magnetized = true;
+        var dx = pl.x - it.x, dy = pl.y - it.y, dd = Math.sqrt(dx * dx + dy * dy) || 1;
+        var pull = 250 + pl.magnet * 55;
+        it.x += dx / dd * pull * dt;
+        it.y += dy / dd * pull * dt;
+      } else {
+        it.y += it.vy * dt;
+      }
+      if(it.y > H + 30) state.items.splice(i, 1);
+    }
+    shUpdateCollisions();
+    for(i = state.particles.length - 1; i >= 0; i--){
+      var pt = state.particles[i];
+      pt.age += dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 130 * dt;
+      if(pt.age >= pt.life) state.particles.splice(i, 1);
+    }
+    for(i = state.floaters.length - 1; i >= 0; i--){
+      var fl = state.floaters[i];
+      fl.age += dt; fl.y -= 34 * dt;
+      if(fl.age >= fl.life) state.floaters.splice(i, 1);
+    }
+    state.hudTimer -= dt;
+    if(state.hudTimer <= 0){ state.hudTimer = 0.12; shRenderHud(false); }
+  }
+  function shRenderHud(force){
+    scoreEl.textContent = "スコア " + fmtFull(state.score);
+    bestEl.textContent = "ベスト " + fmtFull(Math.max(shBest(), state.score));
+    waveEl.textContent = "WAVE " + state.wave;
+    var pl = state.player;
+    var hearts = "";
+    for(var i = 0; i < pl.maxHp; i++) hearts += i < pl.hp ? "❤️" : "🖤";
+    hpEl.textContent = hearts || "💔";
+    shieldEl.textContent = "🛡️ シールド " + pl.shield + " / " + pl.shieldMax;
+    powerEl.textContent = "弾 Lv" + pl.power + "・連射 Lv" + pl.rapid + "・威力 Lv" + pl.damage;
+    supportEl.textContent = "僚機 " + pl.options + "・磁石 Lv" + pl.magnet;
+    msgEl.textContent = state.messageTimer > 0 ? state.message : "";
+    var pauseBtn = $("sh-pause-btn");
+    if(pauseBtn) pauseBtn.textContent = state.mode === "paused" ? "▶️ つづける" : "⏸️ 一時停止";
+    if(force) msgEl.textContent = state.messageTimer > 0 ? state.message : "";
+  }
+  function shDrawShip(x, y, scale, drone){
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = drone ? "#64dfdf" : "#e8f6ff";
+    ctx.strokeStyle = drone ? "#0e7490" : "#2563eb";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -22); ctx.lineTo(7, -6); ctx.lineTo(20, 12); ctx.lineTo(10, 15); ctx.lineTo(5, 9);
+    ctx.lineTo(-5, 9); ctx.lineTo(-10, 15); ctx.lineTo(-20, 12); ctx.lineTo(-7, -6); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = drone ? "#fef08a" : "#38bdf8";
+    ctx.beginPath(); ctx.ellipse(0, -7, 4.6, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffb703";
+    ctx.fillRect(-11, 9, 5, 5); ctx.fillRect(6, 9, 5, 5);
+    ctx.restore();
+  }
+  function shDrawPlayer(){
+    var pl = state.player;
+    if(pl.invuln > 0 && state.mode === "playing" && Math.floor(state.time * 14) % 2 === 0 && pl.hp > 0) return;
+    for(var d = 0; d < pl.options; d++) shDrawShip(pl.x + (d === 0 ? -36 : 36), pl.y + 10, 0.58, true);
+    var flame = 11 + Math.sin(state.time * 34) * 4 + Math.random() * 3;
+    ctx.save();
+    ctx.translate(pl.x, pl.y + 18);
+    ctx.fillStyle = "rgba(255,145,0,.88)";
+    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(0, flame + 9); ctx.lineTo(6, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(255,235,150,.95)";
+    ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(0, flame); ctx.lineTo(3, 0); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    shDrawShip(pl.x, pl.y, 1, false);
+    ctx.fillStyle = "#fff";
+    ctx.strokeStyle = "#e63946"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(pl.x, pl.y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#e63946";
+    ctx.beginPath(); ctx.arc(pl.x, pl.y, 2.1, 0, Math.PI * 2); ctx.fill();
+    if(pl.shield > 0){
+      ctx.save();
+      ctx.globalAlpha = 0.58 + Math.sin(state.time * 5) * 0.14;
+      ctx.strokeStyle = "#67e8f9"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(pl.x, pl.y, 31, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha *= 0.55;
+      ctx.beginPath(); ctx.arc(pl.x, pl.y, 36, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+  }
+  function shDrawEnemy(e){
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    if(e.type === "basic" || e.type === "weaver"){
+      ctx.fillStyle = e.elite ? "#ffd93d" : (e.type === "basic" ? "#ef476f" : "#9b5de5");
+      ctx.strokeStyle = "#fff1f2"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, 19); ctx.lineTo(17, -8); ctx.lineTo(7, -16); ctx.lineTo(-7, -16); ctx.lineTo(-17, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#073b4c"; ctx.beginPath(); ctx.arc(0, -4, 5, 0, Math.PI * 2); ctx.fill();
+    } else if(e.type === "shooter"){
+      ctx.fillStyle = e.elite ? "#ffd93d" : "#f77f00";
+      ctx.strokeStyle = "#7c2d12"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, 22); ctx.lineTo(20, 4); ctx.lineTo(13, -17); ctx.lineTo(-13, -17); ctx.lineTo(-20, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.fillRect(-4, 8, 8, 12);
+    } else if(e.type === "tank"){
+      ctx.fillStyle = e.elite ? "#e9c46a" : "#6c757d";
+      ctx.strokeStyle = "#343a40"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, e.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#c1121f"; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#212529"; ctx.fillRect(-4, 10, 8, 19);
+    } else if(e.type === "boss"){
+      ctx.fillStyle = "#5a189a";
+      ctx.strokeStyle = "#e0aaff"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(0, 0, 58, 34, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#3c096c"; ctx.beginPath(); ctx.ellipse(0, -10, 30, 19, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ff006e"; ctx.beginPath(); ctx.arc(0, -8, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#9d4edd";
+      ctx.fillRect(-72, -8, 22, 14); ctx.fillRect(50, -8, 22, 14);
+      ctx.fillStyle = "#ffd93d"; ctx.fillRect(-8, 18, 16, 10);
+    }
+    ctx.restore();
+    if(e.hp < e.maxHp && e.type !== "boss"){
+      var w = Math.max(30, e.r * 1.7), pct = Math.max(0, e.hp / e.maxHp);
+      ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(e.x - w / 2, e.y - e.r - 12, w, 5);
+      ctx.fillStyle = pct > 0.35 ? "#80ed99" : "#ff5964"; ctx.fillRect(e.x - w / 2, e.y - e.r - 12, w * pct, 5);
+    }
+  }
+  function shDraw(){
+    if(!ctx) return;
+    ctx.save();
+    ctx.clearRect(0, 0, W, H);
+    var g = ctx.createLinearGradient ? ctx.createLinearGradient(0, 0, 0, H) : null;
+    if(g){ g.addColorStop(0, "#03071e"); g.addColorStop(0.55, "#071936"); g.addColorStop(1, "#102a4c"); ctx.fillStyle = g; }
+    else ctx.fillStyle = "#071936";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(56,189,248,.10)";
+    ctx.beginPath(); ctx.arc(66, 120 + Math.sin(state.time * 0.12) * 8, 95, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(131,56,236,.10)";
+    ctx.beginPath(); ctx.arc(365, 390, 120, 0, Math.PI * 2); ctx.fill();
+    for(var i = 0; i < stars.length; i++){
+      var st = stars[i];
+      ctx.globalAlpha = 0.35 + (st.s / 2.4) * 0.55;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(st.x, st.y, st.s, st.s * 2.2);
+    }
+    ctx.globalAlpha = 1;
+    if(state.shake > 0) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+    for(i = 0; i < state.items.length; i++){
+      var it = state.items[i], def = ITEM_TYPES[it.type] || ITEM_TYPES.power;
+      var bob = Math.sin(it.age * 5) * 2;
+      ctx.save();
+      ctx.translate(it.x, it.y + bob);
+      ctx.fillStyle = def.color;
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(def.icon, 0, 1);
+      ctx.restore();
+    }
+    for(i = 0; i < state.enemies.length; i++) shDrawEnemy(state.enemies[i]);
+    ctx.fillStyle = "#a5f3fc";
+    for(i = 0; i < state.bullets.length; i++){
+      var b = state.bullets[i];
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.vx / 900);
+      ctx.fillStyle = "#fef08a"; ctx.fillRect(-2.5, -10, 5, 16);
+      ctx.fillStyle = "#fff"; ctx.fillRect(-1.2, -12, 2.4, 5);
+      ctx.restore();
+    }
+    ctx.fillStyle = "#ff4d6d";
+    for(i = 0; i < state.enemyBullets.length; i++){
+      var eb = state.enemyBullets[i];
+      ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.r + 2.2, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,77,109,.28)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2); ctx.fillStyle = "#ff4d6d"; ctx.fill();
+      ctx.beginPath(); ctx.arc(eb.x, eb.y, 2, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+    }
+    shDrawPlayer();
+    for(i = 0; i < state.particles.length; i++){
+      var pt = state.particles[i];
+      ctx.globalAlpha = Math.max(0, 1 - pt.age / pt.life);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for(i = 0; i < state.floaters.length; i++){
+      var fl = state.floaters[i];
+      ctx.globalAlpha = Math.max(0, 1 - fl.age / fl.life);
+      ctx.font = "900 15px sans-serif"; ctx.fillStyle = fl.color;
+      ctx.fillText(fl.text, fl.x, fl.y);
+    }
+    ctx.globalAlpha = 1;
+    var boss = null;
+    for(i = 0; i < state.enemies.length; i++) if(state.enemies[i].type === "boss") boss = state.enemies[i];
+    if(boss){
+      ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(34, 14, W - 68, 17);
+      ctx.fillStyle = "#e63946"; ctx.fillRect(37, 17, (W - 74) * Math.max(0, boss.hp / boss.maxHp), 11);
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.strokeRect(34, 14, W - 68, 17);
+      ctx.fillStyle = "#fff"; ctx.font = "900 12px sans-serif"; ctx.fillText("BOSS", W / 2, 40);
+    }
+    if(state.bannerTimer > 0){
+      ctx.globalAlpha = Math.min(1, state.bannerTimer / 0.35);
+      ctx.font = "900 31px sans-serif";
+      ctx.lineWidth = 6; ctx.strokeStyle = "rgba(0,0,0,.55)";
+      var bt = state.banner;
+      ctx.strokeText(bt, W / 2, 150); ctx.fillStyle = "#fff"; ctx.fillText(bt, W / 2, 150);
+      ctx.globalAlpha = 1;
+    }
+    if(state.flash > 0){
+      ctx.fillStyle = "rgba(255,0,40," + Math.min(0.22, state.flash * 0.55) + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
+    if(state.player.hp <= 2 && state.mode === "playing"){
+      ctx.strokeStyle = "rgba(255,40,70," + (0.35 + Math.sin(state.time * 6) * 0.18) + ")";
+      ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8);
+    }
+    ctx.restore();
+  }
+
+  function shStopLoop(){
+    if(raf !== null && typeof cancelAnimationFrame === "function") cancelAnimationFrame(raf);
+    raf = null;
+    lastTs = 0;
+  }
+  function shStartLoop(){
+    if(raf === null && typeof requestAnimationFrame === "function") raf = requestAnimationFrame(shLoop);
+  }
+  function shLoop(ts){
+    raf = null;
+    if(state.mode !== "playing") return;
+    if((typeof document !== "undefined" && document.hidden) || (screenEl && !screenEl.classList.contains("on"))){
+      shPauseGame(true);
+      return;
+    }
+    if(!lastTs) lastTs = ts;
+    var dt = Math.min(0.033, Math.max(0, (ts - lastTs) / 1000));
+    lastTs = ts;
+    shUpdate(dt);
+    shDraw();
+    if(state.mode === "playing") raf = requestAnimationFrame(shLoop);
+  }
+  function shShowOverlays(which){
+    startOverlay.classList.toggle("sh-hidden", which !== "start");
+    pauseOverlay.classList.toggle("sh-hidden", which !== "pause");
+    overOverlay.classList.toggle("sh-hidden", which !== "over");
+  }
+  function shStartGame(){
+    shStopLoop();
+    state = shNewState();
+    state.mode = "playing";
+    pointer.active = false;
+    keys = {};
+    shShowOverlays(null);
+    shStartWave(1);
+    shRenderHud(true);
+    shDraw();
+    shStartLoop();
+  }
+  function shShowStart(){
+    shStopLoop();
+    state = shNewState();
+    state.mode = "title";
+    pointer.active = false;
+    shShowOverlays("start");
+    shRenderHud(true);
+    shDraw();
+  }
+  function shPauseGame(auto){
+    if(state.mode !== "playing") return;
+    state.mode = "paused";
+    state.autoPaused = !!auto;
+    pointer.active = false;
+    shStopLoop();
+    shShowOverlays("pause");
+    shRenderHud(true);
+    shDraw();
+  }
+  function shResumeGame(){
+    if(state.mode !== "paused") return;
+    state.mode = "playing";
+    state.autoPaused = false;
+    shShowOverlays(null);
+    shRenderHud(true);
+    shStartLoop();
+  }
+  function shShowEntry(){
+    if(state.mode === "paused"){
+      shShowOverlays("pause");
+      shRenderHud(true);
+      shDraw();
+    } else if(state.mode === "playing"){
+      shPauseGame(true);
+    } else {
+      shShowStart();
+    }
+  }
+  function shPointerPos(e){
+    var rect = canvas.getBoundingClientRect();
+    var rw = rect.width || W, rh = rect.height || H;
+    return { x: (e.clientX - rect.left) * W / rw, y: (e.clientY - rect.top) * H / rh };
+  }
+  canvas.addEventListener("pointerdown", function(e){
+    if(state.mode !== "playing") return;
+    var p = shPointerPos(e);
+    pointer.active = true;
+    pointer.id = e.pointerId;
+    pointer.lastX = p.x; pointer.lastY = p.y;
+    try{ if(canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId); }catch(err){}
+    if(e.preventDefault) e.preventDefault();
+  }, { passive: false });
+  canvas.addEventListener("pointermove", function(e){
+    if(!pointer.active || state.mode !== "playing") return;
+    if(pointer.id !== null && e.pointerId !== pointer.id) return;
+    var p = shPointerPos(e);
+    var dx = p.x - pointer.lastX, dy = p.y - pointer.lastY;
+    pointer.lastX = p.x; pointer.lastY = p.y;
+    state.player.tx = shClamp(state.player.tx + dx * 1.08, 24, W - 24);
+    state.player.ty = shClamp(state.player.ty + dy * 1.08, 74, H - 32);
+    if(e.preventDefault) e.preventDefault();
+  }, { passive: false });
+  function shPointerEnd(e){
+    if(pointer.id !== null && e && e.pointerId !== pointer.id) return;
+    pointer.active = false; pointer.id = null;
+  }
+  canvas.addEventListener("pointerup", shPointerEnd);
+  canvas.addEventListener("pointercancel", shPointerEnd);
+  document.addEventListener("keydown", function(e){
+    if(!screenEl || !screenEl.classList.contains("on")) return;
+    var code = e.code || e.key;
+    if(code === "KeyP" || code === "Escape"){
+      if(state.mode === "playing") shPauseGame(false);
+      else if(state.mode === "paused") shResumeGame();
+      if(e.preventDefault) e.preventDefault();
+      return;
+    }
+    keys[code] = true;
+    if(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].indexOf(code) >= 0 && e.preventDefault) e.preventDefault();
+  });
+  document.addEventListener("keyup", function(e){ keys[e.code || e.key] = false; });
+  document.addEventListener("visibilitychange", function(){ if(document.hidden) shPauseGame(true); });
+  $("sh-start-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartGame(); });
+  $("sh-retry-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartGame(); });
+  $("sh-restart-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartGame(); });
+  $("sh-pause-restart-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartGame(); });
+  $("sh-resume-btn").addEventListener("click", function(){ shResumeGame(); });
+  $("sh-pause-btn").addEventListener("click", function(){
+    if(state.mode === "playing") shPauseGame(false);
+    else if(state.mode === "paused") shResumeGame();
+  });
+  $("sh-back").addEventListener("click", function(){ shPauseGame(true); });
+  var goShooter = $("go-shooter");
+  if(goShooter) goShooter.addEventListener("click", function(){ showScreen("scr-shooter"); shShowEntry(); });
+
+  shShowStart();
+  return {
+    showStart: shShowStart,
+    showEntry: shShowEntry,
+    pauseGame: shPauseGame,
+    resumeGame: shResumeGame,
+    startGame: shStartGame,
+    _test: {
+      available: true,
+      start: shStartGame,
+      showStart: shShowStart,
+      pause: shPauseGame,
+      resume: shResumeGame,
+      state: function(){ return state; },
+      params: shWaveParams,
+      spawn: shSpawnEnemy,
+      damage: shDamagePlayer,
+      applyItem: shApplyItem,
+      chooseDrop: shChooseDropType,
+      fire: shFireWeapons,
+      step: shUpdate,
+      draw: shDraw,
+      startWave: shStartWave,
+      upgradeTotal: shUpgradeTotal
+    }
+  };
+})();
+
 /* ================= PARKING（パーキングパズル） =================
    駐車場の車をタップすると、向いている方向にまっすぐ走って外へ出ていく。
    前方に他の車やコーン（🚧）がある車は出られず、少し揺れて知らせる。
@@ -14098,6 +15177,8 @@ function refreshHome(){
     MN_ORDER.forEach(function(d){ if(mnBest[d]) mnParts.push(MN_DIFFS[d].label + " " + mnBest[d] + "秒"); });
     mnSt.textContent = mnParts.length ? "🏆 ベスト：" + mnParts.join(" ／ ") : "まだ あそんでいないよ";
   }
+  var shSt = $("home-shooter-status");
+  if(shSt) shSt.textContent = (save.shooter && save.shooter.best > 0) ? "🏆 ベスト " + fmtFull(save.shooter.best) : "まだ あそんでいないよ";
   var pkSt = $("home-parking-status");
   if(pkSt){
     var pkCleared = save.parking ? Object.keys(save.parking.cleared).length : 0;
@@ -14775,6 +15856,7 @@ $("reset-ok").addEventListener("click", function(){
   soState = soNewState();
   if(mnState.timer) clearInterval(mnState.timer);
   mnState = mnFreshState("easy"); mnState.hasGame = false;
+  if(typeof shApi !== "undefined") shApi.showStart();
   lastSceneStage = -1;
   lastClockTower = -1;
   persist();
