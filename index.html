@@ -1714,6 +1714,7 @@
             <p>つづける ときは 下のボタンを 押してね。</p>
             <button class="sh-big-btn" id="sh-resume-btn" type="button">▶️ つづける</button>
             <button class="sh-sub-btn" id="sh-pause-restart-btn" type="button">🔄 はじめから</button>
+            <button class="sh-sub-btn" id="sh-pause-finish-btn" type="button" style="display:none;">🏁 おわる</button>
           </div>
         </div>
 
@@ -1808,6 +1809,7 @@
           <li>5ウェーブごとに 大きなボスが 出てくるよ。ボスの体力は 上のバーで 見られるよ。</li>
           <li>🏁 クリア条件：WAVE 30の 最終ボスを たおすと クリア！クリア画面では スコアが 見られるよ。</li>
           <li>クリアしたあとは「無限モード」で そのまま つづけられるよ。敵は どんどん 強くなるけど、特殊強化も 積み重ねられるよ。</li>
+          <li>無限モードは、一時停止メニューの「🏁 おわる」から いつでも 自分で 終われるよ。終えると 結果画面で スコアが 見られて、ベストも 保存されるよ。</li>
         </ul>
         <h4>👆 操作</h4>
         <ul>
@@ -12646,6 +12648,8 @@ $("go-mines").addEventListener("click", function(){
    育て直して次のボスで選択肢が出る、という循環になっている。
    HP表示は「❤️ × 現在値 / 最大値」の数値形式（ハートを大量に並べない）。
    ゴールは WAVE30 の最終ボス撃破＝クリアで、その後は無限モードで継続可。
+   無限モードは一時停止メニューの「🏁 おわる」から任意に終了でき、結果画面で
+   スコア・到達WAVE・撃破数を見てベストも保存される（ゲームオーバーとは別扱い）。
    スコアの自己ベストは gameSpaceSaveV1（save.shooter.best）に保存する。 */
 var shApi = (function(){
   var W = 420, H = 640;
@@ -12811,7 +12815,7 @@ var shApi = (function(){
       bossSpawned: false, bossGone: false, bossAddTimer: 0, waveTime: 0,
       banner: "", bannerTimer: 0, message: "", messageTimer: 0,
       shake: 0, flash: 0, hudTimer: 0,
-      pendingChoice: false, currentChoices: null, finalBossKilled: false, cleared: false, endless: false,
+      pendingChoice: false, currentChoices: null, finalBossKilled: false, cleared: false, endless: false, finishedRun: false,
       lastUpgrade: null, overAt: 0,
       player: shDefaultPlayer(),
       bullets: [], enemyBullets: [], enemies: [], items: [], particles: [], floaters: []
@@ -13294,6 +13298,30 @@ var shApi = (function(){
     shRenderHud(true);
     shDraw();
   }
+  /* ===== 無限モードを 自分の意思で「おわる」（一時停止メニューから） =====
+     ゲームオーバーとは別扱い：overAt は立てないので、協力プレイの復活支援の
+     対象にはならない（snapshot の finished で相方にも「おわった」と伝わる）。 */
+  function shFinishRun(){
+    if(state.mode !== "paused" || !state.endless || state.finishedRun) return false;
+    state.finishedRun = true;
+    state.mode = "over";
+    pointer.active = false;
+    shStopLoop();
+    var best = shBest();
+    var isBest = shSaveBest();
+    /* 協力中は、相方がすぐ分かるよう終了を即ポーリングで伝える */
+    if(shCoop.active) shCoopPoll();
+    if(overTitleEl) overTitleEl.textContent = "おつかれさま！ 🏁";
+    finalScoreEl.textContent = fmtFull(state.score);
+    finalDetailEl.textContent = "無限モード WAVE " + state.wave + " ・ " + state.kills + "機 撃破";
+    finalBestEl.textContent = isBest ? "✨ 新しいベスト！" : "ベスト " + fmtFull(Math.max(best, state.score));
+    var ocEl = $("sh-over-coop");
+    if(ocEl) ocEl.textContent = shCoop.active ? "👥 協力プレイ中：相方は そのまま つづけられるよ" : "";
+    shShowOverlays("over");
+    shRenderHud(true);
+    shDraw();
+    return true;
+  }
   /* ===== 「はじめから」の確認モーダル ===== */
   function shRequestRestart(){
     if(state.mode === "playing") shPauseGame(false);
@@ -13345,7 +13373,7 @@ var shApi = (function(){
     var alive = state.mode === "playing" || state.mode === "paused" || state.mode === "choice" || state.mode === "clear";
     return { name: shCoop.name, score: Math.floor(state.score), wave: state.wave, hp: Math.max(0, pl.hp), maxHp: pl.maxHp,
              alive: alive, over: state.mode === "over", overAt: state.overAt || 0, cleared: !!state.cleared, endless: !!state.endless,
-             revives: shCoop.revivesReceived, ts: Date.now() };
+             finished: !!state.finishedRun, revives: shCoop.revivesReceived, ts: Date.now() };
   }
   function shCoopAddBossDamage(d){
     if(!shCoop.active) return;
@@ -13479,7 +13507,7 @@ var shApi = (function(){
     if(state.score < cost){ shCoopNote("スコアが 足りないよ（" + cost + " 必要だよ）"); return Promise.resolve(false); }
     state.score -= cost;
     shRenderHud(true);
-    var partnerOver = !!(shCoop.partner && shCoop.partner.over);
+    var partnerOver = !!(shCoop.partner && shCoop.partner.over && !shCoop.partner.finished);
     var gkind = (kind === "heart" && partnerOver) ? "revive" : kind;
     var gid = "g" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
     var data = { kind: gkind, from: shCoop.playerId, fromName: shCoop.name, ts: Date.now() };
@@ -13612,11 +13640,11 @@ var shApi = (function(){
     var p = shCoop.partner;
     if(!p){ el.textContent = nm + "： 接続中…"; if(totalEl) totalEl.textContent = fmtFull(state.score); return; }
     var hearts = "❤️×" + Math.max(0, p.hp || 0) + "/" + (p.maxHp || 5);
-    var statusTxt = p.over ? "💥 ゲームオーバー" : (p.cleared ? ("🎉 クリア！" + (p.endless ? "（無限モード中）" : "")) : (p.alive ? "プレイ中" : "待機中"));
+    var statusTxt = p.finished ? "🏁 おわったよ" : (p.over ? "💥 ゲームオーバー" : (p.cleared ? ("🎉 クリア！" + (p.endless ? "（無限モード中）" : "")) : (p.alive ? "プレイ中" : "待機中")));
     el.textContent = nm + "： スコア " + fmtFull(p.score || 0) + " ・ WAVE " + (p.wave || 1) + " ・ " + hearts + " ・ " + statusTxt;
     if(totalEl) totalEl.textContent = fmtFull(state.score + (p.score || 0));
     var gh = $("sh-gift-heart");
-    if(gh) gh.textContent = p.over ? "💖 復活支援を送る（スコア500）" : "❤️ ハートを送る（スコア500）";
+    if(gh) gh.textContent = (p.over && !p.finished) ? "💖 復活支援を送る（スコア500）" : "❤️ ハートを送る（スコア500）";
   }
 
   function shAddParticles(x, y, color, n, speed){
@@ -14304,6 +14332,9 @@ var shApi = (function(){
     startOverlay.classList.toggle("sh-hidden", which !== "start");
     pauseOverlay.classList.toggle("sh-hidden", which !== "pause");
     overOverlay.classList.toggle("sh-hidden", which !== "over");
+    /* 一時停止メニューの「🏁 おわる」は無限モード中だけ出す（自分の意思で結果画面へ行く導線） */
+    var pauseFinishBtn = $("sh-pause-finish-btn");
+    if(pauseFinishBtn) pauseFinishBtn.style.display = (which === "pause" && state.endless && !state.finishedRun) ? "" : "none";
     /* モーダル系（特殊強化の選択・クリア・確認）は通常の画面切り替えでは必ず隠す。
        表示は shOpenChoice / shOpenClear / shRequestRestart が直接行う。 */
     if(choiceOverlay) choiceOverlay.classList.add("sh-hidden");
@@ -14434,6 +14465,7 @@ var shApi = (function(){
   $("sh-gift-heart").addEventListener("click", function(){ shCoopSendGift("heart"); });
   $("sh-gift-boost").addEventListener("click", function(){ shCoopSendGift("boost"); });
   $("sh-resume-btn").addEventListener("click", function(){ shResumeGame(); });
+  $("sh-pause-finish-btn").addEventListener("click", function(){ shFinishRun(); });
   $("sh-pause-btn").addEventListener("click", function(){
     if(state.mode === "playing") shPauseGame(false);
     else if(state.mode === "paused") shResumeGame();
@@ -14474,6 +14506,7 @@ var shApi = (function(){
       openClear: shOpenClear,
       chooseEndless: shChooseEndless,
       finishAfterClear: shFinishAfterClear,
+      finishRun: shFinishRun,
       requestRestart: shRequestRestart,
       confirmYes: shConfirmRestartYes,
       confirmNo: shConfirmRestartNo,
