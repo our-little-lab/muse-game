@@ -545,6 +545,48 @@
     margin-top:9px;
   }
   .sh-final-score{font-size:42px; font-weight:900; color:#ffd93d; line-height:1.1;}
+  .sh-overlay.sh-top{z-index:9;}
+  .sh-chip.special{background:#fdf4ff; border-color:#f0abfc;}
+  .sh-chip.flash{animation:shChipFlash 1.3s ease;}
+  @keyframes shChipFlash{
+    0%{transform:scale(1);}
+    25%{transform:scale(1.14); background:#fff3bf; box-shadow:0 0 0 6px rgba(255,183,3,.55);}
+    100%{transform:scale(1);}
+  }
+  .sh-upbanner{
+    position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:4;
+    background:linear-gradient(180deg,#ffd93d,#ffb703); color:#4a2c00;
+    font-size:19px; font-weight:900; padding:9px 18px; border-radius:999px;
+    border:2px solid #fff3bf; box-shadow:0 6px 18px rgba(0,0,0,.45);
+    white-space:nowrap; pointer-events:none; line-height:1.2;
+    animation:shUpPop 1.5s ease forwards;
+  }
+  @keyframes shUpPop{
+    0%{opacity:0; transform:translateX(-50%) translateY(-14px) scale(.8);}
+    12%{opacity:1; transform:translateX(-50%) translateY(0) scale(1.06);}
+    20%{transform:translateX(-50%) translateY(0) scale(1);}
+    82%{opacity:1;}
+    100%{opacity:0; transform:translateX(-50%) translateY(-6px) scale(1);}
+  }
+  .sh-choice-btn{
+    display:block; width:100%; margin-top:10px; padding:13px 12px; border-radius:14px;
+    background:#e8f4ff; color:#17457e; text-align:left; cursor:pointer;
+    border:2px solid #bfd9ff;
+  }
+  .sh-choice-btn .sh-choice-title{display:block; font-size:18px; font-weight:900;}
+  .sh-choice-btn .sh-choice-desc{display:block; font-size:13px; font-weight:700; color:#4a6b96; margin-top:2px;}
+  /* ---- shooter 協力プレイ（並走） ---- */
+  .sh-coop{margin-top:12px; border:2px solid #bfd9ff; background:#f4faff; border-radius:14px; padding:10px 12px 12px; font-size:14px; text-align:left;}
+  .sh-coop-title{font-size:16px; font-weight:900; color:#17457e; margin-bottom:4px;}
+  .sh-coop-desc{margin:4px 0 8px; color:#34506e; line-height:1.5;}
+  .sh-coop-row{display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;}
+  .sh-coop-row input{
+    flex:1; min-width:120px; padding:11px 10px; font-size:16px; font-weight:700;
+    border:2px solid #bfd9ff; border-radius:12px; background:#fff; color:#17457e;
+  }
+  .sh-coop-row .sh-sub-btn{flex:1; min-width:140px; margin-top:0;}
+  .sh-coop-msg{min-height:20px; margin:8px 0 0; font-weight:800; color:#17457e;}
+  #sh-partner-panel{font-weight:800; color:#17457e; background:#fff; border:2px solid #bfd9ff; border-radius:10px; padding:8px 10px; line-height:1.5;}
   .howto{font-size:14px; color:var(--sub); margin:8px 2px 0;}
   /* 遊び方・ルールのアコーディオン（初期は閉。開閉は .open クラスで切り替え、状態はJS変数で保持） */
   .howto-acc{margin:10px 0 4px; border:2px solid var(--line); border-radius:14px; background:#fffdf4; overflow:hidden;}
@@ -1632,10 +1674,12 @@
         <span class="sh-chip shield" id="sh-shield">🛡️ シールド 0</span>
         <span class="sh-chip" id="sh-power">弾 Lv1・連射 Lv1・威力 Lv1</span>
         <span class="sh-chip" id="sh-support">僚機 0・磁石 Lv0</span>
+        <span class="sh-chip special" id="sh-special" style="display:none;">特殊強化</span>
       </div>
 
       <div class="sh-field">
         <canvas id="sh-canvas" width="420" height="640" aria-label="シューティングのゲーム画面"></canvas>
+        <div class="sh-upbanner sh-hidden" id="sh-upbanner"></div>
 
         <div class="sh-overlay" id="sh-start-overlay">
           <div class="sh-panel">
@@ -1644,6 +1688,7 @@
             <p>👆 指を すべらせると、自機も 同じだけ 動くよ。</p>
             <p>弾は 自動。アイテムで どんどん 強くなろう。</p>
             <p>当たっても ハートが あれば 大丈夫。中心の 小さな核だけが 当たり判定だよ。</p>
+            <p>🏁 WAVE 30の 最終ボスを たおすと クリア！そのまま 無限モードも あるよ。</p>
             <button class="sh-big-btn" id="sh-start-btn" type="button">▶️ スタート</button>
           </div>
         </div>
@@ -1661,11 +1706,43 @@
         <div class="sh-overlay sh-hidden" id="sh-over-overlay">
           <div class="sh-panel">
             <div style="font-size:42px;">💥</div>
-            <h2>ゲームオーバー</h2>
+            <h2 id="sh-over-title">ゲームオーバー</h2>
             <div class="sh-final-score" id="sh-final-score">0</div>
             <p id="sh-final-detail">WAVE 1</p>
+            <p id="sh-over-coop"></p>
             <p id="sh-final-best">ベスト 0</p>
             <button class="sh-big-btn" id="sh-retry-btn" type="button">🔄 もう1回</button>
+          </div>
+        </div>
+
+        <div class="sh-overlay sh-top sh-hidden" id="sh-choice-overlay">
+          <div class="sh-panel" style="max-width:380px;">
+            <div style="font-size:40px;">🎁</div>
+            <h2>特殊強化を えらぼう！</h2>
+            <p>基本強化が 全部MAXに なった ごほうび。ボスを たおすたびに 1つ えらべるよ。何度も えらんで 積み重ねられるよ。</p>
+            <div id="sh-choice-list"></div>
+          </div>
+        </div>
+
+        <div class="sh-overlay sh-top sh-hidden" id="sh-clear-overlay">
+          <div class="sh-panel">
+            <div style="font-size:46px;">🎉</div>
+            <h2>クリア！</h2>
+            <div class="sh-final-score" id="sh-clear-score">0</div>
+            <p id="sh-clear-detail">WAVE 30 クリア</p>
+            <p>最終ボスを たおした！このまま 無限モードで、もっと 強く なりつづける？</p>
+            <button class="sh-big-btn" id="sh-endless-btn" type="button">♾️ 無限モードで つづける</button>
+            <button class="sh-sub-btn" id="sh-finish-btn" type="button">🏁 おわる</button>
+          </div>
+        </div>
+
+        <div class="sh-overlay sh-top sh-hidden" id="sh-confirm-overlay">
+          <div class="sh-panel">
+            <div style="font-size:40px;">🔄</div>
+            <h2>最初から やり直す？</h2>
+            <p>今のスコアと 強化は 消えてしまうよ。</p>
+            <button class="sh-big-btn" id="sh-confirm-yes" type="button">🔄 やり直す</button>
+            <button class="sh-sub-btn" id="sh-confirm-no" type="button">やめる</button>
           </div>
         </div>
       </div>
@@ -1675,6 +1752,37 @@
         <button class="btn-new" id="sh-restart-btn" type="button">🔄 はじめから</button>
       </div>
       <div class="sh-msg" id="sh-msg"></div>
+
+      <div class="sh-coop" id="sh-coop-box">
+        <div class="sh-coop-title">👥 協力プレイ（並走）</div>
+        <div id="sh-coop-home">
+          <p class="sh-coop-desc">友だちと 同じ部屋に 入って、それぞれの画面で 遊ぶ協力モード。操作は 自分の画面だけなので ラグなし。スコア・ボスへの攻撃・支援アイテムは 協力できるよ。</p>
+          <div class="sh-coop-row">
+            <input type="text" id="sh-coop-name" placeholder="名前" maxlength="12">
+          </div>
+          <div class="sh-coop-row">
+            <button class="sh-sub-btn" id="sh-coop-create" type="button">🏠 部屋を作る</button>
+          </div>
+          <div class="sh-coop-row">
+            <input type="text" id="sh-coop-code" placeholder="4桁コード" maxlength="4" inputmode="numeric">
+            <button class="sh-sub-btn" id="sh-coop-join" type="button">🚪 部屋に入る</button>
+          </div>
+          <p class="sh-coop-msg" id="sh-coop-msg"></p>
+        </div>
+        <div id="sh-coop-room" style="display:none;">
+          <p style="margin:4px 0;">部屋コード： <b id="sh-coop-roomcode" style="font-size:19px;">----</b></p>
+          <p id="sh-partner-panel">相方を 待っているよ…</p>
+          <p style="margin:6px 0 0;">👥 合計スコア： <b id="sh-coop-total">0</b></p>
+          <div class="sh-coop-row">
+            <button class="sh-sub-btn" id="sh-gift-heart" type="button">❤️ ハートを送る（スコア500）</button>
+            <button class="sh-sub-btn" id="sh-gift-boost" type="button">⬆️ 強化を送る（スコア800）</button>
+          </div>
+          <div class="sh-coop-row">
+            <button class="sh-sub-btn" id="sh-coop-leave" type="button">🚪 部屋を出る（ソロにもどる）</button>
+          </div>
+          <p class="sh-coop-msg" id="sh-coop-note"></p>
+        </div>
+      </div>
     </div>
 
     <div class="howto-acc" data-howto="shooter">
@@ -1684,6 +1792,8 @@
         <ul>
           <li>上から 来る敵を 撃ち落として、できるだけ 高いスコアと 遠くのウェーブを 目指そう。</li>
           <li>5ウェーブごとに 大きなボスが 出てくるよ。ボスの体力は 上のバーで 見られるよ。</li>
+          <li>🏁 クリア条件：WAVE 30の 最終ボスを たおすと クリア！クリア画面では スコアが 見られるよ。</li>
+          <li>クリアしたあとは「無限モード」で そのまま つづけられるよ。敵は どんどん 強くなるけど、特殊強化も 積み重ねられるよ。</li>
         </ul>
         <h4>👆 操作</h4>
         <ul>
@@ -1694,8 +1804,16 @@
         <h4>✨ アイテムと強化</h4>
         <ul>
           <li>敵を 倒すと、たまに アイテムを 落とすよ。取ると、弾の数・連射・威力が 上がったり、シールドや ハートが 増えたりするよ。</li>
+          <li>弾・連射・威力は Lv10まで、磁石は Lv5まで、僚機は 4機まで 強くなるよ。レベルが 高いほど 上がりにくくなるよ。</li>
           <li>僚機アイテムでは 小さな仲間が 一緒に 撃ってくれる。磁石アイテムでは、近くの アイテムが 引き寄せられるよ。</li>
+          <li>🎁 基本強化が 全部MAXになると、ボスを たおすたびに 特殊強化が 1つ えらべるよ。誘導ミサイル・シールド自動回復・衝撃波など、えらぶたびに 積み重なって 強くなるよ。</li>
           <li>ウェーブが 進むほど 敵も 強くなるから、アイテムを 集めることが 大事だよ。</li>
+        </ul>
+        <h4>👥 協力プレイ（並走）</h4>
+        <ul>
+          <li>下の「協力プレイ」で 部屋を作る／入ると、友だちと それぞれの画面で 同時に 遊べるよ。ボスは 2人の攻撃の 合計で たおす 共有ボスだよ。</li>
+          <li>スコアを 使って、相方に ❤️ハートや ⬆️強化を 送れるよ。相方が ゲームオーバーに なっても、30秒以内に ❤️を 送れば 復活させてあげられるよ（復活は 2回まで）。</li>
+          <li>片方が 終わっても、もう片方は そのまま つづけられるよ。部屋を 出たり 接続が 切れたりしたら、自動で ソロプレイに もどるよ。</li>
         </ul>
         <h4>❤️ ダメージ</h4>
         <ul>
@@ -6291,6 +6409,7 @@ function mpJoinRoom(code){
   mpError("");
   return fbGet("rooms/" + code).then(function(room){
     if(!room){ mpError("その番号の部屋は ないよ。番号を 確かめてね"); return false; }
+    if(room.game === "shooter"){ mpError("その部屋は シューティング協力プレイの部屋だよ。シューティングの画面から 入ってね"); return false; }
     var arr = mpPlayersArr(room);
     /* 復帰1：保存済みの自分の席がその部屋にあれば、対局中でも必ずその席に戻る（新規playerIdは発行しない） */
     var s = save.cards.mp;
@@ -12462,6 +12581,11 @@ $("go-mines").addEventListener("click", function(){
    当たり判定は自機中心の小さな核（半径5px）のみ、HP制＋被弾後約2秒無敵で、
    子どもでも立て直せる難易度にしている。敵はウェーブごとに HP・速度・弾が
    少しずつ増え、アイテムで自機を育てないと後半は厳しくなる。
+   強化上限は 弾・連射・威力 Lv10／磁石 Lv5／僚機4機。レベルが高いほど
+   アイテム抽選の重みが下がり、後半ほど上がりにくい。基本強化が全部MAXに
+   なると、ボス撃破ごとに特殊強化（誘導ミサイル／シールド自動回復／最大
+   ハート／僚機+1／衝撃波）の3択モーダルが出て、選ぶたびに積み上がる。
+   ゴールは WAVE30 の最終ボス撃破＝クリアで、その後は無限モードで継続可。
    スコアの自己ベストは gameSpaceSaveV1（save.shooter.best）に保存する。 */
 var shApi = (function(){
   var W = 420, H = 640;
@@ -12470,12 +12594,20 @@ var shApi = (function(){
   var ctx = canvas.getContext("2d");
   var screenEl = $("scr-shooter");
   var scoreEl = $("sh-score"), bestEl = $("sh-best"), waveEl = $("sh-wave");
-  var hpEl = $("sh-hp"), shieldEl = $("sh-shield"), powerEl = $("sh-power"), supportEl = $("sh-support");
+  var hpEl = $("sh-hp"), shieldEl = $("sh-shield"), powerEl = $("sh-power"), supportEl = $("sh-support"), specialEl = $("sh-special");
   var msgEl = $("sh-msg");
   var startOverlay = $("sh-start-overlay"), pauseOverlay = $("sh-pause-overlay"), overOverlay = $("sh-over-overlay");
-  var finalScoreEl = $("sh-final-score"), finalDetailEl = $("sh-final-detail"), finalBestEl = $("sh-final-best");
+  var choiceOverlay = $("sh-choice-overlay"), clearOverlay = $("sh-clear-overlay"), confirmOverlay = $("sh-confirm-overlay");
+  var choiceListEl = $("sh-choice-list"), upbannerEl = $("sh-upbanner");
+  var finalScoreEl = $("sh-final-score"), finalDetailEl = $("sh-final-detail"), finalBestEl = $("sh-final-best"), overTitleEl = $("sh-over-title");
+  var clearScoreEl = $("sh-clear-score"), clearDetailEl = $("sh-clear-detail");
 
-  var MAX_PLAYER_BULLETS = 170, MAX_ENEMY_BULLETS = 90, MAX_ENEMIES = 24, MAX_PARTICLES = 240;
+  var MAX_PLAYER_BULLETS = 230, MAX_ENEMY_BULLETS = 90, MAX_ENEMIES = 24, MAX_PARTICLES = 240;
+  /* 強化の上限。弾・連射・威力は Lv10、磁石は Lv5、僚機は基本4機（特殊強化で最大+2）。
+     ゴールは WAVE30 の最終ボス撃破＝クリア。その後は無限モードで続けられる。 */
+  var SH_POWER_MAX = 10, SH_RAPID_MAX = 10, SH_DAMAGE_MAX = 10, SH_MAGNET_MAX = 5, SH_OPTIONS_MAX = 4, SH_HP_ITEM_MAX = 8, SH_HP_ABS_MAX = 12;
+  var FINAL_WAVE = 30;
+  var SH_DRONE_OFFS = [[-36, 10], [36, 10], [-62, 16], [62, 16], [-88, 22], [88, 22]];
   var ITEM_TYPES = {
     power:  { label: "弾", icon: "✦", color: "#3a86ff" },
     rapid:  { label: "連射", icon: "≫", color: "#8338ec" },
@@ -12496,10 +12628,13 @@ var shApi = (function(){
     return {
       x: W / 2, y: H - 88, tx: W / 2, ty: H - 88,
       hp: 5, maxHp: 5, shield: 0, shieldMax: 3,
-      invuln: 0, fireTimer: 0, droneTimer: 0, shotSfxTimer: 0,
-      power: 1, rapid: 1, damage: 1, options: 0, magnet: 0
+      invuln: 0, fireTimer: 0, droneTimer: 0, shotSfxTimer: 0, missileTimer: 0, shieldRegenTimer: 0, pulseTimer: 5,
+      power: 1, rapid: 1, damage: 1, options: 0, magnet: 0,
+      /* 特殊強化（基本強化が全部MAXになったあと、ボス撃破ごとに選んで積み重ねる） */
+      specials: { missile: 0, shieldRegen: 0, hpUp: 0, bonusOptions: 0, wavePulse: 0 }
     };
   }
+  function shDroneCount(){ var pl = state.player; return pl.options + pl.specials.bonusOptions; }
   function shNewState(){
     return {
       mode: "title", autoPaused: false,
@@ -12508,6 +12643,8 @@ var shApi = (function(){
       bossSpawned: false, bossGone: false, bossAddTimer: 0, waveTime: 0,
       banner: "", bannerTimer: 0, message: "", messageTimer: 0,
       shake: 0, flash: 0, hudTimer: 0,
+      pendingChoice: false, currentChoices: null, finalBossKilled: false, cleared: false, endless: false,
+      pulse: 0, lastUpgrade: null, overAt: 0,
       player: shDefaultPlayer(),
       bullets: [], enemyBullets: [], enemies: [], items: [], particles: [], floaters: []
     };
@@ -12528,7 +12665,7 @@ var shApi = (function(){
       wave: n,
       boss: n % 5 === 0,
       bossIndex: bossIndex,
-      hpMul: 1 + (n - 1) * 0.30,
+      hpMul: 1 + (n - 1) * 0.30 + Math.max(0, n - FINAL_WAVE) * 0.18,
       speedMul: Math.min(1.75, 1 + (n - 1) * 0.055),
       bulletSpeed: Math.min(190, 104 + (n - 1) * 6),
       fireMul: Math.max(0.55, 1 - (n - 1) * 0.035),
@@ -12548,7 +12685,7 @@ var shApi = (function(){
     state.bossGone = false;
     state.bossAddTimer = 8;
     state.interWaveTimer = 0;
-    shSetBanner(p.boss ? "⚠️ ボス接近！ WAVE " + n : "WAVE " + n, p.boss ? 2.2 : 1.5);
+    shSetBanner(n === FINAL_WAVE && !state.endless ? "⚠️ 最終ボス接近！ WAVE " + n : (p.boss ? "⚠️ ボス接近！ WAVE " + n : "WAVE " + n), p.boss ? 2.2 : 1.5);
     if(p.boss && typeof gsSfx === "function") gsSfx("foul");
   }
   function shEnemyBase(type){
@@ -12565,7 +12702,7 @@ var shApi = (function(){
     var p = shWaveParams(state.wave);
     var b = shEnemyBase(type);
     var hp = b.hp * p.hpMul;
-    if(type === "boss") hp = 300 * (1 + Math.max(0, p.bossIndex - 1) * 0.55) * (1 + Math.max(0, state.wave - 5) * 0.012);
+    if(type === "boss") hp = shBossMaxHp(state.wave);
     var e = {
       type: type, x: (typeof x === "number") ? x : W / 2, y: (typeof y === "number") ? y : -40,
       baseX: (typeof x === "number") ? x : W / 2, r: b.r, hp: hp, maxHp: hp,
@@ -12614,27 +12751,44 @@ var shApi = (function(){
     state.spawnLeft -= made;
     state.spawnTimer = Math.max(0.62, 1.15 - state.wave * 0.035) + Math.random() * 0.45;
   }
-  function shChooseDropType(){
+  /* アイテム抽選の重み。不足している項目を優先する方針は従来通り。
+     レベル系は「今のレベルが高いほど重みが下がる」ので、後半ほど上がりにくい。
+     全部上限＆満タンのときは空オブジェクト（＝ドロップなし）を返す。 */
+  function shDropWeights(){
     var pl = state.player;
-    var pool = [];
-    function add(type, w){ if(w > 0) pool.push([type, w]); }
-    if(pl.power < 5) add("power", 3);
-    if(pl.rapid < 5) add("rapid", 3);
-    if(pl.damage < 5) add("damage", 2);
-    if(pl.shield < pl.shieldMax) add("shield", 3);
-    if(pl.maxHp < 8 || pl.hp < pl.maxHp) add("life", 2);
-    if(pl.options < 2) add("option", 2);
-    if(pl.magnet < 3) add("magnet", 2);
-    if(!pool.length) return "life";
+    var w = {};
+    function lw(type, cur, max, base){
+      if(cur < max) w[type] = base * (1.3 - 0.95 * (cur / max));
+    }
+    lw("power", pl.power, SH_POWER_MAX, 3);
+    lw("rapid", pl.rapid, SH_RAPID_MAX, 3);
+    lw("damage", pl.damage, SH_DAMAGE_MAX, 2);
+    lw("option", pl.options, SH_OPTIONS_MAX, 2);
+    lw("magnet", pl.magnet, SH_MAGNET_MAX, 2);
+    if(pl.shield < pl.shieldMax) w.shield = 3;
+    if(pl.maxHp < SH_HP_ITEM_MAX || pl.hp < pl.maxHp) w.life = 2;
+    return w;
+  }
+  function shChooseDropType(){
+    var w = shDropWeights();
+    var keys = Object.keys(w);
+    if(!keys.length) return null;
     var total = 0, i;
-    for(i = 0; i < pool.length; i++) total += pool[i][1];
+    for(i = 0; i < keys.length; i++) total += w[keys[i]];
     var r = Math.random() * total;
-    for(i = 0; i < pool.length; i++){ r -= pool[i][1]; if(r <= 0) return pool[i][0]; }
-    return pool[pool.length - 1][0];
+    for(i = 0; i < keys.length; i++){ r -= w[keys[i]]; if(r <= 0) return keys[i]; }
+    return keys[keys.length - 1];
+  }
+  /* 強化が進むほど通常敵からのドロップ率が少し下がる（ボスの確定ドロップは対象外） */
+  function shDropChanceMul(){
+    return shClamp(1 - 0.011 * shUpgradeTotal(), 0.62, 1);
   }
   function shMaybeDrop(x, y, chance){
-    if(Math.random() > chance) return null;
-    var it = { x: x, y: y, vy: 74, type: shChooseDropType(), r: 15, age: 0, magnetized: false };
+    var eff = chance >= 1 ? 1 : chance * shDropChanceMul();
+    if(Math.random() > eff) return null;
+    var type = shChooseDropType();
+    if(!type) return null;
+    var it = { x: x, y: y, vy: 74, type: type, r: 15, age: 0, magnetized: false };
     state.items.push(it);
     return it;
   }
@@ -12642,29 +12796,560 @@ var shApi = (function(){
     var pl = state.player;
     return (pl.power - 1) + (pl.rapid - 1) + (pl.damage - 1) + pl.options + pl.magnet + (pl.maxHp - 5) + Math.max(0, pl.shield);
   }
+  function shAllBasicMaxed(){
+    var pl = state.player;
+    return pl.power >= SH_POWER_MAX && pl.rapid >= SH_RAPID_MAX && pl.damage >= SH_DAMAGE_MAX &&
+           pl.magnet >= SH_MAGNET_MAX && pl.options >= SH_OPTIONS_MAX;
+  }
+  /* アイテム取得時の強化バナー（画面上部に大きく表示）＋該当チップを光らせる。
+     表示データは state.lastUpgrade に残す（検証用）。 */
+  var shUpTimer = null;
+  function shChipForType(type){
+    if(type === "power" || type === "rapid" || type === "damage") return powerEl;
+    if(type === "shield") return shieldEl;
+    if(type === "life") return hpEl;
+    if(type === "special") return specialEl;
+    return supportEl;
+  }
+  function shShowUpgrade(info){
+    state.lastUpgrade = info;
+    if(upbannerEl){
+      upbannerEl.textContent = info.banner;
+      upbannerEl.classList.remove("sh-hidden");
+      upbannerEl.style.animation = "none";
+      void upbannerEl.offsetWidth;
+      upbannerEl.style.animation = "";
+      if(shUpTimer) clearTimeout(shUpTimer);
+      shUpTimer = setTimeout(function(){ upbannerEl.classList.add("sh-hidden"); }, 1550);
+    }
+    var chip = shChipForType(info.type);
+    if(chip){
+      chip.classList.remove("flash");
+      void chip.offsetWidth;
+      chip.classList.add("flash");
+      setTimeout(function(){ chip.classList.remove("flash"); }, 1400);
+    }
+    shRenderHud(true);
+  }
   function shApplyItem(type){
     var pl = state.player;
-    var text = "";
+    var info = { type: type, label: (ITEM_TYPES[type] || {}).label || "アイテム", from: null, to: null, capped: false, bonus: 0, banner: "", short: "" };
+    function capBonus(){
+      info.capped = true; info.bonus = 300; state.score += 300;
+      info.banner = "⭐ " + info.label + "は MAX！ スコア +300";
+      info.short = "+300";
+    }
     switch(type){
-      case "power": pl.power = Math.min(5, pl.power + 1); text = "弾アップ！ Lv" + pl.power; break;
-      case "rapid": pl.rapid = Math.min(5, pl.rapid + 1); text = "連射アップ！ Lv" + pl.rapid; break;
-      case "damage": pl.damage = Math.min(5, pl.damage + 1); text = "威力アップ！ Lv" + pl.damage; break;
+      case "power":
+        info.from = pl.power;
+        if(pl.power < SH_POWER_MAX) pl.power++; else capBonus();
+        info.to = pl.power;
+        if(!info.capped){ info.banner = "⬆️ 弾 Lv" + info.from + " → Lv" + info.to; info.short = "弾 Lv" + info.to; }
+        break;
+      case "rapid":
+        info.from = pl.rapid;
+        if(pl.rapid < SH_RAPID_MAX) pl.rapid++; else capBonus();
+        info.to = pl.rapid;
+        if(!info.capped){ info.banner = "⬆️ 連射 Lv" + info.from + " → Lv" + info.to; info.short = "連射 Lv" + info.to; }
+        break;
+      case "damage":
+        info.from = pl.damage;
+        if(pl.damage < SH_DAMAGE_MAX) pl.damage++; else capBonus();
+        info.to = pl.damage;
+        if(!info.capped){ info.banner = "⬆️ 威力 Lv" + info.from + " → Lv" + info.to; info.short = "威力 Lv" + info.to; }
+        break;
       case "shield":
-        if(pl.shield <= 0){ pl.shield = 2; text = "シールド装備！"; }
-        else { pl.shield = Math.min(pl.shieldMax, pl.shield + 1); text = "シールド回復！"; }
+        info.from = pl.shield;
+        if(pl.shield < pl.shieldMax){ pl.shield = Math.min(pl.shieldMax, pl.shield + (pl.shield <= 0 ? 2 : 1)); info.banner = "⬆️ シールド " + info.from + " → " + pl.shield; info.short = "シールド " + pl.shield; }
+        else capBonus();
+        info.to = pl.shield;
         break;
       case "life":
-        if(pl.maxHp < 8){ pl.maxHp++; pl.hp = Math.min(pl.maxHp, pl.hp + 1); text = "最大ハート＋1！"; }
-        else { pl.hp = Math.min(pl.maxHp, pl.hp + 2); text = "ハート回復！"; }
+        if(pl.maxHp < SH_HP_ITEM_MAX){
+          info.from = pl.maxHp; pl.maxHp++; pl.hp = Math.min(pl.maxHp, pl.hp + 1); info.to = pl.maxHp;
+          info.banner = "⬆️ 最大ハート " + info.from + " → " + info.to; info.short = "最大ハート " + info.to;
+        } else if(pl.hp < pl.maxHp){
+          info.from = pl.hp; pl.hp = Math.min(pl.maxHp, pl.hp + 2); info.to = pl.hp;
+          info.banner = "❤️ ハート回復 " + info.from + " → " + info.to; info.short = "回復！";
+        } else { info.from = pl.hp; info.to = pl.hp; capBonus(); }
         break;
-      case "option": pl.options = Math.min(2, pl.options + 1); text = "僚機が来た！ " + pl.options + "機"; break;
-      case "magnet": pl.magnet = Math.min(3, pl.magnet + 1); text = "磁石アップ！ Lv" + pl.magnet; break;
-      default: text = "アイテム！"; break;
+      case "option":
+        info.from = pl.options;
+        if(pl.options < SH_OPTIONS_MAX) pl.options++; else capBonus();
+        info.to = pl.options;
+        if(!info.capped){ info.banner = "⬆️ 僚機 " + info.from + " → " + info.to + "機"; info.short = "僚機 " + info.to + "機"; }
+        break;
+      case "magnet":
+        info.from = pl.magnet;
+        if(pl.magnet < SH_MAGNET_MAX) pl.magnet++; else capBonus();
+        info.to = pl.magnet;
+        if(!info.capped){ info.banner = "⬆️ 磁石 Lv" + info.from + " → Lv" + info.to; info.short = "磁石 Lv" + info.to; }
+        break;
+      default:
+        info.banner = "✨ アイテム！"; info.short = "アイテム！";
+        break;
     }
     state.itemsTaken++;
-    shSetMessage("✨ " + text, 2.2);
+    shShowUpgrade(info);
+    shAddFloater(pl.x, pl.y - 42, info.short || info.banner, "#ffe66d");
     if(typeof gsSfx === "function") gsSfx("powerup");
-    return text;
+    return info;
+  }
+
+  /* ===== 特殊強化（基本強化が全部MAXのあと、ボス撃破ごとに3択） =====
+     火力＝誘導ミサイル、防御＝シールド自動回復／最大ハート（交互に出す）、
+     支援＝僚機+1／衝撃波（交互に出す）。どれも選ぶたびに積み上がる。 */
+  function shBuildChoices(){
+    var pl = state.player, sp = pl.specials;
+    var choices = [];
+    choices.push({
+      id: "missile", icon: "🚀",
+      title: "誘導ミサイル Lv" + (sp.missile + 1),
+      desc: "敵を 追いかける ミサイルが 強くなる（今は Lv" + sp.missile + "）",
+      apply: function(){ sp.missile++; }
+    });
+    var defTotal = sp.shieldRegen + sp.hpUp;
+    if(defTotal % 2 === 0){
+      choices.push({
+        id: "shieldRegen", icon: "🛡️",
+        title: "シールド自動回復 Lv" + (sp.shieldRegen + 1),
+        desc: "シールドが 時間で 少しずつ 戻るようになる（今は Lv" + sp.shieldRegen + "）",
+        apply: function(){ sp.shieldRegen++; }
+      });
+    } else {
+      choices.push({
+        id: "hpUp", icon: "❤️",
+        title: "最大ハート +1 ＆ 回復",
+        desc: "ハートの 上限が 増えて、3つ 回復する（今の上限 " + pl.maxHp + "）",
+        apply: function(){ sp.hpUp++; pl.maxHp = Math.min(SH_HP_ABS_MAX, pl.maxHp + 1); pl.hp = Math.min(pl.maxHp, pl.hp + 3); }
+      });
+    }
+    var drones = pl.options + sp.bonusOptions;
+    if(drones < SH_DRONE_OFFS.length && sp.bonusOptions <= sp.wavePulse){
+      choices.push({
+        id: "bonusDrone", icon: "🛩️",
+        title: "僚機 +1（" + (drones + 1) + "機目）",
+        desc: "上限を こえて 仲間が 増える。一緒に 撃ってくれるよ",
+        apply: function(){ sp.bonusOptions++; }
+      });
+    } else {
+      choices.push({
+        id: "wavePulse", icon: "💥",
+        title: "衝撃波 Lv" + (sp.wavePulse + 1),
+        desc: "ときどき 衝撃波で 敵の弾を 全部 消す（今は Lv" + sp.wavePulse + "）",
+        apply: function(){ sp.wavePulse++; }
+      });
+    }
+    return choices;
+  }
+  function shOpenChoice(){
+    state.currentChoices = shBuildChoices();
+    if(choiceListEl){
+      choiceListEl.innerHTML = "";
+      state.currentChoices.forEach(function(ch, idx){
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sh-choice-btn";
+        var t = document.createElement("span"); t.className = "sh-choice-title"; t.textContent = ch.icon + " " + ch.title;
+        var d = document.createElement("span"); d.className = "sh-choice-desc"; d.textContent = ch.desc;
+        btn.appendChild(t); btn.appendChild(d);
+        btn.addEventListener("click", function(){ shApplyChoice(idx); });
+        choiceListEl.appendChild(btn);
+      });
+    }
+    state.mode = "choice";
+    pointer.active = false;
+    shStopLoop();
+    if(choiceOverlay) choiceOverlay.classList.remove("sh-hidden");
+    shRenderHud(true);
+    shDraw();
+  }
+  function shApplyChoice(idx){
+    var choices = state.currentChoices;
+    if(state.mode !== "choice" || !choices || !choices[idx]) return false;
+    var ch = choices[idx];
+    ch.apply();
+    state.currentChoices = null;
+    state.pendingChoice = false;
+    if(choiceOverlay) choiceOverlay.classList.add("sh-hidden");
+    state.mode = "playing";
+    shShowUpgrade({ type: "special", label: "特殊強化", from: null, to: null, capped: false, bonus: 0, banner: "🎁 特殊強化！ " + ch.title, short: ch.title });
+    if(typeof gsSfx === "function") gsSfx("powerup");
+    shRenderHud(true);
+    shStartLoop();
+    return true;
+  }
+  /* ===== クリア（WAVE30 最終ボス撃破）と無限モード ===== */
+  function shSaveBest(){
+    var best = shBest();
+    if(state.score > best){
+      save.shooter.best = Math.floor(state.score);
+      persist();
+      if(typeof refreshHome === "function") refreshHome();
+      return true;
+    }
+    return false;
+  }
+  function shOpenClear(){
+    state.mode = "clear";
+    state.cleared = true;
+    state.finalBossKilled = false;
+    pointer.active = false;
+    shStopLoop();
+    var isBest = shSaveBest();
+    if(clearScoreEl) clearScoreEl.textContent = fmtFull(state.score);
+    if(clearDetailEl) clearDetailEl.textContent = "WAVE " + FINAL_WAVE + " クリア！ ・ " + state.kills + "機 撃破" + (isBest ? " ・ ✨ 新しいベスト！" : "");
+    if(clearOverlay) clearOverlay.classList.remove("sh-hidden");
+    if(typeof gsCelebrate === "function") gsCelebrate("🎉 クリア！", "最終ボスを たおした！");
+    if(typeof gsSfx === "function") gsSfx("win");
+    shRenderHud(true);
+    shDraw();
+  }
+  function shChooseEndless(){
+    if(state.mode !== "clear") return false;
+    state.endless = true;
+    if(clearOverlay) clearOverlay.classList.add("sh-hidden");
+    shSetBanner("♾️ 無限モード 突入！", 2.2);
+    if(state.pendingChoice && shAllBasicMaxed()){ shOpenChoice(); return true; }
+    state.mode = "playing";
+    shRenderHud(true);
+    shStartLoop();
+    return true;
+  }
+  function shFinishAfterClear(){
+    if(state.mode !== "clear") return;
+    if(clearOverlay) clearOverlay.classList.add("sh-hidden");
+    state.mode = "over";
+    shSaveBest();
+    if(overTitleEl) overTitleEl.textContent = "クリア！ 🎉";
+    finalScoreEl.textContent = fmtFull(state.score);
+    finalDetailEl.textContent = state.endless ? ("無限モード WAVE " + state.wave + " ・ " + state.kills + "機 撃破") : ("WAVE " + FINAL_WAVE + " クリア！ ・ " + state.kills + "機 撃破");
+    finalBestEl.textContent = "ベスト " + fmtFull(Math.max(shBest(), state.score));
+    shShowOverlays("over");
+    shRenderHud(true);
+    shDraw();
+  }
+  /* ===== 「はじめから」の確認モーダル ===== */
+  function shRequestRestart(){
+    if(state.mode === "playing") shPauseGame(false);
+    if(state.mode === "paused"){
+      if(confirmOverlay) confirmOverlay.classList.remove("sh-hidden");
+      return;
+    }
+    if(state.mode === "title" || state.mode === "over") shStartGame();
+  }
+  function shConfirmRestartYes(){
+    if(confirmOverlay) confirmOverlay.classList.add("sh-hidden");
+    shStartGame();
+  }
+  function shConfirmRestartNo(){
+    if(confirmOverlay) confirmOverlay.classList.add("sh-hidden");
+  }
+
+  /* ===== 協力プレイ（並走型・Firebase REST） =====
+     既存のオンライン対戦基盤（fb* の REST ヘルパー／4桁ルームコード／
+     ハートビート／ポーリング）を使い、2人が同じ部屋で それぞれ自分の画面で
+     遊ぶ並走協力。操作・敵・弾は完全ローカルで、同期するのは集計情報のみ：
+     スコア・WAVE・HP・ボスへの与ダメージ・支援ギフト（ポーリング約1.2秒）。
+     ボスはHP共有：同じWAVEのボスへの与ダメージ合計が共有ボスHPに届いたら
+     両画面で撃破になる。片方が遅れていても、ボスに到達した時点で相方の
+     与ダメージが合流する（適用は差分のみ・巻き戻しなし）ので破綻しない。
+     片方が終わっても もう片方は続けられ、退出・切断時はソロへ自動で戻る。 */
+  var shCoop = {
+    active: false, role: "", code: "", playerId: "", name: "",
+    partnerId: "", partner: null, partnerPlayer: null,
+    pollTimer: null,
+    myDmg: {}, appliedPartner: {}, processedGifts: {},
+    revivesReceived: 0
+  };
+  var SH_COOP_GIFT_COST = { heart: 500, boost: 800 };
+  var SH_COOP_REVIVE_WINDOW_MS = 30000, SH_COOP_REVIVE_MAX = 2, SH_COOP_DC_MS = 45000;
+  function shBossMaxHp(wave){
+    var bossIndex = Math.floor(Math.max(1, wave) / 5);
+    return 300 * (1 + Math.max(0, bossIndex - 1) * 0.55) * (1 + Math.max(0, wave - 5) * 0.012);
+  }
+  function shCoopPath(){ return "rooms/" + shCoop.code; }
+  function shCoopDispName(n){ n = String(n || "相方"); return /さん$/.test(n) ? n : n + "さん"; }
+  function shCoopMsg(txt){ var e = $("sh-coop-msg"); if(e) e.textContent = txt || ""; }
+  function shCoopNote(txt){ var e = $("sh-coop-note"); if(e) e.textContent = txt || ""; }
+  function shCoopSnapshot(){
+    var pl = state.player;
+    var alive = state.mode === "playing" || state.mode === "paused" || state.mode === "choice" || state.mode === "clear";
+    return { name: shCoop.name, score: Math.floor(state.score), wave: state.wave, hp: Math.max(0, pl.hp), maxHp: pl.maxHp,
+             alive: alive, over: state.mode === "over", overAt: state.overAt || 0, cleared: !!state.cleared, endless: !!state.endless,
+             revives: shCoop.revivesReceived, ts: Date.now() };
+  }
+  function shCoopAddBossDamage(d){
+    if(!shCoop.active) return;
+    var key = "w" + state.wave;
+    shCoop.myDmg[key] = (shCoop.myDmg[key] || 0) + d;
+  }
+  function shCoopOnRunStart(){
+    shCoop.myDmg = {};
+    shCoop.appliedPartner = {};
+    shCoop.revivesReceived = 0;
+  }
+  function shCoopPoll(){
+    if(!shCoop.active) return Promise.resolve(false);
+    var path = shCoopPath(), pid = shCoop.playerId;
+    var key = "w" + state.wave;
+    var writes = [
+      fbPatch(path + "/status/" + pid, shCoopSnapshot()).catch(function(){}),
+      fbPatch(path + "/boss/" + pid, { key: key, dmg: Math.floor(shCoop.myDmg[key] || 0), ts: Date.now() }).catch(function(){}),
+      fbPatch(path + "/players/" + pid, { hb: Date.now() }).catch(function(){})
+    ];
+    return Promise.all(writes).then(function(){ return fbGet(path); }).then(function(room){
+      if(!shCoop.active) return false;
+      if(!room){ shCoopDetach("部屋が なくなっていたので、ソロプレイに もどったよ"); return false; }
+      shCoopHandleRoom(room);
+      return true;
+    }).catch(function(){ return false; });
+  }
+  function shCoopHandleRoom(room){
+    var players = room.players || {};
+    var ids = Object.keys(players).filter(function(id){ return id !== shCoop.playerId; });
+    if(!ids.length){
+      if(shCoop.partnerId) shCoopDetach("相方が 部屋を 出たので、ソロプレイに もどったよ");
+      else shCoopRenderPanel();
+      return;
+    }
+    var pid = ids[0];
+    shCoop.partnerId = pid;
+    shCoop.partnerPlayer = players[pid];
+    shCoop.partner = (room.status && room.status[pid]) || null;
+    if(shCoop.partnerPlayer && (Date.now() - (shCoop.partnerPlayer.hb || 0)) > SH_COOP_DC_MS){
+      shCoopDetach("相方と つながらなくなったので、ソロプレイに もどったよ");
+      return;
+    }
+    var pb = room.boss && room.boss[pid];
+    if(pb) shCoopApplyPartnerBossDamage(pb);
+    var gifts = room.gifts && room.gifts[shCoop.playerId];
+    if(gifts) Object.keys(gifts).forEach(function(gid){
+      if(shCoop.processedGifts[gid]) return;
+      shCoop.processedGifts[gid] = 1;
+      shCoopReceiveGift(gifts[gid]);
+      fbDel(shCoopPath() + "/gifts/" + shCoop.playerId + "/" + gid).catch(function(){});
+    });
+    shCoopRenderPanel();
+  }
+  function shCoopApplyPartnerBossDamage(pb){
+    if(state.mode === "over" || state.mode === "title") return;
+    var key = "w" + state.wave;
+    if(!pb || pb.key !== key) return;
+    var boss = null;
+    for(var i = 0; i < state.enemies.length; i++) if(state.enemies[i].type === "boss"){ boss = state.enemies[i]; break; }
+    if(!boss){
+      /* 自分のボスが すでに片付いている場合は、相方の分は適用済みとして読み捨てる */
+      if(state.bossGone) shCoop.appliedPartner[key] = Math.max(shCoop.appliedPartner[key] || 0, pb.dmg || 0);
+      return;
+    }
+    var applied = shCoop.appliedPartner[key] || 0;
+    var delta = (pb.dmg || 0) - applied;
+    if(delta <= 0) return;
+    shCoop.appliedPartner[key] = pb.dmg;
+    boss.hp -= delta;
+    shAddParticles(boss.x, boss.y, "#f0abfc", 6, 120);
+    shAddFloater(boss.x, boss.y - 42, "相方の攻撃！", "#f0abfc");
+    if(boss.hp <= 0) shKillEnemy(boss, true);
+  }
+  function shCoopReceiveGift(g){
+    if(!g) return;
+    var fromName = g.fromName || "相方";
+    if(g.kind === "revive"){
+      if(state.mode === "over" && state.overAt && (Date.now() - state.overAt) <= SH_COOP_REVIVE_WINDOW_MS && shCoop.revivesReceived < SH_COOP_REVIVE_MAX){
+        shCoopDoRevive(fromName);
+      } else if(state.mode === "over"){
+        shSetMessage(shCoopDispName(fromName) + "から 💖 が届いたけど、復活できなかった…", 3);
+      }
+      return;
+    }
+    if(state.mode === "over" || state.mode === "title"){
+      shSetMessage(shCoopDispName(fromName) + "から プレゼントが届いたけど、今は 受け取れなかった", 3);
+      return;
+    }
+    if(g.kind === "heart"){
+      var pl = state.player, before = pl.hp;
+      if(pl.hp < pl.maxHp){
+        pl.hp = Math.min(pl.maxHp, pl.hp + 2);
+        shShowUpgrade({ type: "life", label: "ハート", from: before, to: pl.hp, capped: false, bonus: 0, banner: "💌 " + shCoopDispName(fromName) + "から ❤️ が届いた！", short: "❤️ 回復" });
+      } else {
+        state.score += 200;
+        shSetMessage("💌 " + shCoopDispName(fromName) + "から ❤️ が届いた！（満タンなので スコア+200）", 3);
+      }
+      if(typeof gsSfx === "function") gsSfx("powerup");
+      shRenderHud(true);
+    } else if(g.kind === "boost"){
+      shSetMessage("💌 " + shCoopDispName(fromName) + "から ⬆️ プレゼントが届いた！", 3);
+      var t = shChooseDropType();
+      if(t) shApplyItem(t);
+      else { state.score += 300; shRenderHud(true); }
+    }
+  }
+  function shCoopDoRevive(fromName){
+    shCoop.revivesReceived++;
+    var pl = state.player;
+    pl.hp = Math.max(1, Math.ceil(pl.maxHp / 2));
+    pl.invuln = 3;
+    state.enemyBullets = [];
+    state.enemies = [];
+    state.bullets = [];
+    state.items = [];
+    /* 復活したウェーブのボスは仕切り直し。相方の与ダメージは新しいボスへ合流し直す */
+    shCoop.appliedPartner["w" + state.wave] = 0;
+    state.overAt = 0;
+    shShowOverlays(null);
+    state.mode = "playing";
+    shStartWave(state.wave);
+    shSetBanner("💖 " + shCoopDispName(fromName) + "の支援で 復活！", 2);
+    if(typeof gsSfx === "function") gsSfx("powerup");
+    shRenderHud(true);
+    shStartLoop();
+  }
+  function shCoopSendGift(kind){
+    if(!shCoop.active || !shCoop.partnerId){ shCoopNote("相方が まだ いないよ"); return Promise.resolve(false); }
+    var cost = SH_COOP_GIFT_COST[kind] || 500;
+    if(state.score < cost){ shCoopNote("スコアが 足りないよ（" + cost + " 必要だよ）"); return Promise.resolve(false); }
+    state.score -= cost;
+    shRenderHud(true);
+    var partnerOver = !!(shCoop.partner && shCoop.partner.over);
+    var gkind = (kind === "heart" && partnerOver) ? "revive" : kind;
+    var gid = "g" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+    var data = { kind: gkind, from: shCoop.playerId, fromName: shCoop.name, ts: Date.now() };
+    var partnerName = shCoop.partnerPlayer ? shCoop.partnerPlayer.name : "相方";
+    return fbPut(shCoopPath() + "/gifts/" + shCoop.partnerId + "/" + gid, data).then(function(){
+      shCoopNote(shCoopDispName(partnerName) + "に " + (gkind === "revive" ? "💖 復活支援" : (kind === "heart" ? "❤️ ハート" : "⬆️ 強化")) + " を送った！");
+      return true;
+    }).catch(function(){
+      state.score += cost;
+      shRenderHud(true);
+      shCoopNote("送信に 失敗したよ。スコアは 戻したよ");
+      return false;
+    });
+  }
+  function shCoopReadName(){
+    var inp = $("sh-coop-name");
+    var v = (inp && inp.value ? inp.value : "").trim();
+    if(v){
+      if(!save.cards.mp) save.cards.mp = { name: "", roomCode: "", playerId: "" };
+      save.cards.mp.name = v;
+      persist();
+    }
+    return v;
+  }
+  function shCoopBegin(role, code, pid, name){
+    shCoop.active = true;
+    shCoop.role = role; shCoop.code = code; shCoop.playerId = pid; shCoop.name = name;
+    shCoop.partnerId = ""; shCoop.partner = null; shCoop.partnerPlayer = null;
+    shCoop.processedGifts = {};
+    shCoopOnRunStart();
+    shCoopShowRoomPanel();
+    shCoopStartLoops();
+  }
+  function shCoopStartLoops(){
+    shCoopStopLoops();
+    shCoop.pollTimer = setInterval(function(){ shCoopPoll(); }, 1200);
+    shCoopPoll();
+  }
+  function shCoopStopLoops(){
+    if(shCoop.pollTimer) clearInterval(shCoop.pollTimer);
+    shCoop.pollTimer = null;
+  }
+  function shCoopCreate(){
+    var name = shCoopReadName();
+    if(!name){ shCoopMsg("名前を 入れてね"); return Promise.resolve(false); }
+    shCoopMsg("");
+    function attempt(n){
+      var code = String(1000 + Math.floor(Math.random() * 9000));
+      return fbGet("rooms/" + code).then(function(ex){
+        if(ex){ if(n < 8) return attempt(n + 1); shCoopMsg("部屋が 作れなかったよ。もう一度 試してね"); return false; }
+        var pid = mpNewId();
+        var room = { createdAt: Date.now(), status: "playing", hostId: pid, game: "shooter", coop: true, players: {}, status: {}, boss: {}, gifts: {} };
+        room.players[pid] = { name: name, seat: 0, host: true, hb: Date.now() };
+        return fbPut("rooms/" + code, room).then(function(){
+          shCoopBegin("host", code, pid, name);
+          shCoopNote("部屋を 作ったよ！コードを 相方に 教えてね。ゲームは 自分の スタートボタンで 始めてね");
+          return true;
+        });
+      });
+    }
+    return attempt(0).catch(function(e){ shCoopMsg("通信エラー：" + (e && e.message ? e.message : e)); return false; });
+  }
+  function shCoopJoin(code){
+    var name = shCoopReadName();
+    if(!name){ shCoopMsg("名前を 入れてね"); return Promise.resolve(false); }
+    code = String(code || "").trim();
+    if(!/^\d{4}$/.test(code)){ shCoopMsg("4桁の番号を 入れてね"); return Promise.resolve(false); }
+    shCoopMsg("");
+    return fbGet("rooms/" + code).then(function(room){
+      if(!room){ shCoopMsg("その番号の部屋は ないよ。番号を 確かめてね"); return false; }
+      if(room.game !== "shooter"){ shCoopMsg("その部屋は シューティングの部屋じゃ ないよ"); return false; }
+      var players = room.players || {};
+      if(Object.keys(players).length >= 2){ shCoopMsg("その部屋は 満員だよ（2人までだよ）"); return false; }
+      var pid = mpNewId();
+      return fbPatch("rooms/" + code + "/players/" + pid, { name: name, seat: 1, host: false, hb: Date.now() }).then(function(){
+        shCoopBegin("guest", code, pid, name);
+        shCoopNote("部屋に 入ったよ！ゲームは 自分の スタートボタンで 始めてね");
+        return true;
+      });
+    }).catch(function(e){ shCoopMsg("通信エラー：" + (e && e.message ? e.message : e)); return false; });
+  }
+  function shCoopLeave(){
+    if(!shCoop.active) return Promise.resolve();
+    var code = shCoop.code, pid = shCoop.playerId, role = shCoop.role;
+    shCoopDetach("");
+    var path = "rooms/" + code;
+    if(role === "host") return fbDel(path).catch(function(){});
+    return Promise.all([
+      fbDel(path + "/players/" + pid).catch(function(){}),
+      fbDel(path + "/status/" + pid).catch(function(){}),
+      fbDel(path + "/boss/" + pid).catch(function(){})
+    ]).then(function(){});
+  }
+  function shCoopDetach(note){
+    var was = shCoop.active;
+    shCoopStopLoops();
+    shCoop.active = false;
+    shCoop.partnerId = ""; shCoop.partner = null; shCoop.partnerPlayer = null;
+    shCoopShowHomePanel();
+    if(note){
+      shCoopMsg(note);
+      if(was && state.mode === "playing") shSetMessage("👥 " + note, 3.2);
+    }
+    shRenderHud(true);
+  }
+  function shCoopShowRoomPanel(){
+    var home = $("sh-coop-home"), room = $("sh-coop-room");
+    if(home) home.style.display = "none";
+    if(room) room.style.display = "block";
+    var rc = $("sh-coop-roomcode");
+    if(rc) rc.textContent = shCoop.code;
+    shCoopRenderPanel();
+  }
+  function shCoopShowHomePanel(){
+    var home = $("sh-coop-home"), room = $("sh-coop-room");
+    if(home) home.style.display = "block";
+    if(room) room.style.display = "none";
+  }
+  function shCoopRenderPanel(){
+    var el = $("sh-partner-panel");
+    if(!el) return;
+    var totalEl = $("sh-coop-total");
+    if(!shCoop.active){ if(totalEl) totalEl.textContent = "0"; return; }
+    if(!shCoop.partnerId || !shCoop.partnerPlayer){
+      el.textContent = "相方を 待っているよ…（部屋コードを 教えてね）";
+      if(totalEl) totalEl.textContent = fmtFull(state.score);
+      return;
+    }
+    var nm = shCoopDispName(shCoop.partnerPlayer.name || "相方");
+    var p = shCoop.partner;
+    if(!p){ el.textContent = nm + "： 接続中…"; if(totalEl) totalEl.textContent = fmtFull(state.score); return; }
+    var hearts = "";
+    for(var i = 0; i < (p.maxHp || 0); i++) hearts += i < (p.hp || 0) ? "❤️" : "🖤";
+    var statusTxt = p.over ? "💥 ゲームオーバー" : (p.cleared ? ("🎉 クリア！" + (p.endless ? "（無限モード中）" : "")) : (p.alive ? "プレイ中" : "待機中"));
+    el.textContent = nm + "： スコア " + fmtFull(p.score || 0) + " ・ WAVE " + (p.wave || 1) + " ・ " + (hearts || "❤️") + " ・ " + statusTxt;
+    if(totalEl) totalEl.textContent = fmtFull(state.score + (p.score || 0));
+    var gh = $("sh-gift-heart");
+    if(gh) gh.textContent = p.over ? "💖 復活支援を送る（スコア500）" : "❤️ ハートを送る（スコア500）";
   }
 
   function shAddParticles(x, y, color, n, speed){
@@ -12680,32 +13365,51 @@ var shApi = (function(){
     state.bullets.push({ x: x, y: y, vx: vx, vy: -575, r: 5, damage: damage });
     state.shotsFired++;
   }
+  function shPushMissile(x, y){
+    if(state.bullets.length >= MAX_PLAYER_BULLETS) return;
+    var lv = state.player.specials.missile;
+    state.bullets.push({ x: x, y: y, vx: 0, vy: -390, r: 6, damage: 4 + lv * 3, kind: "missile", age: 0 });
+    state.shotsFired++;
+  }
   function shFireWeapons(dt){
     var pl = state.player;
     pl.fireTimer -= dt;
     pl.droneTimer -= dt;
     pl.shotSfxTimer -= dt;
+    pl.missileTimer -= dt;
     if(pl.fireTimer <= 0){
       var interval = 0.25 - (pl.rapid - 1) * 0.03;
-      pl.fireTimer = Math.max(0.10, interval);
+      pl.fireTimer = Math.max(0.085, interval);
       var patterns = {
         1: [[0, 0]],
         2: [[-9, 0], [9, 0]],
         3: [[0, 0], [-14, -92], [14, 92]],
         4: [[-15, 0], [15, 0], [-7, -82], [7, 82]],
-        5: [[0, 0], [-17, 0], [17, 0], [-10, -118], [10, 118]]
+        5: [[0, 0], [-17, 0], [17, 0], [-10, -118], [10, 118]],
+        6: [[-14, 0], [14, 0], [-7, -100], [7, 100], [-21, -50], [21, 50]],
+        7: [[0, 0], [-14, 0], [14, 0], [-7, -100], [7, 100], [-21, -50], [21, 50]],
+        8: [[-18, 0], [18, 0], [-6, 0], [6, 0], [-11, -105], [11, 105], [-24, -55], [24, 55]],
+        9: [[0, 0], [-18, 0], [18, 0], [-6, 0], [6, 0], [-11, -105], [11, 105], [-24, -55], [24, 55]],
+        10: [[0, 0], [-13, 0], [13, 0], [-26, 0], [26, 0], [-8, -120], [8, 120], [-20, -65], [20, 65], [0, -160]]
       };
       var pat = patterns[pl.power] || patterns[1];
       for(var i = 0; i < pat.length; i++) shPushPlayerBullet(pl.x + pat[i][0], pl.y - 24, pat[i][1], pl.damage);
       if(pl.shotSfxTimer <= 0){ if(typeof gsSfx === "function") gsSfx("shot"); pl.shotSfxTimer = 0.13; }
     }
-    if(pl.options > 0 && pl.droneTimer <= 0){
+    var drones = shDroneCount();
+    if(drones > 0 && pl.droneTimer <= 0){
       pl.droneTimer = 0.34;
       var droneDamage = Math.max(1, Math.floor(pl.damage / 2));
-      for(var d = 0; d < pl.options; d++){
-        var dx = d === 0 ? -36 : 36;
-        shPushPlayerBullet(pl.x + dx, pl.y - 8, 0, droneDamage);
+      for(var d = 0; d < drones; d++){
+        var off = SH_DRONE_OFFS[d % SH_DRONE_OFFS.length];
+        shPushPlayerBullet(pl.x + off[0], pl.y - 8 + off[1] * 0.4, 0, droneDamage);
       }
+    }
+    if(pl.specials.missile > 0 && pl.missileTimer <= 0){
+      var mlv = pl.specials.missile;
+      pl.missileTimer = Math.max(0.5, 1.15 - 0.08 * mlv);
+      shPushMissile(pl.x - 14, pl.y - 10);
+      if(mlv >= 4) shPushMissile(pl.x + 14, pl.y - 10);
     }
   }
   function shEnemyShoot(e, count, spread, speedScale){
@@ -12751,6 +13455,8 @@ var shApi = (function(){
       shMaybeDrop(e.x + 22, e.y, 1);
       if(typeof gsSfx === "function") gsSfx("boom");
       shSetMessage("🎉 ボスを たおした！", 3);
+      if(state.wave === FINAL_WAVE && !state.endless) state.finalBossKilled = true;
+      if(shAllBasicMaxed()) state.pendingChoice = true;
     } else {
       var chance = e.type === "tank" ? 0.38 : (e.elite ? 0.35 : 0.16);
       shMaybeDrop(e.x, e.y, chance);
@@ -12761,13 +13467,12 @@ var shApi = (function(){
     if(state.mode !== "playing") return;
     state.mode = "over";
     state.player.hp = 0;
+    state.overAt = Date.now();
     var best = shBest();
-    var isBest = state.score > best;
-    if(isBest){
-      save.shooter.best = Math.floor(state.score);
-      persist();
-      if(typeof refreshHome === "function") refreshHome();
-    }
+    var isBest = shSaveBest();
+    var ocEl = $("sh-over-coop");
+    if(ocEl) ocEl.textContent = shCoop.active ? (shCoop.partnerId ? "👥 相方が ❤️ を送ってくれたら、30秒以内なら 復活できるよ（あと " + Math.max(0, SH_COOP_REVIVE_MAX - shCoop.revivesReceived) + " 回まで）" : "👥 協力プレイ中：相方が 入ってくれば 復活支援が もらえるかも") : "";
+    if(overTitleEl) overTitleEl.textContent = "ゲームオーバー";
     finalScoreEl.textContent = fmtFull(state.score);
     finalDetailEl.textContent = "WAVE " + state.wave + " ・ " + state.kills + "機 撃破";
     finalBestEl.textContent = isBest ? "✨ 新しいベスト！" : "ベスト " + fmtFull(Math.max(best, state.score));
@@ -12875,6 +13580,7 @@ var shApi = (function(){
           consumed = true;
           state.hits++;
           e.hp -= b.damage;
+          if(e.type === "boss") shCoopAddBossDamage(b.damage);
           shAddParticles(b.x, b.y - 4, "#ffe66d", 3, 95);
           if(e.hp <= 0) shKillEnemy(e, true);
           break;
@@ -12923,6 +13629,34 @@ var shApi = (function(){
     state.waveTime += dt;
     var pl = state.player;
     if(pl.invuln > 0) pl.invuln = Math.max(0, pl.invuln - dt);
+    /* 特殊強化：シールド自動回復 */
+    if(pl.specials.shieldRegen > 0 && pl.shield < pl.shieldMax){
+      pl.shieldRegenTimer += dt;
+      var regenInterval = Math.max(4, 13 - 2 * pl.specials.shieldRegen);
+      if(pl.shieldRegenTimer >= regenInterval){
+        pl.shieldRegenTimer = 0;
+        pl.shield++;
+        shAddFloater(pl.x, pl.y - 40, "シールド回復", "#7de3ff");
+        shRenderHud(true);
+      }
+    } else pl.shieldRegenTimer = 0;
+    /* 特殊強化：衝撃波（定期的に敵弾を全部消す） */
+    if(pl.specials.wavePulse > 0){
+      pl.pulseTimer -= dt;
+      if(pl.pulseTimer <= 0){
+        pl.pulseTimer = Math.max(7, 16 - 2.5 * pl.specials.wavePulse);
+        if(state.enemyBullets.length){
+          for(var pbi = 0; pbi < state.enemyBullets.length; pbi++) shAddParticles(state.enemyBullets[pbi].x, state.enemyBullets[pbi].y, "#f0abfc", 1, 60);
+          state.score += state.enemyBullets.length * 5;
+          state.enemyBullets = [];
+        }
+        state.pulse = 1;
+        shAddFloater(pl.x, pl.y - 46, "衝撃波！", "#f0abfc");
+        if(typeof gsSfx === "function") gsSfx("joker");
+        shRenderHud(true);
+      }
+    }
+    if(state.pulse > 0){ state.pulse += 640 * dt; if(state.pulse > 560) state.pulse = 0; }
     if(state.bannerTimer > 0) state.bannerTimer = Math.max(0, state.bannerTimer - dt);
     if(state.messageTimer > 0) state.messageTimer = Math.max(0, state.messageTimer - dt);
     if(state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
@@ -12989,8 +13723,29 @@ var shApi = (function(){
     var i;
     for(i = state.bullets.length - 1; i >= 0; i--){
       var pb = state.bullets[i];
+      if(pb.kind === "missile"){
+        pb.age += dt;
+        var tgt = null, bestD = Infinity;
+        for(var mi = 0; mi < state.enemies.length; mi++){
+          var me = state.enemies[mi];
+          if(me.dead) continue;
+          var md2 = shDist2(pb.x, pb.y, me.x, me.y);
+          if(md2 < bestD){ bestD = md2; tgt = me; }
+        }
+        if(tgt){
+          var curA = Math.atan2(pb.vy, pb.vx);
+          var wantA = Math.atan2(tgt.y - pb.y, tgt.x - pb.x);
+          var diffA = wantA - curA;
+          while(diffA > Math.PI) diffA -= Math.PI * 2;
+          while(diffA < -Math.PI) diffA += Math.PI * 2;
+          var turn = 6.2 * dt;
+          curA += shClamp(diffA, -turn, turn);
+          pb.vx = Math.cos(curA) * 460; pb.vy = Math.sin(curA) * 460;
+        }
+        if(Math.random() < dt * 16) shAddParticles(pb.x, pb.y + 6, "#fdba74", 1, 26);
+      }
       pb.x += pb.vx * dt; pb.y += pb.vy * dt;
-      if(pb.y < -25 || pb.x < -20 || pb.x > W + 20) state.bullets.splice(i, 1);
+      if(pb.y < -30 || pb.y > H + 30 || pb.x < -30 || pb.x > W + 30 || (pb.kind === "missile" && pb.age > 2.8)) state.bullets.splice(i, 1);
     }
     for(i = state.enemyBullets.length - 1; i >= 0; i--){
       var eb2 = state.enemyBullets[i];
@@ -13026,19 +13781,35 @@ var shApi = (function(){
     }
     state.hudTimer -= dt;
     if(state.hudTimer <= 0){ state.hudTimer = 0.12; shRenderHud(false); }
+    /* ウェーブ片付け後のモーダル発火：最終ボス撃破ならクリア画面を優先し、
+       基本強化が全部MAXなら特殊強化の3択を出す（どちらもゲームは停止する） */
+    if(state.mode === "playing" && state.wavePhase === "clear"){
+      if(state.finalBossKilled && !state.cleared){ shOpenClear(); return; }
+      if(state.pendingChoice){ shOpenChoice(); return; }
+    }
   }
   function shRenderHud(force){
     scoreEl.textContent = "スコア " + fmtFull(state.score);
     bestEl.textContent = "ベスト " + fmtFull(Math.max(shBest(), state.score));
-    waveEl.textContent = "WAVE " + state.wave;
+    waveEl.textContent = state.endless ? "WAVE " + state.wave + " ♾️無限" : "WAVE " + state.wave + " / " + FINAL_WAVE;
     var pl = state.player;
     var hearts = "";
     for(var i = 0; i < pl.maxHp; i++) hearts += i < pl.hp ? "❤️" : "🖤";
     hpEl.textContent = hearts || "💔";
     shieldEl.textContent = "🛡️ シールド " + pl.shield + " / " + pl.shieldMax;
     powerEl.textContent = "弾 Lv" + pl.power + "・連射 Lv" + pl.rapid + "・威力 Lv" + pl.damage;
-    supportEl.textContent = "僚機 " + pl.options + "・磁石 Lv" + pl.magnet;
+    supportEl.textContent = "僚機 " + shDroneCount() + "・磁石 Lv" + pl.magnet;
+    if(specialEl){
+      var sp = pl.specials, parts = [];
+      if(sp.missile > 0) parts.push("🚀誘導 Lv" + sp.missile);
+      if(sp.shieldRegen > 0) parts.push("🛡️自動回復 Lv" + sp.shieldRegen);
+      if(sp.hpUp > 0) parts.push("❤️ハート強化 ×" + sp.hpUp);
+      if(sp.wavePulse > 0) parts.push("💥衝撃波 Lv" + sp.wavePulse);
+      if(parts.length){ specialEl.style.display = ""; specialEl.textContent = "特殊：" + parts.join("・"); }
+      else specialEl.style.display = "none";
+    }
     msgEl.textContent = state.messageTimer > 0 ? state.message : "";
+    if(shCoop.active) shCoopRenderPanel();
     var pauseBtn = $("sh-pause-btn");
     if(pauseBtn) pauseBtn.textContent = state.mode === "paused" ? "▶️ つづける" : "⏸️ 一時停止";
     if(force) msgEl.textContent = state.messageTimer > 0 ? state.message : "";
@@ -13063,7 +13834,8 @@ var shApi = (function(){
   function shDrawPlayer(){
     var pl = state.player;
     if(pl.invuln > 0 && state.mode === "playing" && Math.floor(state.time * 14) % 2 === 0 && pl.hp > 0) return;
-    for(var d = 0; d < pl.options; d++) shDrawShip(pl.x + (d === 0 ? -36 : 36), pl.y + 10, 0.58, true);
+    var drones = shDroneCount();
+    for(var d = 0; d < drones; d++){ var off = SH_DRONE_OFFS[d % SH_DRONE_OFFS.length]; shDrawShip(pl.x + off[0], pl.y + off[1], 0.58, true); }
     var flame = 11 + Math.sin(state.time * 34) * 4 + Math.random() * 3;
     ctx.save();
     ctx.translate(pl.x, pl.y + 18);
@@ -13160,9 +13932,25 @@ var shApi = (function(){
     ctx.fillStyle = "#a5f3fc";
     for(i = 0; i < state.bullets.length; i++){
       var b = state.bullets[i];
+      if(b.kind === "missile"){
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
+        ctx.fillStyle = "#fb923c"; ctx.fillRect(-4, -11, 8, 18);
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(4.5, -9); ctx.lineTo(-4.5, -9); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#f43f5e"; ctx.fillRect(-6, 4, 4, 6); ctx.fillRect(2, 4, 4, 6);
+        ctx.fillStyle = "#fde68a"; ctx.fillRect(-2, 7, 4, 6);
+        ctx.restore();
+        continue;
+      }
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.vx / 900);
       ctx.fillStyle = "#fef08a"; ctx.fillRect(-2.5, -10, 5, 16);
       ctx.fillStyle = "#fff"; ctx.fillRect(-1.2, -12, 2.4, 5);
+      ctx.restore();
+    }
+    if(state.pulse > 0){
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 0.75 * (1 - state.pulse / 560));
+      ctx.strokeStyle = "#f0abfc"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(state.player.x, state.player.y, state.pulse, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
     ctx.fillStyle = "#ff4d6d";
@@ -13241,10 +14029,16 @@ var shApi = (function(){
     startOverlay.classList.toggle("sh-hidden", which !== "start");
     pauseOverlay.classList.toggle("sh-hidden", which !== "pause");
     overOverlay.classList.toggle("sh-hidden", which !== "over");
+    /* モーダル系（3択・クリア・確認）は通常の画面切り替えでは必ず隠す。
+       表示は shOpenChoice / shOpenClear / shRequestRestart が直接行う。 */
+    if(choiceOverlay) choiceOverlay.classList.add("sh-hidden");
+    if(clearOverlay) clearOverlay.classList.add("sh-hidden");
+    if(confirmOverlay) confirmOverlay.classList.add("sh-hidden");
   }
   function shStartGame(){
     shStopLoop();
     state = shNewState();
+    shCoopOnRunStart();
     state.mode = "playing";
     pointer.active = false;
     keys = {};
@@ -13288,6 +14082,16 @@ var shApi = (function(){
       shDraw();
     } else if(state.mode === "playing"){
       shPauseGame(true);
+    } else if(state.mode === "choice"){
+      shShowOverlays(null);
+      if(choiceOverlay) choiceOverlay.classList.remove("sh-hidden");
+      shRenderHud(true);
+      shDraw();
+    } else if(state.mode === "clear"){
+      shShowOverlays(null);
+      if(clearOverlay) clearOverlay.classList.remove("sh-hidden");
+      shRenderHud(true);
+      shDraw();
     } else {
       shShowStart();
     }
@@ -13338,8 +14142,22 @@ var shApi = (function(){
   document.addEventListener("visibilitychange", function(){ if(document.hidden) shPauseGame(true); });
   $("sh-start-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartGame(); });
   $("sh-retry-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartGame(); });
-  $("sh-restart-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartGame(); });
+  /* 画面下の「はじめから」は誤タップ防止のため確認モーダル経由（shRequestRestart）。
+     一時停止メニュー内の「はじめから」は、すでに止まって選んでいるので従来通り即リスタート。 */
+  $("sh-restart-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shRequestRestart(); });
   $("sh-pause-restart-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartGame(); });
+  $("sh-confirm-yes").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shConfirmRestartYes(); });
+  $("sh-confirm-no").addEventListener("click", function(){ shConfirmRestartNo(); });
+  $("sh-endless-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shChooseEndless(); });
+  $("sh-finish-btn").addEventListener("click", function(){ shFinishAfterClear(); });
+  /* 協力プレイの入口。名前は カード対戦と共通（save.cards.mp.name） */
+  var shCoopNameEl = $("sh-coop-name");
+  if(shCoopNameEl && save.cards && save.cards.mp && save.cards.mp.name) shCoopNameEl.value = save.cards.mp.name;
+  $("sh-coop-create").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shCoopCreate(); });
+  $("sh-coop-join").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shCoopJoin(($("sh-coop-code").value || "")); });
+  $("sh-coop-leave").addEventListener("click", function(){ shCoopLeave(); });
+  $("sh-gift-heart").addEventListener("click", function(){ shCoopSendGift("heart"); });
+  $("sh-gift-boost").addEventListener("click", function(){ shCoopSendGift("boost"); });
   $("sh-resume-btn").addEventListener("click", function(){ shResumeGame(); });
   $("sh-pause-btn").addEventListener("click", function(){
     if(state.mode === "playing") shPauseGame(false);
@@ -13368,11 +14186,38 @@ var shApi = (function(){
       damage: shDamagePlayer,
       applyItem: shApplyItem,
       chooseDrop: shChooseDropType,
+      dropWeights: shDropWeights,
+      dropChanceMul: shDropChanceMul,
+      allBasicMaxed: shAllBasicMaxed,
+      buildChoices: shBuildChoices,
+      openChoice: shOpenChoice,
+      applyChoice: shApplyChoice,
+      openClear: shOpenClear,
+      chooseEndless: shChooseEndless,
+      finishAfterClear: shFinishAfterClear,
+      requestRestart: shRequestRestart,
+      confirmYes: shConfirmRestartYes,
+      confirmNo: shConfirmRestartNo,
+      killEnemy: shKillEnemy,
+      coop: {
+        state: function(){ return shCoop; },
+        create: shCoopCreate,
+        join: shCoopJoin,
+        leave: shCoopLeave,
+        detach: shCoopDetach,
+        poll: shCoopPoll,
+        sendGift: shCoopSendGift,
+        receiveGift: shCoopReceiveGift,
+        snapshot: shCoopSnapshot,
+        bossMaxHp: shBossMaxHp,
+        renderPanel: shCoopRenderPanel
+      },
       fire: shFireWeapons,
       step: shUpdate,
       draw: shDraw,
       startWave: shStartWave,
-      upgradeTotal: shUpgradeTotal
+      upgradeTotal: shUpgradeTotal,
+      FINAL_WAVE: FINAL_WAVE
     }
   };
 })();
