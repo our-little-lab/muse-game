@@ -1670,7 +1670,7 @@
         <span class="sh-hud-r" id="sh-best">ベスト 0</span>
       </div>
       <div class="sh-status">
-        <span class="sh-chip hp" id="sh-hp">❤️❤️❤️❤️❤️</span>
+        <span class="sh-chip hp" id="sh-hp">❤️ × 5 / 5</span>
         <span class="sh-chip shield" id="sh-shield">🛡️ シールド 0</span>
         <span class="sh-chip" id="sh-power">弾 Lv1・連射 Lv1・威力 Lv1</span>
         <span class="sh-chip" id="sh-support">僚機 0・磁石 Lv0</span>
@@ -1719,7 +1719,7 @@
           <div class="sh-panel" style="max-width:380px;">
             <div style="font-size:40px;">🎁</div>
             <h2>特殊強化を えらぼう！</h2>
-            <p>基本強化が 全部MAXに なった ごほうび。ボスを たおすたびに 1つ えらべるよ。何度も えらんで 積み重ねられるよ。</p>
+            <p>基本強化が 上限まで 育ちきった ごほうび。1つ えらんでね。上限が 伸びたら、アイテムで また 育て直して、次のボスで また えらべるよ。</p>
             <div id="sh-choice-list"></div>
           </div>
         </div>
@@ -1804,10 +1804,10 @@
         <h4>✨ アイテムと強化</h4>
         <ul>
           <li>敵を 倒すと、たまに アイテムを 落とすよ。取ると、弾の数・連射・威力が 上がったり、シールドや ハートが 増えたりするよ。</li>
-          <li>弾・連射・威力は Lv10まで、磁石は Lv5まで、僚機は 4機まで 強くなるよ。レベルが 高いほど 上がりにくくなるよ。</li>
+          <li>弾・連射・威力は まず Lv10まで、磁石は Lv5まで、僚機は 4機まで、最大ハートは 8まで 強くなるよ。レベルが 高いほど 上がりにくくなるよ。</li>
           <li>僚機アイテムでは 小さな仲間が 一緒に 撃ってくれる。磁石アイテムでは、近くの アイテムが 引き寄せられるよ。</li>
-          <li>🎁 基本強化が 全部MAXになると、ボスを たおすたびに 特殊強化が 1つ えらべるよ。誘導ミサイル・シールド自動回復・衝撃波など、えらぶたびに 積み重なって 強くなるよ。</li>
-          <li>ウェーブが 進むほど 敵も 強くなるから、アイテムを 集めることが 大事だよ。</li>
+          <li>🎁 基本強化が 上限まで 育ちきった状態で ボスを たおすと、特殊強化が 1つ えらべるよ。限界突破（弾・連射・威力の上限+5）、誘導ミサイル（装備→アイテムで成長）、防御強化（シールド自動回復・最大ハートの上限+5）、僚機+3機（10機からは僚機火力）。上限が 伸びたら アイテムで また 育て直せるよ。</li>
+          <li>弾の レベルが 上がると、弾の 色や 太さも 段階的に 派手になるよ。敵は こちらの 強さに 合わせて 強く・多くなるよ。序盤は サクサク、後半は 歯ごたえが あるよ。</li>
         </ul>
         <h4>👥 協力プレイ（並走）</h4>
         <ul>
@@ -12579,12 +12579,17 @@ $("go-mines").addEventListener("click", function(){
    移動はポインタの相対移動（指を滑らせた量だけ自機が動く）なので、指の下に
    自機が隠れにくい。PCではマウスドラッグ／矢印キー／WASDでも動かせる。
    当たり判定は自機中心の小さな核（半径5px）のみ、HP制＋被弾後約2秒無敵で、
-   子どもでも立て直せる難易度にしている。敵はウェーブごとに HP・速度・弾が
-   少しずつ増え、アイテムで自機を育てないと後半は厳しくなる。
-   強化上限は 弾・連射・威力 Lv10／磁石 Lv5／僚機4機。レベルが高いほど
-   アイテム抽選の重みが下がり、後半ほど上がりにくい。基本強化が全部MAXに
-   なると、ボス撃破ごとに特殊強化（誘導ミサイル／シールド自動回復／最大
-   ハート／僚機+1／衝撃波）の3択モーダルが出て、選ぶたびに積み上がる。
+   子どもでも立て直せる難易度にしている。敵の HP・出現数はウェーブ進行に
+   加えて「プレイヤーの強さ（強化の進み具合）」にも連動する：序盤は少なく
+   弱く、強化が進むほど敵も強く・多くなる。
+   強化上限は初期値で 弾・連射・威力 Lv10／磁石 Lv5／僚機4機／最大ハート8。
+   レベルが高いほどアイテム抽選の重みが下がり、後半ほど上がりにくい。
+   基本強化が「その時点の上限」まで育ち切った状態でボスを倒すと、特殊強化の
+   選択モーダルが出る：限界突破（弾・連射・威力の上限+5）／誘導ミサイル
+   （装備→アイテムでLv成長→上限+5）／防御（自動回復・最大ハートの上限+5）／
+   僚機（+3機、10機到達後は僚機火力）。上限が伸びたら、またアイテムで
+   育て直して次のボスで選択肢が出る、という循環になっている。
+   HP表示は「❤️ × 現在値 / 最大値」の数値形式（ハートを大量に並べない）。
    ゴールは WAVE30 の最終ボス撃破＝クリアで、その後は無限モードで継続可。
    スコアの自己ベストは gameSpaceSaveV1（save.shooter.best）に保存する。 */
 var shApi = (function(){
@@ -12603,11 +12608,14 @@ var shApi = (function(){
   var clearScoreEl = $("sh-clear-score"), clearDetailEl = $("sh-clear-detail");
 
   var MAX_PLAYER_BULLETS = 230, MAX_ENEMY_BULLETS = 90, MAX_ENEMIES = 24, MAX_PARTICLES = 240;
-  /* 強化の上限。弾・連射・威力は Lv10、磁石は Lv5、僚機は基本4機（特殊強化で最大+2）。
-     ゴールは WAVE30 の最終ボス撃破＝クリア。その後は無限モードで続けられる。 */
-  var SH_POWER_MAX = 10, SH_RAPID_MAX = 10, SH_DAMAGE_MAX = 10, SH_MAGNET_MAX = 5, SH_OPTIONS_MAX = 4, SH_HP_ITEM_MAX = 8, SH_HP_ABS_MAX = 12;
+  /* 強化上限の初期値。弾・連射・威力は Lv10、磁石は Lv5、僚機は4機、最大ハートは8。
+     上限そのものは特殊強化で伸びる（限界突破で弾系+5、防御で自動回復・最大ハート+5、
+     僚機+3ずつ）ので、上限値はプレイヤー状態（pl.caps 等）に持つ。ここにあるのは
+     初期値と暴走防止の絶対上限。ゴールは WAVE30 の最終ボス撃破＝クリアで、
+     その後は無限モードで続けられる。 */
+  var SH_POWER_MAX = 10, SH_RAPID_MAX = 10, SH_DAMAGE_MAX = 10, SH_MAGNET_MAX = 5, SH_OPTIONS_MAX = 4, SH_HP_ITEM_MAX = 8;
+  var SH_CAP_ABS = 45, SH_HP_CAP_ABS = 40, SH_OPTIONS_ABS = 16;
   var FINAL_WAVE = 30;
-  var SH_DRONE_OFFS = [[-36, 10], [36, 10], [-62, 16], [62, 16], [-88, 22], [88, 22]];
   var ITEM_TYPES = {
     power:  { label: "弾", icon: "✦", color: "#3a86ff" },
     rapid:  { label: "連射", icon: "≫", color: "#8338ec" },
@@ -12615,7 +12623,9 @@ var shApi = (function(){
     shield: { label: "シールド", icon: "🛡️", color: "#00a6c7" },
     life:   { label: "ハート", icon: "❤️", color: "#e63946" },
     option: { label: "僚機", icon: "🛩️", color: "#2a9d8f" },
-    magnet: { label: "磁石", icon: "🧲", color: "#d1495b" }
+    magnet: { label: "磁石", icon: "🧲", color: "#d1495b" },
+    missile:{ label: "誘導ミサイル", icon: "🚀", color: "#fb923c" },
+    regen:  { label: "自動回復", icon: "🔄", color: "#34d399" }
   };
 
   function shClamp(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
@@ -12628,13 +12638,73 @@ var shApi = (function(){
     return {
       x: W / 2, y: H - 88, tx: W / 2, ty: H - 88,
       hp: 5, maxHp: 5, shield: 0, shieldMax: 3,
-      invuln: 0, fireTimer: 0, droneTimer: 0, shotSfxTimer: 0, missileTimer: 0, shieldRegenTimer: 0, pulseTimer: 5,
+      invuln: 0, fireTimer: 0, droneTimer: 0, shotSfxTimer: 0, missileTimer: 0, shieldRegenTimer: 0,
       power: 1, rapid: 1, damage: 1, options: 0, magnet: 0,
-      /* 特殊強化（基本強化が全部MAXになったあと、ボス撃破ごとに選んで積み重ねる） */
-      specials: { missile: 0, shieldRegen: 0, hpUp: 0, bonusOptions: 0, wavePulse: 0 }
+      /* 現在の上限（特殊強化で伸びる）。hpCap はハートアイテムで増やせる最大HPの上限 */
+      caps: { power: SH_POWER_MAX, rapid: SH_RAPID_MAX, damage: SH_DAMAGE_MAX, magnet: SH_MAGNET_MAX, options: SH_OPTIONS_MAX },
+      hpCap: SH_HP_ITEM_MAX,
+      /* 特殊強化の系統。missile/shieldRegen は「Lv / 上限」のレベル制で、
+         装備・上限拡張はボス撃破後の選択、Lv上げはアイテム取得で行う */
+      missile: 0, missileCap: 0,
+      shieldRegen: 0, shieldRegenCap: 0,
+      dronePower: 0,
+      picks: { limitBreak: 0, missile: 0, defense: 0, drone: 0 }
     };
   }
-  function shDroneCount(){ var pl = state.player; return pl.options + pl.specials.bonusOptions; }
+  function shDroneCount(){ return state.player.options; }
+  /* 僚機の配置。機数が増えても左右交互に少しずつ広がる編隊で自動生成する */
+  function shDroneOffset(i){
+    var side = (i % 2 === 0) ? -1 : 1;
+    var rank = Math.floor(i / 2);
+    return [side * (36 + rank * 27), 10 + rank * 8];
+  }
+  /* プレイヤーの強さ（強化の進み具合）。敵の HP・出現数のスケーリングに使う */
+  function shPlayerGrowth(){
+    var pl = state.player;
+    return (pl.power - 1) + (pl.rapid - 1) + (pl.damage - 1)
+         + pl.options * 2 + pl.magnet + Math.max(0, pl.maxHp - 5)
+         + pl.missile * 2 + pl.shieldRegen + pl.dronePower * 2;
+  }
+  /* 自機弾の見た目（弾レベル帯で色・太さ・長さが段階的に派手になる）。
+     band 5（Lv15以上）は描画時に虹色に光る。 */
+  function shBulletStyle(lv){
+    if(lv >= 15) return { band: 5, body: "#f0abfc", core: "#ffffff", w: 4.6, len: 24, rainbow: true };
+    if(lv >= 10) return { band: 4, body: "#c084fc", core: "#fdf4ff", w: 4.0, len: 22 };
+    if(lv >= 7)  return { band: 3, body: "#22d3ee", core: "#ecfeff", w: 3.4, len: 20 };
+    if(lv >= 4)  return { band: 2, body: "#fb923c", core: "#fff7ed", w: 3.0, len: 18 };
+    return { band: 1, body: "#fef08a", core: "#ffffff", w: 2.5, len: 16 };
+  }
+  /* 僚機弾の見た目（僚機火力レベルで変わる） */
+  function shDroneBulletStyle(dp){
+    if(dp >= 6) return { band: 4, body: "#fbbf24", core: "#fffbeb", w: 2.6, len: 15 };
+    if(dp >= 3) return { band: 3, body: "#4ade80", core: "#f0fdf4", w: 2.3, len: 14 };
+    if(dp >= 1) return { band: 2, body: "#93c5fd", core: "#eff6ff", w: 2.1, len: 13 };
+    return { band: 1, body: "#a5f3fc", core: "#ffffff", w: 2.0, len: 12 };
+  }
+  /* 自機の発射パターン。Lv10までは従来の表、Lv11以上は表10に角度つきの
+     追加弾を少しずつ足す（1斉射の弾数は最大でも 16 発に抑える） */
+  function shShotPattern(power){
+    var table = {
+      1: [[0, 0]],
+      2: [[-9, 0], [9, 0]],
+      3: [[0, 0], [-14, -92], [14, 92]],
+      4: [[-15, 0], [15, 0], [-7, -82], [7, 82]],
+      5: [[0, 0], [-17, 0], [17, 0], [-10, -118], [10, 118]],
+      6: [[-14, 0], [14, 0], [-7, -100], [7, 100], [-21, -50], [21, 50]],
+      7: [[0, 0], [-14, 0], [14, 0], [-7, -100], [7, 100], [-21, -50], [21, 50]],
+      8: [[-18, 0], [18, 0], [-6, 0], [6, 0], [-11, -105], [11, 105], [-24, -55], [24, 55]],
+      9: [[0, 0], [-18, 0], [18, 0], [-6, 0], [6, 0], [-11, -105], [11, 105], [-24, -55], [24, 55]],
+      10: [[0, 0], [-13, 0], [13, 0], [-26, 0], [26, 0], [-8, -120], [8, 120], [-20, -65], [20, 65], [0, -160]]
+    };
+    if(power <= 10) return table[power] || table[1];
+    var pat = table[10].slice();
+    var extraPairs = Math.min(3, Math.ceil((power - 10) / 2));
+    for(var i = 0; i < extraPairs; i++){
+      var spread = 33 + i * 8, vx = 78 + i * 22;
+      pat.push([-spread, -vx], [spread, vx]);
+    }
+    return pat;
+  }
   function shNewState(){
     return {
       mode: "title", autoPaused: false,
@@ -12644,7 +12714,7 @@ var shApi = (function(){
       banner: "", bannerTimer: 0, message: "", messageTimer: 0,
       shake: 0, flash: 0, hudTimer: 0,
       pendingChoice: false, currentChoices: null, finalBossKilled: false, cleared: false, endless: false,
-      pulse: 0, lastUpgrade: null, overAt: 0,
+      lastUpgrade: null, overAt: 0,
       player: shDefaultPlayer(),
       bullets: [], enemyBullets: [], enemies: [], items: [], particles: [], floaters: []
     };
@@ -12658,18 +12728,23 @@ var shApi = (function(){
     stars.push({ x: Math.random() * W, y: Math.random() * H, s: Math.random() < 0.18 ? 2.4 : 1.3, v: 28 + Math.random() * 78 });
   }
 
+  /* 敵の強さ・数。ウェーブ進行が土台で、そこにプレイヤーの強さ（shPlayerGrowth）を
+     掛ける：序盤（強化が進んでいないうち）は敵が少なく・弱く、強化が進むほど
+     敵の HP と出現数が増えていく。同じウェーブでも育ち具合で変わるのが要点。 */
   function shWaveParams(n){
     n = Math.max(1, n || 1);
     var bossIndex = Math.floor(n / 5);
+    var g = shPlayerGrowth();
     return {
       wave: n,
       boss: n % 5 === 0,
       bossIndex: bossIndex,
-      hpMul: 1 + (n - 1) * 0.30 + Math.max(0, n - FINAL_WAVE) * 0.18,
+      growth: g,
+      hpMul: (1 + (n - 1) * 0.22 + Math.max(0, n - FINAL_WAVE) * 0.18) * (1 + g * 0.05),
       speedMul: Math.min(1.75, 1 + (n - 1) * 0.055),
       bulletSpeed: Math.min(190, 104 + (n - 1) * 6),
       fireMul: Math.max(0.55, 1 - (n - 1) * 0.035),
-      count: n % 5 === 0 ? 1 : Math.min(10 + n * 2, 26)
+      count: n % 5 === 0 ? 1 : Math.min(44, Math.round((6 + n * 1.3) * (1 + g * 0.012)))
     };
   }
   function shSetBanner(text, sec){ state.banner = text; state.bannerTimer = sec || 1.7; }
@@ -12689,12 +12764,14 @@ var shApi = (function(){
     if(p.boss && typeof gsSfx === "function") gsSfx("foul");
   }
   function shEnemyBase(type){
+    /* 基礎HPは序盤がサクサク倒せるよう控えめに（basic 3→2、shooter 6→5、tank 18→16）。
+       実際の硬さは shWaveParams の hpMul（ウェーブ×プレイヤーの強さ）で伸びる。 */
     switch(type){
       case "weaver": return { r: 15, hp: 2, vy: 82, score: 150, fireKind: "rare" };
-      case "shooter": return { r: 18, hp: 6, vy: 52, score: 250, fireKind: "aim" };
-      case "tank": return { r: 28, hp: 18, vy: 25, score: 400, fireKind: "spread" };
+      case "shooter": return { r: 18, hp: 5, vy: 52, score: 250, fireKind: "aim" };
+      case "tank": return { r: 28, hp: 16, vy: 25, score: 400, fireKind: "spread" };
       case "boss": return { r: 50, hp: 300, vy: 34, score: 5000, fireKind: "boss" };
-      default: return { r: 16, hp: 3, vy: 55, score: 100, fireKind: "basic" };
+      default: return { r: 16, hp: 2, vy: 55, score: 100, fireKind: "basic" };
     }
   }
   function shSpawnEnemy(type, x, y, opts){
@@ -12749,10 +12826,13 @@ var shApi = (function(){
       made = n2;
     }
     state.spawnLeft -= made;
-    state.spawnTimer = Math.max(0.62, 1.15 - state.wave * 0.035) + Math.random() * 0.45;
+    state.spawnTimer = Math.max(0.45, 1.15 - state.wave * 0.035 - shPlayerGrowth() * 0.006) + Math.random() * 0.45;
   }
   /* アイテム抽選の重み。不足している項目を優先する方針は従来通り。
      レベル系は「今のレベルが高いほど重みが下がる」ので、後半ほど上がりにくい。
+     上限は pl.caps 等の現在値で見る（特殊強化で伸びた分もドロップ対象になる）。
+     誘導ミサイル／自動回復のアイテムは、装備・上限拡張が済んでいて
+     まだ上限まで育っていないときだけ抽選に入る。
      全部上限＆満タンのときは空オブジェクト（＝ドロップなし）を返す。 */
   function shDropWeights(){
     var pl = state.player;
@@ -12760,13 +12840,15 @@ var shApi = (function(){
     function lw(type, cur, max, base){
       if(cur < max) w[type] = base * (1.3 - 0.95 * (cur / max));
     }
-    lw("power", pl.power, SH_POWER_MAX, 3);
-    lw("rapid", pl.rapid, SH_RAPID_MAX, 3);
-    lw("damage", pl.damage, SH_DAMAGE_MAX, 2);
-    lw("option", pl.options, SH_OPTIONS_MAX, 2);
-    lw("magnet", pl.magnet, SH_MAGNET_MAX, 2);
+    lw("power", pl.power, pl.caps.power, 3);
+    lw("rapid", pl.rapid, pl.caps.rapid, 3);
+    lw("damage", pl.damage, pl.caps.damage, 2);
+    lw("option", pl.options, pl.caps.options, 2);
+    lw("magnet", pl.magnet, pl.caps.magnet, 2);
+    lw("missile", pl.missile, pl.missileCap, 2);
+    lw("regen", pl.shieldRegen, pl.shieldRegenCap, 2);
     if(pl.shield < pl.shieldMax) w.shield = 3;
-    if(pl.maxHp < SH_HP_ITEM_MAX || pl.hp < pl.maxHp) w.life = 2;
+    if(pl.maxHp < pl.hpCap || pl.hp < pl.maxHp) w.life = 2;
     return w;
   }
   function shChooseDropType(){
@@ -12781,7 +12863,7 @@ var shApi = (function(){
   }
   /* 強化が進むほど通常敵からのドロップ率が少し下がる（ボスの確定ドロップは対象外） */
   function shDropChanceMul(){
-    return shClamp(1 - 0.011 * shUpgradeTotal(), 0.62, 1);
+    return shClamp(1 - 0.008 * shUpgradeTotal(), 0.6, 1);
   }
   function shMaybeDrop(x, y, chance){
     var eff = chance >= 1 ? 1 : chance * shDropChanceMul();
@@ -12793,22 +12875,23 @@ var shApi = (function(){
     return it;
   }
   function shUpgradeTotal(){
-    var pl = state.player;
-    return (pl.power - 1) + (pl.rapid - 1) + (pl.damage - 1) + pl.options + pl.magnet + (pl.maxHp - 5) + Math.max(0, pl.shield);
+    return shPlayerGrowth();
   }
+  /* 基本強化が「その時点の上限」まで育ち切っているか。特殊強化で上限が
+     伸びれば false に戻り、また育て直すと true になる（選択画面の発火条件）。 */
   function shAllBasicMaxed(){
     var pl = state.player;
-    return pl.power >= SH_POWER_MAX && pl.rapid >= SH_RAPID_MAX && pl.damage >= SH_DAMAGE_MAX &&
-           pl.magnet >= SH_MAGNET_MAX && pl.options >= SH_OPTIONS_MAX;
+    return pl.power >= pl.caps.power && pl.rapid >= pl.caps.rapid && pl.damage >= pl.caps.damage &&
+           pl.magnet >= pl.caps.magnet && pl.options >= pl.caps.options;
   }
   /* アイテム取得時の強化バナー（画面上部に大きく表示）＋該当チップを光らせる。
      表示データは state.lastUpgrade に残す（検証用）。 */
   var shUpTimer = null;
   function shChipForType(type){
     if(type === "power" || type === "rapid" || type === "damage") return powerEl;
-    if(type === "shield") return shieldEl;
+    if(type === "shield" || type === "regen") return shieldEl;
     if(type === "life") return hpEl;
-    if(type === "special") return specialEl;
+    if(type === "special" || type === "missile") return specialEl;
     return supportEl;
   }
   function shShowUpgrade(info){
@@ -12842,19 +12925,19 @@ var shApi = (function(){
     switch(type){
       case "power":
         info.from = pl.power;
-        if(pl.power < SH_POWER_MAX) pl.power++; else capBonus();
+        if(pl.power < pl.caps.power) pl.power++; else capBonus();
         info.to = pl.power;
         if(!info.capped){ info.banner = "⬆️ 弾 Lv" + info.from + " → Lv" + info.to; info.short = "弾 Lv" + info.to; }
         break;
       case "rapid":
         info.from = pl.rapid;
-        if(pl.rapid < SH_RAPID_MAX) pl.rapid++; else capBonus();
+        if(pl.rapid < pl.caps.rapid) pl.rapid++; else capBonus();
         info.to = pl.rapid;
         if(!info.capped){ info.banner = "⬆️ 連射 Lv" + info.from + " → Lv" + info.to; info.short = "連射 Lv" + info.to; }
         break;
       case "damage":
         info.from = pl.damage;
-        if(pl.damage < SH_DAMAGE_MAX) pl.damage++; else capBonus();
+        if(pl.damage < pl.caps.damage) pl.damage++; else capBonus();
         info.to = pl.damage;
         if(!info.capped){ info.banner = "⬆️ 威力 Lv" + info.from + " → Lv" + info.to; info.short = "威力 Lv" + info.to; }
         break;
@@ -12865,7 +12948,7 @@ var shApi = (function(){
         info.to = pl.shield;
         break;
       case "life":
-        if(pl.maxHp < SH_HP_ITEM_MAX){
+        if(pl.maxHp < pl.hpCap){
           info.from = pl.maxHp; pl.maxHp++; pl.hp = Math.min(pl.maxHp, pl.hp + 1); info.to = pl.maxHp;
           info.banner = "⬆️ 最大ハート " + info.from + " → " + info.to; info.short = "最大ハート " + info.to;
         } else if(pl.hp < pl.maxHp){
@@ -12875,15 +12958,27 @@ var shApi = (function(){
         break;
       case "option":
         info.from = pl.options;
-        if(pl.options < SH_OPTIONS_MAX) pl.options++; else capBonus();
+        if(pl.options < pl.caps.options) pl.options++; else capBonus();
         info.to = pl.options;
         if(!info.capped){ info.banner = "⬆️ 僚機 " + info.from + " → " + info.to + "機"; info.short = "僚機 " + info.to + "機"; }
         break;
       case "magnet":
         info.from = pl.magnet;
-        if(pl.magnet < SH_MAGNET_MAX) pl.magnet++; else capBonus();
+        if(pl.magnet < pl.caps.magnet) pl.magnet++; else capBonus();
         info.to = pl.magnet;
         if(!info.capped){ info.banner = "⬆️ 磁石 Lv" + info.from + " → Lv" + info.to; info.short = "磁石 Lv" + info.to; }
+        break;
+      case "missile":
+        info.from = pl.missile;
+        if(pl.missileCap > 0 && pl.missile < pl.missileCap) pl.missile++; else capBonus();
+        info.to = pl.missile;
+        if(!info.capped){ info.banner = "⬆️ 誘導ミサイル Lv" + info.from + " → Lv" + info.to; info.short = "誘導 Lv" + info.to; }
+        break;
+      case "regen":
+        info.from = pl.shieldRegen;
+        if(pl.shieldRegenCap > 0 && pl.shieldRegen < pl.shieldRegenCap) pl.shieldRegen++; else capBonus();
+        info.to = pl.shieldRegen;
+        if(!info.capped){ info.banner = "⬆️ シールド自動回復 Lv" + info.from + " → Lv" + info.to; info.short = "自動回復 Lv" + info.to; }
         break;
       default:
         info.banner = "✨ アイテム！"; info.short = "アイテム！";
@@ -12896,48 +12991,72 @@ var shApi = (function(){
     return info;
   }
 
-  /* ===== 特殊強化（基本強化が全部MAXのあと、ボス撃破ごとに3択） =====
-     火力＝誘導ミサイル、防御＝シールド自動回復／最大ハート（交互に出す）、
-     支援＝僚機+1／衝撃波（交互に出す）。どれも選ぶたびに積み上がる。 */
+  /* ===== 特殊強化（基本強化が「その時点の上限」まで育ち切ったあと、ボス撃破ごとに選択） =====
+     どの系統も「上限が伸びる」設計：伸びた分はアイテム取得で実際にレベルが
+     上がっていく従来の成長ループに戻る。
+       限界突破：弾・連射・威力の上限 +5
+       誘導ミサイル：1回目は装備（Lv1・上限5）。装備後は専用アイテムが
+         ドロップして Lv が上がる。2回目以降は上限 +5
+       防御：シールド自動回復の上限 +5 ＆ 最大ハートの上限 +5
+         （自動回復は Lv が上がるほど回復間隔が短くなる。初回は Lv1 も付く）
+       僚機：+3機（上限も +3）。10機に届いたら以降は僚機火力 Lv+1 に切り替わる */
   function shBuildChoices(){
-    var pl = state.player, sp = pl.specials;
+    var pl = state.player;
     var choices = [];
     choices.push({
-      id: "missile", icon: "🚀",
-      title: "誘導ミサイル Lv" + (sp.missile + 1),
-      desc: "敵を 追いかける ミサイルが 強くなる（今は Lv" + sp.missile + "）",
-      apply: function(){ sp.missile++; }
+      id: "limitBreak", icon: "💪",
+      title: "限界突破（弾・連射・威力の上限 +5）",
+      desc: "今の上限：弾 Lv" + pl.caps.power + "・連射 Lv" + pl.caps.rapid + "・威力 Lv" + pl.caps.damage + " → 全部 +5 伸びる。アイテムで また 育てられるよ",
+      apply: function(){
+        pl.caps.power = Math.min(SH_CAP_ABS, pl.caps.power + 5);
+        pl.caps.rapid = Math.min(SH_CAP_ABS, pl.caps.rapid + 5);
+        pl.caps.damage = Math.min(SH_CAP_ABS, pl.caps.damage + 5);
+        pl.picks.limitBreak++;
+      }
     });
-    var defTotal = sp.shieldRegen + sp.hpUp;
-    if(defTotal % 2 === 0){
+    if(pl.missileCap <= 0){
       choices.push({
-        id: "shieldRegen", icon: "🛡️",
-        title: "シールド自動回復 Lv" + (sp.shieldRegen + 1),
-        desc: "シールドが 時間で 少しずつ 戻るようになる（今は Lv" + sp.shieldRegen + "）",
-        apply: function(){ sp.shieldRegen++; }
+        id: "missile", icon: "🚀",
+        title: "誘導ミサイルを 装備する",
+        desc: "敵を 追いかける ミサイルを 手に入れる。装備後は アイテムで Lv5まで 上がるよ",
+        apply: function(){ pl.missileCap = 5; pl.missile = 1; pl.picks.missile++; }
       });
     } else {
       choices.push({
-        id: "hpUp", icon: "❤️",
-        title: "最大ハート +1 ＆ 回復",
-        desc: "ハートの 上限が 増えて、3つ 回復する（今の上限 " + pl.maxHp + "）",
-        apply: function(){ sp.hpUp++; pl.maxHp = Math.min(SH_HP_ABS_MAX, pl.maxHp + 1); pl.hp = Math.min(pl.maxHp, pl.hp + 3); }
+        id: "missile", icon: "🚀",
+        title: "誘導ミサイルの上限 +5",
+        desc: "今は Lv" + pl.missile + " / 上限 Lv" + pl.missileCap + " → 上限 Lv" + Math.min(SH_CAP_ABS, pl.missileCap + 5) + "。アイテムで また 育てられるよ",
+        apply: function(){ pl.missileCap = Math.min(SH_CAP_ABS, pl.missileCap + 5); pl.picks.missile++; }
       });
     }
-    var drones = pl.options + sp.bonusOptions;
-    if(drones < SH_DRONE_OFFS.length && sp.bonusOptions <= sp.wavePulse){
+    choices.push({
+      id: "defense", icon: "🛡️",
+      title: "防御強化（自動回復・最大ハートの上限 +5）",
+      desc: "今は 自動回復 Lv" + pl.shieldRegen + " / 上限 Lv" + pl.shieldRegenCap + "、最大ハート " + pl.maxHp + " / 上限 " + pl.hpCap + " → 両方の上限が +5 伸びる",
+      apply: function(){
+        pl.shieldRegenCap = Math.min(SH_CAP_ABS, pl.shieldRegenCap + 5);
+        pl.hpCap = Math.min(SH_HP_CAP_ABS, pl.hpCap + 5);
+        if(pl.shieldRegen < pl.shieldRegenCap) pl.shieldRegen++;
+        pl.picks.defense++;
+      }
+    });
+    if(pl.options < 10){
       choices.push({
-        id: "bonusDrone", icon: "🛩️",
-        title: "僚機 +1（" + (drones + 1) + "機目）",
-        desc: "上限を こえて 仲間が 増える。一緒に 撃ってくれるよ",
-        apply: function(){ sp.bonusOptions++; }
+        id: "drone", icon: "🛩️",
+        title: "僚機 +3機",
+        desc: "仲間が 3機 増える（今は " + pl.options + "機 / 上限 " + pl.caps.options + "機 → " + (pl.options + 3) + "機）。10機になると 僚機火力の 強化に 切り替わるよ",
+        apply: function(){
+          pl.caps.options = Math.min(SH_OPTIONS_ABS, pl.caps.options + 3);
+          pl.options = Math.min(pl.caps.options, pl.options + 3);
+          pl.picks.drone++;
+        }
       });
     } else {
       choices.push({
-        id: "wavePulse", icon: "💥",
-        title: "衝撃波 Lv" + (sp.wavePulse + 1),
-        desc: "ときどき 衝撃波で 敵の弾を 全部 消す（今は Lv" + sp.wavePulse + "）",
-        apply: function(){ sp.wavePulse++; }
+        id: "drone", icon: "🛩️",
+        title: "僚機火力 Lv" + (pl.dronePower + 1),
+        desc: "僚機は もう " + pl.options + "機。僚機の 弾が 強く・速くなる（今は 僚機火力 Lv" + pl.dronePower + "）",
+        apply: function(){ pl.dronePower++; pl.picks.drone++; }
       });
     }
     return choices;
@@ -13065,8 +13184,11 @@ var shApi = (function(){
   var SH_COOP_GIFT_COST = { heart: 500, boost: 800 };
   var SH_COOP_REVIVE_WINDOW_MS = 30000, SH_COOP_REVIVE_MAX = 2, SH_COOP_DC_MS = 45000;
   function shBossMaxHp(wave){
+    /* ボスHPはウェーブのみで決まる式（協力プレイで両端末が同じ値を出すため、
+       プレイヤーの強さには連動させない）。自機火力の伸びに合わせて勾配は
+       従来より少し急にしてある。 */
     var bossIndex = Math.floor(Math.max(1, wave) / 5);
-    return 300 * (1 + Math.max(0, bossIndex - 1) * 0.55) * (1 + Math.max(0, wave - 5) * 0.012);
+    return 300 * (1 + Math.max(0, bossIndex - 1) * 0.75) * (1 + Math.max(0, wave - 5) * 0.02);
   }
   function shCoopPath(){ return "rooms/" + shCoop.code; }
   function shCoopDispName(n){ n = String(n || "相方"); return /さん$/.test(n) ? n : n + "さん"; }
@@ -13343,10 +13465,9 @@ var shApi = (function(){
     var nm = shCoopDispName(shCoop.partnerPlayer.name || "相方");
     var p = shCoop.partner;
     if(!p){ el.textContent = nm + "： 接続中…"; if(totalEl) totalEl.textContent = fmtFull(state.score); return; }
-    var hearts = "";
-    for(var i = 0; i < (p.maxHp || 0); i++) hearts += i < (p.hp || 0) ? "❤️" : "🖤";
+    var hearts = "❤️×" + Math.max(0, p.hp || 0) + "/" + (p.maxHp || 5);
     var statusTxt = p.over ? "💥 ゲームオーバー" : (p.cleared ? ("🎉 クリア！" + (p.endless ? "（無限モード中）" : "")) : (p.alive ? "プレイ中" : "待機中"));
-    el.textContent = nm + "： スコア " + fmtFull(p.score || 0) + " ・ WAVE " + (p.wave || 1) + " ・ " + (hearts || "❤️") + " ・ " + statusTxt;
+    el.textContent = nm + "： スコア " + fmtFull(p.score || 0) + " ・ WAVE " + (p.wave || 1) + " ・ " + hearts + " ・ " + statusTxt;
     if(totalEl) totalEl.textContent = fmtFull(state.score + (p.score || 0));
     var gh = $("sh-gift-heart");
     if(gh) gh.textContent = p.over ? "💖 復活支援を送る（スコア500）" : "❤️ ハートを送る（スコア500）";
@@ -13360,15 +13481,17 @@ var shApi = (function(){
     }
   }
   function shAddFloater(x, y, text, color){ state.floaters.push({ x: x, y: y, text: text, color: color || "#fff", age: 0, life: 0.95 }); }
-  function shPushPlayerBullet(x, y, vx, damage){
+  function shPushPlayerBullet(x, y, vx, damage, isDrone){
     if(state.bullets.length >= MAX_PLAYER_BULLETS) return;
-    state.bullets.push({ x: x, y: y, vx: vx, vy: -575, r: 5, damage: damage });
+    var pl = state.player;
+    state.bullets.push({ x: x, y: y, vx: vx, vy: -575, r: 5, damage: damage,
+                         lv: pl.power, drone: !!isDrone, dlv: pl.dronePower });
     state.shotsFired++;
   }
   function shPushMissile(x, y){
     if(state.bullets.length >= MAX_PLAYER_BULLETS) return;
-    var lv = state.player.specials.missile;
-    state.bullets.push({ x: x, y: y, vx: 0, vy: -390, r: 6, damage: 4 + lv * 3, kind: "missile", age: 0 });
+    var lv = state.player.missile;
+    state.bullets.push({ x: x, y: y, vx: 0, vy: -390, r: 6, damage: 3 + lv * 2, kind: "missile", mlv: lv, age: 0 });
     state.shotsFired++;
   }
   function shFireWeapons(dt){
@@ -13380,36 +13503,27 @@ var shApi = (function(){
     if(pl.fireTimer <= 0){
       var interval = 0.25 - (pl.rapid - 1) * 0.03;
       pl.fireTimer = Math.max(0.085, interval);
-      var patterns = {
-        1: [[0, 0]],
-        2: [[-9, 0], [9, 0]],
-        3: [[0, 0], [-14, -92], [14, 92]],
-        4: [[-15, 0], [15, 0], [-7, -82], [7, 82]],
-        5: [[0, 0], [-17, 0], [17, 0], [-10, -118], [10, 118]],
-        6: [[-14, 0], [14, 0], [-7, -100], [7, 100], [-21, -50], [21, 50]],
-        7: [[0, 0], [-14, 0], [14, 0], [-7, -100], [7, 100], [-21, -50], [21, 50]],
-        8: [[-18, 0], [18, 0], [-6, 0], [6, 0], [-11, -105], [11, 105], [-24, -55], [24, 55]],
-        9: [[0, 0], [-18, 0], [18, 0], [-6, 0], [6, 0], [-11, -105], [11, 105], [-24, -55], [24, 55]],
-        10: [[0, 0], [-13, 0], [13, 0], [-26, 0], [26, 0], [-8, -120], [8, 120], [-20, -65], [20, 65], [0, -160]]
-      };
-      var pat = patterns[pl.power] || patterns[1];
-      for(var i = 0; i < pat.length; i++) shPushPlayerBullet(pl.x + pat[i][0], pl.y - 24, pat[i][1], pl.damage);
+      var pat = shShotPattern(pl.power);
+      for(var i = 0; i < pat.length; i++) shPushPlayerBullet(pl.x + pat[i][0], pl.y - 24, pat[i][1], pl.damage, false);
       if(pl.shotSfxTimer <= 0){ if(typeof gsSfx === "function") gsSfx("shot"); pl.shotSfxTimer = 0.13; }
     }
     var drones = shDroneCount();
     if(drones > 0 && pl.droneTimer <= 0){
-      pl.droneTimer = 0.34;
-      var droneDamage = Math.max(1, Math.floor(pl.damage / 2));
+      /* 僚機火力 Lv で僚機弾の威力・連射が上がり、Lv5以上では2発ずつ撃つ */
+      pl.droneTimer = Math.max(0.16, 0.34 - 0.02 * pl.dronePower);
+      var droneDamage = Math.max(1, Math.floor(pl.damage / 2)) + pl.dronePower;
       for(var d = 0; d < drones; d++){
-        var off = SH_DRONE_OFFS[d % SH_DRONE_OFFS.length];
-        shPushPlayerBullet(pl.x + off[0], pl.y - 8 + off[1] * 0.4, 0, droneDamage);
+        var off = shDroneOffset(d);
+        shPushPlayerBullet(pl.x + off[0], pl.y - 8 + off[1] * 0.4, 0, droneDamage, true);
+        if(pl.dronePower >= 5) shPushPlayerBullet(pl.x + off[0], pl.y - 2 + off[1] * 0.4, off[0] >= 0 ? 26 : -26, droneDamage, true);
       }
     }
-    if(pl.specials.missile > 0 && pl.missileTimer <= 0){
-      var mlv = pl.specials.missile;
-      pl.missileTimer = Math.max(0.5, 1.15 - 0.08 * mlv);
+    if(pl.missile > 0 && pl.missileTimer <= 0){
+      var mlv = pl.missile;
+      pl.missileTimer = Math.max(0.45, 1.15 - 0.07 * mlv);
       shPushMissile(pl.x - 14, pl.y - 10);
       if(mlv >= 4) shPushMissile(pl.x + 14, pl.y - 10);
+      if(mlv >= 9) shPushMissile(pl.x, pl.y - 16);
     }
   }
   function shEnemyShoot(e, count, spread, speedScale){
@@ -13468,6 +13582,8 @@ var shApi = (function(){
     state.mode = "over";
     state.player.hp = 0;
     state.overAt = Date.now();
+    /* 協力中は、相方がすぐ復活支援を送れるよう、ゲームオーバーを即ポーリングで伝える */
+    if(shCoop.active) shCoopPoll();
     var best = shBest();
     var isBest = shSaveBest();
     var ocEl = $("sh-over-coop");
@@ -13629,10 +13745,10 @@ var shApi = (function(){
     state.waveTime += dt;
     var pl = state.player;
     if(pl.invuln > 0) pl.invuln = Math.max(0, pl.invuln - dt);
-    /* 特殊強化：シールド自動回復 */
-    if(pl.specials.shieldRegen > 0 && pl.shield < pl.shieldMax){
+    /* シールド自動回復（Lv が上がるほど回復間隔が短くなる） */
+    if(pl.shieldRegen > 0 && pl.shield < pl.shieldMax){
       pl.shieldRegenTimer += dt;
-      var regenInterval = Math.max(4, 13 - 2 * pl.specials.shieldRegen);
+      var regenInterval = Math.max(2.5, 12 - 1.1 * pl.shieldRegen);
       if(pl.shieldRegenTimer >= regenInterval){
         pl.shieldRegenTimer = 0;
         pl.shield++;
@@ -13640,23 +13756,6 @@ var shApi = (function(){
         shRenderHud(true);
       }
     } else pl.shieldRegenTimer = 0;
-    /* 特殊強化：衝撃波（定期的に敵弾を全部消す） */
-    if(pl.specials.wavePulse > 0){
-      pl.pulseTimer -= dt;
-      if(pl.pulseTimer <= 0){
-        pl.pulseTimer = Math.max(7, 16 - 2.5 * pl.specials.wavePulse);
-        if(state.enemyBullets.length){
-          for(var pbi = 0; pbi < state.enemyBullets.length; pbi++) shAddParticles(state.enemyBullets[pbi].x, state.enemyBullets[pbi].y, "#f0abfc", 1, 60);
-          state.score += state.enemyBullets.length * 5;
-          state.enemyBullets = [];
-        }
-        state.pulse = 1;
-        shAddFloater(pl.x, pl.y - 46, "衝撃波！", "#f0abfc");
-        if(typeof gsSfx === "function") gsSfx("joker");
-        shRenderHud(true);
-      }
-    }
-    if(state.pulse > 0){ state.pulse += 640 * dt; if(state.pulse > 560) state.pulse = 0; }
     if(state.bannerTimer > 0) state.bannerTimer = Math.max(0, state.bannerTimer - dt);
     if(state.messageTimer > 0) state.messageTimer = Math.max(0, state.messageTimer - dt);
     if(state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
@@ -13782,7 +13881,7 @@ var shApi = (function(){
     state.hudTimer -= dt;
     if(state.hudTimer <= 0){ state.hudTimer = 0.12; shRenderHud(false); }
     /* ウェーブ片付け後のモーダル発火：最終ボス撃破ならクリア画面を優先し、
-       基本強化が全部MAXなら特殊強化の3択を出す（どちらもゲームは停止する） */
+       基本強化が上限まで育ち切っていれば特殊強化の選択を出す（どちらもゲームは停止する） */
     if(state.mode === "playing" && state.wavePhase === "clear"){
       if(state.finalBossKilled && !state.cleared){ shOpenClear(); return; }
       if(state.pendingChoice){ shOpenChoice(); return; }
@@ -13793,18 +13892,16 @@ var shApi = (function(){
     bestEl.textContent = "ベスト " + fmtFull(Math.max(shBest(), state.score));
     waveEl.textContent = state.endless ? "WAVE " + state.wave + " ♾️無限" : "WAVE " + state.wave + " / " + FINAL_WAVE;
     var pl = state.player;
-    var hearts = "";
-    for(var i = 0; i < pl.maxHp; i++) hearts += i < pl.hp ? "❤️" : "🖤";
-    hpEl.textContent = hearts || "💔";
-    shieldEl.textContent = "🛡️ シールド " + pl.shield + " / " + pl.shieldMax;
-    powerEl.textContent = "弾 Lv" + pl.power + "・連射 Lv" + pl.rapid + "・威力 Lv" + pl.damage;
-    supportEl.textContent = "僚機 " + shDroneCount() + "・磁石 Lv" + pl.magnet;
+    /* HPは数値表示（❤️ × 現在値 / 最大値）。最大HPが伸びてもハートを並べない */
+    hpEl.textContent = "❤️ × " + Math.max(0, pl.hp) + " / " + pl.maxHp;
+    shieldEl.textContent = "🛡️ × " + pl.shield + " / " + pl.shieldMax + (pl.shieldRegen > 0 ? " ・ 🔄自動回復 Lv" + pl.shieldRegen + "/" + pl.shieldRegenCap : "");
+    powerEl.textContent = "弾 Lv" + pl.power + "/" + pl.caps.power + "・連射 Lv" + pl.rapid + "/" + pl.caps.rapid + "・威力 Lv" + pl.damage + "/" + pl.caps.damage;
+    supportEl.textContent = "僚機 " + shDroneCount() + "/" + pl.caps.options + "・磁石 Lv" + pl.magnet + "/" + pl.caps.magnet;
     if(specialEl){
-      var sp = pl.specials, parts = [];
-      if(sp.missile > 0) parts.push("🚀誘導 Lv" + sp.missile);
-      if(sp.shieldRegen > 0) parts.push("🛡️自動回復 Lv" + sp.shieldRegen);
-      if(sp.hpUp > 0) parts.push("❤️ハート強化 ×" + sp.hpUp);
-      if(sp.wavePulse > 0) parts.push("💥衝撃波 Lv" + sp.wavePulse);
+      var parts = [];
+      if(pl.picks.limitBreak > 0) parts.push("💪限界突破 ×" + pl.picks.limitBreak);
+      if(pl.missileCap > 0) parts.push("🚀誘導 Lv" + pl.missile + "/" + pl.missileCap);
+      if(pl.dronePower > 0) parts.push("🛩️僚機火力 Lv" + pl.dronePower);
       if(parts.length){ specialEl.style.display = ""; specialEl.textContent = "特殊：" + parts.join("・"); }
       else specialEl.style.display = "none";
     }
@@ -13835,7 +13932,7 @@ var shApi = (function(){
     var pl = state.player;
     if(pl.invuln > 0 && state.mode === "playing" && Math.floor(state.time * 14) % 2 === 0 && pl.hp > 0) return;
     var drones = shDroneCount();
-    for(var d = 0; d < drones; d++){ var off = SH_DRONE_OFFS[d % SH_DRONE_OFFS.length]; shDrawShip(pl.x + off[0], pl.y + off[1], 0.58, true); }
+    for(var d = 0; d < drones; d++){ var off = shDroneOffset(d); shDrawShip(pl.x + off[0], pl.y + off[1], 0.58, true); }
     var flame = 11 + Math.sin(state.time * 34) * 4 + Math.random() * 3;
     ctx.save();
     ctx.translate(pl.x, pl.y + 18);
@@ -13929,28 +14026,33 @@ var shApi = (function(){
       ctx.restore();
     }
     for(i = 0; i < state.enemies.length; i++) shDrawEnemy(state.enemies[i]);
-    ctx.fillStyle = "#a5f3fc";
     for(i = 0; i < state.bullets.length; i++){
       var b = state.bullets[i];
       if(b.kind === "missile"){
-        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
-        ctx.fillStyle = "#fb923c"; ctx.fillRect(-4, -11, 8, 18);
+        /* 誘導ミサイルは Lv帯で大きさと色が変わる（〜4：橙、5〜9：水色で少し大きく、10〜：紫でさらに大きく） */
+        var mScale = b.mlv >= 10 ? 1.5 : (b.mlv >= 5 ? 1.25 : 1);
+        var mBody = b.mlv >= 10 ? "#c084fc" : (b.mlv >= 5 ? "#38bdf8" : "#fb923c");
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2); ctx.scale(mScale, mScale);
+        ctx.fillStyle = mBody; ctx.fillRect(-4, -11, 8, 18);
         ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(4.5, -9); ctx.lineTo(-4.5, -9); ctx.closePath(); ctx.fill();
         ctx.fillStyle = "#f43f5e"; ctx.fillRect(-6, 4, 4, 6); ctx.fillRect(2, 4, 4, 6);
         ctx.fillStyle = "#fde68a"; ctx.fillRect(-2, 7, 4, 6);
         ctx.restore();
         continue;
       }
+      /* 自機弾は弾レベル帯、僚機弾は僚機火力レベルで色・太さが変わる */
+      var bs = b.drone ? shDroneBulletStyle(b.dlv || 0) : shBulletStyle(b.lv || 1);
+      var bodyCol = bs.body;
+      if(bs.rainbow) bodyCol = "hsl(" + Math.floor((state.time * 260 + b.y * 1.5) % 360) + ",95%,72%)";
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.vx / 900);
-      ctx.fillStyle = "#fef08a"; ctx.fillRect(-2.5, -10, 5, 16);
-      ctx.fillStyle = "#fff"; ctx.fillRect(-1.2, -12, 2.4, 5);
-      ctx.restore();
-    }
-    if(state.pulse > 0){
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, 0.75 * (1 - state.pulse / 560));
-      ctx.strokeStyle = "#f0abfc"; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.arc(state.player.x, state.player.y, state.pulse, 0, Math.PI * 2); ctx.stroke();
+      if(bs.band >= 3){
+        ctx.globalAlpha = 0.3;
+        ctx.fillStyle = bodyCol;
+        ctx.beginPath(); ctx.arc(0, 0, bs.w * 2.1, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = bodyCol; ctx.fillRect(-bs.w / 2, -bs.len * 0.62, bs.w, bs.len);
+      ctx.fillStyle = bs.core; ctx.fillRect(-bs.w / 4, -bs.len * 0.75, bs.w / 2, bs.len * 0.32);
       ctx.restore();
     }
     ctx.fillStyle = "#ff4d6d";
@@ -14029,7 +14131,7 @@ var shApi = (function(){
     startOverlay.classList.toggle("sh-hidden", which !== "start");
     pauseOverlay.classList.toggle("sh-hidden", which !== "pause");
     overOverlay.classList.toggle("sh-hidden", which !== "over");
-    /* モーダル系（3択・クリア・確認）は通常の画面切り替えでは必ず隠す。
+    /* モーダル系（特殊強化の選択・クリア・確認）は通常の画面切り替えでは必ず隠す。
        表示は shOpenChoice / shOpenClear / shRequestRestart が直接行う。 */
     if(choiceOverlay) choiceOverlay.classList.add("sh-hidden");
     if(clearOverlay) clearOverlay.classList.add("sh-hidden");
@@ -14217,6 +14319,11 @@ var shApi = (function(){
       draw: shDraw,
       startWave: shStartWave,
       upgradeTotal: shUpgradeTotal,
+      growth: shPlayerGrowth,
+      bulletStyle: shBulletStyle,
+      droneBulletStyle: shDroneBulletStyle,
+      shotPattern: shShotPattern,
+      droneOffset: shDroneOffset,
       FINAL_WAVE: FINAL_WAVE
     }
   };
