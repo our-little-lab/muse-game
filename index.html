@@ -1763,7 +1763,7 @@
             <p>👑 無限モードは WAVE 100が 最後。真なるボスを たおせば「真クリア」だよ！</p>
             <button class="sh-big-btn" id="sh-start-btn" type="button">▶️ スタート</button>
             <button class="sh-sub-btn" id="sh-testboss-btn" type="button">🧪 テスト：真ボスに挑戦</button>
-            <p style="margin:2px 0 0;font-size:11px;color:#94a3b8;">最大強化で WAVE 100から はじめる テスト用。記録は 残らないよ</p>
+            <p id="sh-testboss-note" style="margin:2px 0 0;font-size:11px;color:#94a3b8;">最大強化で WAVE 100から はじめる テスト用。記録は 残らないよ</p>
             <button class="sh-sub-btn" id="sh-imgadj-btn" type="button">🖼️ 画像の表示を調整</button>
           </div>
         </div>
@@ -12876,6 +12876,15 @@ var shApi = (function(){
   /* 無限モードの上限ウェーブ。ここでは通常ボスの代わりに真なるボスが出て、
      倒すと真クリアで強制終了する（ウェーブはこれ以上進まない）。 */
   var TRUE_WAVE = 100;
+  /* 【調整用ツールの表示スイッチ】
+     真ボス戦の調整が一段落したため、スタート画面の
+     「🧪 テスト：真ボスに挑戦」と「🖼️ 画像の表示を調整」の入口は
+     非表示にしている（2026-12-06 利用者指示）。
+     機能・コード・保存データ（save.shooter.imgAdj）は削除していないので、
+     また調整や追加をしたくなったら、下のフラグを true に戻すだけで
+     両方の入口が復活する（テストモードのロジックも画像調整の反映も
+     そのまま残っている）。 */
+  var SH_SHOW_DEV_TOOLS = false;
   /* 真なるボスは3形態制：第1形態は「あっさり倒せた」と思わせるための
      見せかけの弱さ（通常ボスより弱い）で、倒すたびに復活して大きく・強くなる。
      形態ごとのHPは全体量（shBossMaxHp(100)）の配分で決め、合計は従来の
@@ -17435,6 +17444,13 @@ var shApi = (function(){
   $("sh-continue-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shContinue(); });
   /* デバフパネルは、パネルのどこをタップしても（ボタン含む）閉じて進む */
   if(debuffOverlay) debuffOverlay.addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shAdvanceDialog(); });
+  /* 調整用ツールの入口（テストモード／画像調整）は SH_SHOW_DEV_TOOLS が
+     false の間だけ非表示にする。復帰はフラグを true に戻すだけ */
+  if(!SH_SHOW_DEV_TOOLS){
+    ["sh-testboss-btn", "sh-testboss-note", "sh-imgadj-btn"].forEach(function(id){
+      var el = $(id); if(el) el.style.display = "none";
+    });
+  }
   $("sh-testboss-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartTestBoss(); });
   /* 画像調整パネルの入口と操作 */
   $("sh-imgadj-btn").addEventListener("click", function(){ shOpenImgAdj(); });
@@ -17597,6 +17613,7 @@ var shApi = (function(){
       pickAllyImg: shAllyImgPick,
       doContinue: shContinue,
       startTestBoss: shStartTestBoss,
+      showDevTools: SH_SHOW_DEV_TOOLS,
       refreshContinueBtn: shRefreshContinueBtn,
       openTrueClear: shOpenTrueClear,
       trueClears: shTrueClears,
