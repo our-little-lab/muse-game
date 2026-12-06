@@ -1799,7 +1799,7 @@
           <div class="sh-panel sh-panel-choice" style="max-width:380px;">
             <div style="font-size:30px;">🎁</div>
             <h2>特殊強化を えらぼう！</h2>
-            <p>基本強化が 上限まで 育ちきった ごほうび。1つ えらんでね。上限が 伸びたら、アイテムで また 育て直して、次のボスで また えらべるよ。</p>
+            <p id="sh-choice-desc">ボスを たおした ごほうび。あと1つ えらべるよ。上限が 伸びたら、アイテムで また 育て直して、次のボスで また えらべるよ。</p>
             <div id="sh-choice-list"></div>
           </div>
         </div>
@@ -1932,7 +1932,7 @@
           <li>敵を 倒すと、たまに アイテムを 落とすよ。取ると、弾の数・連射・威力が 上がったり、シールドや ハートが 増えたりするよ。</li>
           <li>弾・連射・威力は まず Lv10まで、磁石は Lv5まで、僚機は 4機まで、最大ハートは 8まで 強くなるよ。レベルが 高いほど 上がりにくくなるよ。</li>
           <li>僚機アイテムでは 小さな仲間が 一緒に 撃ってくれる。磁石アイテムでは、近くの アイテムが 引き寄せられるよ。</li>
-          <li>🎁 WAVE 20より前は、基本強化が 上限まで 育ちきった状態で ボスを たおすと 特殊強化が 1つ えらべるよ。WAVE 20からは、基本強化が 上限まで 育っていなくても、ボスを たおすたびに 特殊強化が 1つ えらべるよ。限界突破（弾・連射・威力の上限+5）、誘導ミサイル（装備→アイテムで成長）、防御強化（シールド自動回復・最大ハートの上限+5）、僚機+3機（10機からは僚機火力）。上限が 伸びたら アイテムで また 育て直せるよ。上限まで 行った系統は 選択肢から 外れるよ。全部 最大になったら「✨ ぜんぶ さいきょう！」だよ。</li>
+          <li>🎁 WAVE 20より前は、基本強化が 上限まで 育ちきった状態で ボスを たおすと 特殊強化が 1つ えらべるよ。WAVE 20からは、基本強化が 上限まで 育っていなくても、ボスを たおすたびに 特殊強化が えらべるよ。WAVE 50からは 2つ、WAVE 70からは 3つ えらべて、同じ系統を 重ねて えらんでも OKだよ。限界突破（弾・連射・威力の上限+5）、誘導ミサイル（装備→アイテムで成長）、防御強化（シールド自動回復・最大ハートの上限+5）、僚機+3機（10機からは僚機火力）。上限が 伸びたら アイテムで また 育て直せるよ。上限まで 行った系統は 選択肢から 外れるよ。全部 最大になったら「✨ ぜんぶ さいきょう！」だよ。</li>
           <li>弾の レベルが 上がると、弾の 色や 太さも 少しずつ 派手になるよ。いちばん上（Lv45）まで 上がると 虹色に なるよ。敵は こちらの 強さに 合わせて 強く・多くなるよ。序盤は サクサク、後半は 歯ごたえが あるよ。</li>
           <li>🟡 黄色い強敵（丸い砲台と 五角形）には 色違いの 上位種が いるよ。オレンジ（WAVE10ごろ〜）→ 赤（WAVE20ごろ〜）→ 紫・黒（WAVE30〜）の順に 強くなって、少しずつ 出てくるよ。色が 濃いほど 硬くて 弾も 強いけど、倒すと スコアも アイテムも 多めだよ。</li>
         </ul>
@@ -12764,7 +12764,9 @@ $("go-mines").addEventListener("click", function(){
    レベルが高いほどアイテム抽選の重みが下がり、後半ほど上がりにくい。
    特殊強化の選択モーダルは、WAVE20未満では基本強化が「その時点の上限」
    まで育ち切った状態でボスを倒した時だけ出る。WAVE20以降（20・25・30…）
-   は基本強化が上限に達していなくても、ボス撃破ごとに無条件で出る：
+   は基本強化が上限に達していなくても、ボス撃破ごとに無条件で出る。
+   選べる数はWAVE50未満が1つ、WAVE50以降が2つ、WAVE70以降が3つで、
+   同じ系統の重複選択もできる（各選択後に上限到達系統を再判定する）：
    限界突破（弾・連射・威力の上限+5）／誘導ミサイル（装備→アイテムで
    Lv成長→上限+5）／防御（自動回復・最大ハートの上限+5）／僚機
    （+3機、10機到達後は僚機火力）。上限が伸びたら、またアイテムで
@@ -12869,7 +12871,7 @@ var shApi = (function(){
   var trueOverlay = $("sh-trueclear-overlay");
   var debuffOverlay = $("sh-debuff-overlay");
   var imgAdjOverlay = $("sh-imgadj-overlay");
-  var choiceListEl = $("sh-choice-list"), upbannerEl = $("sh-upbanner");
+  var choiceListEl = $("sh-choice-list"), choiceDescEl = $("sh-choice-desc"), upbannerEl = $("sh-upbanner");
   var finalScoreEl = $("sh-final-score"), finalDetailEl = $("sh-final-detail"), finalBestEl = $("sh-final-best"), overTitleEl = $("sh-over-title");
   var clearScoreEl = $("sh-clear-score"), clearDetailEl = $("sh-clear-detail");
   var trueScoreEl = $("sh-true-score"), trueDetailEl = $("sh-true-detail"), trueCountEl = $("sh-true-count");
@@ -12888,6 +12890,10 @@ var shApi = (function(){
   /* 特殊強化の選択を無条件で出す開始ウェーブ。これ未満のボス撃破では
      基本強化が現在の上限まで育ち切っている時だけ選択が出る */
   var SH_SPECIAL_CHOICE_ALWAYS_WAVE = 20;
+  /* 特殊強化を複数選べるようになるウェーブ。WAVE50以降は2つ、
+     WAVE70以降は3つ選べ、同じ系統を重ねて選ぶこともできる */
+  var SH_SPECIAL_CHOICE_DOUBLE_WAVE = 50;
+  var SH_SPECIAL_CHOICE_TRIPLE_WAVE = 70;
   /* 100階モードの上限ウェーブ。ここでは通常ボスの代わりに真なるボスが出て、
      倒すと真クリアで強制終了する（ウェーブはこれ以上進まない）。 */
   var TRUE_WAVE = 100;
@@ -12920,8 +12926,8 @@ var shApi = (function(){
      第3形態はHP減少と時間経過で段階的に苛烈化する（shTrueEsc）。 */
   var SH_TRUE_PHASES = 3;
   /* 形態ごとのHP配分。第1・第2形態は配分に倍率（SH_TRUE_PHASE12_HP_MUL）
-     を掛けて約2倍に底上げし、第3形態の絶対量は倍率側
-     （SH_TRUE_PHASE3_HP_MUL）で従来並みに保ってある（下記）。
+     を掛けて底上げし、第3形態の絶対量は倍率側
+     （SH_TRUE_PHASE3_HP_MUL）で決める（下記）。
      第1形態は底上げ後も3形態の中で最小で、「あっさり感」は残す。 */
   var SH_TRUE_PHASE_HP = [0.22, 0.43, 0.35];
   /* 第3形態だけの追加耐久倍率：最大強化まで復帰した後の火力でも適度な
@@ -12930,12 +12936,12 @@ var shApi = (function(){
      ウェーブ基準の定数なので、協力プレイでも両端末で同じ値になる */
   var SH_TRUE_PHASE3_HP_MUL = 21;
   /* 第1・第2形態の追加耐久倍率：実機フィードバック（2026-12-06）で
-     「今の倍くらいの体力でもいい」とあり、配分どおりのHP
-     （第1: 7,297／第2: 14,263）を約2倍に底上げする
-     （第1 ≒14,594／第2 ≒28,525）。第3形態は上の倍率21で従来並みを
-     維持する。こちらもウェーブ基準の定数なので、協力プレイの
+     段階的に引き上げ、配分どおりのHP（第1: 7,297／第2: 14,263）の
+     約4倍（第1 ≒29,189／第2 ≒57,051）に底上げする。直前の
+     第1: 14,594／第2: 28,525 からは約2倍。最終形態は上の倍率21の
+     まま変えない。こちらもウェーブ基準の定数なので、協力プレイの
      共有計算でも両端末で一致する */
-  var SH_TRUE_PHASE12_HP_MUL = 2;
+  var SH_TRUE_PHASE12_HP_MUL = 4;
   var SH_TRUE_PHASE_R = [46, 66, 82];
   var SH_TRUE_FIRE_MUL = [1.3, 0.95, 0.78];
   /* 味方の応援セリフ（子ども向けに かな表記中心） */
@@ -13371,7 +13377,7 @@ var shApi = (function(){
       bossSpawned: false, bossGone: false, bossAddTimer: 0, waveTime: 0,
       banner: "", bannerTimer: 0, message: "", messageTimer: 0,
       shake: 0, flash: 0, hudTimer: 0,
-      pendingChoice: false, currentChoices: null, finalBossKilled: false, cleared: false, endless: false, finishedRun: false,
+      pendingChoice: false, pendingChoiceCount: 0, currentChoices: null, finalBossKilled: false, cleared: false, endless: false, finishedRun: false,
       trueBossKilled: false, trueCleared: false, trueBossImgIdx: -1,
       /* 真なるボスの演出スクリプト（台詞→デバフ→味方）と復帰管理 */
       trueScript: null, speech: null, ally: null,
@@ -13732,6 +13738,14 @@ var shApi = (function(){
   function shSpecialChoiceDue(){
     return state.wave >= SH_SPECIAL_CHOICE_ALWAYS_WAVE || shAllBasicMaxed();
   }
+  /* ボス撃破時の特殊強化を選べる数。WAVE50以降は2つ、WAVE70以降は3つ。
+     同じ系統を重複して選ぶこともできる */
+  function shSpecialChoiceCount(wave){
+    wave = Math.max(1, wave || state.wave || 1);
+    if(wave >= SH_SPECIAL_CHOICE_TRIPLE_WAVE) return 3;
+    if(wave >= SH_SPECIAL_CHOICE_DOUBLE_WAVE) return 2;
+    return 1;
+  }
   /* アイテム取得時の強化バナー（画面上部に大きく表示）＋該当チップを光らせる。
      表示データは state.lastUpgrade に残す（検証用）。 */
   var shUpTimer = null;
@@ -13895,7 +13909,10 @@ var shApi = (function(){
        防御は自動回復の上限45かつ最大ハートの上限40、
        僚機は16機かつ僚機火力Lv20 で外れる（片方だけ上限なら残る）。
      4系統すべて外れた場合は shOpenChoice がモーダルを出さずに
-     「✨ ぜんぶ さいきょう！」のバナーで済ませる */
+     「✨ ぜんぶ さいきょう！」のバナーで済ませる。WAVE50以降は2つ、
+     WAVE70以降は3つ選べ、同じ系統の重複選択もできる。各選択後に
+     選択肢を再構築するので、途中で上限に到達した系統はその場で外れ、
+     全系統が上限になったら残り回数があってもバナーで終了する */
   function shBuildChoices(){
     var pl = state.player;
     var choices = [];
@@ -13972,34 +13989,49 @@ var shApi = (function(){
     }
     return choices;
   }
+  /* 特殊強化モーダルの説明文と選択肢を現在の残り回数・上限状態で描き直す。
+     複数選択では1つ選ぶたびにここへ戻り、同じ系統も再び選べる一方、
+     上限に到達した系統は shBuildChoices の再評価でその場から外れる */
+  function shRenderChoiceList(){
+    if(choiceDescEl){
+      choiceDescEl.textContent = "ボスを たおした ごほうび。あと" + state.pendingChoiceCount + "つ えらべるよ。" +
+        (state.pendingChoiceCount > 1 ? "同じ系統を 重ねて えらんでも OKだよ。" : "") +
+        "上限が 伸びたら、アイテムで また 育て直して、次のボスで また えらべるよ。";
+    }
+    if(!choiceListEl) return;
+    choiceListEl.innerHTML = "";
+    state.currentChoices.forEach(function(ch, idx){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sh-choice-btn";
+      var t = document.createElement("span"); t.className = "sh-choice-title"; t.textContent = ch.icon + " " + ch.title;
+      var d = document.createElement("span"); d.className = "sh-choice-desc"; d.textContent = ch.desc;
+      btn.appendChild(t); btn.appendChild(d);
+      btn.addEventListener("click", function(){ shApplyChoice(idx); });
+      choiceListEl.appendChild(btn);
+    });
+  }
+  /* 4系統すべて上限まで到達：選択モーダルは出さず（複数選択の途中でも
+     残り回数を打ち切って閉じ）、バナー表示で済ませてゲームは止めない。
+     クリアカード経由（mode が "clear" でループ停止中）で来た場合だけ、
+     ここで再開する */
+  function shFinishChoiceAllMax(){
+    state.currentChoices = null;
+    state.pendingChoice = false;
+    state.pendingChoiceCount = 0;
+    if(choiceOverlay) choiceOverlay.classList.add("sh-hidden");
+    shSetBanner("✨ ぜんぶ さいきょう！", 2.2);
+    if(typeof gsSfx === "function") gsSfx("powerup");
+    if(state.mode !== "playing"){ state.mode = "playing"; shStartLoop(); }
+    shRenderHud(true);
+    return false;
+  }
   function shOpenChoice(){
+    if(!(state.pendingChoiceCount > 0)) state.pendingChoiceCount = shSpecialChoiceCount(state.wave);
+    state.pendingChoice = true;
     state.currentChoices = shBuildChoices();
-    if(state.currentChoices.length === 0){
-      /* 4系統すべて上限まで到達：選択モーダルは出さず、バナー表示で
-         済ませてゲームは止めない。クリアカード経由（mode が "clear" で
-         ループ停止中）で来た場合だけ、ここで再開する */
-      state.currentChoices = null;
-      state.pendingChoice = false;
-      if(choiceOverlay) choiceOverlay.classList.add("sh-hidden");
-      shSetBanner("✨ ぜんぶ さいきょう！", 2.2);
-      if(typeof gsSfx === "function") gsSfx("powerup");
-      if(state.mode !== "playing"){ state.mode = "playing"; shStartLoop(); }
-      shRenderHud(true);
-      return false;
-    }
-    if(choiceListEl){
-      choiceListEl.innerHTML = "";
-      state.currentChoices.forEach(function(ch, idx){
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "sh-choice-btn";
-        var t = document.createElement("span"); t.className = "sh-choice-title"; t.textContent = ch.icon + " " + ch.title;
-        var d = document.createElement("span"); d.className = "sh-choice-desc"; d.textContent = ch.desc;
-        btn.appendChild(t); btn.appendChild(d);
-        btn.addEventListener("click", function(){ shApplyChoice(idx); });
-        choiceListEl.appendChild(btn);
-      });
-    }
+    if(state.currentChoices.length === 0) return shFinishChoiceAllMax();
+    shRenderChoiceList();
     state.mode = "choice";
     pointer.active = false;
     shStopLoop();
@@ -14013,12 +14045,23 @@ var shApi = (function(){
     if(state.mode !== "choice" || !choices || !choices[idx]) return false;
     var ch = choices[idx];
     ch.apply();
+    state.pendingChoiceCount = Math.max(0, (state.pendingChoiceCount || 1) - 1);
+    shShowUpgrade({ type: "special", label: "特殊強化", from: null, to: null, capped: false, bonus: 0, banner: "🎁 特殊強化！ " + ch.title, short: ch.title });
+    if(typeof gsSfx === "function") gsSfx("powerup");
+    if(state.pendingChoiceCount > 0){
+      /* まだ選べる：上限状態を再評価して同じモーダルで選び直す。
+         全系統が上限になったら残り回数があってもバナーで終了する */
+      state.currentChoices = shBuildChoices();
+      if(state.currentChoices.length === 0) return shFinishChoiceAllMax();
+      shRenderChoiceList();
+      shRenderHud(true);
+      shDraw();
+      return true;
+    }
     state.currentChoices = null;
     state.pendingChoice = false;
     if(choiceOverlay) choiceOverlay.classList.add("sh-hidden");
     state.mode = "playing";
-    shShowUpgrade({ type: "special", label: "特殊強化", from: null, to: null, capped: false, bonus: 0, banner: "🎁 特殊強化！ " + ch.title, short: ch.title });
-    if(typeof gsSfx === "function") gsSfx("powerup");
     shRenderHud(true);
     shStartLoop();
     return true;
@@ -14278,15 +14321,36 @@ var shApi = (function(){
   };
   var SH_COOP_GIFT_COST = { heart: 500, boost: 800 };
   var SH_COOP_REVIVE_WINDOW_MS = 30000, SH_COOP_REVIVE_MAX = 2, SH_COOP_DC_MS = 45000;
+  /* 通常ボスHPの追加倍率。特殊強化がWAVE50以降2つ・WAVE70以降3つ
+     選べるようになり成長が早くなる分、ボスも段階的に硬くする。
+     WAVE30の最終ボスはクリアの関門なので+15%にとどめ、複数選択の
+     恩恵が積み上がるWAVE50以降は5ウェーブごとに倍率を上げていく。
+     ウェーブのみで決まる定数表なので、協力プレイの共有ボスHPも
+     両端末で一致する。WAVE100の真なるボスには適用しない（下記） */
+  function shBossHpMul(wave){
+    if(wave >= 95) return 3.7;
+    if(wave >= 90) return 3.4;
+    if(wave >= 85) return 3.1;
+    if(wave >= 80) return 2.8;
+    if(wave >= 75) return 2.5;
+    if(wave >= 70) return 2.2;
+    if(wave >= 65) return 1.95;
+    if(wave >= 60) return 1.75;
+    if(wave >= 55) return 1.55;
+    if(wave >= 50) return 1.35;
+    return 1.15;
+  }
   function shBossMaxHp(wave){
     /* ボスHPはウェーブのみで決まる式（協力プレイで両端末が同じ値を出すため、
        プレイヤーの強さには連動させない）。自機火力の伸びに合わせて勾配は
-       従来より少し急にしてある。WAVE100 の真なるボスは同じ式の 2.5 倍
-       （これもウェーブのみで決まるので、協力プレイで両端末一致する）。 */
+       従来より少し急にしてあり、通常ボスには shBossHpMul の段階倍率も
+       掛ける。WAVE100 の真なるボスは倍率を掛けない従来式の 2.5 倍のまま
+       （実HPを変えない。これもウェーブのみで決まるので、協力プレイで
+       両端末一致する）。 */
     var bossIndex = Math.floor(Math.max(1, wave) / 5);
     var base = 300 * (1 + Math.max(0, bossIndex - 1) * 0.75) * (1 + Math.max(0, wave - 5) * 0.02);
     if(wave >= TRUE_WAVE) return Math.round(base * 2.5);
-    return base;
+    return base * shBossHpMul(wave);
   }
   function shCoopPath(){ return "rooms/" + shCoop.code; }
   function shCoopDispName(n){ n = String(n || "相方"); return /さん$/.test(n) ? n : n + "さん"; }
@@ -16014,7 +16078,10 @@ var shApi = (function(){
       } else {
         shSetMessage("🎉 ボスを たおした！", 3);
         if(state.wave === FINAL_WAVE && !state.endless) state.finalBossKilled = true;
-        if(shSpecialChoiceDue()) state.pendingChoice = true;
+        if(shSpecialChoiceDue()){
+          state.pendingChoice = true;
+          state.pendingChoiceCount = shSpecialChoiceCount(state.wave);
+        }
         /* WAVE30の最終ボスなら、選択カードの前にクリアの余韻を挟む */
         if(state.finalBossKilled && !state.cleared) shStartClearEndFx(e);
       }
@@ -16057,7 +16124,7 @@ var shApi = (function(){
     state.player.invuln = Math.max(state.player.invuln, 2);
     state.enemies = []; state.bullets = []; state.enemyBullets = []; state.items = []; state.particles = []; state.floaters = [];
     state.overAt = 0;
-    state.pendingChoice = false; state.currentChoices = null;
+    state.pendingChoice = false; state.pendingChoiceCount = 0; state.currentChoices = null;
     state.finalBossKilled = false; state.trueBossKilled = false; state.finishedRun = false;
     state.trueScript = null; state.speech = null; state.playerSpeech = null; state.thankTimer = 0; state.ally = null;
     state.bossSpeech = null; state.nandatoStage = 0; state.nandatoTimer = 0;
@@ -16101,7 +16168,7 @@ var shApi = (function(){
     state.player.invuln = Math.max(state.player.invuln, 2);
     state.enemies = []; state.bullets = []; state.enemyBullets = []; state.items = []; state.particles = []; state.floaters = [];
     state.overAt = 0;
-    state.pendingChoice = false; state.currentChoices = null;
+    state.pendingChoice = false; state.pendingChoiceCount = 0; state.currentChoices = null;
     state.finalBossKilled = false; state.trueBossKilled = false; state.finishedRun = false;
     state.trueScript = null; state.speech = null; state.playerSpeech = null; state.thankTimer = 0; state.ally = null;
     state.bossSpeech = null; state.nandatoStage = 0; state.nandatoTimer = 0;
@@ -17747,6 +17814,8 @@ var shApi = (function(){
       dropWeights: shDropWeights,
       dropChanceMul: shDropChanceMul,
       allBasicMaxed: shAllBasicMaxed,
+      specialChoiceCount: shSpecialChoiceCount,
+      bossHpMul: shBossHpMul,
       buildChoices: shBuildChoices,
       openChoice: shOpenChoice,
       applyChoice: shApplyChoice,
@@ -17863,7 +17932,9 @@ var shApi = (function(){
       TRUE_PHASE12_HP_MUL: SH_TRUE_PHASE12_HP_MUL,
       TRUE_PHASE_R: SH_TRUE_PHASE_R.slice(),
       FINAL_WAVE: FINAL_WAVE,
-      SH_SPECIAL_CHOICE_ALWAYS_WAVE: SH_SPECIAL_CHOICE_ALWAYS_WAVE
+      SH_SPECIAL_CHOICE_ALWAYS_WAVE: SH_SPECIAL_CHOICE_ALWAYS_WAVE,
+      SH_SPECIAL_CHOICE_DOUBLE_WAVE: SH_SPECIAL_CHOICE_DOUBLE_WAVE,
+      SH_SPECIAL_CHOICE_TRIPLE_WAVE: SH_SPECIAL_CHOICE_TRIPLE_WAVE
     }
   };
 })();
