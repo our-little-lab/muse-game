@@ -1790,7 +1790,7 @@
             <p id="sh-over-coop"></p>
             <p id="sh-final-best">ベスト 0</p>
             <button class="sh-big-btn" id="sh-continue-btn" type="button" style="display:none;">▶️ つづきから</button>
-            <p id="sh-continue-note" style="display:none;margin:2px 0 8px;font-size:12px;color:#475569;">WAVEの はじめから、そだてた ちから そのままで 再開できるよ（何回でも OK）</p>
+            <p id="sh-continue-note" style="display:none;margin:2px 0 8px;font-size:12px;color:#475569;">WAVEの はじめから、そだてた ちから そのまま・たいりょく全回復で 再開できるよ（何回でも OK）</p>
             <button class="sh-big-btn" id="sh-retry-btn" type="button">🔄 はじめから</button>
           </div>
         </div>
@@ -1917,7 +1917,7 @@
           <li>🏁 クリア条件：WAVE 30の 最終ボスを たおすと クリア！クリア画面では スコアが 見られるよ。</li>
           <li>クリアしたあとは「100階モード」で そのまま つづけられるよ。敵は どんどん 強くなるけど、特殊強化も 積み重ねられるよ。</li>
           <li>👑 100階モードは WAVE 100が 最後のウェーブ。WAVE 100では「真なるボス」が 出てくるよ（どんな姿かは お楽しみ！）。真なるボスは 3つの形態が あって、たおしたと思っても ふっかつして 大きく・強くなるよ。形態が かわるときや さくやの セリフが 出ている間は ゲームが 止まるから、タップで ゆっくり すすめてね。第2形態を たおすと、ボスの さいごの あがきで そだてた ちからが ぜんぶ リセットされちゃう…！しばらくは 弱いまま たたかうことに なるけど、たえていれば さくやが 3回に わけて アイテムを まいてくれるよ。来るたびに たいりょくは 全回復して、ひろえば だんだん つよくなって、さいごは ぜんぶ さいきょうレベルに なれるよ。最終形態は たたかいの 最中に だんだん はげしくなるよ。最終形態を たおせば「真クリア」で、その回は 終わりになるよ。にげられたら、もう一度 WAVE 100に 挑戦できるよ。</li>
-          <li>▶️ ゲームオーバーになっても「つづきから」で、その WAVEの はじめから、そだてた ちから そのままで 再開できるよ。何回でも OK！</li>
+          <li>▶️ ゲームオーバーになっても「つづきから」で、その WAVEの はじめから、そだてた ちから そのまま・たいりょく全回復で 再開できるよ。何回でも OK！</li>
           <li>100階モードは、一時停止メニューの「🏁 おわる」から いつでも 自分で 終われるよ。終えると 結果画面で スコアが 見られて、ベストも 保存されるよ。</li>
         </ul>
         <h4>👆 操作</h4>
@@ -15970,6 +15970,9 @@ var shApi = (function(){
   }
   /* コンティニュー：そのウェーブ開始時点のスナップショットから再開する。
      成長・スコア・撃破数はウェーブ開始時点のまま。回数制限なし（子ども向け）。
+     ただし HP は最大値まで全回復して始める（ウェーブ開始時点で HP が
+     少なかった場合に HP1 のような状態で再開しないため。シールドは
+     スナップショットの値のまま）。協力プレイの復活支援（半分回復）は別。
      真なるボス戦ならボス戦開始時点＝デバフ前の成長状態で再開できる。 */
   function shContinue(){
     if(state.mode !== "over" || !state.continueOk || !state.waveSnapshot) return false;
@@ -15983,6 +15986,8 @@ var shApi = (function(){
     state.endless = !!snap.endless;
     state.cleared = !!snap.cleared;
     state.player = JSON.parse(JSON.stringify(snap.player));
+    /* 「つづきから」は HP 全回復で再開する（シールドはそのまま） */
+    if(typeof state.player.maxHp === "number") state.player.hp = state.player.maxHp;
     state.player.invuln = Math.max(state.player.invuln, 2);
     state.enemies = []; state.bullets = []; state.enemyBullets = []; state.items = []; state.particles = []; state.floaters = [];
     state.overAt = 0;
@@ -16013,6 +16018,8 @@ var shApi = (function(){
      絶望の間が始まった時点のスナップショットから再開する。
      ボスは第3形態・満タン、プレイヤーはデバフ済みの状態で、
      絶望の間の25秒は待たずに味方の第1回訪問がすぐ始まる。
+     HP は通常のコンティニューと同じく、その時点の最大HPまで
+     全回復して始める（シールドはスナップショットの値のまま）。
      ウェーブ開始時点（デバフ前）のスナップショットは元のまま残す
      ので、復帰完了後のゲームオーバーは通常の分岐に戻る。 */
   function shContinueFromDespair(){
@@ -16023,6 +16030,8 @@ var shApi = (function(){
     state.endless = !!snap.endless;
     state.cleared = !!snap.cleared;
     state.player = JSON.parse(JSON.stringify(snap.player));
+    /* 「つづきから」は HP 全回復で再開する（シールドはそのまま） */
+    if(typeof state.player.maxHp === "number") state.player.hp = state.player.maxHp;
     state.player.invuln = Math.max(state.player.invuln, 2);
     state.enemies = []; state.bullets = []; state.enemyBullets = []; state.items = []; state.particles = []; state.floaters = [];
     state.overAt = 0;
