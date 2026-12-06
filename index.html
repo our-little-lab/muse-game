@@ -1717,6 +1717,8 @@
             <p>🏁 WAVE 30の 最終ボスを たおすと クリア！そのまま 無限モードも あるよ。</p>
             <p>👑 無限モードは WAVE 100が 最後。真なるボスを たおせば「真クリア」だよ！</p>
             <button class="sh-big-btn" id="sh-start-btn" type="button">▶️ スタート</button>
+            <button class="sh-sub-btn" id="sh-testboss-btn" type="button">🧪 テスト：真ボスに挑戦</button>
+            <p style="margin:2px 0 0;font-size:11px;color:#94a3b8;">最大強化で WAVE 100から はじめる テスト用。記録は 残らないよ</p>
           </div>
         </div>
 
@@ -1739,6 +1741,8 @@
             <p id="sh-final-detail">WAVE 1</p>
             <p id="sh-over-coop"></p>
             <p id="sh-final-best">ベスト 0</p>
+            <button class="sh-big-btn" id="sh-continue-btn" type="button" style="display:none;">▶️ コンティニュー</button>
+            <p id="sh-continue-note" style="display:none;margin:2px 0 8px;font-size:12px;color:#475569;">WAVEの はじめから、そだてた ちから そのままで 再開できるよ（何回でも OK）</p>
             <button class="sh-big-btn" id="sh-retry-btn" type="button">🔄 もう1回</button>
           </div>
         </div>
@@ -1836,7 +1840,8 @@
           <li>5ウェーブごとに 大きなボスが 出てくるよ。ボスの体力は 上のバーで 見られるよ。</li>
           <li>🏁 クリア条件：WAVE 30の 最終ボスを たおすと クリア！クリア画面では スコアが 見られるよ。</li>
           <li>クリアしたあとは「無限モード」で そのまま つづけられるよ。敵は どんどん 強くなるけど、特殊強化も 積み重ねられるよ。</li>
-          <li>👑 無限モードは WAVE 100が 最後のウェーブ。WAVE 100では「真なるボス」が 出てくるよ（どんな姿かは お楽しみ！）。真なるボスは 3つの形態が あって、たおしたと思っても 復活して 大きく・強くなるよ。最終形態を たおせば「真クリア」で、その回は 終わりになるよ。にげられたら、もう一度 WAVE 100に 挑戦できるよ。</li>
+          <li>👑 無限モードは WAVE 100が 最後のウェーブ。WAVE 100では「真なるボス」が 出てくるよ（どんな姿かは お楽しみ！）。真なるボスは 3つの形態が あって、たおしたと思っても ふっかつして 大きく・強くなるよ。第2形態を たおすと、ボスの さいごの あがきで そだてた ちからが ぜんぶ リセットされちゃう…！でも だいじょうぶ、みかたが アイテムを たくさん まいてくれるから、ひろえば 元の つよさに もどれるよ。最終形態は たたかいの 最中に だんだん はげしくなるよ。最終形態を たおせば「真クリア」で、その回は 終わりになるよ。にげられたら、もう一度 WAVE 100に 挑戦できるよ。</li>
+          <li>▶️ ゲームオーバーになっても「コンティニュー」で、その WAVEの はじめから、そだてた ちから そのままで 再開できるよ。何回でも OK！</li>
           <li>無限モードは、一時停止メニューの「🏁 おわる」から いつでも 自分で 終われるよ。終えると 結果画面で スコアが 見られて、ベストも 保存されるよ。</li>
         </ul>
         <h4>👆 操作</h4>
@@ -2904,6 +2909,7 @@
 
 <script src="shogi-assets.js"></script>
 <script src="trueboss-assets.js"></script>
+<script src="ally-assets.js"></script>
 <script>
 "use strict";
 /* ================= SAVE ================= */
@@ -12685,8 +12691,16 @@ $("go-mines").addEventListener("click", function(){
    スコア・到達WAVE・撃破数を見てベストも保存される（ゲームオーバーとは別扱い）。
    無限モードの上限は WAVE100：通常ボスの代わりに「真なるボス」が出現し、
    倒すと強制クリア（真クリア）になって その run は終了する。真なるボスの姿は
-   利用者提供の写真7枚（trueboss-assets.js の window.TRUEBOSS_IMGS）から
+   利用者提供の写真6枚（trueboss-assets.js の window.TRUEBOSS_IMGS）から
    出現時にランダムで1枚選び、読み込めなければ描画ボスにフォールバックする。
+   真なるボスの流れ：第1形態が落ちると台詞→通常復活で第2形態へ。第2形態が
+   落ちると台詞→強制デバフ（その run の成長を全て初期状態にリセット）→
+   第3形態へ復活し、味方キャラ（ally-assets.js の写真7枚からランダム）が
+   登場して復帰アイテムを大量にばらまく。回収すればデバフ前の強さまで戻り、
+   復帰が済むまでボスの攻撃は弱まる。第3形態は戦闘中に段階的に苛烈化する。
+   真なるボス戦の台詞・バナー類は子ども向けに かな表記中心にしている。
+   ゲームオーバー時は「コンティニュー」で、そのウェーブ開始時点のスナップ
+   ショット（成長・スコア保持）から再開できる（回数制限なし・ソロ専用）。
    真クリアの記録（回数・初回/最終達成時刻）は save.shooter.trueClears 等に残す。
    スコアの自己ベストは gameSpaceSaveV1（save.shooter.best）に保存する。 */
 var shApi = (function(){
@@ -12722,11 +12736,17 @@ var shApi = (function(){
      見せかけの弱さ（通常ボスより弱い）で、倒すたびに復活して大きく・強くなる。
      形態ごとのHPは全体量（shBossMaxHp(100)）の配分で決め、合計は従来の
      真ボスHPと同量に保つ（協力プレイの共有計算もウェーブ基準で一致する）。
-     形態が進むほど発射間隔が短くなる（SH_TRUE_FIRE_MUL）。 */
+     形態が進むほど発射間隔が短くなる（SH_TRUE_FIRE_MUL）。
+     第1形態が落ちる時は台詞「なかなか やるな。だが…」→通常復活。
+     第2形態が落ちる時は台詞「このままでは おわらんぞ…！」→強制デバフ
+     （成長を全て初期状態へ）→第3形態へ復活→味方が復帰アイテムをばらまく。
+     第3形態はHP減少と時間経過で段階的に苛烈化する（shTrueEsc）。 */
   var SH_TRUE_PHASES = 3;
   var SH_TRUE_PHASE_HP = [0.12, 0.38, 0.50];
   var SH_TRUE_PHASE_R = [46, 66, 82];
   var SH_TRUE_FIRE_MUL = [1.3, 0.95, 0.78];
+  /* 味方の応援セリフ（子ども向けに かな表記中心） */
+  var SH_ALLY_LINES = ["がんばれー！", "あきらめないで！", "まだまだ いけるよ！", "アイテムを ひろって！", "まけないで！"];
   var ITEM_TYPES = {
     power:  { label: "弾", icon: "✦", color: "#3a86ff" },
     rapid:  { label: "連射", icon: "≫", color: "#8338ec" },
@@ -12736,7 +12756,8 @@ var shApi = (function(){
     option: { label: "僚機", icon: "🛩️", color: "#2a9d8f" },
     magnet: { label: "磁石", icon: "🧲", color: "#d1495b" },
     missile:{ label: "誘導ミサイル", icon: "🚀", color: "#fb923c" },
-    regen:  { label: "自動回復", icon: "🔄", color: "#34d399" }
+    regen:  { label: "自動回復", icon: "🔄", color: "#34d399" },
+    recover:{ label: "ふっき", icon: "✨", color: "#ffd93d" }
   };
 
   function shClamp(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
@@ -12754,6 +12775,7 @@ var shApi = (function(){
   function shRecordTrueClear(){
     if(!save.shooter) save.shooter = { best: 0 };
     var s = save.shooter;
+    if(state.testMode) return { count: shTrueClears(), firstAt: s.trueFirstAt || 0, lastAt: s.trueLastAt || 0 }; /* テストプレイでは記録しない */
     s.trueClears = shTrueClears() + 1;
     var now = Date.now();
     if(typeof s.trueFirstAt !== "number" || !(s.trueFirstAt > 0)) s.trueFirstAt = now;
@@ -12796,6 +12818,40 @@ var shApi = (function(){
     state.trueBossImgIdx = srcs.length ? Math.floor(Math.random() * srcs.length) : -1;
     if(state.trueBossImgIdx >= 0) shEnsureTrueImg(state.trueBossImgIdx);
     return state.trueBossImgIdx;
+  }
+  /* ===== 味方キャラクターの写真（ally-assets.js の window.ALLY_IMGS） =====
+     真なるボスのデバフ後に登場する味方が使う。真ボス写真と同じ流儀で、
+     ランダム1枚・遅延読み込み・失敗時はベクター描画にフォールバック。 */
+  var shAllyImgCache = {};
+  function shAllyImgSrcs(){
+    try{ if(typeof window !== "undefined" && window.ALLY_IMGS && window.ALLY_IMGS.length) return window.ALLY_IMGS; }catch(e){}
+    try{ if(typeof ALLY_IMGS !== "undefined" && ALLY_IMGS && ALLY_IMGS.length) return ALLY_IMGS; }catch(e){}
+    return [];
+  }
+  function shEnsureAllyImg(idx){
+    if(typeof idx !== "number" || idx < 0) return null;
+    if(shAllyImgCache[idx]) return shAllyImgCache[idx];
+    var srcs = shAllyImgSrcs();
+    if(!srcs[idx]) return null;
+    var rec = { img: null, ok: false };
+    try{
+      if(typeof Image !== "undefined"){
+        var im = new Image();
+        im.onload = function(){ rec.ok = true; };
+        im.onerror = function(){ rec.ok = false; };
+        im.src = srcs[idx];
+        rec.img = im;
+        if(im.complete && (im.naturalWidth || 0) > 0) rec.ok = true;
+      }
+    }catch(e){}
+    shAllyImgCache[idx] = rec;
+    return rec;
+  }
+  function shAllyImgPick(){
+    var srcs = shAllyImgSrcs();
+    var idx = srcs.length ? Math.floor(Math.random() * srcs.length) : -1;
+    if(idx >= 0) shEnsureAllyImg(idx);
+    return idx;
   }
   function shDefaultPlayer(){
     return {
@@ -12921,6 +12977,14 @@ var shApi = (function(){
       shake: 0, flash: 0, hudTimer: 0,
       pendingChoice: false, currentChoices: null, finalBossKilled: false, cleared: false, endless: false, finishedRun: false,
       trueBossKilled: false, trueCleared: false, trueBossImgIdx: -1,
+      /* 真なるボスの演出スクリプト（台詞→デバフ→味方）と復帰管理 */
+      trueScript: null, speech: null, ally: null,
+      preDebuff: null, recovering: false, recoverTimer: 0, recoverStepsPerItem: 3, recoverItemsLeft: 0, recoverPerSpawn: 2,
+      darkTimer: 0,
+      /* コンティニュー用：ウェーブ開始時点のスナップショット */
+      waveSnapshot: null, continueOk: false,
+      /* テストプレイ（真ボス挑戦ボタン）：記録を保存しない */
+      testMode: false,
       lastUpgrade: null, overAt: 0,
       player: shDefaultPlayer(),
       bullets: [], enemyBullets: [], enemies: [], items: [], particles: [], floaters: []
@@ -12967,7 +13031,15 @@ var shApi = (function(){
     state.bossGone = false;
     state.bossAddTimer = 8;
     state.interWaveTimer = 0;
-    shSetBanner(n >= TRUE_WAVE ? "👑 真なるボス出現！ WAVE " + n : (n === FINAL_WAVE && !state.endless ? "⚠️ 最終ボス接近！ WAVE " + n : (p.boss ? "⚠️ ボス接近！ WAVE " + n : "WAVE " + n)), n >= TRUE_WAVE ? 3.0 : (p.boss ? 2.2 : 1.5));
+    /* コンティニュー用スナップショット：このウェーブの開始時点の状態を保持する。
+       真なるボス戦（WAVE100）ではデバフ前の成長状態がここに入るので、
+       ゲームオーバー→コンティニューでボス戦の最初から再開できる。 */
+    state.waveSnapshot = {
+      wave: n, endless: !!state.endless, cleared: !!state.cleared,
+      score: state.score, kills: state.kills,
+      player: JSON.parse(JSON.stringify(state.player))
+    };
+    shSetBanner(n >= TRUE_WAVE ? "👑 真なるボス あらわる！ WAVE " + n : (n === FINAL_WAVE && !state.endless ? "⚠️ 最終ボス接近！ WAVE " + n : (p.boss ? "⚠️ ボス接近！ WAVE " + n : "WAVE " + n)), n >= TRUE_WAVE ? 3.0 : (p.boss ? 2.2 : 1.5));
     if(p.boss && typeof gsSfx === "function") gsSfx("foul");
   }
   function shEnemyBase(type){
@@ -13049,10 +13121,15 @@ var shApi = (function(){
       if(state.wave >= TRUE_WAVE){
         /* WAVE100 では通常ボスの代わりに「真なるボス」になる。第1形態は
            わざと弱く・小さく始まり、倒されるたびに復活して大きく・強くなる。
-           姿は写真7枚からランダムで1枚選ぶ（選出は出現ごと）。 */
+           姿は写真6枚からランダムで1枚選ぶ（選出は出現ごと）。
+           holdTimer>0 の間は台詞演出中で無敵・無発射。phaseAge は第3形態の
+           苛烈化（時間経過分）の計測に使う。 */
         e.trueBoss = true;
         e.phase = 1;
         e.reviveTimer = 0;
+        e.holdTimer = 0;
+        e.phaseAge = 0;
+        e.escLevel = 0;
         e.r = SH_TRUE_PHASE_R[0];
         e.targetY = 112;
         e.maxHp = Math.max(1, Math.round(shBossMaxHp(TRUE_WAVE) * SH_TRUE_PHASE_HP[0]));
@@ -13194,6 +13271,24 @@ var shApi = (function(){
       info.short = "+300";
     }
     switch(type){
+      case "recover": {
+        /* 復帰アイテム（真なるボスのデバフ後に味方がばらまく専用）：
+           デバフ前の成長へ向けて、不足を複数ステップまとめて戻す */
+        var steps = state.recoverStepsPerItem || 3, didR = 0;
+        for(var rs = 0; rs < steps; rs++){ if(shRecoveryStepOnce(pl, state.preDebuff)) didR++; else break; }
+        state.itemsTaken++;
+        var leftR = shRecoveryDeficit();
+        if(leftR <= 0){
+          info.banner = "✨ ふっきアイテム！ ちからが もどってきた";
+          info.short = "ふっき！";
+        } else {
+          info.banner = "✨ ふっきアイテム！ ちからが もどってきた（あと " + Math.max(1, Math.ceil(leftR / Math.max(1, state.recoverStepsPerItem || 3))) + "個くらい）";
+          info.short = "ふっき！";
+        }
+        shShowUpgrade(info);
+        shCheckRecoveryDone();
+        return;
+      }
       case "power":
         info.from = pl.power;
         if(pl.power < pl.caps.power) pl.power++; else capBonus();
@@ -13371,6 +13466,7 @@ var shApi = (function(){
   }
   /* ===== クリア（WAVE30 最終ボス撃破）と無限モード ===== */
   function shSaveBest(){
+    if(state.testMode) return false; /* テストプレイでは記録を汚さない */
     var best = shBest();
     if(state.score > best){
       save.shooter.best = Math.floor(state.score);
@@ -13432,6 +13528,7 @@ var shApi = (function(){
     if(state.mode !== "clear") return;
     if(clearOverlay) clearOverlay.classList.add("sh-hidden");
     state.mode = "over";
+    state.continueOk = false;
     shSaveBest();
     if(overTitleEl) overTitleEl.textContent = "クリア！ 🎉";
     finalScoreEl.textContent = fmtFull(state.score);
@@ -13447,6 +13544,7 @@ var shApi = (function(){
   function shFinishRun(){
     if(state.mode !== "paused" || !state.endless || state.finishedRun) return false;
     state.finishedRun = true;
+    state.continueOk = false;
     state.mode = "over";
     pointer.active = false;
     shStopLoop();
@@ -13586,6 +13684,9 @@ var shApi = (function(){
       if(state.bossGone) shCoop.appliedPartner[key] = Math.max(shCoop.appliedPartner[key] || 0, pb.dmg || 0);
       return;
     }
+    /* 真なるボスの台詞演出中（無敵）は相方のダメージも保留する：
+       appliedPartner を進めないので、演出が終われば差分がそのまま適用される */
+    if(boss.trueBoss && ((boss.holdTimer || 0) > 0 || state.trueScript)) return;
     var applied = shCoop.appliedPartner[key] || 0;
     var delta = (pb.dmg || 0) - applied;
     if(delta <= 0) return;
@@ -13865,17 +13966,26 @@ var shApi = (function(){
     /* 真なるボスは形態で苛烈さが上がる：第1形態は通常ボス並みに抑え、
        第2形態から渦巻き弾と緩急リングが加わり、最終形態は各パターンに
        狙い撃ち高速弾を重ねる複合攻撃になる。ただしリングには必ず逃げ道の
-       隙間を1か所あけ、敵弾の全体上限（MAX_ENEMY_BULLETS）は従来通り守る。 */
+       隙間を1か所あけ、敵弾の全体上限（MAX_ENEMY_BULLETS）は従来通り守る。
+       第3形態は戦闘中に段階的に苛烈化する（esc：弾数・弾速が増す）。
+       デバフ後の復帰中は calm で弾数・弾速を落とし、追加の狙い撃ちを止める。 */
+    var calm = tb && state.recovering;
+    var esc = tb ? shTrueEsc(e) : 0;
+    var spdMul = calm ? 0.8 : (1 + esc * 0.08);
     var mode = Math.floor(e.age / 3.2) % ((tb && ph >= 2) ? 4 : 3);
     if(mode === 0){
       /* 扇状スプレッド（最終形態は狙い撃ち高速弾を重ねる） */
       var cnt = tb ? (ph === 1 ? 3 : (ph === 2 ? 7 : 9)) : (state.wave >= 10 ? 5 : 3);
-      shEnemyShoot(e, cnt, 0.20, tb && ph === 3 ? 1.12 : (tb ? 1.05 : 1.0));
-      if(tb && ph === 3) shEnemyShoot(e, 1, 0, 1.38);
+      if(tb && ph === 3) cnt += esc;
+      if(calm) cnt = Math.max(1, Math.round(cnt * 0.6));
+      shEnemyShoot(e, cnt, 0.20, (tb && ph === 3 ? 1.12 : (tb ? 1.05 : 1.0)) * spdMul);
+      if(tb && ph === 3 && !calm) shEnemyShoot(e, 1, 0, 1.38);
     } else if(mode === 1){
       /* 全方位リング：真なるボスは弾速の速い/遅いを交互にして緩急をつけ、
          ゆっくり回る隙間を必ず残す（回避可能な弾幕にするための決まり）。 */
       var n = tb ? (ph === 1 ? 10 : (ph === 2 ? 16 : 22)) : (state.wave >= 10 ? 12 : 9);
+      if(tb && ph === 3) n += esc * 3;
+      if(calm) n = Math.max(6, Math.round(n * 0.6));
       var gap = e.age * 0.45;
       for(var i = 0; i < n; i++){
         if(state.enemyBullets.length >= MAX_ENEMY_BULLETS) break;
@@ -13884,35 +13994,212 @@ var shApi = (function(){
           var da = Math.atan2(Math.sin(a - gap), Math.cos(a - gap));
           if(Math.abs(da) < 0.38) continue;
         }
-        var sp = p.bulletSpeed * 0.82 * (tb ? (i % 2 === 0 ? 1.12 : 0.78) : 1);
+        var sp = p.bulletSpeed * 0.82 * (tb ? (i % 2 === 0 ? 1.12 : 0.78) : 1) * (tb ? spdMul : 1);
         state.enemyBullets.push({ x: e.x + Math.cos(a) * 34, y: e.y + Math.sin(a) * 22, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 5 });
       }
-      if(tb && ph === 3) shEnemyShoot(e, 1, 0, 1.30);
+      if(tb && ph === 3 && !calm) shEnemyShoot(e, 1, 0, 1.30);
     } else if(mode === 2){
       /* 狙い撃ち：速い弾と遅い弾の緩急ペア＋形態で扇の連射が増える */
-      shEnemyShoot(e, 1, 0, tb ? 1.35 : 1.12);
-      shEnemyShoot(e, 1, 0, tb ? 0.85 : 0.92);
-      if(tb && ph >= 2) shEnemyShoot(e, 3, 0.30, 1.0);
-      if(tb && ph >= 3) shEnemyShoot(e, 5, 0.36, 0.95);
+      shEnemyShoot(e, 1, 0, (tb ? 1.35 : 1.12) * (tb ? spdMul : 1));
+      shEnemyShoot(e, 1, 0, (tb ? 0.85 : 0.92) * (tb ? spdMul : 1));
+      if(tb && ph >= 2) shEnemyShoot(e, calm ? 2 : 3, 0.30, 1.0 * spdMul);
+      if(tb && ph >= 3 && !calm) shEnemyShoot(e, 5 + esc, 0.36, 0.95);
     } else {
       /* 真なるボス第2形態以降：渦巻き弾（最終形態は5方向＋狙い撃ち） */
-      var arms = ph >= 3 ? 5 : 4;
+      var arms = ph >= 3 ? (esc >= 3 ? 6 : 5) : 4;
+      if(calm) arms = 3;
       for(var s2 = 0; s2 < arms; s2++){
         if(state.enemyBullets.length >= MAX_ENEMY_BULLETS) break;
         var a2 = e.age * 2.6 + s2 * (Math.PI * 2 / arms);
-        var sp2 = p.bulletSpeed * 0.88;
+        var sp2 = p.bulletSpeed * 0.88 * spdMul;
         state.enemyBullets.push({ x: e.x + Math.cos(a2) * 44, y: e.y + Math.sin(a2) * 30, vx: Math.cos(a2) * sp2, vy: Math.sin(a2) * sp2, r: 5 });
       }
-      if(ph >= 3) shEnemyShoot(e, 1, 0, 1.25);
+      if(ph >= 3 && !calm) shEnemyShoot(e, 1, 0, 1.25);
     }
+  }
+  /* 第3形態の苛烈化段階（0〜3）：HPが減るほど／時間が経つほど上がる。
+     復帰中（デバフ後、元の強さに戻るまで）は 0 に固定して攻撃を弱める。 */
+  function shTrueEsc(e){
+    if(!e || !e.trueBoss || (e.phase || 1) < SH_TRUE_PHASES) return 0;
+    if(state.recovering) return 0;
+    var frac = e.maxHp > 0 ? e.hp / e.maxHp : 1;
+    var esc = 0;
+    if(frac < 0.75) esc = 1;
+    if(frac < 0.5) esc = 2;
+    if(frac < 0.25) esc = 3;
+    var tEsc = Math.min(2, Math.floor((e.phaseAge || 0) / 40));
+    return Math.min(3, Math.max(esc, tEsc));
+  }
+  function shFindTrueBoss(){
+    for(var i = 0; i < state.enemies.length; i++){
+      var e = state.enemies[i];
+      if(e && e.type === "boss" && e.trueBoss && !e.dead) return e;
+    }
+    return null;
+  }
+  /* 真なるボスの台詞スクリプト開始：ボスは無敵になり、弾も撃たない。
+     line1（第1形態）→ 通常復活のみ。line2（第2形態）→ デバフ＋味方支援へ。 */
+  function shStartTrueScript(e, stage){
+    state.trueScript = { stage: stage, timer: 2.4 };
+    e.holdTimer = 2.4;
+    state.enemyBullets = [];
+    state.speech = { text: stage === "line1" ? "なかなか やるな。だが…" : "このままでは おわらんぞ…！", timer: 2.4 };
+    state.shake = Math.max(state.shake, 8);
+    if(typeof gsSfx === "function") gsSfx("foul");
+  }
+  function shUpdateTrueScript(dt){
+    var sc = state.trueScript;
+    if(!sc) return;
+    if(sc.stage === "ally"){
+      /* 味方の滞在が終わる（state.ally が消える）まで待つ */
+      if(!state.ally) state.trueScript = null;
+      return;
+    }
+    var e = shFindTrueBoss();
+    if(!e){ state.trueScript = null; state.speech = null; return; }
+    sc.timer -= dt;
+    if(sc.timer > 0) return;
+    if(sc.stage === "line1"){
+      e.trueLine1Done = true;
+      e.holdTimer = 0;
+      state.trueScript = null;
+      shTrueAdvancePhase(e);
+    } else if(sc.stage === "line2"){
+      e.trueDebuffDone = true;
+      shApplyTrueDebuff();
+      e.holdTimer = 0;
+      state.trueScript = null;
+      if(shTrueAdvancePhase(e)){
+        e.age = 0; /* 最終形態には新しい制限時間を持たせる */
+        shStartAlly();
+        state.trueScript = { stage: "ally", timer: 0 };
+      } else {
+        shKillEnemy(e, true);
+      }
+    }
+  }
+  /* 強制デバフ：その run の成長を全て初期状態に戻す（回避不可）。
+     デバフ前の状態は state.preDebuff に保持し、復帰アイテムの不足計算に使う。 */
+  function shApplyTrueDebuff(){
+    var pl = state.player;
+    state.preDebuff = JSON.parse(JSON.stringify(pl));
+    var keepX = pl.x, keepY = pl.y;
+    var fresh = shDefaultPlayer();
+    fresh.x = keepX; fresh.y = keepY; fresh.tx = keepX; fresh.ty = keepY;
+    fresh.invuln = 3;
+    state.player = fresh;
+    state.recovering = true;
+    state.recoverTimer = 0;
+    state.enemyBullets = [];
+    state.darkTimer = 1.5;
+    state.shake = Math.max(state.shake, 20);
+    state.flash = 0.5;
+    /* 復帰アイテムの量と1個あたりの効きを、不足ステップ数から決める。
+       ばらまき個数/回は初期値で固定する（残数で割ると終盤に細って、
+       味方の滞在時間内に まき切れなくなるため） */
+    var deficit = shRecoveryDeficit();
+    var items = Math.max(8, Math.min(30, Math.ceil(deficit / 3)));
+    state.recoverStepsPerItem = Math.max(2, Math.ceil(deficit / Math.max(1, items)));
+    state.recoverItemsLeft = items;
+    state.recoverPerSpawn = Math.max(2, Math.ceil(items / 9));
+    shAddParticles(keepX, keepY, "#7b2cbf", 60, 220);
+    shAddParticles(keepX, keepY, "#111827", 40, 160);
+    shAddFloater(keepX, keepY - 30, "ちからが ぜんぶ うばわれた…！", "#c77dff");
+    shSetMessage("ボスの さいごの あがき！ そだてた ちからが ぜんぶ きえた…！", 3.6);
+    if(typeof gsSfx === "function") gsSfx("boom");
+    shRenderHud(true);
+  }
+  /* 復帰の1ステップ：不足している成長を優先順に1つだけ戻す。
+     上限→レベル→最大HP→特殊強化の記録、の順で不足を埋める。 */
+  function shRecoveryStepOnce(pl, tgt){
+    if(!pl || !tgt) return false;
+    var keys = ["power", "rapid", "damage", "magnet", "options"], k, i;
+    if(pl.missileCap === 0 && tgt.missileCap > 0){
+      pl.missileCap = Math.min(5, tgt.missileCap);
+      pl.missile = Math.max(pl.missile, Math.min(1, tgt.missile));
+      return true;
+    }
+    for(i = 0; i < keys.length; i++){ k = keys[i]; if(pl.caps[k] < tgt.caps[k]){ pl.caps[k]++; return true; } }
+    if(pl.missileCap < tgt.missileCap){ pl.missileCap++; return true; }
+    if(pl.shieldRegenCap < tgt.shieldRegenCap){ pl.shieldRegenCap++; return true; }
+    if(pl.hpCap < tgt.hpCap){ pl.hpCap++; return true; }
+    for(i = 0; i < keys.length; i++){ k = keys[i]; if(pl[k] < Math.min(tgt[k], pl.caps[k])){ pl[k]++; return true; } }
+    if(pl.missile < Math.min(tgt.missile, pl.missileCap)){ pl.missile++; return true; }
+    if(pl.shieldRegen < Math.min(tgt.shieldRegen, pl.shieldRegenCap)){ pl.shieldRegen++; return true; }
+    if(pl.dronePower < tgt.dronePower){ pl.dronePower++; return true; }
+    if(pl.maxHp < tgt.maxHp){ pl.maxHp++; pl.hp = Math.min(pl.maxHp, pl.hp + 1); return true; }
+    if(pl.picks.limitBreak !== tgt.picks.limitBreak || pl.picks.missile !== tgt.picks.missile || pl.picks.defense !== tgt.picks.defense || pl.picks.drone !== tgt.picks.drone){
+      pl.picks = JSON.parse(JSON.stringify(tgt.picks));
+      return true;
+    }
+    return false;
+  }
+  /* デバフ前との差分（復帰ステップ数）。シミュレーションで正確に数える */
+  function shRecoveryDeficit(){
+    if(!state.preDebuff) return 0;
+    var sim = JSON.parse(JSON.stringify(state.player));
+    var n = 0;
+    while(n < 3000 && shRecoveryStepOnce(sim, state.preDebuff)) n++;
+    return n;
+  }
+  function shCheckRecoveryDone(){
+    if(!state.recovering || !state.preDebuff) return;
+    if(shRecoveryDeficit() > 0) return;
+    state.recovering = false;
+    state.player.hp = state.player.maxHp;
+    shSetBanner("✨ ちからが ぜんぶ もどった！", 2.4);
+    shSetMessage("ボスが ほんきに なった…！ きを つけて！", 3.0);
+    if(typeof gsSfx === "function") gsSfx("powerup");
+    shRenderHud(true);
+  }
+  /* 味方の登場：写真を1枚選び、復帰アイテムを大量にばらまいて退場する */
+  function shStartAlly(){
+    state.ally = {
+      imgIdx: shAllyImgPick(), t: 0, x: -70, y: 150,
+      spawnTimer: 0.25, bonusTimer: 1.0, bonusCount: 0,
+      line: "まかせて！ アイテムを まくよ！", lineTimer: 2.2, cheerDone: false
+    };
+    shSetBanner("✨ みかたが きた！", 2.0);
+  }
+  function shUpdateAlly(dt){
+    var a = state.ally;
+    if(!a) return;
+    a.t += dt;
+    if(a.lineTimer > 0) a.lineTimer -= dt;
+    if(a.t < 0.6) a.x = -70 + (a.t / 0.6) * 126;
+    else if(a.t > 3.9) a.x = 56 - ((a.t - 3.9) / 0.6) * 126;
+    else a.x = 56;
+    a.spawnTimer -= dt;
+    if(a.spawnTimer <= 0 && a.t < 4.2){
+      a.spawnTimer = 0.30;
+      if(state.recoverItemsLeft > 0){
+        var per = state.recoverPerSpawn || 2;
+        for(var i = 0; i < per && state.recoverItemsLeft > 0; i++){
+          state.recoverItemsLeft--;
+          state.items.push({ type: "recover", x: 36 + Math.random() * (W - 72), y: 46 + Math.random() * 90, vy: 74, r: 15, age: 0, t: Math.random() * 2 });
+        }
+      }
+    }
+    a.bonusTimer -= dt;
+    if(a.bonusTimer <= 0 && a.t < 3.6 && a.bonusCount < 3){
+      a.bonusTimer = 1.15;
+      a.bonusCount++;
+      state.items.push({ type: a.bonusCount % 2 === 1 ? "life" : "shield", x: 50 + Math.random() * (W - 100), y: 50 + Math.random() * 70, vy: 74, r: 14, age: 0, t: 0 });
+    }
+    if(!a.cheerDone && a.t > 1.6){
+      a.cheerDone = true;
+      a.line = SH_ALLY_LINES[Math.floor(Math.random() * SH_ALLY_LINES.length)];
+      a.lineTimer = 2.0;
+    }
+    if(a.t >= 4.5) state.ally = null;
   }
   /* 真なるボスの形態遷移：HPが尽きても最終形態までは死なずに「復活」する。
      復活の瞬間に敵弾を全消去し、自機に短い無敵（立て直しの猶予）を与え、
      ボス自身も演出中は無敵。姿（当たり判定＝大きさ）も形態ごとに大きくなる。
-     本当に倒れた場合は false を返し、呼び出し側が shKillEnemy する。 */
-  function shBossPhaseDown(e){
-    if(!e || !e.trueBoss || e.dead) return false;
-    if((e.phase || 1) >= SH_TRUE_PHASES) return false;
+     本当に倒れた場合は false を返し、呼び出し側が shKillEnemy する。
+     台詞・デバフの演出は shBossPhaseDown 側のスクリプトが先に処理し、
+     ここは「次の形態への復活」そのものを担う。 */
+  function shTrueAdvancePhase(e){
     var firstDown = e.phase || 1;
     /* 超過ダメージは次の形態へ持ち越す（協力プレイで大きなダメージチャンクが
        届いても、形態を飛ばして正しく削れるように）。最終形態でも削り切って
@@ -13929,6 +14216,8 @@ var shApi = (function(){
     e.targetY = e.phase >= SH_TRUE_PHASES ? 132 : 122;
     e.reviveTimer = 2.0;
     e.fireTimer = 1.2;
+    e.phaseAge = 0;
+    e.escLevel = 0;
     state.enemyBullets = [];
     var pl = state.player;
     pl.invuln = Math.max(pl.invuln, 2.5);
@@ -13937,11 +14226,24 @@ var shApi = (function(){
     shAddParticles(e.x, e.y, "#ffd93d", 80, 250);
     shAddParticles(e.x, e.y, "#ff006e", 45, 190);
     shAddFloater(e.x, e.y - 10, "👑 第" + firstDown + "形態を たおした！ +5000", "#ffd93d");
-    shSetBanner(e.phase >= SH_TRUE_PHASES ? "👑 真なるボス 最終形態！" : "👑 真なるボス 復活！ 第" + e.phase + "形態", 2.4);
-    shSetMessage("まだ終わっていない…！ 真なるボスが 復活した！", 3.2);
+    shSetBanner(e.phase >= SH_TRUE_PHASES ? "👑 真なるボス ふっかつ！ さいごの すがた" : "👑 真なるボス ふっかつ！ 第" + e.phase + "形態", 2.4);
+    shSetMessage("まだ おわってない…！ 真なるボスが ふっかつした！", 3.2);
     if(typeof gsSfx === "function") gsSfx("foul");
     shRenderHud(true);
     return true;
+  }
+  /* 形態が落ちた時の入口：第1形態は台詞→通常復活、第2形態は台詞→デバフ
+     →復活→味方支援、という演出スクリプトを先に挟む。スクリプト中
+     （holdTimer>0）は無敵で、ここでは「死んでいない」として扱う。 */
+  function shBossPhaseDown(e){
+    if(!e || !e.trueBoss || e.dead) return false;
+    if((e.phase || 1) >= SH_TRUE_PHASES) return false;
+    if((e.holdTimer || 0) > 0) return true;
+    if(!state.trueScript){
+      if((e.phase || 1) === 1 && !e.trueLine1Done){ shStartTrueScript(e, "line1"); return true; }
+      if((e.phase || 1) === 2 && !e.trueDebuffDone){ shStartTrueScript(e, "line2"); return true; }
+    }
+    return shTrueAdvancePhase(e);
   }
   function shKillEnemy(e, award){
     e.dead = true;
@@ -13979,9 +14281,47 @@ var shApi = (function(){
       if(typeof gsSfx === "function") gsSfx(e.type === "tank" ? "boom" : "place");
     }
   }
+  /* コンティニューボタンの表示条件：通常のゲームオーバー時だけ。
+     協力プレイ中は相方の復活支援の仕組みを使うので出さない。
+     「🏁 おわる」で終えた結果画面（finishedRun）にも出さない。 */
+  function shRefreshContinueBtn(){
+    var btn = $("sh-continue-btn"), note = $("sh-continue-note");
+    var show = !!(state.continueOk && state.waveSnapshot && !shCoop.active);
+    if(btn) btn.style.display = show ? "" : "none";
+    if(note) note.style.display = show ? "" : "none";
+  }
+  /* コンティニュー：そのウェーブ開始時点のスナップショットから再開する。
+     成長・スコア・撃破数はウェーブ開始時点のまま。回数制限なし（子ども向け）。
+     真なるボス戦ならボス戦開始時点＝デバフ前の成長状態で再開できる。 */
+  function shContinue(){
+    if(state.mode !== "over" || !state.continueOk || !state.waveSnapshot) return false;
+    if(shCoop.active) return false;
+    var snap = state.waveSnapshot;
+    state.score = snap.score;
+    state.kills = snap.kills;
+    state.endless = !!snap.endless;
+    state.cleared = !!snap.cleared;
+    state.player = JSON.parse(JSON.stringify(snap.player));
+    state.player.invuln = Math.max(state.player.invuln, 2);
+    state.enemies = []; state.bullets = []; state.enemyBullets = []; state.items = []; state.particles = []; state.floaters = [];
+    state.overAt = 0;
+    state.pendingChoice = false; state.currentChoices = null;
+    state.finalBossKilled = false; state.trueBossKilled = false; state.finishedRun = false;
+    state.trueScript = null; state.speech = null; state.ally = null;
+    state.preDebuff = null; state.recovering = false; state.recoverTimer = 0; state.recoverItemsLeft = 0;
+    state.darkTimer = 0;
+    shShowOverlays(null);
+    state.mode = "playing";
+    shStartWave(snap.wave);
+    shSetBanner("▶️ コンティニュー！ WAVE " + snap.wave, 1.8);
+    shRenderHud(true);
+    shStartLoop();
+    return true;
+  }
   function shGameOver(){
     if(state.mode !== "playing") return;
     state.mode = "over";
+    state.continueOk = true;
     state.player.hp = 0;
     state.overAt = Date.now();
     /* 協力中は、相方がすぐ復活支援を送れるよう、ゲームオーバーを即ポーリングで伝える */
@@ -13997,6 +14337,7 @@ var shApi = (function(){
     startOverlay.classList.add("sh-hidden");
     pauseOverlay.classList.add("sh-hidden");
     overOverlay.classList.remove("sh-hidden");
+    shRefreshContinueBtn();
     if(typeof gsSfx === "function") gsSfx("boom");
     shRenderHud(true);
   }
@@ -14047,15 +14388,37 @@ var shApi = (function(){
         e.x = e.baseX + Math.sin(e.age * 0.9 + e.phase) * 13;
       } else if(e.type === "boss"){
         if(e.reviveTimer > 0) e.reviveTimer = Math.max(0, e.reviveTimer - dt);
+        if((e.holdTimer || 0) > 0) e.holdTimer = Math.max(0, e.holdTimer - dt);
+        if(e.trueBoss){
+          e.phaseAge = (e.phaseAge || 0) + dt;
+          /* 第3形態の苛烈化が一段上がったら知らせる（復帰中は上がらない） */
+          var escNow = shTrueEsc(e);
+          if(escNow > (e.escLevel || 0)){
+            e.escLevel = escNow;
+            shAddFloater(e.x, e.y + e.r + 14, "ボスの こうげきが はげしく なってきた…！", "#fda4af");
+            if(typeof gsSfx === "function") gsSfx("foul");
+          }
+        }
         if(e.y < e.targetY) e.y += e.vy * dt;
         else e.x = W / 2 + Math.sin(e.age * 0.55) * 104;
-        if(e.age > 75 && !e.dead){
+        if(e.age > 75 && !e.dead && !state.trueScript && !(e.holdTimer > 0)){
           /* 長引くと退散する詰み防止は真なるボスも同じ。ただし真なるボスが
-             逃げた場合は進まず、WAVE100 に再挑戦になる（shUpdate の遷移側）。 */
+             逃げた場合は進まず、WAVE100 に再挑戦になる（shUpdate の遷移側）。
+             台詞演出中は退散しない。復帰中に逃げたら、デバフ前の成長に戻して
+             演出状態を片付ける（ウェーブ再開時のスナップショットを汚さない）。 */
           e.dead = true;
           state.bossGone = true;
+          if(e.trueBoss && state.recovering && state.preDebuff){
+            var kept = { x: state.player.x, y: state.player.y, tx: state.player.tx, ty: state.player.ty };
+            state.player = JSON.parse(JSON.stringify(state.preDebuff));
+            state.player.x = kept.x; state.player.y = kept.y; state.player.tx = kept.tx; state.player.ty = kept.ty;
+            state.recovering = false;
+            state.preDebuff = null;
+            state.ally = null;
+            shRenderHud(true);
+          }
           shAddFloater(e.x, e.y, e.trueBoss ? "真なるボスが にげた…" : "ボスが にげた…", "#dbeafe");
-          shSetMessage(e.trueBoss ? "真なるボスは にげた… WAVE 100に 再挑戦だよ！" : "ボスは にげたけど、つぎへ 進めるよ", 2.6);
+          shSetMessage(e.trueBoss ? "真なるボスは にげた… WAVE 100に もういちど ちょうせん だよ！" : "ボスは にげたけど、つぎへ 進めるよ", 2.6);
         }
       }
       e.x = shClamp(e.x, e.r - 6, W - e.r + 6);
@@ -14075,12 +14438,18 @@ var shApi = (function(){
             shEnemyShoot(e, cntT, 0.24, 0.94 + 0.05 * (tierT - 1));
             e.fireTimer = Math.max(1.55, 3.1 * p.fireMul * (1 - 0.09 * (tierT - 1))) + Math.random() * 0.6;
           } else if(e.type === "boss"){
-            if(e.reviveTimer > 0){
-              /* 復活演出中は撃たない（プレイヤーの立て直しの猶予） */
+            if(e.reviveTimer > 0 || (e.holdTimer || 0) > 0){
+              /* 復活演出中・台詞演出中は撃たない（プレイヤーの立て直しの猶予） */
               e.fireTimer = 0.9;
             } else {
               shBossShoot(e);
-              e.fireTimer = Math.max(1.15, 1.75 * p.fireMul * (e.trueBoss ? SH_TRUE_FIRE_MUL[(e.phase || 1) - 1] : 1));
+              var tbMul = 1;
+              if(e.trueBoss){
+                tbMul = SH_TRUE_FIRE_MUL[(e.phase || 1) - 1];
+                if(state.recovering) tbMul *= 1.6; /* 復帰中は発射間隔をゆるめる */
+                else if((e.phase || 1) >= SH_TRUE_PHASES) tbMul *= (1 - 0.09 * shTrueEsc(e)); /* 苛烈化で間隔が縮む */
+              }
+              e.fireTimer = Math.max(0.8, 1.75 * p.fireMul * tbMul);
             }
           } else if(e.type === "basic" && state.wave >= 2){
             shEnemyShoot(e, 1, 0, 0.92);
@@ -14105,7 +14474,7 @@ var shApi = (function(){
       for(ei = 0; ei < state.enemies.length; ei++){
         var e = state.enemies[ei];
         if(e.dead) continue;
-        if(e.reviveTimer > 0) continue; /* 復活演出中の真なるボスは無敵（弾は素通り） */
+        if(e.reviveTimer > 0 || (e.holdTimer || 0) > 0) continue; /* 復活・台詞演出中の真なるボスは無敵（弾は素通り） */
         var rr = e.r + b.r;
         if(shDist2(b.x, b.y, e.x, e.y) < rr * rr){
           state.bullets.splice(bi, 1);
@@ -14135,7 +14504,7 @@ var shApi = (function(){
     if(pl.invuln <= 0 && state.mode === "playing"){
       for(ei = 0; ei < state.enemies.length; ei++){
         var en = state.enemies[ei];
-        if(en.reviveTimer > 0) continue; /* 復活演出中は接触も無効 */
+        if(en.reviveTimer > 0 || (en.holdTimer || 0) > 0) continue; /* 復活・台詞演出中は接触も無効 */
         var contactR = 7 + en.r * 0.62;
         if(shDist2(en.x, en.y, pl.x, pl.y) < contactR * contactR){
           if(en.type !== "boss") shKillEnemy(en, false);
@@ -14177,6 +14546,22 @@ var shApi = (function(){
     if(state.messageTimer > 0) state.messageTimer = Math.max(0, state.messageTimer - dt);
     if(state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
     if(state.flash > 0) state.flash = Math.max(0, state.flash - dt);
+    if(state.darkTimer > 0) state.darkTimer = Math.max(0, state.darkTimer - dt);
+    /* 真なるボスの台詞・デバフ・味方支援の演出スクリプトと復帰管理 */
+    if(state.speech && state.speech.timer > 0){
+      state.speech.timer = Math.max(0, state.speech.timer - dt);
+      if(state.speech.timer <= 0) state.speech = null;
+    }
+    if(state.trueScript) shUpdateTrueScript(dt);
+    if(state.ally) shUpdateAlly(dt);
+    if(state.recovering){
+      state.recoverTimer += dt;
+      if(state.recoverTimer > 60){
+        /* 安全弁：60秒経ったら復帰途中でもボスは本気に戻る */
+        state.recovering = false;
+        shSetMessage("ボスが ほんきに なった…！", 2.6);
+      }
+    }
 
     var kvx = 0, kvy = 0;
     if(keys.ArrowLeft || keys.KeyA) kvx -= 1;
@@ -14278,7 +14663,13 @@ var shApi = (function(){
       it.age += dt;
       var magnetR = pl.magnet > 0 ? 52 + pl.magnet * 46 : 0;
       var d2 = shDist2(it.x, it.y, pl.x, pl.y);
-      if(magnetR && d2 < magnetR * magnetR){
+      if(it.type === "recover"){
+        /* 復帰アイテムは磁石の強さに関係なく自機へ強く引き寄せられる
+           （デバフで磁石も初期化されているため。確実に回収させる） */
+        var rdx = pl.x - it.x, rdy = pl.y - it.y, rdd = Math.sqrt(rdx * rdx + rdy * rdy) || 1;
+        it.x += rdx / rdd * 460 * dt;
+        it.y += rdy / rdd * 460 * dt;
+      } else if(magnetR && d2 < magnetR * magnetR){
         it.magnetized = true;
         var dx = pl.x - it.x, dy = pl.y - it.y, dd = Math.sqrt(dx * dx + dy * dy) || 1;
         var pull = 250 + pl.magnet * 55;
@@ -14287,7 +14678,7 @@ var shApi = (function(){
       } else {
         it.y += it.vy * dt;
       }
-      if(it.y > H + 30) state.items.splice(i, 1);
+      if(it.y > H + 30 && it.type !== "recover") state.items.splice(i, 1);
     }
     shUpdateCollisions();
     for(i = state.particles.length - 1; i >= 0; i--){
@@ -14313,7 +14704,7 @@ var shApi = (function(){
   function shRenderHud(force){
     scoreEl.textContent = "スコア " + fmtFull(state.score);
     bestEl.textContent = "ベスト " + fmtFull(Math.max(shBest(), state.score));
-    waveEl.textContent = state.endless ? "WAVE " + state.wave + " / " + TRUE_WAVE + " ♾️" : "WAVE " + state.wave + " / " + FINAL_WAVE;
+    waveEl.textContent = (state.endless ? "WAVE " + state.wave + " / " + TRUE_WAVE + " ♾️" : "WAVE " + state.wave + " / " + FINAL_WAVE) + (state.testMode ? " 🧪テスト中" : "");
     var pl = state.player;
     /* HPは数値表示（❤️ × 現在値 / 最大値）。最大HPが伸びてもハートを並べない */
     hpEl.textContent = "❤️ × " + Math.max(0, pl.hp) + " / " + pl.maxHp;
@@ -14435,6 +14826,62 @@ var shApi = (function(){
   /* 真なるボスの描画：選ばれた写真を大きく表示し、金と紫のオーラリングと
      金の枠で「ボスらしさ」を足す。写真が読み込めていない／失敗した場合は、
      黒×赤×金の大型ベクターボスにフォールバックする。ctx は敵中心に平行移動済み。 */
+  /* 台詞吹き出し（ボス・味方共通）：(x, yBottom) の上に白い吹き出しを描く */
+  function shDrawBubble(x, yBottom, text){
+    ctx.save();
+    ctx.font = "700 14px sans-serif";
+    var tw = 120;
+    try{ tw = ctx.measureText(text).width; }catch(e){}
+    var bw = tw + 24, bh = 32;
+    var bx = shClamp(x - bw / 2, 6, W - bw - 6);
+    var by = Math.max(52, yBottom - bh);
+    ctx.fillStyle = "rgba(255,255,255,.96)";
+    ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
+    if(typeof ctx.roundRect === "function"){
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 10); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.fillRect(bx, by, bw, bh); ctx.strokeRect(bx, by, bw, bh);
+    }
+    ctx.beginPath();
+    ctx.moveTo(x - 6, by + bh - 1); ctx.lineTo(x + 6, by + bh - 1); ctx.lineTo(x, by + bh + 9); ctx.closePath();
+    ctx.fillStyle = "rgba(255,255,255,.96)"; ctx.fill();
+    ctx.fillStyle = "#1e293b"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(text, bx + bw / 2, by + bh / 2 + 1);
+    ctx.restore();
+  }
+  /* 味方キャラクターの描画：写真を丸く切り抜いて金の輪で囲む。
+     読み込めていない／失敗した場合はピンクの丸＋✨でフォールバックする。 */
+  function shDrawAlly(){
+    var a = state.ally;
+    if(!a) return;
+    var x = a.x, y = a.y, r = 34;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,217,61,.35)"; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+    var rec = (typeof a.imgIdx === "number" && a.imgIdx >= 0) ? shEnsureAllyImg(a.imgIdx) : null;
+    var drawn = false;
+    if(rec && rec.ok && rec.img){
+      var iw = rec.img.naturalWidth || rec.img.width || 0, ih = rec.img.naturalHeight || rec.img.height || 0;
+      if(iw > 0 && ih > 0){
+        var side = Math.min(iw, ih);
+        try{ ctx.drawImage(rec.img, (iw - side) / 2, (ih - side) / 2, side, side, x - r, y - r, r * 2, r * 2); drawn = true; }catch(e){}
+      }
+    }
+    if(!drawn){
+      ctx.fillStyle = "#ffd6e0"; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      ctx.fillStyle = "#e75480"; ctx.font = "900 26px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("✨", x, y + 1);
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = "#ffd93d"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "#ffd93d"; ctx.font = "900 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("みかた", x, y + r + 12);
+    ctx.restore();
+    if(a.lineTimer > 0 && a.line) shDrawBubble(x + 30, y - r - 8, a.line);
+  }
   function shDrawTrueBoss(e){
     var pulse = 1 + Math.sin(state.time * 2.4) * 0.03;
     var d = e.r * 2 * pulse;
@@ -14611,6 +15058,17 @@ var shApi = (function(){
       ctx.fillStyle = "rgba(255,0,40," + Math.min(0.22, state.flash * 0.55) + ")";
       ctx.fillRect(0, 0, W, H);
     }
+    /* デバフ直後の暗転（絶望感の演出）：紫がかった暗さが短時間かぶさる */
+    if(state.darkTimer > 0){
+      ctx.fillStyle = "rgba(10,0,30," + Math.min(0.6, state.darkTimer * 0.55) + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
+    /* 味方キャラクター（デバフ後の支援イベント中だけ登場） */
+    if(state.ally) shDrawAlly();
+    /* 真なるボスの台詞吹き出し */
+    if(state.speech && state.speech.timer > 0 && boss){
+      shDrawBubble(boss.x, boss.y - boss.r - 16, state.speech.text);
+    }
     if(state.player.hp <= 2 && state.mode === "playing"){
       ctx.strokeStyle = "rgba(255,40,70," + (0.35 + Math.sin(state.time * 6) * 0.18) + ")";
       ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8);
@@ -14644,6 +15102,7 @@ var shApi = (function(){
     startOverlay.classList.toggle("sh-hidden", which !== "start");
     pauseOverlay.classList.toggle("sh-hidden", which !== "pause");
     overOverlay.classList.toggle("sh-hidden", which !== "over");
+    if(which === "over") shRefreshContinueBtn();
     /* 一時停止メニューの「🏁 おわる」は無限モード中だけ出す（自分の意思で結果画面へ行く導線） */
     var pauseFinishBtn = $("sh-pause-finish-btn");
     if(pauseFinishBtn) pauseFinishBtn.style.display = (which === "pause" && state.endless && !state.finishedRun) ? "" : "none";
@@ -14666,6 +15125,38 @@ var shApi = (function(){
     shRenderHud(true);
     shDraw();
     shStartLoop();
+  }
+  /* ===== テストプレイ：最大強化で WAVE100 真なるボス戦から直接開始 =====
+     マスターが真ボス戦の演出（デバフ→味方支援→復帰→第3形態の苛烈化）を
+     一通り確認するための導線。ベストスコア・真クリア記録は保存しない
+     （shSaveBest / shRecordTrueClear 側で testMode を見て止めている）。
+     協力プレイ中は相方の戦況と混ざるので使えない。 */
+  function shStartTestBoss(){
+    if(shCoop.active){
+      shSetMessage("協力プレイ中は テストできないよ", 2.5);
+      return false;
+    }
+    shStartGame();
+    state.testMode = true;
+    state.endless = true;
+    state.cleared = true;
+    var pl = state.player;
+    /* 最大強化ビルド：特殊強化を各1回ずつ取得済みの上限で、レベルも上限まで */
+    pl.picks = { limitBreak: 1, missile: 1, defense: 1, drone: 1 };
+    pl.caps.power += 5; pl.caps.rapid += 5; pl.caps.damage += 5; pl.caps.options += 3;
+    pl.power = pl.caps.power; pl.rapid = pl.caps.rapid; pl.damage = pl.caps.damage;
+    pl.magnet = pl.caps.magnet; pl.options = pl.caps.options;
+    pl.missileCap = 5; pl.missile = 5;
+    pl.shieldRegenCap = 5; pl.shieldRegen = 5;
+    pl.dronePower = 2;
+    pl.hpCap += 5;
+    pl.maxHp = pl.hpCap; pl.hp = pl.maxHp;
+    pl.shield = pl.shieldMax;
+    shStartWave(TRUE_WAVE);
+    shSetBanner("🧪 テスト：真なるボス戦！", 2.6);
+    shRenderHud(true);
+    shDraw();
+    return true;
   }
   function shShowStart(){
     shStopLoop();
@@ -14766,6 +15257,8 @@ var shApi = (function(){
   document.addEventListener("visibilitychange", function(){ if(document.hidden) shPauseGame(true); });
   $("sh-start-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartGame(); });
   $("sh-retry-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartGame(); });
+  $("sh-continue-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shContinue(); });
+  $("sh-testboss-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartTestBoss(); });
   /* 画面下の「はじめから」は誤タップ防止のため確認モーダル経由（shRequestRestart）。
      一時停止メニュー内の「はじめから」は、すでに止まって選んでいるので従来通り即リスタート。 */
   $("sh-restart-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shRequestRestart(); });
@@ -14857,6 +15350,20 @@ var shApi = (function(){
       droneOffset: shDroneOffset,
       bossShoot: shBossShoot,
       phaseDown: shBossPhaseDown,
+      advancePhase: shTrueAdvancePhase,
+      startScript: shStartTrueScript,
+      applyDebuff: shApplyTrueDebuff,
+      recoveryDeficit: shRecoveryDeficit,
+      recoveryStep: shRecoveryStepOnce,
+      checkRecoveryDone: shCheckRecoveryDone,
+      startAlly: shStartAlly,
+      trueEsc: shTrueEsc,
+      findTrueBoss: shFindTrueBoss,
+      allyImgCount: function(){ return shAllyImgSrcs().length; },
+      pickAllyImg: shAllyImgPick,
+      doContinue: shContinue,
+      startTestBoss: shStartTestBoss,
+      refreshContinueBtn: shRefreshContinueBtn,
       openTrueClear: shOpenTrueClear,
       trueClears: shTrueClears,
       pickTrueImg: shTrueImgPick,
