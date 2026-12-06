@@ -29,6 +29,15 @@
   button:active{transform:scale(.96);}
   button:disabled{opacity:.45; cursor:default;}
   button:disabled:active{transform:none;}
+  /* ゲーム中のダブルタップや長押しで文字選択・コピーメニューが出ないようにする。
+     名前やコードの入力欄だけは、従来どおり入力・編集できるよう選択可に戻す */
+  body, .screen, .screen *{
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+  }
+  input[type="text"], input[type="tel"], input[type="number"], input[type="search"],
+  textarea, [contenteditable="true"]{
+    -webkit-user-select:text; user-select:text; -webkit-touch-callout:default;
+  }
   .wrap{max-width:640px; margin:0 auto; padding:14px 12px 40px;}
   .screen{display:none;}
   .screen.on{display:block;}
@@ -1912,6 +1921,7 @@
         <h4>👆 操作</h4>
         <ul>
           <li>スマホでは、ゲーム画面に 触れて 指を すべらせてね。自機は 指の動きに 合わせて 相対的に 動くので、指で 自機が 隠れにくいよ。</li>
+          <li>ゲーム画面を ぽんと タップすると 一時停止できるよ。指を すべらせる 移動とは 区別されるから、動かしている最中に 止まることは ないよ。</li>
           <li>パソコンでは マウスを 押しながら 動かすか、矢印キー／WASDでも 動かせるよ。Pキーや Escで 一時停止だよ。</li>
           <li>弾は 自動で 出つづけるから、移動と 回避に 集中してね。</li>
         </ul>
@@ -13353,7 +13363,11 @@ var shApi = (function(){
   var state = shNewState();
   var raf = null, lastTs = 0;
   var keys = {};
-  var pointer = { active: false, id: null, lastX: 0, lastY: 0 };
+  /* pointer.downX/downY/downAt/maxDist は「画面タップで一時停止」の判定用。
+     短時間（SH_TAP_MAX_MS 以内）でほぼ移動のないタップだけを一時停止とし、
+     指をすべらせるドラッグ移動とは区別する */
+  var pointer = { active: false, id: null, lastX: 0, lastY: 0, downX: 0, downY: 0, downAt: 0, maxDist: 0 };
+  var SH_TAP_MAX_MS = 300, SH_TAP_MAX_DIST = 14;
   var stars = [];
   for(var si = 0; si < 95; si++){
     stars.push({ x: Math.random() * W, y: Math.random() * H, s: Math.random() < 0.18 ? 2.4 : 1.3, v: 28 + Math.random() * 78 });
@@ -17112,10 +17126,13 @@ var shApi = (function(){
       return;
     }
     if(state.mode !== "playing") return;
+    if(pointer.active && pointer.id !== null && e.pointerId !== pointer.id) return;
     var p = shPointerPos(e);
     pointer.active = true;
     pointer.id = e.pointerId;
     pointer.lastX = p.x; pointer.lastY = p.y;
+    pointer.downX = p.x; pointer.downY = p.y;
+    pointer.downAt = Date.now(); pointer.maxDist = 0;
     try{ if(canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId); }catch(err){}
     if(e.preventDefault) e.preventDefault();
   }, { passive: false });
@@ -17125,6 +17142,9 @@ var shApi = (function(){
     var p = shPointerPos(e);
     var dx = p.x - pointer.lastX, dy = p.y - pointer.lastY;
     pointer.lastX = p.x; pointer.lastY = p.y;
+    var dist = Math.sqrt((p.x - pointer.downX) * (p.x - pointer.downX) +
+                         (p.y - pointer.downY) * (p.y - pointer.downY));
+    if(dist > pointer.maxDist) pointer.maxDist = dist;
     state.player.tx = shClamp(state.player.tx + dx * 1.08, 24, W - 24);
     state.player.ty = shClamp(state.player.ty + dy * 1.08, 74, H - 32);
     if(e.preventDefault) e.preventDefault();
@@ -17133,7 +17153,18 @@ var shApi = (function(){
     if(pointer.id !== null && e && e.pointerId !== pointer.id) return;
     pointer.active = false; pointer.id = null;
   }
-  canvas.addEventListener("pointerup", shPointerEnd);
+  canvas.addEventListener("pointerup", function(e){
+    /* プレイ中に画面をぽんとタップしたら一時停止（ポーズメニューを開く）。
+       ドラッグ移動（移動量が大きい）や長押し、セリフ表示中のタップ
+       （そちらは pointerdown 側でセリフ進行として処理済み）では止めない */
+    var wasActive = pointer.active &&
+      (pointer.id === null || !e || e.pointerId === pointer.id);
+    var isTap = wasActive && state.mode === "playing" && !state.dialog &&
+      (Date.now() - pointer.downAt) <= SH_TAP_MAX_MS &&
+      pointer.maxDist <= SH_TAP_MAX_DIST;
+    shPointerEnd(e);
+    if(isTap) shPauseGame(false);
+  });
   canvas.addEventListener("pointercancel", shPointerEnd);
   document.addEventListener("keydown", function(e){
     if(!screenEl || !screenEl.classList.contains("on")) return;
@@ -17276,10 +17307,11 @@ var shApi = (function(){
     var sld = $(id);
     if(sld) sld.addEventListener("input", shImgAdjOnSlider);
   });
-  /* 画面下の「はじめから」は誤タップ防止のため確認モーダル経由（shRequestRestart）。
-     一時停止メニュー内の「はじめから」は、すでに止まって選んでいるので従来通り即リスタート。 */
+  /* 「はじめから」は画面下・一時停止メニュー内とも、誤タップ防止のため
+     確認モーダル経由（shRequestRestart）。キャンセルしたら一時停止メニューに
+     戻るだけで、再スタートも再開もしない */
   $("sh-restart-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shRequestRestart(); });
-  $("sh-pause-restart-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartGame(); });
+  $("sh-pause-restart-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shRequestRestart(); });
   $("sh-confirm-yes").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shConfirmRestartYes(); });
   $("sh-confirm-no").addEventListener("click", function(){ shConfirmRestartNo(); });
   $("sh-endless-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shChooseEndless(); });
