@@ -12787,8 +12787,9 @@ $("go-mines").addEventListener("click", function(){
    →理由づけの台詞（ちからを奪う宣言。ボスの台詞の吹き出しは
    画像の下に出す）→力を吸い取られる演出
    （開始と終了の衝撃で画面シェイク＆フラッシュが入り、自機から力が
-   漏れ出て周辺へ霧散し、自機が点滅しながら縮んでいく
-   約7.5秒。戦闘は止まったまま）→強制デバフ（その run の成長を全て初期状態に
+   漏れ出て周辺へ霧散し、自機が点滅しながら縮んでいく約7.5秒。
+   同時にボスの体力バーがモリモリ回復し、姿も少しずつ大きく・光って
+   強化されていく。戦闘は止まったまま）→強制デバフ（その run の成長を全て初期状態に
    リセット）→第3形態へ復活する。最終形態への変身時は、吸収した力を
    得る演出として光の粒子がボスへ吸い込まれ（ドレインの逆）、ボスが
    虹色に光りながら徐々に大きくなって強くなった感じを出す。
@@ -14652,7 +14653,10 @@ var shApi = (function(){
      最大ハートと上限が縮む。HUDのチップも連動して下がっていくうえ、
      下がった直後の項目は赤文字・太字で目立たせる（shStatSpan 参照）ので、
      「弱体化していく様子」が目で追える。自機は点滅しながら少しずつ
-     縮む（shDrawPlayer 参照）。演出中は戦闘を完全に止め（shUpdate が
+     縮む（shDrawPlayer 参照）。対になるボス側では、同じタイミングで
+     体力バーがモリモリ回復し、姿も少しずつ大きく・光って強化されて
+     いく（表示専用。実際のHP・形態HP計算には触れない）。
+     演出中は戦闘を完全に止め（shUpdate が
      drainFx を見て粒とステップの更新だけを行う）、タップでは
      スキップしない。終わったら残りを初期状態に確定させて
      リセットパネルを出す。 ===== */
@@ -14661,7 +14665,17 @@ var shApi = (function(){
        基準になり、そのまま復帰の目標にもなる） */
     shSnapshotPreDebuff();
     state.drainHitAt = {};
-    state.drainFx = { t: 0, dur: 7.5, boss: e, spawnAcc: 0, steps: shBuildDrainSteps(state.player), stepIdx: 0 };
+    var bossScaleFrom = typeof e.drawScale === "number" ? e.drawScale : 1;
+    state.drainFx = { t: 0, dur: 7.5, boss: e, spawnAcc: 0, steps: shBuildDrainSteps(state.player), stepIdx: 0,
+      bossScaleFrom: bossScaleFrom, bossScaleTo: bossScaleFrom + 0.10 };
+    /* 自機が弱くなっていくのと同時に、ボスの体力バーがゼロ付近から
+       最大までモリモリ回復していく様子を見せる（表示専用。目標割合は
+       超過ダメージ持ち越し分を引いた最終形態の実割合に合わせ、変身時に
+       跳ねずに引き継ぐ）。ボスの姿も進行に合わせて少しずつ大きく・
+       光って強化感を出す（shUpdateDrainFx / shDrawTrueBoss 参照）。
+       最終形態への変身演出の時点ではバーは既に満タンになっている */
+    var finalMaxHp = Math.max(1, Math.round(shBossMaxHp(TRUE_WAVE) * SH_TRUE_PHASE_HP[SH_TRUE_PHASES - 1] * SH_TRUE_PHASE3_HP_MUL));
+    shStartHpBarFx(e, state.drainFx.dur, (finalMaxHp + Math.min(0, e.hp)) / finalMaxHp, true);
     /* 奪われている間の自機のセリフ（演出は止めない吹き出し）。
        ドレイン中は shUpdate が止まって timer が減らないので、
        終了時（shFinalizeTrueDebuff）に明示的に消す */
@@ -14787,6 +14801,15 @@ var shApi = (function(){
     var fx = state.drainFx;
     if(!fx) return;
     fx.t += dt;
+    /* ボス側の強化演出を自機の弱体化と同時に進める：HPバー回復
+       （表示専用。shUpdateEnemies は止まっているのでここで進める）と、
+       姿の少しずつの拡大。発光の強まりは shDrawTrueBoss 側 */
+    if(fx.boss){
+      if(fx.boss.hpBarFx) fx.boss.hpBarFx.t += dt;
+      var dK = Math.min(1, fx.t / fx.dur);
+      var dEase = 1 - Math.pow(1 - dK, 3);
+      fx.boss.drawScale = fx.bossScaleFrom + (fx.bossScaleTo - fx.bossScaleFrom) * dEase;
+    }
     /* 開始時のシェイク＆フラッシュと、ステップごとの小さな揺れを
        減衰させる（本編の更新が止まっているためここで進める）。
        デバフパネルが出る頃には収まっている */
@@ -14865,6 +14888,9 @@ var shApi = (function(){
     var fx = state.drainEndFx;
     if(!fx) return;
     fx.t += dt;
+    /* HPバーはドレイン中に回復し切っているので満タン表示を保つ
+       （念のため演出時計だけ進めておく） */
+    if(fx.boss && fx.boss.hpBarFx) fx.boss.hpBarFx.t += dt;
     if(state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
     if(state.flash > 0) state.flash = Math.max(0, state.flash - dt);
     if(state.darkTimer > 0) state.darkTimer = Math.max(0, state.darkTimer - dt);
@@ -15372,8 +15398,9 @@ var shApi = (function(){
   /* 真ボス復活時のHPバー回復演出（表示専用）：実際のHP・形態HPの
      計算には一切触れず、バーの表示割合だけを 0 から目標割合まで
      アニメーションさせる。第2形態はフェードイン＋拡大の出現演出と
-     合わせて伸び、最終形態は変身演出と合わせてモリモリ（勢いよく
-     うねりながら）回復していく様子を見せる（実機フィードバック）。
+     合わせて伸び、最終形態分は自機が弱くなっていくドレイン演出と
+     同時にモリモリ（勢いよくうねりながら）回復していく様子を見せる
+     （実機フィードバック。変身演出の時点では既に満タン）。
      ダイアログ中は shUpdate が止まるので、バーの伸びもその場で止まる */
   function shStartHpBarFx(e, dur, to, surge){
     e.hpBarFx = { t: 0, dur: dur, from: 0, to: Math.max(0, Math.min(1, to)), surge: !!surge };
@@ -15417,13 +15444,19 @@ var shApi = (function(){
          吸い込みながら虹色に光って徐々に大きくなる（第2形態の
          大きさから最終形態の大きさへ）。演出の間は無敵・無発射
          （reviveTimer を演出時間まで延ばす） */
-      var fromScale = SH_TRUE_PHASE_R[SH_TRUE_PHASES - 2] / SH_TRUE_PHASE_R[SH_TRUE_PHASES - 1];
+      /* ドレイン中に既に少し大きくなっている分を引き継ぎ、見た目の
+         大きさが跳ねないようにする（ドレインを経ない経路では従来どおり
+         第2形態の大きさから拡大する） */
+      var curScale = typeof e.drawScale === "number" ? e.drawScale : 1;
+      var fromScale = Math.min(0.97, SH_TRUE_PHASE_R[SH_TRUE_PHASES - 2] * curScale / SH_TRUE_PHASE_R[SH_TRUE_PHASES - 1]);
       e.transformFx = { t: 0, dur: 2.4, spawnAcc: 0, fromScale: fromScale };
       e.drawScale = fromScale;
       e.reviveTimer = 2.4;
-      /* 吸収した力で体力がモリモリ回復していく様子を、変身演出と
-         合わせてHPバーでも見せる（表示割合だけ 0 から実割合へ） */
-      shStartHpBarFx(e, 2.4, e.maxHp > 0 ? e.hp / e.maxHp : 1, true);
+      /* HPバーはドレイン中にモリモリ回復し切っているので、ここでは
+         実割合表示へ引き継ぐだけ。ドレインを経ない経路で来た場合だけ、
+         変身演出と合わせてここから伸ばす */
+      if(e.hpBarFx && e.hpBarFx.t >= e.hpBarFx.dur) e.hpBarFx = null;
+      else if(!e.hpBarFx) shStartHpBarFx(e, 2.4, e.maxHp > 0 ? e.hp / e.maxHp : 1, true);
     } else {
       /* 第2形態は出現演出で既に大きい姿になっているので、半径の
          切り替えと同時に等倍へ戻して見た目の大きさを連続させる */
@@ -16718,6 +16751,27 @@ var shApi = (function(){
         ctx.lineDashOffset = -state.time * (40 + ri * 22) * (ri % 2 ? -1 : 1);
         ctx.beginPath(); ctx.arc(0, 0, e.r + 18 + ri * 13, 0, Math.PI * 2); ctx.stroke();
       }
+      if(typeof ctx.setLineDash === "function") ctx.setLineDash([]);
+      ctx.restore();
+    }
+    /* ドレイン中（と直後の間）：自機から奪った力でボスが少しずつ
+       光って強くなっていく。進行に合わせて発光とリングを強める。
+       state.time は止まっているので、色回しはドレインの経過時間で */
+    var drainGlowFx = state.drainFx && state.drainFx.boss === e ? state.drainFx
+      : (state.drainEndFx && state.drainEndFx.boss === e ? state.drainEndFx : null);
+    if(drainGlowFx){
+      var gProg = state.drainFx ? Math.min(1, drainGlowFx.t / drainGlowFx.dur) : 1;
+      var gHue = (drainGlowFx.t * 170) % 360;
+      ctx.save();
+      ctx.globalAlpha = baseA * (0.05 + 0.17 * gProg);
+      ctx.fillStyle = "hsl(" + gHue + ",100%,65%)";
+      ctx.beginPath(); ctx.arc(0, 0, e.r + 6, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = baseA * (0.15 + 0.5 * gProg);
+      ctx.strokeStyle = "hsl(" + gHue + ",100%,65%)";
+      ctx.lineWidth = 3 + 2 * gProg;
+      if(typeof ctx.setLineDash === "function") ctx.setLineDash([18, 12]);
+      ctx.lineDashOffset = -drainGlowFx.t * 46;
+      ctx.beginPath(); ctx.arc(0, 0, e.r + 16 + 6 * gProg, 0, Math.PI * 2); ctx.stroke();
       if(typeof ctx.setLineDash === "function") ctx.setLineDash([]);
       ctx.restore();
     }
