@@ -12768,8 +12768,10 @@ $("go-mines").addEventListener("click", function(){
    敵弾も全て消して台詞→デバフの流れに入る。この流れの間も自機の射撃は
    止まる。復活時にも敵弾を全消去するので、絶望の間はクリーンな状態から
    始まる。第2形態が
-   落ちると台詞→理由づけの台詞（ちからを奪う宣言）→力を吸い取られる演出
-   （自機から力が漏れ出て周辺へ霧散し、自機が点滅しながら縮んでいく
+   落ちると台詞→理由づけの台詞（ちからを奪う宣言。ボスの台詞の吹き出しは
+   画像の下に出す）→力を吸い取られる演出
+   （開始と終了の衝撃で画面シェイク＆フラッシュが入り、自機から力が
+   漏れ出て周辺へ霧散し、自機が点滅しながら縮んでいく
    約7.5秒。戦闘は止まったまま）→強制デバフ（その run の成長を全て初期状態に
    リセット）→第3形態へ復活する。物語上の台詞（ボス・味方とも）は表示中
    ゲームが完全に止まり（画面シェイクも止まる）、タップで次へ進む（読む
@@ -12785,7 +12787,7 @@ $("go-mines").addEventListener("click", function(){
    レベル（テストモードの最強ビルド相当）：真ボス到着時点の育ち具合に
    かかわらず、最後の援軍が終わる時点で全て最高レベルになる。
    絶望の間には、まず敵の挑発（「その ていどか？」。吹き出しはボス画像の
-   下に出す）が入り、続いてプレイヤー
+   下に出す）が入り（開始直後の心の声は削除済み）、続いてプレイヤー
    側の心の声（「このままでは…」→「なにか ほうほうは ないか…」→「だれかの
    あしおとが きこえる…！」）が段階的に流れ、復帰が
    進む節目では「ちからが みなぎってくる！」の声も出る。さくやの1回目の
@@ -12795,7 +12797,13 @@ $("go-mines").addEventListener("click", function(){
    最高レベルへ近づく割合に応じてボスの攻撃も段階的に苛烈さを取り戻し、
    最後の訪問で全て最高レベルになるとボスも本気に戻る。
    第3形態は戦闘中に段階的に苛烈化する。
+   最終形態を倒した後は余韻演出が入る：敵味方すべての弾を消して自機の
+   射撃も止め、ボスが点滅しながら「そんな バカな・・・」と言って
+   （吹き出しは画像の下、タップ進行）→大爆発（シェイク＆フラッシュ）して
+   消える→「👑真クリア」バナー→結果カード、の順。
    真なるボス戦の台詞・バナー類は子ども向けに かな表記中心にしている。
+   通常のゲームオーバー時も、自機の爆発＋画面シェイク＆フラッシュの
+   「やられた」演出が収まってから結果カードを出す。
    ゲームオーバー時は「コンティニュー」で、そのウェーブ開始時点のスナップ
    ショット（成長・スコア保持）から再開できる（回数制限なし・ソロ専用）。
    真クリアの記録（回数・初回/最終達成時刻）は save.shooter.trueClears 等に残す。
@@ -12868,7 +12876,7 @@ var shApi = (function(){
   var SH_ALLY_LINES = ["がんばれー！", "あきらめないで！", "まだまだ いけるよ！", "がんばって！", "まけないで！"];
   /* 味方の登場セリフ（訪問回ごと）。説明口調ではなく応援の言葉にする。
      表示中はゲームが止まり、タップで進む */
-  var SH_ALLY_ENTRANCE = ["あきらめないで！", "がんばって！", "あと すこし！ がんばれー！"];
+  var SH_ALLY_ENTRANCE = ["あきらめないで！", "がんばって！", "いっきに いけー！"];
   /* 味方登場時の中央バナー（訪問回ごと）。「（○かいめ）」表記は廃止し、
      回ごとに決まった文言を出す */
   var SH_ALLY_BANNERS = ["さくやが きてくれた", "ありがとう さくや", "これで さいごだよ"];
@@ -13266,6 +13274,15 @@ var shApi = (function(){
          粒が自機からボスへ流れ、ステータスも段階的に下がっていく）。
          drainParts は演出専用の粒 */
       drainFx: null, drainParts: [],
+      /* ドレイン終了直後の衝撃の間（シェイク＆フラッシュが収まってから
+         デバフパネルを出すための短い演出時間） */
+      drainEndFx: null,
+      /* 最終形態撃破後の余韻演出（点滅＋台詞→大爆発→「👑真クリア」
+         バナー→結果カード）の進行管理 */
+      trueEndFx: null,
+      /* 通常ゲームオーバーの「やられた」演出（爆発＋シェイク＆
+         フラッシュ）が収まってから結果カードを出すための進行管理 */
+      overFx: null,
       /* 「ちからが みなぎってくる！」を訪問ごとに1回だけ出すための印 */
       recoverCheerShown: false,
       preDebuff: null, recovering: false, recoverTimer: 0, recoverStepsPerItem: 3, recoverItemsLeft: 0, recoverPerSpawn: 2,
@@ -14106,6 +14123,8 @@ var shApi = (function(){
     /* 復活したウェーブのボスは仕切り直し。相方の与ダメージは新しいボスへ合流し直す */
     shCoop.appliedPartner["w" + state.wave] = 0;
     state.overAt = 0;
+    state.overFx = null; state.trueEndFx = null; state.drainEndFx = null;
+    state.shake = 0; state.flash = 0;
     shShowOverlays(null);
     state.mode = "playing";
     shStartWave(state.wave);
@@ -14296,7 +14315,7 @@ var shApi = (function(){
      自体が止まるが、ここでも明示的に止めておく。既に飛んでいる
      自機弾はそのまま飛んで消える（自然な形） */
   function shPlayerFireHeld(){
-    if(state.dialog || state.drainFx) return true;
+    if(state.dialog || state.drainFx || state.drainEndFx || state.trueEndFx || state.overFx) return true;
     var tb = shFindTrueBoss();
     return !!(tb && (tb.fakeDown || (tb.downFxTimer || 0) > 0));
   }
@@ -14524,17 +14543,17 @@ var shApi = (function(){
     if(typeof gsSfx === "function") gsSfx("foul");
     e.holdTimer = 9999; /* ダイアログが閉じるまで無敵・無発射（凍結中は減らない） */
     if(stage === "line1"){
-      shOpenDialog({ kind: "speech", speaker: "boss", text: "なかなか やるな。だが…", after: function(){
+      shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "なかなか やるな。だが…", after: function(){
         e.trueLine1Done = true;
         e.holdTimer = 0;
         if(!shTrueAdvancePhase(e)) shKillEnemy(e, true);
       }});
     } else {
-      shOpenDialog({ kind: "speech", speaker: "boss", text: "このままでは おわらんぞ…！", after: function(){
+      shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "このままでは おわらんぞ…！", after: function(){
         /* 理由づけの台詞：なぜ弱くなるのかをボス自身に宣言させてから、
            力を吸い取られる演出を挟んでデバフを発動する（プレイヤーに
            弱体化の理由と実感が伝わるように） */
-        shOpenDialog({ kind: "speech", speaker: "boss", text: "おまえの ちからを うばってやる！", after: function(){
+        shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "おまえの ちからを うばってやる！", after: function(){
           shStartDrainFx(e);
         }});
       }});
@@ -14560,7 +14579,12 @@ var shApi = (function(){
     state.drainHitAt = {};
     state.drainFx = { t: 0, dur: 7.5, boss: e, spawnAcc: 0, steps: shBuildDrainSteps(state.player), stepIdx: 0 };
     state.drainParts = [];
-    state.shake = 0;
+    /* 力を奪われ始める衝撃として画面シェイク＆フラッシュを入れる
+       （実機フィードバック）。台詞は既に終わっているので読みにくさの
+       心配はなく、演出中に減衰してデバフパネル表示時は収まっている
+       （減衰は shUpdateDrainFx 側で行う） */
+    state.shake = Math.max(state.shake, 16);
+    state.flash = Math.max(state.flash, 0.45);
     if(typeof gsSfx === "function") gsSfx("foul");
   }
   /* 弱体化ステップの予定表を作る：各フェイズの区間 [t0, t1] に、
@@ -14675,14 +14699,28 @@ var shApi = (function(){
     var fx = state.drainFx;
     if(!fx) return;
     fx.t += dt;
+    /* 開始時のシェイク＆フラッシュと、ステップごとの小さな揺れを
+       減衰させる（本編の更新が止まっているためここで進める）。
+       デバフパネルが出る頃には収まっている */
+    if(state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
+    if(state.flash > 0) state.flash = Math.max(0, state.flash - dt);
     var pl = state.player;
     /* 段階的な弱体化：予定時刻を過ぎたステップを順に適用し、
        HUDのチップ表示もその場で更新する */
     var stepped = false;
     while(fx.stepIdx < fx.steps.length && fx.steps[fx.stepIdx].at <= fx.t){
-      shApplyDrainStep(fx.steps[fx.stepIdx]);
+      var dst = fx.steps[fx.stepIdx];
+      shApplyDrainStep(dst);
       fx.stepIdx++;
       stepped = true;
+      /* 力が削られるたびに小さく揺らす。シールド・僚機・最大ハートが
+         消える大きなステップでは少し強め＋弱いフラッシュも添える */
+      if(dst.kind === "shield" || dst.kind === "option" || dst.kind === "heart"){
+        state.shake = Math.max(state.shake, 7);
+        state.flash = Math.max(state.flash, 0.18);
+      } else {
+        state.shake = Math.max(state.shake, 3.5);
+      }
     }
     if(stepped) shRenderHud(true);
     /* 自機の周りから光の粒が漏れ出し、周辺へ漂いながら薄れて消えていく。
@@ -14724,6 +14762,28 @@ var shApi = (function(){
       state.drainParts = [];
       boss.trueDebuffDone = true;
       shFinalizeTrueDebuff();
+      /* 力を奪い切った衝撃（shFinalizeTrueDebuff のシェイク＆
+         フラッシュ）を一瞬見せてからデバフパネルを出す。パネル表示中は
+         揺れが収まっているよう、衝撃の間（drainEndFx）で減衰させて
+         から開く */
+      state.drainEndFx = { t: 0, dur: 0.75, boss: boss };
+    }
+  }
+  /* ドレイン終了直後の衝撃の間：シェイク＆フラッシュと粒・暗転だけを
+     進め、収まったらデバフパネルを開く（戦闘・自機射撃は止まったまま） */
+  function shUpdateDrainEndFx(dt){
+    var fx = state.drainEndFx;
+    if(!fx) return;
+    fx.t += dt;
+    if(state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
+    if(state.flash > 0) state.flash = Math.max(0, state.flash - dt);
+    if(state.darkTimer > 0) state.darkTimer = Math.max(0, state.darkTimer - dt);
+    shUpdateParticlesFloaters(dt);
+    if(fx.t >= fx.dur){
+      var boss = fx.boss;
+      state.drainEndFx = null;
+      state.shake = 0;
+      state.flash = 0;
       shOpenDialog({ kind: "debuff", after: function(){
         boss.holdTimer = 0;
         if(shTrueAdvancePhase(boss)){
@@ -14733,6 +14793,20 @@ var shApi = (function(){
           shKillEnemy(boss, true);
         }
       }});
+    }
+  }
+  /* 粒とフローターだけを進める（演出の間、本編が止まっている場面用） */
+  function shUpdateParticlesFloaters(dt){
+    var i;
+    for(i = state.particles.length - 1; i >= 0; i--){
+      var pt = state.particles[i];
+      pt.age += dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 130 * dt;
+      if(pt.age >= pt.life) state.particles.splice(i, 1);
+    }
+    for(i = state.floaters.length - 1; i >= 0; i--){
+      var fl = state.floaters[i];
+      fl.age += dt; fl.y -= 34 * dt;
+      if(fl.age >= fl.life) state.floaters.splice(i, 1);
     }
   }
   /* デバフ直後の「絶望の間」開始：しばらくは弱いまま戦い、耐えた後に
@@ -14766,11 +14840,9 @@ var shApi = (function(){
     };
     state.despairResume = true;
     shSetBanner("💦 よわくなってしまった…！", 2.6);
-    /* 絶望の間の始まりも、プレイヤーの心の声として自機の吹き出し＋
-       タップで進めるダイアログで見せる。キャンバス下のメッセージ欄は
-       プレイ中に気づけない（実機で「画面外にセリフが出ていた」との
-       目撃報告があった）ため、物語のセリフはキャンバス内に出す */
-    shOpenDialog({ kind: "speech", speaker: "player", text: "いまは たえしのぶしか ない…", after: function(){} });
+    /* 絶望の間の始まりの心の声（旧「いまは たえしのぶしか ない…」）は
+       実機フィードバックで削除した。挑発→心の声の段階セリフと
+       実戦闘25秒の長さはそのまま */
   }
   /* 復帰の進行管理：絶望の間→味方の訪問（全 SH_ALLY_VISITS 回、間隔あり）。
      訪問の合間は戻った割合に応じてボスの苛烈さが段階的に戻る
@@ -15235,7 +15307,89 @@ var shApi = (function(){
     }
     return shTrueAdvancePhase(e);
   }
+  /* 最終形態を倒した直後の余韻演出の入口：いきなり結果カードを出さず、
+     敵味方すべての弾を消して自機の射撃も止め、ボスが点滅しながら
+     「そんな バカな・・・」と言う（吹き出しは画像の下、タップ進行）→
+     大爆発（シェイク＆フラッシュ）して消える→「👑真クリア」バナー→
+     結果カード、の順に進める（実機フィードバック）。
+     スコア・撃破数はここで加算し、真クリア記録の保存とテストモードで
+     記録を残さない仕様は shOpenTrueClear 側の従来どおり。協力プレイの
+     共有計算（ボスHP式）には触れない */
+  function shStartTrueEndFx(e){
+    state.kills++;
+    state.score += e.score;
+    state.bullets = [];
+    state.enemyBullets = [];
+    shClearBossAdds();
+    e.hp = 0;
+    e.holdTimer = 9999; /* 余韻の間は無敵・無発射（相方ダメージも保留される） */
+    state.trueBossKilled = true;
+    state.trueEndFx = { stage: "line", t: 0, dur: 0, boss: e, bursts: 0 };
+    shSetMessage("👑 真なるボスを たおした！", 3.5);
+    shRenderHud(true);
+    shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "そんな バカな・・・", after: function(){
+      var fx = state.trueEndFx;
+      if(!fx) return;
+      fx.stage = "boom";
+      fx.t = 0;
+      fx.dur = 1.4;
+      /* 大爆発：ボスは消え、大きな爆発エフェクト＋シェイク＆フラッシュ */
+      e.dead = true;
+      state.bossGone = true;
+      state.enemies = state.enemies.filter(function(en){ return !en.dead; });
+      state.shake = Math.max(state.shake, 24);
+      state.flash = Math.max(state.flash, 0.6);
+      shAddParticles(e.x, e.y, "#ffd93d", 160, 300);
+      shAddParticles(e.x, e.y, "#ff5964", 110, 240);
+      shAddParticles(e.x, e.y, "#ff006e", 80, 190);
+      shAddParticles(e.x, e.y, "#fff3bf", 60, 150);
+      shAddFloater(e.x, e.y - 8, "+" + e.score, "#ffe66d");
+      if(typeof gsSfx === "function") gsSfx("boom");
+      shRenderHud(true);
+    }});
+  }
+  function shUpdateTrueEndFx(dt){
+    var fx = state.trueEndFx;
+    if(!fx || fx.stage === "line") return; /* 台詞中はダイアログ側で凍結 */
+    fx.t += dt;
+    if(state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
+    if(state.flash > 0) state.flash = Math.max(0, state.flash - dt);
+    if(state.bannerTimer > 0) state.bannerTimer = Math.max(0, state.bannerTimer - dt);
+    if(state.messageTimer > 0) state.messageTimer = Math.max(0, state.messageTimer - dt);
+    shUpdateParticlesFloaters(dt);
+    if(fx.stage === "boom"){
+      /* 余韻の追い爆発を2回重ねて「大爆発」感を出す */
+      var marks = [0.35, 0.7];
+      while(fx.bursts < marks.length && fx.t >= marks[fx.bursts]){
+        fx.bursts++;
+        var bx = fx.boss.x + (Math.random() - 0.5) * 120;
+        var by = fx.boss.y + (Math.random() - 0.5) * 70;
+        shAddParticles(bx, by, "#ffd93d", 70, 230);
+        shAddParticles(bx, by, "#ff5964", 45, 180);
+        state.shake = Math.max(state.shake, 12);
+        state.flash = Math.max(state.flash, 0.3);
+        if(typeof gsSfx === "function") gsSfx("boom");
+      }
+      if(fx.t >= fx.dur){
+        fx.stage = "banner";
+        fx.t = 0;
+        fx.dur = 2.0;
+        state.shake = 0;
+        state.flash = 0;
+        shSetBanner("👑真クリア", 2.0);
+      }
+    } else if(fx.stage === "banner"){
+      if(fx.t >= fx.dur){
+        state.trueEndFx = null;
+        shOpenTrueClear();
+      }
+    }
+  }
   function shKillEnemy(e, award){
+    if(e.trueBoss && (e.phase || 1) >= SH_TRUE_PHASES && !state.trueEndFx){
+      shStartTrueEndFx(e);
+      return;
+    }
     e.dead = true;
     state.kills++;
     if(award !== false) state.score += e.score;
@@ -15256,7 +15410,8 @@ var shApi = (function(){
       shMaybeDrop(e.x + 22, e.y, 1);
       if(typeof gsSfx === "function") gsSfx("boom");
       if(e.trueBoss){
-        /* 真なるボス撃破＝真クリアで強制終了。特殊強化の選択は出さない */
+        /* 真なるボスの最終形態撃破は冒頭で余韻演出（shStartTrueEndFx）へ
+           入るので、ここに来るのは演出済み等の例外経路のみ */
         state.trueBossKilled = true;
         shSetMessage("👑 真なるボスを たおした！", 3.5);
       } else {
@@ -15302,6 +15457,8 @@ var shApi = (function(){
     state.finalBossKilled = false; state.trueBossKilled = false; state.finishedRun = false;
     state.trueScript = null; state.speech = null; state.playerSpeech = null; state.ally = null;
     state.dialog = null;
+    state.drainFx = null; state.drainEndFx = null; state.trueEndFx = null; state.overFx = null;
+    state.shake = 0; state.flash = 0;
     shHideDebuffPanel();
     state.preDebuff = null; state.recoverTarget = null; state.recovering = false; state.recoverTimer = 0; state.recoverItemsLeft = 0;
     state.despairTimer = 0; state.allyVisits = 0; state.allyNextTimer = 0;
@@ -15337,6 +15494,8 @@ var shApi = (function(){
     state.finalBossKilled = false; state.trueBossKilled = false; state.finishedRun = false;
     state.trueScript = null; state.speech = null; state.playerSpeech = null; state.ally = null;
     state.dialog = null;
+    state.drainFx = null; state.drainEndFx = null; state.trueEndFx = null; state.overFx = null;
+    state.shake = 0; state.flash = 0;
     shHideDebuffPanel();
     /* 復帰管理は絶望の間の開始時点からやり直す（味方はすぐ来る） */
     state.preDebuff = JSON.parse(JSON.stringify(snap.preDebuff));
@@ -15378,8 +15537,40 @@ var shApi = (function(){
     shStartLoop();
     return true;
   }
+  /* 通常ゲームオーバー：いきなり結果カードを出さず、まず自機の爆発と
+     画面シェイク＆フラッシュで「やられた」感を出し、揺れが収まってから
+     カードを出す（実機フィードバック）。演出中は mode="playing" のまま
+     overFx で本編を止める（shUpdate の早期分岐）。協力プレイの
+     スナップショットは mode="over" になって初めてゲームオーバーを
+     伝えるので、相方の復活支援のタイミングは従来どおりカード表示から */
   function shGameOver(){
-    if(state.mode !== "playing") return;
+    if(state.mode !== "playing" || state.overFx) return;
+    state.player.hp = 0;
+    state.overFx = { t: 0, dur: 1.15 };
+    state.shake = Math.max(state.shake, 20);
+    state.flash = Math.max(state.flash, 0.55);
+    var pl = state.player;
+    shAddParticles(pl.x, pl.y, "#ff5964", 90, 240);
+    shAddParticles(pl.x, pl.y, "#ffd93d", 60, 190);
+    shAddParticles(pl.x, pl.y, "#e8f6ff", 40, 150);
+    if(typeof gsSfx === "function") gsSfx("boom");
+    shRenderHud(true);
+  }
+  function shUpdateOverFx(dt){
+    var fx = state.overFx;
+    if(!fx) return;
+    fx.t += dt;
+    if(state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
+    if(state.flash > 0) state.flash = Math.max(0, state.flash - dt);
+    shUpdateParticlesFloaters(dt);
+    if(fx.t >= fx.dur){
+      state.overFx = null;
+      state.shake = 0;
+      state.flash = 0;
+      shShowGameOverCard();
+    }
+  }
+  function shShowGameOverCard(){
     state.mode = "over";
     state.continueOk = true;
     state.player.hp = 0;
@@ -15398,12 +15589,11 @@ var shApi = (function(){
     pauseOverlay.classList.add("sh-hidden");
     overOverlay.classList.remove("sh-hidden");
     shRefreshContinueBtn();
-    if(typeof gsSfx === "function") gsSfx("boom");
     shRenderHud(true);
   }
   function shDamagePlayer(amount){
     var pl = state.player;
-    if(state.mode !== "playing" || pl.invuln > 0 || amount <= 0) return false;
+    if(state.mode !== "playing" || state.overFx || state.trueEndFx || pl.invuln > 0 || amount <= 0) return false;
     state.damageTaken += amount;
     if(pl.shield > 0){
       pl.shield--;
@@ -15631,6 +15821,11 @@ var shApi = (function(){
     /* セリフ／デバフパネル表示中はゲームを完全に止める（タップで進む）。
        描画は shLoop 側で続くので、止まった画面の上に吹き出しやパネルが残る */
     if(state.dialog) return;
+    /* ドレイン終了の衝撃の間／最終形態撃破の余韻／ゲームオーバーの
+       「やられた」演出中は、それぞれの演出だけを進めて本編は止める */
+    if(state.drainEndFx){ shUpdateDrainEndFx(dt); return; }
+    if(state.trueEndFx){ shUpdateTrueEndFx(dt); return; }
+    if(state.overFx){ shUpdateOverFx(dt); return; }
     state.time += dt;
     state.waveTime += dt;
     var pl = state.player;
@@ -15913,6 +16108,11 @@ var shApi = (function(){
     if(e.fakeDown) return;
     ctx.save();
     ctx.translate(e.x, e.y);
+    /* 最終形態撃破の余韻：台詞の間、ボスの画像が点滅する
+       （ゲーム内時間はダイアログで凍結しているので実時間ベース） */
+    if(e.trueBoss && state.trueEndFx && state.trueEndFx.stage === "line" && state.trueEndFx.boss === e){
+      ctx.globalAlpha = Math.floor(Date.now() / 160) % 2 === 0 ? 1 : 0.22;
+    }
     if((e.type === "shooter" || e.type === "tank") && (e.tier || 1) >= 3){
       /* 上位ティアの目印：色のオーラリング（ティア4は太く明るく脈打つ） */
       var tAura = SH_TIER_STYLE[e.type];
@@ -16181,7 +16381,7 @@ var shApi = (function(){
       ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2); ctx.fillStyle = "#ff4d6d"; ctx.fill();
       ctx.beginPath(); ctx.arc(eb.x, eb.y, 2, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
     }
-    shDrawPlayer();
+    if(!state.overFx) shDrawPlayer(); /* 爆発した自機は描かない */
     for(i = 0; i < state.particles.length; i++){
       var pt = state.particles[i];
       ctx.globalAlpha = Math.max(0, 1 - pt.age / pt.life);
@@ -16224,7 +16424,7 @@ var shApi = (function(){
     ctx.globalAlpha = 1;
     var boss = null;
     for(i = 0; i < state.enemies.length; i++) if(state.enemies[i].type === "boss" && !state.enemies[i].fakeDown) boss = state.enemies[i];
-    if(boss){
+    if(boss && !state.trueEndFx){
       ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(34, 14, W - 68, 17);
       ctx.fillStyle = boss.trueBoss ? ["#ffb703", "#ff7b00", "#e63946"][(boss.phase || 1) - 1] : "#e63946";
       ctx.fillRect(37, 17, (W - 74) * Math.max(0, boss.hp / boss.maxHp), 11);
@@ -16311,7 +16511,7 @@ var shApi = (function(){
       ctx.fillText("タップで すすむ " + (tapBlink ? "▼" : "▽"), W / 2, ty2 + th2 / 2 + 1);
       ctx.restore();
     }
-    if(state.player.hp <= 2 && state.mode === "playing"){
+    if(state.player.hp <= 2 && state.mode === "playing" && !state.overFx){
       ctx.strokeStyle = "rgba(255,40,70," + (0.35 + Math.sin(state.time * 6) * 0.18) + ")";
       ctx.lineWidth = 8; ctx.strokeRect(4, 4, W - 8, H - 8);
     }
@@ -16741,6 +16941,11 @@ var shApi = (function(){
       phaseLabel: shTruePhaseLabel,
       startFakeDown: shStartFakeDown,
       playerSpeech: function(){ return state.playerSpeech; },
+      allyEntrance: SH_ALLY_ENTRANCE.slice(),
+      drainEndFx: function(){ return state.drainEndFx; },
+      trueEndFx: function(){ return state.trueEndFx; },
+      overFx: function(){ return state.overFx; },
+      gameOver: shGameOver,
       drainHitAt: function(){ return state.drainHitAt; },
       enemyBullets: function(){ return state.enemyBullets; },
       chooseEndless: shChooseEndless,
