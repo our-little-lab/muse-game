@@ -1808,6 +1808,7 @@
             <p id="sh-final-best">ベスト 0</p>
             <button class="sh-big-btn" id="sh-continue-btn" type="button" style="display:none;">▶️ つづきから</button>
             <p id="sh-continue-note" style="display:none;margin:2px 0 8px;font-size:12px;color:#475569;">WAVEの はじめから、そだてた ちから そのまま・たいりょく全回復で 再開できるよ（何回でも OK）</p>
+            <button class="sh-big-btn" id="sh-resume-endless-btn" type="button" style="display:none;">🏁 やっぱり 100階モードで つづける</button>
             <button class="sh-big-btn" id="sh-retry-btn" type="button">🔄 はじめから</button>
           </div>
         </div>
@@ -13452,6 +13453,10 @@ var shApi = (function(){
       banner: "", bannerTimer: 0, message: "", messageTimer: 0,
       shake: 0, flash: 0, hudTimer: 0,
       pendingChoice: false, pendingChoiceCount: 0, currentChoices: null, choiceBusy: false, finalBossKilled: false, cleared: false, endless: false, finishedRun: false,
+      /* WAVE30クリアカードで「おわる」を選んで結果画面へ来た印。
+         結果画面に「やっぱり 100階モードで つづける」を出して、
+         押し間違いでもクリア時点の状態から再開できるようにする */
+      clearFinishResume: false,
       trueBossKilled: false, trueCleared: false, trueBossImgIdx: -1,
       /* 真なるボスの演出スクリプト（台詞→デバフ→味方）と復帰管理 */
       trueScript: null, speech: null, ally: null,
@@ -14321,6 +14326,7 @@ var shApi = (function(){
   }
   function shChooseEndless(){
     if(state.mode !== "clear") return false;
+    state.clearFinishResume = false;
     state.endless = true;
     if(clearOverlay) clearOverlay.classList.add("sh-hidden");
     shSetBanner("🏁 100階モード 突入！", 2.2);
@@ -14330,11 +14336,21 @@ var shApi = (function(){
     shStartLoop();
     return true;
   }
+  /* 結果画面の「🏁 やっぱり 100階モードで つづける」の表示条件：
+     WAVE30クリアカードで「おわる」を選んで来た時だけ出す。
+     通常のゲームオーバーや一時停止の「おわる」では出さない */
+  function shRefreshResumeEndlessBtn(){
+    var btn = $("sh-resume-endless-btn");
+    if(btn) btn.style.display = (state.clearFinishResume && state.mode === "over" && !state.endless) ? "" : "none";
+  }
   function shFinishAfterClear(){
     if(state.mode !== "clear") return;
     if(clearOverlay) clearOverlay.classList.add("sh-hidden");
     state.mode = "over";
     state.continueOk = false;
+    /* 押し間違い対策：結果画面からでも100階モードへ戻れるよう印を立てる。
+       成長・スコア・保留中の特殊強化は state にそのまま残っている */
+    state.clearFinishResume = true;
     shSaveBest();
     if(overTitleEl) overTitleEl.textContent = "クリア！ 🎉";
     finalScoreEl.textContent = fmtFull(state.score);
@@ -14344,12 +14360,29 @@ var shApi = (function(){
     shRenderHud(true);
     shDraw();
   }
+  /* 結果画面から100階モードへ戻る（クリアカードの押し間違い救済）。
+     クリア時点の成長・スコアは state に残っているので、そのまま
+     WAVE31へ進む。特殊強化の選択が保留されていたら再開時に開く
+     （shChooseEndless と同じ流れ） */
+  function shResumeEndlessAfterClear(){
+    if(state.mode !== "over" || !state.clearFinishResume || state.endless) return false;
+    state.clearFinishResume = false;
+    state.endless = true;
+    shShowOverlays(null);
+    shSetBanner("🏁 100階モード 突入！", 2.2);
+    if(state.pendingChoice){ shOpenChoice(); return true; }
+    state.mode = "playing";
+    shRenderHud(true);
+    shStartLoop();
+    return true;
+  }
   /* ===== 100階モードを 自分の意思で「おわる」（一時停止メニューから） =====
      ゲームオーバーとは別扱い：overAt は立てないので、協力プレイの復活支援の
      対象にはならない（snapshot の finished で相方にも「おわった」と伝わる）。 */
   function shFinishRun(){
     if(state.mode !== "paused" || !state.endless || state.finishedRun) return false;
     state.finishedRun = true;
+    state.clearFinishResume = false;
     state.continueOk = false;
     state.mode = "over";
     pointer.active = false;
@@ -14380,6 +14413,14 @@ var shApi = (function(){
       if(confirmTitleEl) confirmTitleEl.textContent = "ほんとうに おわる？";
       if(confirmBodyEl) confirmBodyEl.textContent = "今回の ぼうけんは ここで おわりだよ。";
       if(confirmYesEl) confirmYesEl.textContent = "🏁 おわる";
+    }else if(action === "clearFinish"){
+      /* WAVE30クリアカードの「おわる」：100階モードへ進むつもりの
+         押し間違いが多いので、進めなくなることを明示して確認する。
+         「やめる」では確認モーダルだけ閉じてクリアカードに戻る */
+      if(confirmIconEl) confirmIconEl.textContent = "🏁";
+      if(confirmTitleEl) confirmTitleEl.textContent = "ほんとうに おわる？";
+      if(confirmBodyEl) confirmBodyEl.textContent = "100階モードに 進めなくなるよ。";
+      if(confirmYesEl) confirmYesEl.textContent = "🏁 おわる";
     }else{
       if(confirmIconEl) confirmIconEl.textContent = "🔄";
       if(confirmTitleEl) confirmTitleEl.textContent = "最初から やり直す？";
@@ -14401,11 +14442,17 @@ var shApi = (function(){
     shOpenConfirm("finish");
     return true;
   }
+  function shRequestClearFinish(){
+    if(state.mode !== "clear") return false;
+    shOpenConfirm("clearFinish");
+    return true;
+  }
   function shConfirmYes(){
     var action = shConfirmAction;
     shConfirmAction = "restart";
     if(confirmOverlay) confirmOverlay.classList.add("sh-hidden");
     if(action === "finish") shFinishRun();
+    else if(action === "clearFinish") shFinishAfterClear();
     else shStartGame();
   }
   function shConfirmNo(){
@@ -16579,6 +16626,7 @@ var shApi = (function(){
   }
   function shShowGameOverCard(){
     state.mode = "over";
+    state.clearFinishResume = false;
     state.continueOk = true;
     state.player.hp = 0;
     state.overAt = Date.now();
@@ -16596,6 +16644,7 @@ var shApi = (function(){
     pauseOverlay.classList.add("sh-hidden");
     overOverlay.classList.remove("sh-hidden");
     shRefreshContinueBtn();
+    shRefreshResumeEndlessBtn();
     shRenderHud(true);
   }
   function shDamagePlayer(amount){
@@ -17894,7 +17943,7 @@ var shApi = (function(){
     startOverlay.classList.toggle("sh-hidden", which !== "start");
     pauseOverlay.classList.toggle("sh-hidden", which !== "pause");
     overOverlay.classList.toggle("sh-hidden", which !== "over");
-    if(which === "over") shRefreshContinueBtn();
+    if(which === "over"){ shRefreshContinueBtn(); shRefreshResumeEndlessBtn(); }
     /* 一時停止メニューの「🏁 おわる」は100階モード中だけ出す（自分の意思で結果画面へ行く導線） */
     var pauseFinishBtn = $("sh-pause-finish-btn");
     if(pauseFinishBtn) pauseFinishBtn.style.display = (which === "pause" && state.endless && !state.finishedRun) ? "" : "none";
@@ -18245,7 +18294,10 @@ var shApi = (function(){
   $("sh-confirm-yes").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shConfirmYes(); });
   $("sh-confirm-no").addEventListener("click", function(){ shConfirmNo(); });
   $("sh-endless-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shChooseEndless(); });
-  $("sh-finish-btn").addEventListener("click", function(){ shFinishAfterClear(); });
+  /* クリアカードの「おわる」は押し間違い防止のため確認モーダル経由。
+     結果画面まで進んでも「やっぱり 100階モードで つづける」で戻れる */
+  $("sh-finish-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shRequestClearFinish(); });
+  $("sh-resume-endless-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shResumeEndlessAfterClear(); });
   $("sh-true-retry-btn").addEventListener("click", function(){ gsEnsureCtx(); shStartGame(); });
   $("sh-true-home-btn").addEventListener("click", function(){ shShowStart(); });
   /* 協力プレイの入口。名前は カード対戦と共通（save.cards.mp.name） */
@@ -18303,6 +18355,8 @@ var shApi = (function(){
       finishRun: shFinishRun,
       requestRestart: shRequestRestart,
       requestFinish: shRequestFinish,
+      requestClearFinish: shRequestClearFinish,
+      resumeEndlessAfterClear: shResumeEndlessAfterClear,
       confirmYes: shConfirmYes,
       confirmNo: shConfirmNo,
       confirmAction: function(){ return shConfirmAction; },
