@@ -1832,9 +1832,9 @@
 
         <div class="sh-overlay sh-top sh-hidden" id="sh-confirm-overlay">
           <div class="sh-panel">
-            <div style="font-size:40px;">🔄</div>
-            <h2>最初から やり直す？</h2>
-            <p>今のスコアと 強化は 消えてしまうよ。</p>
+            <div style="font-size:40px;" id="sh-confirm-icon">🔄</div>
+            <h2 id="sh-confirm-title">最初から やり直す？</h2>
+            <p id="sh-confirm-body">今のスコアと 強化は 消えてしまうよ。</p>
             <button class="sh-big-btn" id="sh-confirm-yes" type="button">🔄 やり直す</button>
             <button class="sh-sub-btn" id="sh-confirm-no" type="button">やめる</button>
           </div>
@@ -12863,6 +12863,9 @@ var shApi = (function(){
   var msgEl = $("sh-msg");
   var startOverlay = $("sh-start-overlay"), pauseOverlay = $("sh-pause-overlay"), overOverlay = $("sh-over-overlay");
   var choiceOverlay = $("sh-choice-overlay"), clearOverlay = $("sh-clear-overlay"), confirmOverlay = $("sh-confirm-overlay");
+  var confirmIconEl = $("sh-confirm-icon"), confirmTitleEl = $("sh-confirm-title"), confirmBodyEl = $("sh-confirm-body");
+  var confirmYesEl = $("sh-confirm-yes");
+  var shConfirmAction = "restart";
   var trueOverlay = $("sh-trueclear-overlay");
   var debuffOverlay = $("sh-debuff-overlay");
   var imgAdjOverlay = $("sh-imgadj-overlay");
@@ -14213,20 +14216,47 @@ var shApi = (function(){
     shDraw();
     return true;
   }
-  /* ===== 「はじめから」の確認モーダル ===== */
+  /* ===== 「はじめから」「おわる」の確認モーダル =====
+     同じモーダルを使い、文言と確定時の動作だけ切り替える。
+     「やめる」ではモーダルを閉じるだけで、一時停止メニューに戻る
+     （再開も終了もしない）。 */
+  function shOpenConfirm(action){
+    shConfirmAction = action;
+    if(action === "finish"){
+      if(confirmIconEl) confirmIconEl.textContent = "🏁";
+      if(confirmTitleEl) confirmTitleEl.textContent = "ほんとうに おわる？";
+      if(confirmBodyEl) confirmBodyEl.textContent = "今回の ぼうけんは ここで おわりだよ。";
+      if(confirmYesEl) confirmYesEl.textContent = "🏁 おわる";
+    }else{
+      if(confirmIconEl) confirmIconEl.textContent = "🔄";
+      if(confirmTitleEl) confirmTitleEl.textContent = "最初から やり直す？";
+      if(confirmBodyEl) confirmBodyEl.textContent = "今のスコアと 強化は 消えてしまうよ。";
+      if(confirmYesEl) confirmYesEl.textContent = "🔄 やり直す";
+    }
+    if(confirmOverlay) confirmOverlay.classList.remove("sh-hidden");
+  }
   function shRequestRestart(){
     if(state.mode === "playing") shPauseGame(false);
     if(state.mode === "paused"){
-      if(confirmOverlay) confirmOverlay.classList.remove("sh-hidden");
+      shOpenConfirm("restart");
       return;
     }
     if(state.mode === "title" || state.mode === "over") shStartGame();
   }
-  function shConfirmRestartYes(){
-    if(confirmOverlay) confirmOverlay.classList.add("sh-hidden");
-    shStartGame();
+  function shRequestFinish(){
+    if(state.mode !== "paused" || !state.endless || state.finishedRun) return false;
+    shOpenConfirm("finish");
+    return true;
   }
-  function shConfirmRestartNo(){
+  function shConfirmYes(){
+    var action = shConfirmAction;
+    shConfirmAction = "restart";
+    if(confirmOverlay) confirmOverlay.classList.add("sh-hidden");
+    if(action === "finish") shFinishRun();
+    else shStartGame();
+  }
+  function shConfirmNo(){
+    shConfirmAction = "restart";
     if(confirmOverlay) confirmOverlay.classList.add("sh-hidden");
   }
 
@@ -17324,7 +17354,7 @@ var shApi = (function(){
     var pauseFinishBtn = $("sh-pause-finish-btn");
     if(pauseFinishBtn) pauseFinishBtn.style.display = (which === "pause" && state.endless && !state.finishedRun) ? "" : "none";
     /* モーダル系（特殊強化の選択・クリア・確認）は通常の画面切り替えでは必ず隠す。
-       表示は shOpenChoice / shOpenClear / shRequestRestart が直接行う。 */
+       表示は shOpenChoice / shOpenClear / shOpenConfirm が直接行う。 */
     if(choiceOverlay) choiceOverlay.classList.add("sh-hidden");
     if(clearOverlay) clearOverlay.classList.add("sh-hidden");
     if(trueOverlay) trueOverlay.classList.add("sh-hidden");
@@ -17662,12 +17692,13 @@ var shApi = (function(){
     if(sld) sld.addEventListener("input", shImgAdjOnSlider);
   });
   /* 「はじめから」は画面下・一時停止メニュー内とも、誤タップ防止のため
-     確認モーダル経由（shRequestRestart）。キャンセルしたら一時停止メニューに
-     戻るだけで、再スタートも再開もしない */
+     確認モーダル経由（shRequestRestart）。一時停止メニューの「おわる」も
+     同じモーダルで確認する（shRequestFinish）。キャンセルしたら一時停止
+     メニューに戻るだけで、再スタート・再開・終了のいずれもしない */
   $("sh-restart-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shRequestRestart(); });
   $("sh-pause-restart-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shRequestRestart(); });
-  $("sh-confirm-yes").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shConfirmRestartYes(); });
-  $("sh-confirm-no").addEventListener("click", function(){ shConfirmRestartNo(); });
+  $("sh-confirm-yes").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shConfirmYes(); });
+  $("sh-confirm-no").addEventListener("click", function(){ shConfirmNo(); });
   $("sh-endless-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shChooseEndless(); });
   $("sh-finish-btn").addEventListener("click", function(){ shFinishAfterClear(); });
   $("sh-true-retry-btn").addEventListener("click", function(){ gsEnsureCtx(); shStartGame(); });
@@ -17681,7 +17712,7 @@ var shApi = (function(){
   $("sh-gift-heart").addEventListener("click", function(){ shCoopSendGift("heart"); });
   $("sh-gift-boost").addEventListener("click", function(){ shCoopSendGift("boost"); });
   $("sh-resume-btn").addEventListener("click", function(){ shResumeGame(); });
-  $("sh-pause-finish-btn").addEventListener("click", function(){ shFinishRun(); });
+  $("sh-pause-finish-btn").addEventListener("click", function(){ shRequestFinish(); });
   $("sh-pause-btn").addEventListener("click", function(){
     if(state.mode === "playing") shPauseGame(false);
     else if(state.mode === "paused") shResumeGame();
@@ -17724,8 +17755,10 @@ var shApi = (function(){
       finishAfterClear: shFinishAfterClear,
       finishRun: shFinishRun,
       requestRestart: shRequestRestart,
-      confirmYes: shConfirmRestartYes,
-      confirmNo: shConfirmRestartNo,
+      requestFinish: shRequestFinish,
+      confirmYes: shConfirmYes,
+      confirmNo: shConfirmNo,
+      confirmAction: function(){ return shConfirmAction; },
       killEnemy: shKillEnemy,
       coop: {
         state: function(){ return shCoop; },
