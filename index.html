@@ -1932,7 +1932,7 @@
           <li>敵を 倒すと、たまに アイテムを 落とすよ。取ると、弾の数・連射・威力が 上がったり、シールドや ハートが 増えたりするよ。</li>
           <li>弾・連射・威力は まず Lv10まで、磁石は Lv5まで、僚機は 4機まで、最大ハートは 8まで 強くなるよ。レベルが 高いほど 上がりにくくなるよ。</li>
           <li>僚機アイテムでは 小さな仲間が 一緒に 撃ってくれる。磁石アイテムでは、近くの アイテムが 引き寄せられるよ。</li>
-          <li>🎁 WAVE 20より前は、基本強化が 上限まで 育ちきった状態で ボスを たおすと 特殊強化が 1つ えらべるよ。WAVE 20からは、基本強化が 上限まで 育っていなくても、ボスを たおすたびに 特殊強化が 1つ えらべるよ。限界突破（弾・連射・威力の上限+5）、誘導ミサイル（装備→アイテムで成長）、防御強化（シールド自動回復・最大ハートの上限+5）、僚機+3機（10機からは僚機火力）。上限が 伸びたら アイテムで また 育て直せるよ。</li>
+          <li>🎁 WAVE 20より前は、基本強化が 上限まで 育ちきった状態で ボスを たおすと 特殊強化が 1つ えらべるよ。WAVE 20からは、基本強化が 上限まで 育っていなくても、ボスを たおすたびに 特殊強化が 1つ えらべるよ。限界突破（弾・連射・威力の上限+5）、誘導ミサイル（装備→アイテムで成長）、防御強化（シールド自動回復・最大ハートの上限+5）、僚機+3機（10機からは僚機火力）。上限が 伸びたら アイテムで また 育て直せるよ。上限まで 行った系統は 選択肢から 外れるよ。全部 最大になったら「✨ ぜんぶ さいきょう！」だよ。</li>
           <li>弾の レベルが 上がると、弾の 色や 太さも 少しずつ 派手になるよ。いちばん上（Lv45）まで 上がると 虹色に なるよ。敵は こちらの 強さに 合わせて 強く・多くなるよ。序盤は サクサク、後半は 歯ごたえが あるよ。</li>
           <li>🟡 黄色い強敵（丸い砲台と 五角形）には 色違いの 上位種が いるよ。オレンジ（WAVE10ごろ〜）→ 赤（WAVE20ごろ〜）→ 紫・黒（WAVE30〜）の順に 強くなって、少しずつ 出てくるよ。色が 濃いほど 硬くて 弾も 強いけど、倒すと スコアも アイテムも 多めだよ。</li>
         </ul>
@@ -12880,7 +12880,7 @@ var shApi = (function(){
      初期値と暴走防止の絶対上限。ゴールは WAVE30 の最終ボス撃破＝クリアで、
      その後は100階モードで続けられる。 */
   var SH_POWER_MAX = 10, SH_RAPID_MAX = 10, SH_DAMAGE_MAX = 10, SH_MAGNET_MAX = 5, SH_OPTIONS_MAX = 4, SH_HP_ITEM_MAX = 8;
-  var SH_CAP_ABS = 45, SH_HP_CAP_ABS = 40, SH_OPTIONS_ABS = 16;
+  var SH_CAP_ABS = 45, SH_HP_CAP_ABS = 40, SH_OPTIONS_ABS = 16, SH_DRONE_POWER_MAX = 20;
   var FINAL_WAVE = 30;
   /* 特殊強化の選択を無条件で出す開始ウェーブ。これ未満のボス撃破では
      基本強化が現在の上限まで育ち切っている時だけ選択が出る */
@@ -13885,21 +13885,30 @@ var shApi = (function(){
          ドロップして Lv が上がる。2回目以降は上限 +5
        防御：シールド自動回復の上限 +5 ＆ 最大ハートの上限 +5
          （自動回復は Lv が上がるほど回復間隔が短くなる。初回は Lv1 も付く）
-       僚機：+3機（上限も +3）。10機に届いたら以降は僚機火力 Lv+1 に切り替わる */
+       僚機：+3機（上限も +3）。10機に届いたら以降は僚機火力 Lv+1 に切り替わり、
+         僚機火力が上限（Lv20）に届いたら、僚機そのものを16機まで増やせる。
+     上限まで到達して選んでも何も起きない系統は選択肢から外す：
+       限界突破は弾・連射・威力の上限が全部45、誘導は上限45、
+       防御は自動回復の上限45かつ最大ハートの上限40、
+       僚機は16機かつ僚機火力Lv20 で外れる（片方だけ上限なら残る）。
+     4系統すべて外れた場合は shOpenChoice がモーダルを出さずに
+     「✨ ぜんぶ さいきょう！」のバナーで済ませる */
   function shBuildChoices(){
     var pl = state.player;
     var choices = [];
-    choices.push({
-      id: "limitBreak", icon: "💪",
-      title: "限界突破（弾・連射・威力の上限 +5）",
-      desc: "今の上限：弾 Lv" + pl.caps.power + "・連射 Lv" + pl.caps.rapid + "・威力 Lv" + pl.caps.damage + " → 全部 +5 伸びる。アイテムで また 育てられるよ",
-      apply: function(){
-        pl.caps.power = Math.min(SH_CAP_ABS, pl.caps.power + 5);
-        pl.caps.rapid = Math.min(SH_CAP_ABS, pl.caps.rapid + 5);
-        pl.caps.damage = Math.min(SH_CAP_ABS, pl.caps.damage + 5);
-        pl.picks.limitBreak++;
-      }
-    });
+    if(pl.caps.power < SH_CAP_ABS || pl.caps.rapid < SH_CAP_ABS || pl.caps.damage < SH_CAP_ABS){
+      choices.push({
+        id: "limitBreak", icon: "💪",
+        title: "限界突破（弾・連射・威力の上限 +5）",
+        desc: "今の上限：弾 Lv" + pl.caps.power + "・連射 Lv" + pl.caps.rapid + "・威力 Lv" + pl.caps.damage + " → 弾 Lv" + Math.min(SH_CAP_ABS, pl.caps.power + 5) + "・連射 Lv" + Math.min(SH_CAP_ABS, pl.caps.rapid + 5) + "・威力 Lv" + Math.min(SH_CAP_ABS, pl.caps.damage + 5) + "。アイテムで また 育てられるよ",
+        apply: function(){
+          pl.caps.power = Math.min(SH_CAP_ABS, pl.caps.power + 5);
+          pl.caps.rapid = Math.min(SH_CAP_ABS, pl.caps.rapid + 5);
+          pl.caps.damage = Math.min(SH_CAP_ABS, pl.caps.damage + 5);
+          pl.picks.limitBreak++;
+        }
+      });
+    }
     if(pl.missileCap <= 0){
       choices.push({
         id: "missile", icon: "🚀",
@@ -13907,7 +13916,7 @@ var shApi = (function(){
         desc: "敵を 追いかける ミサイルを 手に入れる。装備後は アイテムで Lv5まで 上がるよ",
         apply: function(){ pl.missileCap = 5; pl.missile = 1; pl.picks.missile++; }
       });
-    } else {
+    } else if(pl.missileCap < SH_CAP_ABS){
       choices.push({
         id: "missile", icon: "🚀",
         title: "誘導ミサイルの上限 +5",
@@ -13915,40 +13924,66 @@ var shApi = (function(){
         apply: function(){ pl.missileCap = Math.min(SH_CAP_ABS, pl.missileCap + 5); pl.picks.missile++; }
       });
     }
-    choices.push({
-      id: "defense", icon: "🛡️",
-      title: "防御強化（自動回復・最大ハートの上限 +5）",
-      desc: "今は 自動回復 Lv" + pl.shieldRegen + " / 上限 Lv" + pl.shieldRegenCap + "、最大ハート " + pl.maxHp + " / 上限 " + pl.hpCap + " → 両方の上限が +5 伸びる",
-      apply: function(){
-        pl.shieldRegenCap = Math.min(SH_CAP_ABS, pl.shieldRegenCap + 5);
-        pl.hpCap = Math.min(SH_HP_CAP_ABS, pl.hpCap + 5);
-        if(pl.shieldRegen < pl.shieldRegenCap) pl.shieldRegen++;
-        pl.picks.defense++;
-      }
-    });
+    if(pl.shieldRegenCap < SH_CAP_ABS || pl.hpCap < SH_HP_CAP_ABS){
+      choices.push({
+        id: "defense", icon: "🛡️",
+        title: "防御強化（自動回復・最大ハートの上限 +5）",
+        desc: "今は 自動回復 Lv" + pl.shieldRegen + " / 上限 Lv" + pl.shieldRegenCap + "、最大ハート " + pl.maxHp + " / 上限 " + pl.hpCap + " → 自動回復の上限 Lv" + Math.min(SH_CAP_ABS, pl.shieldRegenCap + 5) + "、最大ハートの上限 " + Math.min(SH_HP_CAP_ABS, pl.hpCap + 5) + " に 伸びる",
+        apply: function(){
+          pl.shieldRegenCap = Math.min(SH_CAP_ABS, pl.shieldRegenCap + 5);
+          pl.hpCap = Math.min(SH_HP_CAP_ABS, pl.hpCap + 5);
+          if(pl.shieldRegen < pl.shieldRegenCap) pl.shieldRegen++;
+          pl.picks.defense++;
+        }
+      });
+    }
     if(pl.options < 10){
       choices.push({
         id: "drone", icon: "🛩️",
         title: "僚機 +3機",
-        desc: "仲間が 3機 増える（今は " + pl.options + "機 / 上限 " + pl.caps.options + "機 → " + (pl.options + 3) + "機）。10機になると 僚機火力の 強化に 切り替わるよ",
+        desc: "仲間が 3機 増える（今は " + pl.options + "機 / 上限 " + pl.caps.options + "機 → " + Math.min(SH_OPTIONS_ABS, pl.options + 3) + "機）。10機になると 僚機火力の 強化に 切り替わるよ",
         apply: function(){
           pl.caps.options = Math.min(SH_OPTIONS_ABS, pl.caps.options + 3);
           pl.options = Math.min(pl.caps.options, pl.options + 3);
           pl.picks.drone++;
         }
       });
-    } else {
+    } else if(pl.dronePower < SH_DRONE_POWER_MAX){
       choices.push({
         id: "drone", icon: "🛩️",
         title: "僚機火力 Lv" + (pl.dronePower + 1),
-        desc: "僚機は もう " + pl.options + "機。僚機の 弾が 強く・速くなる（今は 僚機火力 Lv" + pl.dronePower + "）",
-        apply: function(){ pl.dronePower++; pl.picks.drone++; }
+        desc: "僚機は もう " + pl.options + "機。僚機の 弾が 強く・速くなる（今は 僚機火力 Lv" + pl.dronePower + " / 最大 Lv" + SH_DRONE_POWER_MAX + "）",
+        apply: function(){ pl.dronePower = Math.min(SH_DRONE_POWER_MAX, pl.dronePower + 1); pl.picks.drone++; }
+      });
+    } else if(pl.options < SH_OPTIONS_ABS){
+      choices.push({
+        id: "drone", icon: "🛩️",
+        title: "僚機 +3機",
+        desc: "僚機火力は Lv" + SH_DRONE_POWER_MAX + "で MAX。仲間が 増える（今は " + pl.options + "機 → " + Math.min(SH_OPTIONS_ABS, pl.options + 3) + "機 / 最大 " + SH_OPTIONS_ABS + "機）",
+        apply: function(){
+          pl.caps.options = Math.min(SH_OPTIONS_ABS, pl.caps.options + 3);
+          pl.options = Math.min(pl.caps.options, pl.options + 3);
+          pl.picks.drone++;
+        }
       });
     }
     return choices;
   }
   function shOpenChoice(){
     state.currentChoices = shBuildChoices();
+    if(state.currentChoices.length === 0){
+      /* 4系統すべて上限まで到達：選択モーダルは出さず、バナー表示で
+         済ませてゲームは止めない。クリアカード経由（mode が "clear" で
+         ループ停止中）で来た場合だけ、ここで再開する */
+      state.currentChoices = null;
+      state.pendingChoice = false;
+      if(choiceOverlay) choiceOverlay.classList.add("sh-hidden");
+      shSetBanner("✨ ぜんぶ さいきょう！", 2.2);
+      if(typeof gsSfx === "function") gsSfx("powerup");
+      if(state.mode !== "playing"){ state.mode = "playing"; shStartLoop(); }
+      shRenderHud(true);
+      return false;
+    }
     if(choiceListEl){
       choiceListEl.innerHTML = "";
       state.currentChoices.forEach(function(ch, idx){
@@ -13968,6 +14003,7 @@ var shApi = (function(){
     if(choiceOverlay) choiceOverlay.classList.remove("sh-hidden");
     shRenderHud(true);
     shDraw();
+    return true;
   }
   function shApplyChoice(idx){
     var choices = state.currentChoices;
