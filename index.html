@@ -14028,7 +14028,10 @@ var shApi = (function(){
     return false;
   }
   function shOpenChoice(){
-    if(!(state.pendingChoiceCount > 0)) state.pendingChoiceCount = shSpecialChoiceCount(state.wave);
+    /* 選べる数はボス撃破時に予約するが、開く時点でも「そのウェーブで
+       選べる数」を下回らないよう再計算する（WAVE50以降2つ・WAVE70以降
+       3つの仕様を、予約側の値が何らかの理由で小さくても守るため） */
+    state.pendingChoiceCount = Math.max(state.pendingChoiceCount || 0, shSpecialChoiceCount(state.wave));
     state.pendingChoice = true;
     state.currentChoices = shBuildChoices();
     if(state.currentChoices.length === 0) return shFinishChoiceAllMax();
