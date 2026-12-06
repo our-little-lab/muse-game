@@ -568,9 +568,12 @@
   .sh-upbanner{
     position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:4;
     background:linear-gradient(180deg,#ffd93d,#ffb703); color:#4a2c00;
-    font-size:19px; font-weight:900; padding:9px 18px; border-radius:999px;
+    font-size:19px; font-weight:900; padding:9px 18px; border-radius:18px;
     border:2px solid #fff3bf; box-shadow:0 6px 18px rgba(0,0,0,.45);
-    white-space:nowrap; pointer-events:none; line-height:1.2;
+    /* 長い文言でも両端が切れないよう、枠幅に収めて折り返す
+       （フォントサイズは JS 側でも文字数に応じて落とす） */
+    max-width:calc(100% - 14px); box-sizing:border-box; text-align:center;
+    white-space:normal; overflow-wrap:break-word; pointer-events:none; line-height:1.25;
     animation:shUpPop 1.5s ease forwards;
   }
   @keyframes shUpPop{
@@ -601,6 +604,29 @@
   .sh-panel-choice .sh-choice-btn{margin-top:8px; padding:10px 11px;}
   .sh-panel-choice .sh-choice-title{font-size:16px;}
   .sh-panel-choice .sh-choice-desc{font-size:12px;}
+  /* ---- 画像の表示調整パネル（真ボス／味方の写真トリミング） ---- */
+  .sh-imgadj-kinds{display:flex; gap:8px; margin-top:10px;}
+  .sh-imgadj-kind{
+    flex:1; padding:10px 6px; border-radius:12px; background:#e8f4ff; color:#17457e;
+    font-size:15px; font-weight:800; cursor:pointer; border:2px solid transparent;
+  }
+  .sh-imgadj-kind.on{background:#ffd93d; color:#4a2c00; border-color:#fff3bf;}
+  .sh-imgadj-nav{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px;}
+  .sh-imgadj-navbtn{
+    padding:8px 14px; border-radius:10px; background:#e8f4ff; color:#17457e;
+    font-size:14px; font-weight:800; cursor:pointer;
+  }
+  #sh-imgadj-label{font-weight:900; font-size:16px; color:#fff;}
+  .sh-imgadj-preview{display:flex; justify-content:center; margin-top:10px;}
+  #sh-imgadj-canvas{
+    width:216px; height:216px; border-radius:14px; background:#07142e;
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.25);
+  }
+  .sh-imgadj-row{
+    display:flex; align-items:center; gap:10px; margin-top:10px;
+    font-weight:800; font-size:14px; text-align:left; color:#fff8dc;
+  }
+  .sh-imgadj-row input{flex:1; accent-color:#ffb703;}
   /* ---- 真なるボスのデバフ専用パネル：文言は一文のみで端的に見せる ---- */
   .sh-panel-debuff{
     border-color:#f87171; text-align:center;
@@ -1725,6 +1751,7 @@
             <button class="sh-big-btn" id="sh-start-btn" type="button">▶️ スタート</button>
             <button class="sh-sub-btn" id="sh-testboss-btn" type="button">🧪 テスト：真ボスに挑戦</button>
             <p style="margin:2px 0 0;font-size:11px;color:#94a3b8;">最大強化で WAVE 100から はじめる テスト用。記録は 残らないよ</p>
+            <button class="sh-sub-btn" id="sh-imgadj-btn" type="button">🖼️ 画像の表示を調整</button>
           </div>
         </div>
 
@@ -1802,6 +1829,27 @@
             <div style="font-size:40px;">💥</div>
             <p class="sh-debuff-main">いままでの きょうかが すべて リセットされてしまった</p>
             <button class="sh-big-btn" id="sh-debuff-btn" type="button">💪 それでも たたかう</button>
+          </div>
+        </div>
+        <div class="sh-overlay sh-top sh-overlay-fixed sh-hidden" id="sh-imgadj-overlay">
+          <div class="sh-panel sh-panel-choice" style="max-width:380px;">
+            <h2 style="font-size:24px;">🖼️ 画像の表示を調整</h2>
+            <p>写真ごとに、見せたい部分が 枠に 入るよう ずらしたり、大きく／小さく したりできるよ。調整は その場で 保存されるよ。</p>
+            <div class="sh-imgadj-kinds">
+              <button type="button" class="sh-imgadj-kind" id="sh-imgadj-kind-boss">👑 真ボス</button>
+              <button type="button" class="sh-imgadj-kind" id="sh-imgadj-kind-ally">💖 味方</button>
+            </div>
+            <div class="sh-imgadj-nav">
+              <button type="button" class="sh-imgadj-navbtn" id="sh-imgadj-prev">◀ まえ</button>
+              <span id="sh-imgadj-label">1 / 6</span>
+              <button type="button" class="sh-imgadj-navbtn" id="sh-imgadj-next">つぎ ▶</button>
+            </div>
+            <div class="sh-imgadj-preview"><canvas id="sh-imgadj-canvas" width="216" height="216"></canvas></div>
+            <label class="sh-imgadj-row">よこ <input type="range" id="sh-imgadj-x" min="-100" max="100" step="1" value="0"></label>
+            <label class="sh-imgadj-row">たて <input type="range" id="sh-imgadj-y" min="-100" max="100" step="1" value="0"></label>
+            <label class="sh-imgadj-row">大きさ <input type="range" id="sh-imgadj-z" min="50" max="220" step="5" value="100"></label>
+            <button class="sh-sub-btn" id="sh-imgadj-reset" type="button">↩️ この写真を もとに戻す</button>
+            <button class="sh-big-btn" id="sh-imgadj-close" type="button">✅ 閉じる</button>
           </div>
         </div>
       </div>
@@ -12708,8 +12756,8 @@ $("go-mines").addEventListener("click", function(){
    出現時にランダムで1枚選び、読み込めなければ描画ボスにフォールバックする。
    真なるボスの流れ：第1形態が落ちると台詞→通常復活で第2形態へ。第2形態が
    落ちると台詞→理由づけの台詞（ちからを奪う宣言）→力を吸い取られる演出
-   （自機からボスへ光の粒が吸い込まれ、自機が点滅しながら縮んでいく数秒。
-   戦闘は止まったまま）→強制デバフ（その run の成長を全て初期状態に
+   （自機から力が漏れ出て周辺へ霧散し、自機が点滅しながら縮んでいく
+   約7.5秒。戦闘は止まったまま）→強制デバフ（その run の成長を全て初期状態に
    リセット）→第3形態へ復活する。物語上の台詞（ボス・味方とも）は表示中
    ゲームが完全に止まり（画面シェイクも止まる）、タップで次へ進む（読む
    時間を確保するため）。デバフ時は専用パネルに「いままでの きょうかが
@@ -12742,6 +12790,7 @@ var shApi = (function(){
   var choiceOverlay = $("sh-choice-overlay"), clearOverlay = $("sh-clear-overlay"), confirmOverlay = $("sh-confirm-overlay");
   var trueOverlay = $("sh-trueclear-overlay");
   var debuffOverlay = $("sh-debuff-overlay");
+  var imgAdjOverlay = $("sh-imgadj-overlay");
   var choiceListEl = $("sh-choice-list"), upbannerEl = $("sh-upbanner");
   var finalScoreEl = $("sh-final-score"), finalDetailEl = $("sh-final-detail"), finalBestEl = $("sh-final-best"), overTitleEl = $("sh-over-title");
   var clearScoreEl = $("sh-clear-score"), clearDetailEl = $("sh-clear-detail");
@@ -12773,15 +12822,15 @@ var shApi = (function(){
      止まる）タップで進む。
      第3形態はHP減少と時間経過で段階的に苛烈化する（shTrueEsc）。 */
   var SH_TRUE_PHASES = 3;
-  /* 形態ごとのHP配分。第1形態は「あっさり感」を残しつつ、弱すぎないよう
-     少し厚めにした（それでも3形態の中で最小で、通常ボスよりは弱い）。
-     第2・第3形態の配分は大きく変えていない */
-  var SH_TRUE_PHASE_HP = [0.17, 0.37, 0.46];
+  /* 形態ごとのHP配分。第1形態は「あっさり感」を残しつつ、もう少し
+     戦える硬さにした（それでも3形態の中で最小）。第2形態も厚めにし、
+     第3形態の絶対量は倍率側で従来並みに保ってある（下記）。 */
+  var SH_TRUE_PHASE_HP = [0.22, 0.43, 0.35];
   /* 第3形態だけの追加耐久倍率：最大強化まで復帰した後の火力でも適度な
-     戦闘時間になるよう、第3形態のHPにだけ上乗せする（第1・第2形態の
-     配分は変えない）。ウェーブ基準の定数なので、協力プレイでも両端末で
-     同じ値になる */
-  var SH_TRUE_PHASE3_HP_MUL = 16;
+     戦闘時間になるよう、第3形態のHPにだけ上乗せする。配分（0.35）と
+     倍率（21）の積 ≒ 従来（0.46×16）で、第3形態の耐久はほぼ維持。
+     ウェーブ基準の定数なので、協力プレイでも両端末で同じ値になる */
+  var SH_TRUE_PHASE3_HP_MUL = 21;
   var SH_TRUE_PHASE_R = [46, 66, 82];
   var SH_TRUE_FIRE_MUL = [1.3, 0.95, 0.78];
   /* 味方の応援セリフ（子ども向けに かな表記中心） */
@@ -12789,6 +12838,9 @@ var shApi = (function(){
   /* 味方の登場セリフ（訪問回ごと）。説明口調ではなく応援の言葉にする。
      表示中はゲームが止まり、タップで進む */
   var SH_ALLY_ENTRANCE = ["あきらめないで！", "がんばって！", "あと すこし！ がんばれー！"];
+  /* 味方登場時の中央バナー（訪問回ごと）。「（○かいめ）」表記は廃止し、
+     回ごとに決まった文言を出す */
+  var SH_ALLY_BANNERS = ["みかたが きてくれた", "ありがとう さくや", "これで さいごだよ"];
   /* デバフ後の「絶望の間」の長さ（秒）。弱いまま強化ボスと戦い、
      「このままでは倒せない」実感を持たせてから味方が来る */
   var SH_DESPAIR_SEC = 25;
@@ -12902,6 +12954,72 @@ var shApi = (function(){
     var idx = srcs.length ? Math.floor(Math.random() * srcs.length) : -1;
     if(idx >= 0) shEnsureAllyImg(idx);
     return idx;
+  }
+  /* ===== 画像の表示範囲の調整（真ボス写真・味方写真） =====
+     写真ごとに「枠の中でどこを見せるか」が違うため、利用者が自分で
+     位置（x: 左右 / y: 上下、いずれも -1〜1）と大きさ（z: 0.5〜2.2）を
+     調整できるようにする。調整値は save.shooter.imgAdj に
+     { boss: {idx: {x,y,z}}, ally: {...} } の形で保存する
+     （キー自体が無い旧セーブでも、未調整＝従来表示として動く）。
+     描画は cover-fit の中央クロップを基準に、フレーム内での描画サイズと
+     オフセットへ調整値を反映する（ソース矩形は常に画像内に収まる）。 */
+  function shImgAdjRoot(){
+    if(!save.shooter) save.shooter = { best: 0 };
+    if(!save.shooter.imgAdj || typeof save.shooter.imgAdj !== "object") save.shooter.imgAdj = { boss: {}, ally: {} };
+    if(!save.shooter.imgAdj.boss || typeof save.shooter.imgAdj.boss !== "object") save.shooter.imgAdj.boss = {};
+    if(!save.shooter.imgAdj.ally || typeof save.shooter.imgAdj.ally !== "object") save.shooter.imgAdj.ally = {};
+    return save.shooter.imgAdj;
+  }
+  function shImgAdj(kind, idx){
+    var a = { x: 0, y: 0, z: 1 };
+    var root = shImgAdjRoot();
+    var rec = root[kind] ? root[kind][idx] : null;
+    if(rec){
+      if(typeof rec.x === "number" && isFinite(rec.x)) a.x = shClamp(rec.x, -1, 1);
+      if(typeof rec.y === "number" && isFinite(rec.y)) a.y = shClamp(rec.y, -1, 1);
+      if(typeof rec.z === "number" && isFinite(rec.z) && rec.z > 0) a.z = shClamp(rec.z, 0.5, 2.2);
+    }
+    return a;
+  }
+  function shSetImgAdj(kind, idx, adj){
+    var root = shImgAdjRoot();
+    if(!root[kind]) root[kind] = {};
+    root[kind][idx] = {
+      x: shClamp(typeof adj.x === "number" && isFinite(adj.x) ? adj.x : 0, -1, 1),
+      y: shClamp(typeof adj.y === "number" && isFinite(adj.y) ? adj.y : 0, -1, 1),
+      z: shClamp(typeof adj.z === "number" && isFinite(adj.z) && adj.z > 0 ? adj.z : 1, 0.5, 2.2)
+    };
+    persist();
+  }
+  function shResetImgAdj(kind, idx){
+    var root = shImgAdjRoot();
+    if(root[kind]) delete root[kind][idx];
+    persist();
+  }
+  /* 調整値を反映した描画パラメータ：cover-fit のソース矩形（中央クロップ）と、
+     フレーム内での拡大率・オフセット（フレーム一辺に対する割合）を返す */
+  function shImgDrawParams(iw, ih, adj){
+    var side = Math.min(iw, ih);
+    var a = adj || { x: 0, y: 0, z: 1 };
+    return {
+      sx: (iw - side) / 2, sy: (ih - side) / 2, side: side,
+      scale: (typeof a.z === "number" && a.z > 0) ? a.z : 1,
+      fx: (typeof a.x === "number") ? a.x : 0,
+      fy: (typeof a.y === "number") ? a.y : 0
+    };
+  }
+  /* 指定コンテキストへ、調整値つきで写真を描く。(cx, cy) がフレーム中心、
+     size がフレームの一辺。呼び出し側でフレーム形にクリップしておくこと */
+  function shDrawAdjImageTo(c, img, iw, ih, adj, cx, cy, size){
+    var p = shImgDrawParams(iw, ih, adj);
+    var dw = size * p.scale;
+    var dx = cx - dw / 2 + p.fx * size * 0.5;
+    var dy = cy - dw / 2 + p.fy * size * 0.5;
+    c.drawImage(img, p.sx, p.sy, p.side, p.side, dx, dy, dw, dw);
+    return p;
+  }
+  function shDrawAdjImage(img, iw, ih, adj, cx, cy, size){
+    return shDrawAdjImageTo(ctx, img, iw, ih, adj, cx, cy, size);
   }
   function shDefaultPlayer(){
     return {
@@ -13087,6 +13205,35 @@ var shApi = (function(){
     };
   }
   function shSetBanner(text, sec){ state.banner = text; state.bannerTimer = sec || 1.7; }
+  /* 告知バナー（キャンバス中央の大きな文字）のレイアウト計算：
+     文字が横幅（W-16）に必ず収まるようフォントを自動で縮小し、
+     1行だと小さくなりすぎる場合は空白の位置で2行に割って
+     読みやすい大きさを保つ。{ px, lines } を返す */
+  function shBannerLayout(text){
+    var maxW = W - 16;
+    function wAt(t, p){
+      if(!ctx) return 0;
+      ctx.font = "900 " + p + "px sans-serif";
+      try{ return ctx.measureText(t).width; }catch(e){ return 0; }
+    }
+    function fitPx(t){
+      var w = wAt(t, 31);
+      if(w <= maxW || w <= 0) return 31;
+      return Math.max(12, Math.floor(31 * maxW / w));
+    }
+    var single = fitPx(text);
+    if(single >= 19 || !ctx) return { px: single, lines: [text] };
+    var best = null;
+    for(var i = 0; i < text.length; i++){
+      if(text.charAt(i) !== " ") continue;
+      var a = text.slice(0, i), b = text.slice(i + 1);
+      if(!a || !b) continue;
+      var p = Math.min(fitPx(a), fitPx(b));
+      if(!best || p > best.px) best = { px: p, lines: [a, b] };
+    }
+    if(best && best.px > single) return best;
+    return { px: single, lines: [text] };
+  }
   function shSetMessage(text, sec){ state.message = text; state.messageTimer = sec || 2.4; }
   function shStartWave(n){
     var p = shWaveParams(n);
@@ -13314,6 +13461,10 @@ var shApi = (function(){
     state.lastUpgrade = info;
     if(upbannerEl){
       upbannerEl.textContent = info.banner;
+      /* 長い文言は文字を小さくして、枠内に収めて折り返させる
+         （CSS の max-width＋折り返しと併せて両端切れを防ぐ） */
+      var ubLen = (info.banner || "").length;
+      upbannerEl.style.fontSize = ubLen > 30 ? "13px" : ubLen > 24 ? "15px" : ubLen > 18 ? "17px" : "";
       upbannerEl.classList.remove("sh-hidden");
       upbannerEl.style.animation = "none";
       void upbannerEl.offsetWidth;
@@ -14235,7 +14386,8 @@ var shApi = (function(){
     }
   }
   /* ===== 力を吸い取られる演出：理由づけの台詞の後、デバフパネルを出す前に
-     約5秒間、自機からボスへ光の粒が吸い込まれていく様子を見せる。
+     約7.5秒間、自機から力が漏れ出て周辺に霧散していく様子を見せる
+     （敵へ吸い込まれるのではなく、外向きに漂って薄れて消える光の粒）。
      ただの見た目ではなく、演出の進行に合わせて実際のステータスが
      段階的に削られていく（shBuildDrainSteps の予定表どおり）：
      バリアが剥がれる→僚機が1機ずつ消える→各レベルが急速に下がる→
@@ -14249,7 +14401,7 @@ var shApi = (function(){
     /* デバフ前の状態は演出の開始時点で保存する（段階的な弱体化の
        基準になり、そのまま復帰の目標にもなる） */
     shSnapshotPreDebuff();
-    state.drainFx = { t: 0, dur: 5.0, boss: e, spawnAcc: 0, steps: shBuildDrainSteps(state.player), stepIdx: 0 };
+    state.drainFx = { t: 0, dur: 7.5, boss: e, spawnAcc: 0, steps: shBuildDrainSteps(state.player), stepIdx: 0 };
     state.drainParts = [];
     state.shake = 0;
     if(typeof gsSfx === "function") gsSfx("foul");
@@ -14265,15 +14417,16 @@ var shApi = (function(){
         steps.push(list[i]);
       }
     }
-    /* 1. バリアが剥がれる（シールドが1つずつ消え、自動回復も止まる） */
+    /* 1. バリアが剥がれる（シールドが1つずつ消え、自動回復も止まる）。
+       区間は演出時間 7.5秒に合わせて旧5秒版から1.5倍に引き延ばしてある */
     var ph1 = [];
     for(var i = 0; i < pl.shield; i++) ph1.push({ kind: "shield" });
     if(pl.shieldRegen > 0) ph1.push({ kind: "regen" });
-    phase(ph1, 0.3, 1.1);
+    phase(ph1, 0.45, 1.65);
     /* 2. 僚機が1機ずつ消えていく */
     var ph2 = [];
     for(var j = 0; j < pl.options; j++) ph2.push({ kind: "option" });
-    phase(ph2, 1.0, 2.6);
+    phase(ph2, 1.5, 3.9);
     /* 3. 弾・連射・威力・磁石・誘導のレベルが急速に下がっていく
        （種類を混ぜながら少しずつ削る） */
     var lvKinds = [["power", pl.power - def.power], ["rapid", pl.rapid - def.rapid], ["damage", pl.damage - def.damage], ["magnet", pl.magnet - def.magnet], ["missile", pl.missile - def.missile]];
@@ -14285,11 +14438,11 @@ var shApi = (function(){
         if(lvKinds[k][1] > 0){ ph3.push({ kind: "lv", stat: lvKinds[k][0], min: lvMins[lvKinds[k][0]] }); lvKinds[k][1]--; remain = true; }
       }
     }
-    phase(ph3, 1.6, 4.2);
+    phase(ph3, 2.4, 6.3);
     /* 4. 最大ハートが縮む */
     var ph4 = [];
     for(var m = 0; m < pl.maxHp - def.maxHp; m++) ph4.push({ kind: "heart" });
-    phase(ph4, 4.0, 4.7);
+    phase(ph4, 6.0, 7.05);
     /* 5. 上限も初期値まで縮む（各3段階で落とす） */
     var ph5 = [];
     var capKeys = ["power", "rapid", "damage", "magnet", "options"];
@@ -14305,7 +14458,7 @@ var shApi = (function(){
     if(pl.shieldRegenCap > def.shieldRegenCap) ph5.push({ kind: "regenCapTo", value: def.shieldRegenCap });
     if(pl.hpCap > def.hpCap) ph5.push({ kind: "hpCapTo", value: def.hpCap });
     if(pl.dronePower > def.dronePower) ph5.push({ kind: "dronePowerTo", value: def.dronePower });
-    phase(ph5, 4.3, 4.9);
+    phase(ph5, 6.45, 7.35);
     steps.sort(function(a, b){ return a.at - b.at; });
     return steps;
   }
@@ -14350,8 +14503,6 @@ var shApi = (function(){
     if(!fx) return;
     fx.t += dt;
     var pl = state.player;
-    var b = fx.boss;
-    var bx = b ? b.x : W / 2, by = b ? b.y : 120;
     /* 段階的な弱体化：予定時刻を過ぎたステップを順に適用し、
        HUDのチップ表示もその場で更新する */
     var stepped = false;
@@ -14361,23 +14512,31 @@ var shApi = (function(){
       stepped = true;
     }
     if(stepped) shRenderHud(true);
-    /* 自機の周りから光の粒が湧き、ボスへ吸い込まれていく */
-    fx.spawnAcc += dt * 120;
+    /* 自機の周りから光の粒が漏れ出し、周辺へ漂いながら薄れて消えていく。
+       粒は自機の中心から外向きの初速を持ち、減速しながらわずかに
+       上へ漂う（敵へ吸い込まれる動きにはしない） */
+    fx.spawnAcc += dt * 90;
     while(fx.spawnAcc >= 1){
       fx.spawnAcc -= 1;
       if(state.drainParts.length < 240){
-        var ang = Math.random() * Math.PI * 2, rad = Math.random() * 26;
-        state.drainParts.push({ x: pl.x + Math.cos(ang) * rad, y: pl.y + Math.sin(ang) * rad, age: 0, life: 1.4, warm: Math.random() < 0.35 });
+        var ang = Math.random() * Math.PI * 2, rad = 8 + Math.random() * 20;
+        var dir = ang + (Math.random() - 0.5) * 0.6, spd = 34 + Math.random() * 76;
+        state.drainParts.push({
+          x: pl.x + Math.cos(ang) * rad, y: pl.y + Math.sin(ang) * rad,
+          vx: Math.cos(dir) * spd, vy: Math.sin(dir) * spd,
+          age: 0, life: 1.6 + Math.random() * 1.1, warm: Math.random() < 0.35
+        });
       }
     }
     for(var i = state.drainParts.length - 1; i >= 0; i--){
       var p = state.drainParts[i];
       p.age += dt;
-      var dx = bx - p.x, dy = by - p.y, dd = Math.sqrt(dx * dx + dy * dy) || 1;
-      var pull = 300 + fx.t * 320; /* 時間とともに吸い込みが速くなる */
-      p.x += dx / dd * pull * dt;
-      p.y += dy / dd * pull * dt;
-      if(dd < 26 || p.age >= p.life) state.drainParts.splice(i, 1);
+      var drag = Math.max(0, 1 - 0.55 * dt);
+      p.vx *= drag; p.vy *= drag;
+      p.vy -= 9 * dt; /* 霧のようにわずかに上へ漂う */
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if(p.age >= p.life) state.drainParts.splice(i, 1);
     }
     /* 弱体化ステップで発生させた通常パーティクルも進める
        （演出中は本編の更新が止まっているため） */
@@ -14633,7 +14792,7 @@ var shApi = (function(){
       line: "", lineTimer: 0, cheerDone: false,
       visit: visit, leaving: false, leaveTimer: 0
     };
-    shSetBanner("✨ みかたが きた！（" + visit + "かいめ）", 2.0);
+    shSetBanner(SH_ALLY_BANNERS[visit - 1] || SH_ALLY_BANNERS[0], 2.0);
     shOpenDialog({ kind: "speech", speaker: "ally", text: SH_ALLY_ENTRANCE[visit - 1] || SH_ALLY_ENTRANCE[0], after: function(){} });
   }
   function shStartAlly(){ shStartAllyVisit(); }
@@ -15460,8 +15619,9 @@ var shApi = (function(){
     if(rec && rec.ok && rec.img){
       var iw = rec.img.naturalWidth || rec.img.width || 0, ih = rec.img.naturalHeight || rec.img.height || 0;
       if(iw > 0 && ih > 0){
-        var side = Math.min(iw, ih);
-        try{ ctx.drawImage(rec.img, (iw - side) / 2, (ih - side) / 2, side, side, x - r, y - r, r * 2, r * 2); drawn = true; }catch(e){}
+        /* 調整で縮小・ずらした場合に円の余白が透けないよう、先に地色を敷く */
+        ctx.fillStyle = "#ffd6e0"; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        try{ shDrawAdjImage(rec.img, iw, ih, shImgAdj("ally", a.imgIdx), x, y, r * 2); drawn = true; }catch(e){}
       }
     }
     if(!drawn){
@@ -15501,12 +15661,16 @@ var shApi = (function(){
         var iw = rec.img.naturalWidth || rec.img.width || 0;
         var ih = rec.img.naturalHeight || rec.img.height || 0;
         if(iw > 0 && ih > 0){
-          var side = Math.min(iw, ih);
-          var sx = (iw - side) / 2, sy = (ih - side) / 2;
           ctx.save();
           ctx.fillStyle = "#ffd93d";
           ctx.fillRect(-d / 2 - 6, -d / 2 - 6, d + 12, d + 12);
-          ctx.drawImage(rec.img, sx, sy, side, side, -d / 2, -d / 2, d, d);
+          /* 利用者の画像調整（位置・大きさ）を反映して描く。
+             ずらし・縮小で写真が枠からはみ出す／余白ができても、
+             枠の内側だけにクリップして見た目を保つ */
+          ctx.beginPath(); ctx.rect(-d / 2, -d / 2, d, d); ctx.clip();
+          shDrawAdjImage(rec.img, iw, ih, shImgAdj("boss", e.imgIdx), 0, 0, d);
+          ctx.restore();
+          ctx.save();
           ctx.strokeStyle = "#fff3bf"; ctx.lineWidth = 2.5;
           ctx.strokeRect(-d / 2 - 6, -d / 2 - 6, d + 12, d + 12);
           ctx.restore();
@@ -15627,28 +15791,28 @@ var shApi = (function(){
       ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    /* 力を吸い取られる演出：ボスの周りに吸い込みのリングを脈打たせ、
-       自機からボスへ流れる光の粒を描く（粒の更新は shUpdateDrainFx） */
+    /* 力を吸い取られる演出：自機の周りに、漏れ出す力が広がって消える
+       リングと、外向きに漂いながら薄れていく光の粒を描く
+       （粒の更新は shUpdateDrainFx） */
     if(state.drainFx){
-      var dBoss = state.drainFx.boss;
-      if(dBoss){
-        ctx.save();
-        var dPulse = 1 + Math.sin(Date.now() / 90) * 0.06;
-        ctx.globalAlpha = 0.5;
+      var dPl = state.player;
+      ctx.save();
+      for(var dri = 0; dri < 2; dri++){
+        var drPhase = ((Date.now() / 1500) + dri * 0.5) % 1;
+        ctx.globalAlpha = 0.34 * (1 - drPhase);
         ctx.strokeStyle = "#c77dff"; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(dBoss.x, dBoss.y, (dBoss.r + 16) * dPulse, 0, Math.PI * 2); ctx.stroke();
-        ctx.globalAlpha = 0.28;
-        ctx.beginPath(); ctx.arc(dBoss.x, dBoss.y, (dBoss.r + 30) * dPulse, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
+        ctx.beginPath(); ctx.arc(dPl.x, dPl.y, 20 + drPhase * 48, 0, Math.PI * 2); ctx.stroke();
       }
+      ctx.restore();
       for(i = 0; i < state.drainParts.length; i++){
         var dp = state.drainParts[i];
+        var dFade = Math.max(0, 1 - dp.age / dp.life);
         ctx.save();
-        ctx.globalAlpha = 0.3;
+        ctx.globalAlpha = 0.3 * dFade;
         ctx.fillStyle = dp.warm ? "#ffd93d" : "#c77dff";
-        ctx.beginPath(); ctx.arc(dp.x, dp.y, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.globalAlpha = 0.95;
-        ctx.beginPath(); ctx.arc(dp.x, dp.y, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(dp.x, dp.y, 3 + 4 * dFade, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.95 * dFade;
+        ctx.beginPath(); ctx.arc(dp.x, dp.y, 1 + 2 * dFade, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
     }
@@ -15700,10 +15864,17 @@ var shApi = (function(){
        バナーは出さない（タイマーは凍結しているので、閉じた後に残りが流れる） */
     if(state.bannerTimer > 0 && !state.dialog){
       ctx.globalAlpha = Math.min(1, state.bannerTimer / 0.35);
-      ctx.font = "900 31px sans-serif";
-      ctx.lineWidth = 6; ctx.strokeStyle = "rgba(0,0,0,.55)";
-      var bt = state.banner;
-      ctx.strokeText(bt, W / 2, 150); ctx.fillStyle = "#fff"; ctx.fillText(bt, W / 2, 150);
+      /* 長い文言でも両端が切れないよう、幅に合わせて自動調整した
+         レイアウト（縮小 or 2行）で描く */
+      var blay = shBannerLayout(state.banner);
+      ctx.font = "900 " + blay.px + "px sans-serif";
+      ctx.lineWidth = Math.max(3, Math.round(blay.px / 5)); ctx.strokeStyle = "rgba(0,0,0,.55)";
+      ctx.fillStyle = "#fff";
+      var blh = blay.px + 9, by0 = 150 - (blay.lines.length - 1) * blh / 2;
+      for(var bli = 0; bli < blay.lines.length; bli++){
+        ctx.strokeText(blay.lines[bli], W / 2, by0 + bli * blh);
+        ctx.fillText(blay.lines[bli], W / 2, by0 + bli * blh);
+      }
       ctx.globalAlpha = 1;
     }
     /* セリフ表示中は「タップで すすむ」の目印を出す（点滅は実時間ベース：
@@ -15766,6 +15937,7 @@ var shApi = (function(){
     if(clearOverlay) clearOverlay.classList.add("sh-hidden");
     if(trueOverlay) trueOverlay.classList.add("sh-hidden");
     if(confirmOverlay) confirmOverlay.classList.add("sh-hidden");
+    if(imgAdjOverlay) imgAdjOverlay.classList.add("sh-hidden");
     /* デバフパネルはダイアログ専用。通常の画面切り替えでは隠す
        （一時停止→再開時は shResumeGame がダイアログを見て出し直す） */
     shHideDebuffPanel();
@@ -15932,12 +16104,115 @@ var shApi = (function(){
   });
   document.addEventListener("keyup", function(e){ keys[e.code || e.key] = false; });
   document.addEventListener("visibilitychange", function(){ if(document.hidden) shPauseGame(true); });
+  /* ===== 画像の表示調整パネル =====
+     真ボス写真（6枚）と味方写真（7枚）を1枚ずつ選び、プレビューを
+     見ながら位置（よこ・たて）と大きさをスライダーで調整する。
+     変更は即座に save.shooter.imgAdj へ保存され、ゲーム中の描画
+     （ボスの枠表示・味方の円形ポートレート）にもそのまま反映される */
+  var shImgAdjSel = { kind: "boss", idx: 0 };
+  function shImgAdjCount(kind){
+    return kind === "boss" ? shTrueImgSrcs().length : shAllyImgSrcs().length;
+  }
+  function shImgAdjDrawPreview(){
+    var cv = $("sh-imgadj-canvas");
+    if(!cv || typeof cv.getContext !== "function") return;
+    var c2 = cv.getContext("2d");
+    if(!c2) return;
+    var S = 216;
+    c2.clearRect(0, 0, S, S);
+    c2.fillStyle = "#0b1e3f"; c2.fillRect(0, 0, S, S);
+    c2.fillStyle = "rgba(255,255,255,.75)";
+    for(var si = 0; si < 26; si++){
+      c2.fillRect((si * 83) % S, (si * 47) % S, 2, 2);
+    }
+    var kind = shImgAdjSel.kind, idx = shImgAdjSel.idx;
+    var rec = kind === "boss" ? shEnsureTrueImg(idx) : shEnsureAllyImg(idx);
+    var adj = shImgAdj(kind, idx);
+    var size = 168, cx = S / 2, cy = S / 2;
+    if(rec && rec.ok && rec.img){
+      var iw = rec.img.naturalWidth || rec.img.width || 0;
+      var ih = rec.img.naturalHeight || rec.img.height || 0;
+      if(iw > 0 && ih > 0){
+        c2.save();
+        if(kind === "boss"){
+          c2.fillStyle = "#ffd93d"; c2.fillRect(cx - size / 2 - 5, cy - size / 2 - 5, size + 10, size + 10);
+          c2.beginPath(); c2.rect(cx - size / 2, cy - size / 2, size, size); c2.clip();
+          shDrawAdjImageTo(c2, rec.img, iw, ih, adj, cx, cy, size);
+          c2.restore();
+          c2.save();
+          c2.strokeStyle = "#fff3bf"; c2.lineWidth = 2.5;
+          c2.strokeRect(cx - size / 2 - 5, cy - size / 2 - 5, size + 10, size + 10);
+          c2.restore();
+        } else {
+          c2.beginPath(); c2.arc(cx, cy, size / 2 + 4, 0, Math.PI * 2);
+          c2.fillStyle = "rgba(255,217,61,.35)"; c2.fill();
+          c2.beginPath(); c2.arc(cx, cy, size / 2, 0, Math.PI * 2); c2.clip();
+          c2.fillStyle = "#ffd6e0"; c2.fillRect(cx - size / 2, cy - size / 2, size, size);
+          shDrawAdjImageTo(c2, rec.img, iw, ih, adj, cx, cy, size);
+          c2.restore();
+          c2.save();
+          c2.beginPath(); c2.arc(cx, cy, size / 2, 0, Math.PI * 2);
+          c2.strokeStyle = "#ffd93d"; c2.lineWidth = 3; c2.stroke();
+          c2.restore();
+        }
+        return;
+      }
+    }
+    c2.save();
+    c2.fillStyle = "#ffd6e0"; c2.font = "900 44px sans-serif"; c2.textAlign = "center"; c2.textBaseline = "middle";
+    c2.fillText(kind === "boss" ? "👑" : "✨", cx, cy);
+    c2.restore();
+  }
+  function shImgAdjRefresh(){
+    var kind = shImgAdjSel.kind, n = shImgAdjCount(kind);
+    if(n > 0) shImgAdjSel.idx = ((shImgAdjSel.idx % n) + n) % n; else shImgAdjSel.idx = 0;
+    var labelEl = $("sh-imgadj-label");
+    if(labelEl) labelEl.textContent = n > 0 ? ((shImgAdjSel.idx + 1) + " / " + n) : "画像なし";
+    var kb = $("sh-imgadj-kind-boss"), ka = $("sh-imgadj-kind-ally");
+    if(kb) kb.classList.toggle("on", kind === "boss");
+    if(ka) ka.classList.toggle("on", kind === "ally");
+    var a = shImgAdj(kind, shImgAdjSel.idx);
+    var ex = $("sh-imgadj-x"), ey = $("sh-imgadj-y"), ez = $("sh-imgadj-z");
+    if(ex) ex.value = Math.round(a.x * 100);
+    if(ey) ey.value = Math.round(a.y * 100);
+    if(ez) ez.value = Math.round(a.z * 100);
+    shImgAdjDrawPreview();
+  }
+  function shImgAdjOnSlider(){
+    var ex = $("sh-imgadj-x"), ey = $("sh-imgadj-y"), ez = $("sh-imgadj-z");
+    var adj = {
+      x: (parseFloat(ex && ex.value) || 0) / 100,
+      y: (parseFloat(ey && ey.value) || 0) / 100,
+      z: (parseFloat(ez && ez.value) || 100) / 100
+    };
+    shSetImgAdj(shImgAdjSel.kind, shImgAdjSel.idx, adj);
+    shImgAdjDrawPreview();
+  }
+  function shOpenImgAdj(){
+    shImgAdjRefresh();
+    if(imgAdjOverlay) imgAdjOverlay.classList.remove("sh-hidden");
+  }
+  function shCloseImgAdj(){
+    if(imgAdjOverlay) imgAdjOverlay.classList.add("sh-hidden");
+  }
   $("sh-start-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartGame(); });
   $("sh-retry-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartGame(); });
   $("sh-continue-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shContinue(); });
   /* デバフパネルは、パネルのどこをタップしても（ボタン含む）閉じて進む */
   if(debuffOverlay) debuffOverlay.addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shAdvanceDialog(); });
   $("sh-testboss-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartTestBoss(); });
+  /* 画像調整パネルの入口と操作 */
+  $("sh-imgadj-btn").addEventListener("click", function(){ shOpenImgAdj(); });
+  $("sh-imgadj-close").addEventListener("click", function(){ shCloseImgAdj(); });
+  $("sh-imgadj-kind-boss").addEventListener("click", function(){ shImgAdjSel.kind = "boss"; shImgAdjRefresh(); });
+  $("sh-imgadj-kind-ally").addEventListener("click", function(){ shImgAdjSel.kind = "ally"; shImgAdjRefresh(); });
+  $("sh-imgadj-prev").addEventListener("click", function(){ shImgAdjSel.idx--; shImgAdjRefresh(); });
+  $("sh-imgadj-next").addEventListener("click", function(){ shImgAdjSel.idx++; shImgAdjRefresh(); });
+  $("sh-imgadj-reset").addEventListener("click", function(){ shResetImgAdj(shImgAdjSel.kind, shImgAdjSel.idx); shImgAdjRefresh(); });
+  ["sh-imgadj-x", "sh-imgadj-y", "sh-imgadj-z"].forEach(function(id){
+    var sld = $(id);
+    if(sld) sld.addEventListener("input", shImgAdjOnSlider);
+  });
   /* 画面下の「はじめから」は誤タップ防止のため確認モーダル経由（shRequestRestart）。
      一時停止メニュー内の「はじめから」は、すでに止まって選んでいるので従来通り即リスタート。 */
   $("sh-restart-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shRequestRestart(); });
@@ -16045,6 +16320,16 @@ var shApi = (function(){
       advanceDialog: shAdvanceDialog,
       bossPressure: shTrueBossPressure,
       debuffRows: shDebuffRows,
+      imgAdj: shImgAdj,
+      setImgAdj: shSetImgAdj,
+      resetImgAdj: shResetImgAdj,
+      imgDrawParams: shImgDrawParams,
+      bannerLayout: shBannerLayout,
+      openImgAdj: shOpenImgAdj,
+      closeImgAdj: shCloseImgAdj,
+      imgAdjSel: function(){ return shImgAdjSel; },
+      imgAdjCount: shImgAdjCount,
+      allyBanners: SH_ALLY_BANNERS.slice(),
       DESPAIR_SEC: SH_DESPAIR_SEC,
       ALLY_VISITS: SH_ALLY_VISITS,
       ALLY_GAP_SEC: SH_ALLY_GAP_SEC,
