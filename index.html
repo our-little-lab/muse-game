@@ -12761,7 +12761,8 @@ $("go-mines").addEventListener("click", function(){
    真なるボスの流れ：登場演出（所定位置へ降りきるまで）は無敵・無発射で、
    完了してから戦闘開始。第1形態が落ちると、まず撃破エフェクトとスコア
    加算だけを出し、敵弾も全て消して、姿を消したまま数秒の静かな時間
-   （かりそめの安心感。その間に自機の「やったか？」の吹き出しが出る）を
+   （かりそめの安心感。その間に自機の「やったか？」がタップ進行の
+   セリフで出る）を
    置いてから台詞→通常復活で第2形態へ。静かな時間は敵の攻撃だけでなく
    自機の射撃も止まり、完全な静けさになる。第2形態が落ちる時は、撃破の
    瞬間に画面を揺らして「やっつけた感」を出し（揺れが収まってから台詞）、
@@ -13262,9 +13263,14 @@ var shApi = (function(){
       trueBossKilled: false, trueCleared: false, trueBossImgIdx: -1,
       /* 真なるボスの演出スクリプト（台詞→デバフ→味方）と復帰管理 */
       trueScript: null, speech: null, ally: null,
-      /* 戦闘を止めない自機の吹き出し（かりそめの静かな時間の
-         「やったか？」用）。timer が残っている間だけ自機の上に描く */
+      /* 戦闘を止めない自機の吹き出し（ドレイン中の
+         「ちからが ぬけていく…」用）。timer が残っている間だけ
+         自機の上に描く */
       playerSpeech: null,
+      /* 戦闘を止めないボスの吹き出し（完全復帰後の最終形態戦で
+         一方的にやられている間の「なんだと…」用）と、その
+         発話タイミング管理（復帰完了直後＋HPの節目ごとに1回） */
+      bossSpeech: null, nandatoStage: 0, nandatoTimer: 0,
       /* ドレイン中に各ステータスが最後に下がった演出時刻（fx.t）。
          HUDチップで「いま下がっている項目」を赤・太字にする判定に使う */
       drainHitAt: {},
@@ -14124,6 +14130,7 @@ var shApi = (function(){
     shCoop.appliedPartner["w" + state.wave] = 0;
     state.overAt = 0;
     state.overFx = null; state.trueEndFx = null; state.drainEndFx = null;
+    state.bossSpeech = null; state.nandatoStage = 0; state.nandatoTimer = 0;
     state.shake = 0; state.flash = 0;
     shShowOverlays(null);
     state.mode = "playing";
@@ -14539,6 +14546,7 @@ var shApi = (function(){
      （ちからを奪う宣言）→ デバフ → デバフパネル → 絶望の間へ。 */
   function shStartTrueScript(e, stage){
     state.enemyBullets = [];
+    shClearMissiles();
     state.shake = Math.max(state.shake, 8);
     if(typeof gsSfx === "function") gsSfx("foul");
     e.holdTimer = 9999; /* ダイアログが閉じるまで無敵・無発射（凍結中は減らない） */
@@ -14578,6 +14586,10 @@ var shApi = (function(){
     shSnapshotPreDebuff();
     state.drainHitAt = {};
     state.drainFx = { t: 0, dur: 7.5, boss: e, spawnAcc: 0, steps: shBuildDrainSteps(state.player), stepIdx: 0 };
+    /* 奪われている間の自機のセリフ（演出は止めない吹き出し）。
+       ドレイン中は shUpdate が止まって timer が減らないので、
+       終了時（shFinalizeTrueDebuff）に明示的に消す */
+    state.playerSpeech = { text: "ちからが ぬけていく…", timer: 9999 };
     state.drainParts = [];
     /* 力を奪われ始める衝撃として画面シェイク＆フラッシュを入れる
        （実機フィードバック）。台詞は既に終わっているので読みにくさの
@@ -14926,6 +14938,8 @@ var shApi = (function(){
     state.recoverTimer = 0;
     state.recoverAutoT = 0;
     state.enemyBullets = [];
+    shClearMissiles();
+    state.playerSpeech = null; /* ドレイン中の「ちからが ぬけていく…」を消す */
     state.darkTimer = 1.5;
     state.shake = Math.max(state.shake, 20);
     state.flash = 0.5;
@@ -15053,6 +15067,16 @@ var shApi = (function(){
        （絶望の間＋訪問の時間を消費したまま退散・苛烈化が進まないように） */
     var tbDone = shFindTrueBoss();
     if(tbDone){ tbDone.age = 0; tbDone.phaseAge = 0; tbDone.escLevel = 0; }
+    /* 完全復帰後は一方的に攻める展開になるので、ボスに「なんだと…」と
+       言わせる。まず復帰完了の少し後に1回、その後はHPの節目
+       （75% / 50% / 25%）を割るたびに1回（shUpdateNandato）。
+       完了時点で既に割っている節目は数え済みにして、連発を防ぐ */
+    state.nandatoTimer = 1.2;
+    state.nandatoStage = 1;
+    if(tbDone && tbDone.maxHp > 0){
+      var doneFrac = tbDone.hp / tbDone.maxHp;
+      state.nandatoStage = doneFrac < 0.25 ? 4 : (doneFrac < 0.5 ? 3 : (doneFrac < 0.75 ? 2 : 1));
+    }
     state.player.hp = state.player.maxHp;
     /* 完全復帰の瞬間も手応えの声で締める（訪問の節目で既に出ていれば重ねない） */
     if(!state.recoverCheerShown){
@@ -15063,6 +15087,36 @@ var shApi = (function(){
     shSetMessage("ボスが ほんきに なった…！ きを つけて！", 3.0);
     if(typeof gsSfx === "function") gsSfx("powerup");
     shRenderHud(true);
+  }
+  /* 完全復帰後の最終形態戦で、ボスが一方的にやられている間に
+     「なんだと…」と言う（戦闘は止めない流れる吹き出し。実機
+     フィードバック）。タイミングは復帰完了の少し後に1回と、
+     その後HPの節目（75% / 50% / 25%）を割るたびに1回だけにし、
+     連発してうるさくならないようにする */
+  function shUpdateNandato(dt){
+    if(state.bossSpeech){
+      state.bossSpeech.timer -= dt;
+      if(state.bossSpeech.timer <= 0) state.bossSpeech = null;
+    }
+    var tb = shFindTrueBoss();
+    if(!tb || (tb.phase || 1) < SH_TRUE_PHASES || state.recovering || state.trueEndFx) return;
+    if(tb.fakeDown || (tb.downFxTimer || 0) > 0 || (tb.holdTimer || 0) > 0 || tb.entering) return;
+    if(state.nandatoTimer > 0){
+      /* 復帰完了直後の一言（バナーが出て少し置いてから） */
+      state.nandatoTimer -= dt;
+      if(state.nandatoTimer <= 0){
+        state.nandatoTimer = 0;
+        state.bossSpeech = { text: "なんだと…", timer: 2.2 };
+      }
+      return;
+    }
+    if(state.nandatoStage <= 0) return; /* 復帰完了前は言わない */
+    var frac = tb.maxHp > 0 ? tb.hp / tb.maxHp : 1;
+    var stage = frac < 0.25 ? 4 : (frac < 0.5 ? 3 : (frac < 0.75 ? 2 : 1));
+    if(stage > state.nandatoStage && !state.bossSpeech){
+      state.nandatoStage = stage;
+      state.bossSpeech = { text: "なんだと…", timer: 2.2 };
+    }
   }
   /* 味方の訪問（全 SH_ALLY_VISITS 回）：写真を1枚選び、登場セリフの
      ダイアログ（タップで進む）を出してから、その回の分の復帰アイテムを
@@ -15212,6 +15266,7 @@ var shApi = (function(){
     e.phaseAge = 0;
     e.escLevel = 0;
     state.enemyBullets = [];
+    shClearMissiles();
     var pl = state.player;
     pl.invuln = Math.max(pl.invuln, 2.5);
     state.shake = Math.max(state.shake, 14);
@@ -15233,13 +15288,23 @@ var shApi = (function(){
   }
   /* 第1形態を倒した直後の「かりそめの撃破」：撃破エフェクトと形態ボーナス
      （+5000）を先に出し、ボスの姿を消したまま静かな時間を置く。
-     静かな時間は敵弾も全て消して攻撃を完全に終わらせ、その間に
-     自機の「やったか？」の吹き出しを出す。
+     静かな時間は敵弾も誘導ミサイルも全て消して攻撃を完全に終わらせ、
+     その間に自機の「やったか？」をタップ進行のセリフで出す。
      プレイヤーに「やっつけた」という安心感を与えてから、台詞→復活へ
      入るための演出（実機フィードバック：復活が早すぎる）。
      形態ボーナスはここで加算し、復活時（shTrueAdvancePhase）で二重に
      加算しないよう phaseBonusPaid を立てておく。真クリアの祝福演出と
      誤認させるもの（専用パネルや gsCelebrate）は出さない。 */
+  /* 弾幕を消す場面では、飛んでいる誘導ミサイルも一緒に消す：
+     ミサイルは自機弾（state.bullets）に kind:"missile" で入っており、
+     敵弾だけ消すと無敵になったボスの周りをクルクル回り続けて
+     静けさが破れる（実機フィードバック）。通常の自機弾はまっすぐ
+     飛んで消えるので残してよい */
+  function shClearMissiles(){
+    if(state.bullets.some(function(b){ return b.kind === "missile"; })){
+      state.bullets = state.bullets.filter(function(b){ return b.kind !== "missile"; });
+    }
+  }
   /* ボス戦の増援（basic）を片付ける：静かな時間やデバフ演出の前に
      残っている増援を、爆発の余波として消す（スコア・撃破数は付けない） */
   function shClearBossAdds(){
@@ -15254,14 +15319,18 @@ var shApi = (function(){
   function shStartFakeDown(e){
     e.fakeDown = true;
     e.fakeDownTimer = SH_TRUE_FAKE_DOWN_SEC;
+    e.fakeDownLineShown = false;
     /* 静かな時間は攻撃も完全に終わらせる：画面に残っている敵弾を
-       全て消し、増援も片付けて、この間に新たな攻撃も一切ない
-       完全な静けさにする（増援の出現自体も shUpdate 側で止め、
-       自機の射撃も shPlayerFireHeld で止まる） */
+       全て消し、飛んでいる誘導ミサイルも消し、増援も片付けて、
+       この間に新たな攻撃も一切ない完全な静けさにする（増援の
+       出現自体も shUpdate 側で止め、自機の射撃も
+       shPlayerFireHeld で止まる）。ミサイルを残すと無敵のボスの
+       周りをクルクル回り続けて静けさが破れる（実機フィードバック） */
     state.enemyBullets = [];
+    shClearMissiles();
     shClearBossAdds();
-    /* 静けさの中で自機がぽつりと呟く（戦闘は止めない吹き出し表示） */
-    state.playerSpeech = { text: "やったか？", timer: 2.4 };
+    /* 自機の「やったか？」は、爆発の余韻が少し落ち着いた頃に
+       タップ進行のダイアログで出す（shUpdateEnemies 側） */
     state.score += 5000;
     e.phaseBonusPaid = true;
     state.shake = Math.max(state.shake, 16);
@@ -15293,6 +15362,7 @@ var shApi = (function(){
          復活は shTrueAdvancePhase 側でも敵弾を全消去してからなので、
          絶望の間の戦闘再開は敵弾も増援もないクリーンな状態から始まる */
       state.enemyBullets = [];
+      shClearMissiles();
       shClearBossAdds();
       e.holdTimer = 9999; /* 揺れ〜台詞〜デバフの間ずっと無敵・無発射 */
       e.downFxTimer = 0.9;
@@ -15318,8 +15388,9 @@ var shApi = (function(){
   function shStartTrueEndFx(e){
     state.kills++;
     state.score += e.score;
-    state.bullets = [];
+    state.bullets = []; /* 誘導ミサイルも含めて全て消す */
     state.enemyBullets = [];
+    state.bossSpeech = null; /* 「なんだと…」の吹き出しは余韻に持ち込まない */
     shClearBossAdds();
     e.hp = 0;
     e.holdTimer = 9999; /* 余韻の間は無敵・無発射（相方ダメージも保留される） */
@@ -15373,10 +15444,12 @@ var shApi = (function(){
       if(fx.t >= fx.dur){
         fx.stage = "banner";
         fx.t = 0;
-        fx.dur = 2.0;
+        /* 「👑真クリア」の表示は結果カードまでの余韻として長めに取る
+           （実機フィードバック：2秒では短い） */
+        fx.dur = 3.8;
         state.shake = 0;
         state.flash = 0;
-        shSetBanner("👑真クリア", 2.0);
+        shSetBanner("👑真クリア", 3.8);
       }
     } else if(fx.stage === "banner"){
       if(fx.t >= fx.dur){
@@ -15456,6 +15529,7 @@ var shApi = (function(){
     state.pendingChoice = false; state.currentChoices = null;
     state.finalBossKilled = false; state.trueBossKilled = false; state.finishedRun = false;
     state.trueScript = null; state.speech = null; state.playerSpeech = null; state.ally = null;
+    state.bossSpeech = null; state.nandatoStage = 0; state.nandatoTimer = 0;
     state.dialog = null;
     state.drainFx = null; state.drainEndFx = null; state.trueEndFx = null; state.overFx = null;
     state.shake = 0; state.flash = 0;
@@ -15493,6 +15567,7 @@ var shApi = (function(){
     state.pendingChoice = false; state.currentChoices = null;
     state.finalBossKilled = false; state.trueBossKilled = false; state.finishedRun = false;
     state.trueScript = null; state.speech = null; state.playerSpeech = null; state.ally = null;
+    state.bossSpeech = null; state.nandatoStage = 0; state.nandatoTimer = 0;
     state.dialog = null;
     state.drainFx = null; state.drainEndFx = null; state.trueEndFx = null; state.overFx = null;
     state.shake = 0; state.flash = 0;
@@ -15657,7 +15732,16 @@ var shApi = (function(){
              静かな時間が流れ、時間を終えたら台詞→復活の流れに入る。
              この間は移動・苛烈化・退散の判定を一切しない */
           e.fakeDownTimer = Math.max(0, (e.fakeDownTimer || 0) - dt);
-          if(e.fakeDownTimer <= 0){
+          if(!e.fakeDownLineShown && e.fakeDownTimer <= SH_TRUE_FAKE_DOWN_SEC - 0.9){
+            /* 爆発の余韻が少し落ち着いた頃に、自機の「やったか？」を
+               他のセリフと同じタップ進行ダイアログで出す（誤タップ
+               防止の1秒ロックも適用。実機フィードバック）。
+               ダイアログ中は shUpdate 自体が止まるので fakeDownTimer も
+               止まり、タップで進めた後は静かな時間の残りを経て
+               ボスの台詞→復活へ続く */
+            e.fakeDownLineShown = true;
+            shOpenDialog({ kind: "speech", speaker: "player", text: "やったか？", after: function(){} });
+          } else if(e.fakeDownTimer <= 0){
             e.fakeDown = false;
             shStartTrueScript(e, "line1");
           }
@@ -15843,7 +15927,7 @@ var shApi = (function(){
     } else pl.shieldRegenTimer = 0;
     if(state.bannerTimer > 0) state.bannerTimer = Math.max(0, state.bannerTimer - dt);
     if(state.messageTimer > 0) state.messageTimer = Math.max(0, state.messageTimer - dt);
-    /* 戦闘を止めない自機の吹き出し（「やったか？」）の表示時間 */
+    /* 戦闘を止めない自機の吹き出し（ドレイン中のセリフ等）の表示時間 */
     if(state.playerSpeech){
       state.playerSpeech.timer -= dt;
       if(state.playerSpeech.timer <= 0) state.playerSpeech = null;
@@ -15856,6 +15940,8 @@ var shApi = (function(){
        ここでは味方の動きと復帰進行だけを進める */
     if(state.ally) shUpdateAlly(dt);
     if(state.recovering) shUpdateRecovery(dt);
+    /* 完全復帰後の最終形態戦：ボスの「なんだと…」（戦闘は止めない） */
+    shUpdateNandato(dt);
 
     var kvx = 0, kvy = 0;
     if(keys.ArrowLeft || keys.KeyA) kvx -= 1;
@@ -16066,7 +16152,13 @@ var shApi = (function(){
     /* 力を吸い取られる演出中は、被弾無敵の点滅ではなく演出側の点滅・
        縮小で描く（時間が止まっているので点滅は実時間ベースにする） */
     var draining = !!state.drainFx;
-    if(!draining && pl.invuln > 0 && state.mode === "playing" && Math.floor(state.time * 14) % 2 === 0 && pl.hp > 0) return;
+    /* 被弾無敵の点滅。ただしゲーム内時間が止まっている場面
+       （ダイアログ・最終形態撃破の余韻・ドレイン終了の衝撃）では
+       state.time が進まず点滅の位相が固定され、自機が消えたままに
+       なってしまうため、点滅させず常に見せる（実機フィードバック：
+       真ボスが爆発する時に自機がいなくなる） */
+    var timeFrozen = !!(state.dialog || state.trueEndFx || state.drainEndFx || state.overFx);
+    if(!draining && !timeFrozen && pl.invuln > 0 && state.mode === "playing" && Math.floor(state.time * 14) % 2 === 0 && pl.hp > 0) return;
     if(draining){
       var dProg = Math.min(1, state.drainFx.t / state.drainFx.dur);
       ctx.save();
@@ -16468,10 +16560,17 @@ var shApi = (function(){
         shDrawBubble(boss.x, boss.y - boss.r - 16, state.speech.text, false, 20);
       }
     }
-    /* 戦闘を止めない自機の吹き出し（かりそめの静かな時間の「やったか？」）。
-       自機の上に付け、しっぽは下向き。ダイアログ表示中はそちらを優先する */
+    /* 戦闘を止めない自機の吹き出し（ドレイン中の
+       「ちからが ぬけていく…」）。自機の上に付け、しっぽは下向き。
+       ダイアログ表示中はそちらを優先する */
     if(state.playerSpeech && state.playerSpeech.timer > 0 && !state.dialog){
       shDrawBubble(state.player.x, state.player.y - 32, state.playerSpeech.text, false, 20);
+    }
+    /* 戦闘を止めないボスの吹き出し（完全復帰後の「なんだと…」）。
+       ボス画像の下に出す。ダイアログ・余韻・ゲームオーバー演出中は
+       そちらを優先して出さない */
+    if(state.bossSpeech && state.bossSpeech.timer > 0 && boss && !state.dialog && !state.trueEndFx && !state.overFx){
+      shDrawBubble(boss.x, boss.y + boss.r + 30, state.bossSpeech.text, true, 20);
     }
     /* 告知バナー（中央の大きな文字）は一番手前に描く：ボス画像や味方の
        吹き出し・ポートレートより後に描くことで、文字が後ろに隠れて
@@ -16941,6 +17040,7 @@ var shApi = (function(){
       phaseLabel: shTruePhaseLabel,
       startFakeDown: shStartFakeDown,
       playerSpeech: function(){ return state.playerSpeech; },
+      bossSpeech: function(){ return state.bossSpeech; },
       allyEntrance: SH_ALLY_ENTRANCE.slice(),
       drainEndFx: function(){ return state.drainEndFx; },
       trueEndFx: function(){ return state.trueEndFx; },
