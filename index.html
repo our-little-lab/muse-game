@@ -1837,7 +1837,7 @@
             <p>ふだんは 写真ぜんぶが 枠に 入るように なっているよ。写真ごとに、見せたい部分が 大きく 見えるよう ずらしたり、大きく／小さく したりできるよ。調整は その場で 保存されるよ。</p>
             <div class="sh-imgadj-kinds">
               <button type="button" class="sh-imgadj-kind" id="sh-imgadj-kind-boss">👑 真ボス</button>
-              <button type="button" class="sh-imgadj-kind" id="sh-imgadj-kind-ally">💖 味方</button>
+              <button type="button" class="sh-imgadj-kind" id="sh-imgadj-kind-ally">💖 さくや</button>
             </div>
             <div class="sh-imgadj-nav">
               <button type="button" class="sh-imgadj-navbtn" id="sh-imgadj-prev">◀ まえ</button>
@@ -1901,7 +1901,7 @@
           <li>5ウェーブごとに 大きなボスが 出てくるよ。ボスの体力は 上のバーで 見られるよ。</li>
           <li>🏁 クリア条件：WAVE 30の 最終ボスを たおすと クリア！クリア画面では スコアが 見られるよ。</li>
           <li>クリアしたあとは「無限モード」で そのまま つづけられるよ。敵は どんどん 強くなるけど、特殊強化も 積み重ねられるよ。</li>
-          <li>👑 無限モードは WAVE 100が 最後のウェーブ。WAVE 100では「真なるボス」が 出てくるよ（どんな姿かは お楽しみ！）。真なるボスは 3つの形態が あって、たおしたと思っても ふっかつして 大きく・強くなるよ。ボスや みかたの セリフが 出ている間は ゲームが 止まるから、タップで ゆっくり すすめてね。第2形態を たおすと、ボスの さいごの あがきで そだてた ちからが ぜんぶ リセットされちゃう…！しばらくは 弱いまま たたかうことに なるけど、たえていれば みかたが 3回に わけて アイテムを まいてくれるから、ひろえば だんだん 元の つよさに もどれるよ。最終形態は たたかいの 最中に だんだん はげしくなるよ。最終形態を たおせば「真クリア」で、その回は 終わりになるよ。にげられたら、もう一度 WAVE 100に 挑戦できるよ。</li>
+          <li>👑 無限モードは WAVE 100が 最後のウェーブ。WAVE 100では「真なるボス」が 出てくるよ（どんな姿かは お楽しみ！）。真なるボスは 3つの形態が あって、たおしたと思っても ふっかつして 大きく・強くなるよ。ボスや さくやの セリフが 出ている間は ゲームが 止まるから、タップで ゆっくり すすめてね。第2形態を たおすと、ボスの さいごの あがきで そだてた ちからが ぜんぶ リセットされちゃう…！しばらくは 弱いまま たたかうことに なるけど、たえていれば さくやが 3回に わけて アイテムを まいてくれるから、ひろえば だんだん 元の つよさに もどれるよ。最終形態は たたかいの 最中に だんだん はげしくなるよ。最終形態を たおせば「真クリア」で、その回は 終わりになるよ。にげられたら、もう一度 WAVE 100に 挑戦できるよ。</li>
           <li>▶️ ゲームオーバーになっても「コンティニュー」で、その WAVEの はじめから、そだてた ちから そのままで 再開できるよ。何回でも OK！</li>
           <li>無限モードは、一時停止メニューの「🏁 おわる」から いつでも 自分で 終われるよ。終えると 結果画面で スコアが 見られて、ベストも 保存されるよ。</li>
         </ul>
@@ -12823,15 +12823,23 @@ var shApi = (function(){
      止まる）タップで進む。
      第3形態はHP減少と時間経過で段階的に苛烈化する（shTrueEsc）。 */
   var SH_TRUE_PHASES = 3;
-  /* 形態ごとのHP配分。第1形態は「あっさり感」を残しつつ、もう少し
-     戦える硬さにした（それでも3形態の中で最小）。第2形態も厚めにし、
-     第3形態の絶対量は倍率側で従来並みに保ってある（下記）。 */
+  /* 形態ごとのHP配分。第1・第2形態は配分に倍率（SH_TRUE_PHASE12_HP_MUL）
+     を掛けて約2倍に底上げし、第3形態の絶対量は倍率側
+     （SH_TRUE_PHASE3_HP_MUL）で従来並みに保ってある（下記）。
+     第1形態は底上げ後も3形態の中で最小で、「あっさり感」は残す。 */
   var SH_TRUE_PHASE_HP = [0.22, 0.43, 0.35];
   /* 第3形態だけの追加耐久倍率：最大強化まで復帰した後の火力でも適度な
      戦闘時間になるよう、第3形態のHPにだけ上乗せする。配分（0.35）と
      倍率（21）の積 ≒ 従来（0.46×16）で、第3形態の耐久はほぼ維持。
      ウェーブ基準の定数なので、協力プレイでも両端末で同じ値になる */
   var SH_TRUE_PHASE3_HP_MUL = 21;
+  /* 第1・第2形態の追加耐久倍率：実機フィードバック（2026-12-06）で
+     「今の倍くらいの体力でもいい」とあり、配分どおりのHP
+     （第1: 7,297／第2: 14,263）を約2倍に底上げする
+     （第1 ≒14,594／第2 ≒28,525）。第3形態は上の倍率21で従来並みを
+     維持する。こちらもウェーブ基準の定数なので、協力プレイの
+     共有計算でも両端末で一致する */
+  var SH_TRUE_PHASE12_HP_MUL = 2;
   var SH_TRUE_PHASE_R = [46, 66, 82];
   var SH_TRUE_FIRE_MUL = [1.3, 0.95, 0.78];
   /* 味方の応援セリフ（子ども向けに かな表記中心） */
@@ -12841,7 +12849,7 @@ var shApi = (function(){
   var SH_ALLY_ENTRANCE = ["あきらめないで！", "がんばって！", "あと すこし！ がんばれー！"];
   /* 味方登場時の中央バナー（訪問回ごと）。「（○かいめ）」表記は廃止し、
      回ごとに決まった文言を出す */
-  var SH_ALLY_BANNERS = ["みかたが きてくれた", "ありがとう さくや", "これで さいごだよ"];
+  var SH_ALLY_BANNERS = ["さくやが きてくれた", "ありがとう さくや", "これで さいごだよ"];
   /* デバフ後の「絶望の間」の長さ（秒）。弱いまま強化ボスと戦い、
      「このままでは倒せない」実感を持たせてから味方が来る */
   var SH_DESPAIR_SEC = 25;
@@ -13379,7 +13387,7 @@ var shApi = (function(){
         e.escLevel = 0;
         e.r = SH_TRUE_PHASE_R[0];
         e.targetY = 112;
-        e.maxHp = Math.max(1, Math.round(shBossMaxHp(TRUE_WAVE) * SH_TRUE_PHASE_HP[0]));
+        e.maxHp = Math.max(1, Math.round(shBossMaxHp(TRUE_WAVE) * SH_TRUE_PHASE_HP[0] * SH_TRUE_PHASE12_HP_MUL));
         e.hp = e.maxHp;
         e.score = 50000;
         e.imgIdx = shTrueImgPick();
@@ -14899,7 +14907,7 @@ var shApi = (function(){
       var over = e.hp;
       state.score += 5000;
       e.phase = (e.phase || 1) + 1;
-      e.maxHp = Math.max(1, Math.round(shBossMaxHp(TRUE_WAVE) * SH_TRUE_PHASE_HP[e.phase - 1] * (e.phase >= SH_TRUE_PHASES ? SH_TRUE_PHASE3_HP_MUL : 1)));
+      e.maxHp = Math.max(1, Math.round(shBossMaxHp(TRUE_WAVE) * SH_TRUE_PHASE_HP[e.phase - 1] * (e.phase >= SH_TRUE_PHASES ? SH_TRUE_PHASE3_HP_MUL : SH_TRUE_PHASE12_HP_MUL)));
       e.hp = e.maxHp + over;
       e.r = SH_TRUE_PHASE_R[e.phase - 1];
     }
@@ -15670,7 +15678,7 @@ var shApi = (function(){
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.strokeStyle = "#ffd93d"; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = "#ffd93d"; ctx.font = "900 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText("みかた", x, y + r + 12);
+    ctx.fillText("さくや", x, y + r + 12);
     ctx.restore();
     /* 応援の吹き出しはポートレートの下に出す（ボス画像と重ならない位置） */
     if(a.lineTimer > 0 && a.line) shDrawBubble(x + 30, y + r + 18, a.line, true);
@@ -16397,6 +16405,7 @@ var shApi = (function(){
       TRUE_PHASES: SH_TRUE_PHASES,
       TRUE_PHASE_HP: SH_TRUE_PHASE_HP.slice(),
       TRUE_PHASE3_HP_MUL: SH_TRUE_PHASE3_HP_MUL,
+      TRUE_PHASE12_HP_MUL: SH_TRUE_PHASE12_HP_MUL,
       TRUE_PHASE_R: SH_TRUE_PHASE_R.slice(),
       FINAL_WAVE: FINAL_WAVE
     }
