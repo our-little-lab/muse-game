@@ -12784,9 +12784,10 @@ $("go-mines").addEventListener("click", function(){
    物語上の台詞（ボス・味方とも）は表示中
    ゲームが完全に止まり（画面シェイクも止まる）、タップで次へ進む（読む
    時間を確保するため）。誤タップで読まずに飛ばしてしまわないよう、
-   ダイアログ表示から最低1秒はタップを受け付けない。デバフ時は専用パネルに「いままでの きょうかが
-   すべて リセットされてしまった」の一文を出し、タップで閉じるまで
-   戦闘は止まる。形態名の表示はネタバレ配慮で、第1形態は無印
+   ダイアログ表示から最低1秒はタップを受け付けない。デバフ時は、吸収演出が
+   終わってから3〜4秒の間（衝撃が収まる静かな時間）を置いて専用パネルに
+   「いままでの きょうかが すべて リセットされてしまった」の一文を出し、
+   タップで閉じるまで戦闘は止まる。形態名の表示はネタバレ配慮で、第1形態は無印
    （「👑 真なるボス」だけ）、第3形態は「最終形態」と出す。
    デバフ直後は「絶望の間」（約25秒）：弱いまま強化ボスと戦い、歯が立たない
    実感を持たせてから、味方キャラ（ally-assets.js の写真7枚からランダム）が
@@ -12801,8 +12802,11 @@ $("go-mines").addEventListener("click", function(){
    側の心の声（「このままでは…」→「なにか ほうほうは ないか…」→「だれかの
    あしおとが きこえる…！」）が段階的に流れ、復帰が
    進む節目では「ちからが みなぎってくる！」の声も出る。さくやの1回目の
-   援軍では、応援の後に「アイテムだよ」の一言が続き、復帰内容は弾 Lv15 と
-   僚機2機が優先される。復帰の順番は弾の
+   援軍では、応援「あきらめないで！」の後に自機の驚き「さくや！？」を
+   挟んで「アイテムだよ」の一言が続き、復帰内容は弾 Lv15 と
+   僚機2機が優先される。各援軍でアイテムを受け取り終えてさくやが
+   退場する頃、自機が流れる吹き出しで「ありがとう」と言う
+   （戦闘は止まらない）。復帰の順番は弾の
    最終レベル帯（レインボー到達点を含む）が一番最後になるよう調整してあり、
    最高レベルへ近づく割合に応じてボスの攻撃も段階的に苛烈さを取り戻し、
    最後の訪問で全て最高レベルになるとボスも本気に戻る。
@@ -13283,6 +13287,9 @@ var shApi = (function(){
          「ちからが ぬけていく…」用）。timer が残っている間だけ
          自機の上に描く */
       playerSpeech: null,
+      /* さくやの退場後に少し置いて出す自機の「ありがとう」までの
+         待ち時間（節目のフローターと重ならないよう遅らせる） */
+      thankTimer: 0,
       /* 戦闘を止めないボスの吹き出し（完全復帰後の最終形態戦で
          一方的にやられている間の「なんだと…」用）と、その
          発話タイミング管理（復帰完了直後＋HPの節目ごとに1回） */
@@ -14814,10 +14821,12 @@ var shApi = (function(){
       boss.trueDebuffDone = true;
       shFinalizeTrueDebuff();
       /* 力を奪い切った衝撃（shFinalizeTrueDebuff のシェイク＆
-         フラッシュ）を一瞬見せてからデバフパネルを出す。パネル表示中は
-         揺れが収まっているよう、衝撃の間（drainEndFx）で減衰させて
-         から開く */
-      state.drainEndFx = { t: 0, dur: 0.75, boss: boss };
+         フラッシュ）の後、すぐにデバフパネルを出さず、3〜4秒の間を
+         置いてから開く（実機フィードバック：何が起きたかを受け止める
+         時間が欲しい）。衝撃の間（drainEndFx）でシェイク＆フラッシュと
+         暗転を減衰させ、粒とフローターだけが漂う静かな時間にする。
+         戦闘・自機射撃は止まったまま */
+      state.drainEndFx = { t: 0, dur: 3.5, boss: boss };
     }
   }
   /* ドレイン終了直後の衝撃の間：シェイク＆フラッシュと粒・暗転だけを
@@ -15244,15 +15253,21 @@ var shApi = (function(){
       imgIdx: shAllyImgPick(), t: 0.65, x: 56, y: 200,
       spawnTimer: 0.25, bonusTimer: 1.2, bonusCount: 0,
       line: "", lineTimer: 0, cheerDone: false,
-      visit: visit, leaving: false, leaveTimer: 0
+      visit: visit, leaving: false, leaveTimer: 0,
+      /* この訪問で復帰アイテムをまいたか（退場時の「ありがとう」の条件） */
+      hadSteps: steps > 0, thanked: false
     };
     shSetBanner(SH_ALLY_BANNERS[visit - 1] || SH_ALLY_BANNERS[0], 2.0);
     var entranceAfter = function(){};
     if(visit === 1){
-      /* 1回目の援軍だけ、応援のセリフの後に「アイテムだよ」の一言を
-         続ける（これからアイテムがまかれることを子どもに伝える） */
+      /* 1回目の援軍だけ、応援のセリフの後に自機の驚き「さくや！？」を
+         挟んでから「アイテムだよ」の一言を続ける（実機フィードバック：
+         誰が来たのかへの反応と、これからアイテムがまかれることを
+         子どもに伝える） */
       entranceAfter = function(){
-        shOpenDialog({ kind: "speech", speaker: "ally", text: "アイテムだよ", after: function(){} });
+        shOpenDialog({ kind: "speech", speaker: "player", text: "さくや！？", after: function(){
+          shOpenDialog({ kind: "speech", speaker: "ally", text: "アイテムだよ", after: function(){} });
+        }});
       };
     }
     shOpenDialog({ kind: "speech", speaker: "ally", text: SH_ALLY_ENTRANCE[visit - 1] || SH_ALLY_ENTRANCE[0], after: entranceAfter });
@@ -15275,6 +15290,15 @@ var shApi = (function(){
     a.t += dt;
     if(a.lineTimer > 0) a.lineTimer -= dt;
     if(a.leaving){
+      /* アイテムの散布・回収が一段落して退場し始めたら、自機が
+         流れる吹き出しで「ありがとう」と言う（実機フィードバック。
+         戦闘は止めない。完全復帰で退場する最後の訪問もここを通る。
+         節目の「ちからが みなぎってくる！」フローターと重ならない
+         よう、少し置いてから出す） */
+      if(!a.thanked){
+        a.thanked = true;
+        if(a.hadSteps) state.thankTimer = 0.9;
+      }
       a.x -= 200 * dt;
       if(a.x < -80){
         state.ally = null;
@@ -15638,7 +15662,7 @@ var shApi = (function(){
     state.overAt = 0;
     state.pendingChoice = false; state.currentChoices = null;
     state.finalBossKilled = false; state.trueBossKilled = false; state.finishedRun = false;
-    state.trueScript = null; state.speech = null; state.playerSpeech = null; state.ally = null;
+    state.trueScript = null; state.speech = null; state.playerSpeech = null; state.thankTimer = 0; state.ally = null;
     state.bossSpeech = null; state.nandatoStage = 0; state.nandatoTimer = 0;
     state.dialog = null;
     state.drainFx = null; state.drainEndFx = null; state.trueEndFx = null; state.overFx = null;
@@ -15677,7 +15701,7 @@ var shApi = (function(){
     state.overAt = 0;
     state.pendingChoice = false; state.currentChoices = null;
     state.finalBossKilled = false; state.trueBossKilled = false; state.finishedRun = false;
-    state.trueScript = null; state.speech = null; state.playerSpeech = null; state.ally = null;
+    state.trueScript = null; state.speech = null; state.playerSpeech = null; state.thankTimer = 0; state.ally = null;
     state.bossSpeech = null; state.nandatoStage = 0; state.nandatoTimer = 0;
     state.dialog = null;
     state.drainFx = null; state.drainEndFx = null; state.trueEndFx = null; state.overFx = null;
@@ -16114,6 +16138,14 @@ var shApi = (function(){
     if(state.playerSpeech){
       state.playerSpeech.timer -= dt;
       if(state.playerSpeech.timer <= 0) state.playerSpeech = null;
+    }
+    /* さくやの退場後の「ありがとう」（少し置いてから流れる吹き出しで） */
+    if(state.thankTimer > 0){
+      state.thankTimer -= dt;
+      if(state.thankTimer <= 0){
+        state.thankTimer = 0;
+        state.playerSpeech = { text: "ありがとう", timer: 2.2 };
+      }
     }
     if(state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
     if(state.flash > 0) state.flash = Math.max(0, state.flash - dt);
