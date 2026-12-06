@@ -1953,7 +1953,7 @@
           <li>🎁 WAVE 5から、ボスを たおすたびに 特殊強化が えらべるよ。WAVE 30からは 2つ、WAVE 50からは 3つ、WAVE 80からは 4つ えらべて、同じ系統を 重ねて えらんでも OKだよ。系統は5つで、どれも 9回まで 強くできるよ（カードの「3/9」は 今の進み具合だよ）。限界突破（弾・連射・威力の上限+5、最大Lv55）、誘導ミサイル（装備→アイテムで成長）、防御強化（シールド自動回復・最大ハートの上限アップ）、子機（上限が 7機→10機に 伸びる回と、子機の弾が 強くなる回があるよ）、ビット（自機の周りを 回って 敵と 敵の弾を 消してくれるよ）。上限が 伸びたら アイテムで また 育て直せるよ。9回まで 強くした系統は 灰色に なって えらべなくなるよ。全部 最大になったら「✨ ぜんぶ さいきょう！」だよ。</li>
           <li>弾の レベルが 上がると、弾の 色や 太さも 少しずつ 派手になるよ。いちばん上（Lv55）まで 上がると 虹色に なるよ。敵は こちらの 強さに 合わせて 強く・多くなるよ。序盤は サクサク、後半は 歯ごたえが あるよ。</li>
           <li>🛡️ 銀色の 六角形「アーマー」（WAVE10ごろ〜）には 弾も ミサイルも ビットも 効かないよ。でも 自機で 直接 ぶつかれば たおせて、こちらは ダメージを 受けないよ。思いきって 体当たりだ！</li>
-          <li>⚡ ボスは たまに 光って ワープしたり（WAVE10ごろ〜）、点滅しながら チャージして 太いビームを 撃ってくるよ。ビームは 赤い予告ラインが 出ている間に ラインの外へ 逃げれば 当たらないよ。ビットでも 消せないから 気をつけてね。</li>
+          <li>⚡ ボスは 登場して 定位置に 着くまで バリアで 無敵だよ。たまに 光って ワープしたり（WAVE10ごろ〜）、点滅しながら チャージして 太いビームを 撃ってくるよ。ビームは 赤い予告ラインが 出ている間に ラインの外へ 逃げれば 当たらないよ。ビットでも 消せないから 気をつけてね。</li>
           <li>🟡 黄色い強敵（丸い砲台と 五角形）には 色違いの 上位種が いるよ。オレンジ（WAVE10ごろ〜）→ 赤（WAVE20ごろ〜）→ 紫・黒（WAVE30〜）の順に 強くなって、少しずつ 出てくるよ。色が 濃いほど 硬くて 弾も 強いけど、倒すと スコアも アイテムも 多めだよ。</li>
         </ul>
         <h4>👥 協力プレイ（並走）</h4>
@@ -13703,6 +13703,9 @@ var shApi = (function(){
          swayT は到達後にだけ進むので、登場位置（中央）から滑らかに
          動き出せる（age で位相を決めると到達の瞬間に横へ跳ぶ） */
       e.swayT = 0; e.beam = null; e.warp = null;
+      /* 通常ボスも真なるボスと同じく、定位置（targetY）へ降りきるまでは
+         entering：無敵・無発射で、戦闘は登場完了後から始まる */
+      e.entering = true;
       e.beamCd = 5.5 + Math.random() * 2.5;
       e.warpCd = 6.5 + Math.random() * 3.5;
       if(state.wave >= TRUE_WAVE){
@@ -13713,9 +13716,7 @@ var shApi = (function(){
            苛烈化（時間経過分）の計測に使う。 */
         e.trueBoss = true;
         e.phase = 1;
-        /* 登場演出（targetY へ降りてくるまで）は entering：ダメージを
-           受けず、攻撃もしない。完了してから戦闘開始になる */
-        e.entering = true;
+        /* 登場演出中の無敵・無発射は通常ボスと共通（上の entering） */
         e.reviveTimer = 0;
         e.holdTimer = 0;
         e.phaseAge = 0;
@@ -14585,10 +14586,11 @@ var shApi = (function(){
       if(state.bossGone) shCoop.appliedPartner[key] = Math.max(shCoop.appliedPartner[key] || 0, pb.dmg || 0);
       return;
     }
-    /* 真なるボスの台詞演出中（無敵）は相方のダメージも保留する：
-       appliedPartner を進めないので、演出が終われば差分がそのまま適用される。
-       登場演出中・かりそめの撃破中も同じく保留する */
-    if(boss.trueBoss && (boss.entering || boss.fakeDown || (boss.holdTimer || 0) > 0 || state.trueScript || state.dialog)) return;
+    /* ボスの登場演出中（無敵）は相方のダメージも保留する：
+       appliedPartner を進めないので、登場が終われば差分がそのまま適用され、
+       共有ボスHPの合計は両端末で一致する。真なるボスの台詞演出中・
+       かりそめの撃破中も同じく保留する */
+    if(boss.entering || (boss.trueBoss && (boss.fakeDown || (boss.holdTimer || 0) > 0 || state.trueScript || state.dialog))) return;
     var applied = shCoop.appliedPartner[key] || 0;
     var delta = (pb.dmg || 0) - applied;
     if(delta <= 0) return;
@@ -16802,7 +16804,7 @@ var shApi = (function(){
           e.x = W / 2 + Math.sin(e.swayT * 0.55) * 104;
         }
         shUpdateBossSpecial(e, dt);
-        /* 真なるボスの登場演出は targetY に降りきった時点で完了する。
+        /* ボスの登場演出は targetY に降りきった時点で完了する。
            それまでは entering のまま（無敵・無発射）で、完了して初めて
            ダメージを受け、攻撃も始める */
         if(e.entering && e.y >= e.targetY){ e.y = e.targetY; e.entering = false; }
@@ -16890,7 +16892,7 @@ var shApi = (function(){
       for(ei = 0; ei < state.enemies.length; ei++){
         var e = state.enemies[ei];
         if(e.dead) continue;
-        if(e.entering || e.fakeDown || e.reviveTimer > 0 || (e.holdTimer || 0) > 0) continue; /* 登場演出中・かりそめの撃破中・復活・台詞演出中の真なるボスは無敵（弾は素通り） */
+        if(e.entering || e.fakeDown || e.reviveTimer > 0 || (e.holdTimer || 0) > 0) continue; /* 登場演出中のボス／かりそめの撃破中・復活・台詞演出中の真なるボスは無敵（弾・子機弾・ミサイルは素通り） */
         var rr = e.r + b.r;
         if(shDist2(b.x, b.y, e.x, e.y) < rr * rr){
           state.bullets.splice(bi, 1);
@@ -16946,7 +16948,7 @@ var shApi = (function(){
       for(ei = 0; ei < state.enemies.length; ei++){
         var en = state.enemies[ei];
         if(en.type === "armor") continue; /* アーマー接触は上の専用処理（無傷） */
-        if(en.entering || en.fakeDown || en.reviveTimer > 0 || (en.holdTimer || 0) > 0) continue; /* 登場演出中・かりそめの撃破中・復活・台詞演出中は接触も無効 */
+        if(en.entering || en.fakeDown || en.reviveTimer > 0 || (en.holdTimer || 0) > 0) continue; /* 登場演出中のボス等は接触も無効 */
         var contactR = 7 + en.r * 0.62;
         if(shDist2(en.x, en.y, pl.x, pl.y) < contactR * contactR){
           if(en.type !== "boss") shKillEnemy(en, false);
@@ -17138,6 +17140,7 @@ var shApi = (function(){
         for(var mi = 0; mi < state.enemies.length; mi++){
           var me = state.enemies[mi];
           if(me.dead || me.type === "armor") continue; /* アーマーには効かないので狙わない */
+          if(me.entering || me.fakeDown || me.reviveTimer > 0 || (me.holdTimer || 0) > 0) continue; /* 無敵中のボスにも吸い付かない */
           var md2 = shDist2(pb.x, pb.y, me.x, me.y);
           if(md2 < bestD){ bestD = md2; tgt = me; }
         }
@@ -17358,6 +17361,7 @@ var shApi = (function(){
     if(e.type === "boss"){
       /* 出現・ドレイン・フェードアウト・ワープ演出の透明度と拡大率を反映する */
       if(typeof e.drawAlpha === "number") ctx.globalAlpha *= Math.max(0, Math.min(1, e.drawAlpha));
+      if(e.entering && !e.trueBoss) ctx.globalAlpha *= 0.62; /* 登場中は半透明＋バリアで無敵と分かるようにする */
       if(typeof e.drawScale === "number" && e.drawScale !== 1) ctx.scale(e.drawScale, e.drawScale);
     }
     /* 最終形態撃破の余韻：台詞の間、ボスの画像が点滅する
@@ -17449,6 +17453,21 @@ var shApi = (function(){
       ctx.fillStyle = "#9d4edd";
       ctx.fillRect(-72, -8, 22, 14); ctx.fillRect(50, -8, 22, 14);
       ctx.fillStyle = "#ffd93d"; ctx.fillRect(-8, 18, 16, 10);
+    }
+    if(e.type === "boss" && e.entering && !e.trueBoss){
+      /* 登場中のバリア：脈打つ水色の二重リング（破線が回る） */
+      ctx.save();
+      var pulse = 1 + Math.sin(state.time * 6) * 0.035;
+      ctx.globalAlpha = 0.88;
+      ctx.strokeStyle = "#67e8f9"; ctx.lineWidth = 3;
+      if(ctx.setLineDash) ctx.setLineDash([11, 8]);
+      ctx.lineDashOffset = -state.time * 34;
+      ctx.beginPath(); ctx.ellipse(0, 0, 79 * pulse, 49 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
+      if(ctx.setLineDash) ctx.setLineDash([]);
+      ctx.globalAlpha = 0.38;
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.ellipse(0, 0, 73 * pulse, 44 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
     }
     ctx.restore();
     if(e.hp < e.maxHp && e.type !== "boss" && e.type !== "armor"){
@@ -18408,6 +18427,7 @@ var shApi = (function(){
         sendGift: shCoopSendGift,
         receiveGift: shCoopReceiveGift,
         snapshot: shCoopSnapshot,
+        applyPartnerBossDamage: shCoopApplyPartnerBossDamage,
         bossMaxHp: shBossMaxHp,
         renderPanel: shCoopRenderPanel
       },
