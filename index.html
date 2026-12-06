@@ -17638,6 +17638,42 @@ var shApi = (function(){
       ctx.restore();
     }
   }
+  /* プレイ中でもスクロールせず確認できるよう、HPとシールドを
+     キャンバス左下にも小さく半透明表示する。上部HUDは従来どおり残す。
+     台詞・バナーより先に描くため、それらの文字を覆わない。 */
+  function shDrawVitalsOverlay(){
+    if(!ctx || !state || !state.player) return;
+    var pl = state.player;
+    var hp = Math.max(0, pl.hp || 0);
+    var maxHp = Math.max(1, pl.maxHp || 1);
+    var shield = Math.max(0, pl.shield || 0);
+    var hpText = "❤️ × " + hp + " / " + maxHp;
+    var shieldText = "🛡️ × " + shield;
+    var lowHp = hp <= Math.max(1, Math.ceil(maxHp / 4));
+    ctx.save();
+    ctx.font = "800 14px sans-serif";
+    var textW = 74;
+    if(typeof ctx.measureText === "function"){
+      textW = Math.max(ctx.measureText(hpText).width, ctx.measureText(shieldText).width);
+    }
+    var boxW = Math.ceil(textW + 18), boxH = 42;
+    var boxX = 8, boxY = H - boxH - 8;
+    ctx.fillStyle = lowHp ? "rgba(80,8,24,.58)" : "rgba(3,10,28,.48)";
+    ctx.strokeStyle = lowHp ? "rgba(255,93,115,.72)" : "rgba(255,255,255,.20)";
+    ctx.lineWidth = 1;
+    if(typeof ctx.roundRect === "function"){
+      ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 9); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.fillRect(boxX, boxY, boxW, boxH); ctx.strokeRect(boxX, boxY, boxW, boxH);
+    }
+    ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.shadowColor = "rgba(0,0,0,.75)"; ctx.shadowBlur = 3;
+    ctx.fillStyle = lowHp ? "#ff8fa3" : "#ffffff";
+    ctx.fillText(hpText, boxX + 9, boxY + 12);
+    ctx.fillStyle = shield > 0 ? "#bdefff" : "rgba(255,255,255,.68)";
+    ctx.fillText(shieldText, boxX + 9, boxY + 30);
+    ctx.restore();
+  }
   function shDraw(){
     if(!ctx) return;
     ctx.save();
@@ -17816,6 +17852,7 @@ var shApi = (function(){
       ctx.fillStyle = "rgba(10,0,30," + Math.min(0.6, state.darkTimer * 0.55) + ")";
       ctx.fillRect(0, 0, W, H);
     }
+    shDrawVitalsOverlay();
     /* フローター（浮かぶ文字）はオーバーレイの手前に描く。縁取り・発光・
        大きさ・不透明を保つ時間は shAddFloater の opts 指定分だけに付く */
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
