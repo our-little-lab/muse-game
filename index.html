@@ -12754,22 +12754,30 @@ $("go-mines").addEventListener("click", function(){
    倒すと強制クリア（真クリア）になって その run は終了する。真なるボスの姿は
    利用者提供の写真6枚（trueboss-assets.js の window.TRUEBOSS_IMGS）から
    出現時にランダムで1枚選び、読み込めなければ描画ボスにフォールバックする。
-   真なるボスの流れ：第1形態が落ちると台詞→通常復活で第2形態へ。第2形態が
+   真なるボスの流れ：登場演出（所定位置へ降りきるまで）は無敵・無発射で、
+   完了してから戦闘開始。第1形態が落ちると、まず撃破エフェクトとスコア
+   加算だけを出し、姿を消したまま数秒の静かな時間（かりそめの安心感）を
+   置いてから台詞→通常復活で第2形態へ。第2形態が
    落ちると台詞→理由づけの台詞（ちからを奪う宣言）→力を吸い取られる演出
    （自機から力が漏れ出て周辺へ霧散し、自機が点滅しながら縮んでいく
    約7.5秒。戦闘は止まったまま）→強制デバフ（その run の成長を全て初期状態に
    リセット）→第3形態へ復活する。物語上の台詞（ボス・味方とも）は表示中
    ゲームが完全に止まり（画面シェイクも止まる）、タップで次へ進む（読む
-   時間を確保するため）。デバフ時は専用パネルに「いままでの きょうかが
+   時間を確保するため）。誤タップで読まずに飛ばしてしまわないよう、
+   ダイアログ表示から最低2秒はタップを受け付けない。デバフ時は専用パネルに「いままでの きょうかが
    すべて リセットされてしまった」の一文を出し、タップで閉じるまで
-   戦闘は止まる。
+   戦闘は止まる。形態名の表示はネタバレ配慮で、第1形態は無印
+   （「👑 真なるボス」だけ）、第3形態は「最終形態」と出す。
    デバフ直後は「絶望の間」（約25秒）：弱いまま強化ボスと戦い、歯が立たない
    実感を持たせてから、味方キャラ（ally-assets.js の写真7枚からランダム）が
    3回に分けて登場し、1回ごとに失った成長の一部を復帰アイテムで返す。
-   絶望の間には、まず敵の挑発（「その ていどか？」）が入り、続いてプレイヤー
+   絶望の間には、まず敵の挑発（「その ていどか？」。吹き出しはボス画像の
+   下に出す）が入り、続いてプレイヤー
    側の心の声（「このままでは…」→「なにか ほうほうは ないか…」→「だれかの
    あしおとが きこえる…！」）が段階的に流れ、復帰が
-   進む節目では「ちからが みなぎってくる！」の声も出る。復帰の順番は弾の
+   進む節目では「ちからが みなぎってくる！」の声も出る。さくやの1回目の
+   援軍では、応援の後に「アイテムだよ」の一言が続き、復帰内容は威力 Lv15 と
+   僚機2機が優先される。復帰の順番は弾の
    最終レベル帯（レインボー到達点を含む）が一番最後になるよう調整してあり、
    戻った割合に応じてボスの攻撃も段階的に苛烈さを取り戻し、最後の訪問で
    完全復帰するとボスも本気に戻る。第3形態は戦闘中に段階的に苛烈化する。
@@ -12858,6 +12866,22 @@ var shApi = (function(){
   var SH_ALLY_VISITS = 3;
   /* 味方の訪問と訪問の間隔（秒）。戻りかけの強さで戦う時間 */
   var SH_ALLY_GAP_SEC = 9;
+  /* 第1形態を倒した直後、復活までの「かりそめの安心感」の静かな時間（秒）。
+     撃破エフェクトとスコア加算を先に出し、ボスが現れない時間を置いてから
+     台詞→復活へ入る（実機フィードバック：復活が早すぎる） */
+  var SH_TRUE_FAKE_DOWN_SEC = 3.5;
+  /* ダイアログ（セリフ／デバフパネル）の誤タップ防止：表示から最低この
+     時間（ミリ秒）はタップを受け付けない。セリフを読み始める前に
+     誤って飛ばしてしまわないようにするためのロック時間 */
+  var SH_DIALOG_LOCK_MS = 2000;
+  /* 形態名の表示（ネタバレ配慮）：第1形態には形態表記を付けず、第3形態は
+     「最終形態」と出す。第2形態だけ従来どおり「第2形態」 */
+  function shTruePhaseLabel(phase){
+    phase = phase || 1;
+    if(phase >= SH_TRUE_PHASES) return "最終形態";
+    if(phase === 2) return "第2形態";
+    return "";
+  }
   var ITEM_TYPES = {
     power:  { label: "弾", icon: "✦", color: "#3a86ff" },
     rapid:  { label: "連射", icon: "≫", color: "#8338ec" },
@@ -13201,6 +13225,8 @@ var shApi = (function(){
          戻してよい残りステップ数（訪問ごとの上限） */
       despairTimer: 0, despairMsgStage: 0, allyVisits: 0, allyNextTimer: 0,
       recoverTotalSteps: 0, recoverVisitStepsLeft: 0, recoverAutoT: 0,
+      /* さくやの1回目の援軍の間だけ true：威力 Lv15・僚機2機を優先復帰させる */
+      recoveryPriority: false,
       darkTimer: 0,
       /* コンティニュー用：ウェーブ開始時点のスナップショット */
       waveSnapshot: null, continueOk: false,
@@ -13381,6 +13407,9 @@ var shApi = (function(){
            苛烈化（時間経過分）の計測に使う。 */
         e.trueBoss = true;
         e.phase = 1;
+        /* 登場演出（targetY へ降りてくるまで）は entering：ダメージを
+           受けず、攻撃もしない。完了してから戦闘開始になる */
+        e.entering = true;
         e.reviveTimer = 0;
         e.holdTimer = 0;
         e.phaseAge = 0;
@@ -13962,8 +13991,9 @@ var shApi = (function(){
       return;
     }
     /* 真なるボスの台詞演出中（無敵）は相方のダメージも保留する：
-       appliedPartner を進めないので、演出が終われば差分がそのまま適用される */
-    if(boss.trueBoss && ((boss.holdTimer || 0) > 0 || state.trueScript || state.dialog)) return;
+       appliedPartner を進めないので、演出が終われば差分がそのまま適用される。
+       登場演出中・かりそめの撃破中も同じく保留する */
+    if(boss.trueBoss && (boss.entering || boss.fakeDown || (boss.holdTimer || 0) > 0 || state.trueScript || state.dialog)) return;
     var applied = shCoop.appliedPartner[key] || 0;
     var delta = (pb.dmg || 0) - applied;
     if(delta <= 0) return;
@@ -14345,6 +14375,8 @@ var shApi = (function(){
      shUpdate の冒頭で state.dialog を見て早期 return するので、ボス・弾・
      自機・タイマーはすべて凍結し、描画だけが続く。 ===== */
   function shOpenDialog(d){
+    /* 表示時刻を記録する：誤タップ防止ロック（shAdvanceDialog）の起点 */
+    d.shownAt = Date.now();
     state.dialog = d;
     /* ダイアログ表示中は画面シェイクも止める：残っているシェイクを消し、
        描画側でもダイアログ中はシェイク平行移動を適用しない（shDraw 参照）。
@@ -14359,6 +14391,11 @@ var shApi = (function(){
   function shAdvanceDialog(){
     var d = state.dialog;
     if(!d) return false;
+    /* 誤タップ防止：表示から最低2秒はタップを受け付けない。戦闘中の
+       弾よけタップ等がそのまま「進む」になって、セリフを読まずに
+       飛ばしてしまう事故を防ぐ（デバフパネルも同じ扱い）。
+       2秒経つまでは「タップで すすむ」の目印も出さない（shDraw 参照） */
+    if(typeof d.shownAt === "number" && Date.now() - d.shownAt < SH_DIALOG_LOCK_MS) return false;
     state.dialog = null;
     if(d.kind === "speech") state.speech = null;
     if(d.kind === "debuff") shHideDebuffPanel();
@@ -14371,6 +14408,17 @@ var shApi = (function(){
   function shShowDebuffPanel(){
     if(!debuffOverlay) return;
     debuffOverlay.classList.remove("sh-hidden");
+    /* 誤タップ防止ロックの間はボタンも押せない見た目にする
+       （実際の受け付け可否は shAdvanceDialog 側の時刻判定が正） */
+    var btn = $("sh-debuff-btn");
+    if(btn){
+      btn.disabled = true;
+      btn.style.opacity = "0.45";
+      setTimeout(function(){
+        btn.disabled = false;
+        btn.style.opacity = "";
+      }, SH_DIALOG_LOCK_MS);
+    }
   }
   function shHideDebuffPanel(){
     if(debuffOverlay) debuffOverlay.classList.add("sh-hidden");
@@ -14652,7 +14700,9 @@ var shApi = (function(){
          25秒）が実質延びることはない */
       if(state.despairMsgStage === 0 && state.despairTimer <= 22){
         state.despairMsgStage = 1;
-        shOpenDialog({ kind: "speech", speaker: "boss", text: "その ていどか？", after: function(){} });
+        /* 挑発セリフはボスの画像の下に吹き出しを出す（below）：
+           上側はボス画像とHPバーに紛れて目立たないため */
+        shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "その ていどか？", after: function(){} });
       } else if(state.despairMsgStage === 1 && state.despairTimer <= 20){
         state.despairMsgStage = 2;
         shOpenDialog({ kind: "speech", speaker: "player", text: "このままでは…", after: function(){} });
@@ -14727,6 +14777,7 @@ var shApi = (function(){
     state.allyVisits = 0;
     state.allyNextTimer = 0;
     state.despairTimer = 0;
+    state.recoveryPriority = false;
     shAddParticles(keepX, keepY, "#7b2cbf", 60, 220);
     shAddParticles(keepX, keepY, "#111827", 40, 160);
     shAddFloater(keepX, keepY - 30, "ちからが ぜんぶ うばわれた…！", "#c77dff");
@@ -14735,13 +14786,48 @@ var shApi = (function(){
     shRenderHud(true);
     return rows;
   }
+  /* さくやの1回目の援軍での優先復帰ステップ：威力を Lv15 まで
+     （デバフ前の威力が上限。上限が足りなければ上限から戻す）と、
+     僚機を 2機までを、他のステータスより先に戻す。最初の援軍で
+     「火力が戻ってきた」実感を持たせるための指定（実機フィードバック）。
+     優先分が戻り切ったら false を返し、通常の順序に任せる */
+  function shRecoveryPriorityStep(pl, tgt){
+    if(!pl || !tgt) return false;
+    var dmgGoal = Math.min(15, tgt.damage || 0, tgt.caps.damage || 0);
+    if(pl.damage < dmgGoal){
+      if((pl.caps.damage || 0) < dmgGoal){ pl.caps.damage++; return true; }
+      pl.damage++;
+      return true;
+    }
+    var optGoal = Math.min(2, tgt.options || 0);
+    if(pl.options < optGoal){
+      if((pl.caps.options || 0) < optGoal){ pl.caps.options++; return true; }
+      pl.options++;
+      return true;
+    }
+    return false;
+  }
+  /* 優先復帰に必要なステップ数（訪問1回目の戻し量の目安に使う）。
+     クローン上でシミュレーションして数える */
+  function shRecoveryPriorityCount(pl, tgt){
+    if(!pl || !tgt) return 0;
+    var sim = JSON.parse(JSON.stringify(pl));
+    var n = 0;
+    while(n < 500 && shRecoveryPriorityStep(sim, tgt)) n++;
+    return n;
+  }
   /* 復帰の1ステップ：不足している成長を優先順に1つだけ戻す。
      上限→レベル→最大HP→特殊強化の記録、の順で不足を埋める。
      ただし弾（power）の最終レベル帯だけは例外で、一番最後に戻す：
      レインボーに到達する瞬間が復帰のクライマックスになるように、
-     他のステータスが全て戻り切ってから弾の最後の数レベルが戻る。 */
+     他のステータスが全て戻り切ってから弾の最後の数レベルが戻る。
+     さくやの1回目の援軍の間（state.recoveryPriority）は、威力 Lv15 と
+     僚機2機の優先復帰（shRecoveryPriorityStep）が通常順序より先に来る。
+     優先復帰は通常ステップの部分集合なので、不足ステップ数の総量
+     （shRecoveryDeficit の数え方）とは矛盾しない。 */
   function shRecoveryStepOnce(pl, tgt){
     if(!pl || !tgt) return false;
+    if(state.recoveryPriority && shRecoveryPriorityStep(pl, tgt)) return true;
     var keys = ["power", "rapid", "damage", "magnet", "options"], k, i;
     /* 弾の最終レベル帯の開始位置（目標レベルの最後の約1/3、最大5レベル分）。
        ここから先の弾レベルは通常の順番では戻さず、最後の最後に回す */
@@ -14781,6 +14867,7 @@ var shApi = (function(){
     if(!state.recovering || !state.preDebuff) return;
     if(shRecoveryDeficit() > 0) return;
     state.recovering = false;
+    state.recoveryPriority = false;
     /* 復帰が完了したら絶望の間のコンティニュー分岐は終わり。
        以後のゲームオーバーは通常の（ウェーブ開始時点から）になる */
     state.despairResume = false;
@@ -14811,6 +14898,10 @@ var shApi = (function(){
      間隔を置いて次の訪問が来る。 */
   function shStartAllyVisit(){
     var visit = state.allyVisits + 1;
+    /* 1回目の援軍は優先復帰（威力 Lv15・僚機2機）を行う。不足計算の
+       シミュレーションと実際の戻しで順序が食い違わないよう、この訪問の
+       間は最初から優先モードにしておく */
+    if(visit === 1) state.recoveryPriority = true;
     var total = Math.max(0, state.recoverTotalSteps || 0);
     var deficitNow = shRecoveryDeficit();
     var steps;
@@ -14820,6 +14911,13 @@ var shApi = (function(){
       var cumBefore = Math.ceil(total * (visit - 1) / SH_ALLY_VISITS);
       var cumAfter = Math.ceil(total * visit / SH_ALLY_VISITS);
       steps = Math.min(Math.max(0, cumAfter - cumBefore), deficitNow);
+    }
+    if(visit === 1){
+      /* 1回目の戻し量は、優先復帰（威力 Lv15・僚機2機）に必要な分を
+         下回らないようにする（通常の1/3配分だけだと、育ち具合によっては
+         優先分を戻し切る前に訪問が終わってしまうため） */
+      var prioSteps = shRecoveryPriorityCount(state.player, state.preDebuff);
+      steps = Math.min(deficitNow, Math.max(steps, prioSteps));
     }
     state.recoverVisitStepsLeft = steps;
     /* この訪問で戻す分がある時だけ、節目の「みなぎってくる」を解禁する */
@@ -14837,10 +14935,19 @@ var shApi = (function(){
       visit: visit, leaving: false, leaveTimer: 0
     };
     shSetBanner(SH_ALLY_BANNERS[visit - 1] || SH_ALLY_BANNERS[0], 2.0);
-    shOpenDialog({ kind: "speech", speaker: "ally", text: SH_ALLY_ENTRANCE[visit - 1] || SH_ALLY_ENTRANCE[0], after: function(){} });
+    var entranceAfter = function(){};
+    if(visit === 1){
+      /* 1回目の援軍だけ、応援のセリフの後に「アイテムだよ」の一言を
+         続ける（これからアイテムがまかれることを子どもに伝える） */
+      entranceAfter = function(){
+        shOpenDialog({ kind: "speech", speaker: "ally", text: "アイテムだよ", after: function(){} });
+      };
+    }
+    shOpenDialog({ kind: "speech", speaker: "ally", text: SH_ALLY_ENTRANCE[visit - 1] || SH_ALLY_ENTRANCE[0], after: entranceAfter });
   }
   function shStartAlly(){ shStartAllyVisit(); }
   function shOnAllyVisitEnd(a){
+    state.recoveryPriority = false; /* 優先復帰は1回目の援軍だけ */
     state.allyVisits = Math.max(state.allyVisits, a.visit || (state.allyVisits + 1));
     if(!state.recovering) return;
     if(state.allyVisits < SH_ALLY_VISITS && shRecoveryDeficit() > 0){
@@ -14900,12 +15007,16 @@ var shApi = (function(){
      ここは「次の形態への復活」そのものを担う。 */
   function shTrueAdvancePhase(e){
     var firstDown = e.phase || 1;
+    var paidNow = false;
     /* 超過ダメージは次の形態へ持ち越す（協力プレイで大きなダメージチャンクが
        届いても、形態を飛ばして正しく削れるように）。最終形態でも削り切って
-       いたら復活せず false を返し、呼び出し側が本当の撃破にする。 */
+       いたら復活せず false を返し、呼び出し側が本当の撃破にする。
+       形態ボーナス（+5000）は、かりそめの撃破（shStartFakeDown）で
+       先に加算済みなら二重に加算しない。 */
     while(e.hp <= 0 && (e.phase || 1) < SH_TRUE_PHASES){
       var over = e.hp;
-      state.score += 5000;
+      if(e.phaseBonusPaid){ e.phaseBonusPaid = false; }
+      else { state.score += 5000; paidNow = true; }
       e.phase = (e.phase || 1) + 1;
       e.maxHp = Math.max(1, Math.round(shBossMaxHp(TRUE_WAVE) * SH_TRUE_PHASE_HP[e.phase - 1] * (e.phase >= SH_TRUE_PHASES ? SH_TRUE_PHASE3_HP_MUL : SH_TRUE_PHASE12_HP_MUL)));
       e.hp = e.maxHp + over;
@@ -14924,23 +15035,49 @@ var shApi = (function(){
     state.flash = 0.4;
     shAddParticles(e.x, e.y, "#ffd93d", 80, 250);
     shAddParticles(e.x, e.y, "#ff006e", 45, 190);
-    shAddFloater(e.x, e.y - 10, "👑 第" + firstDown + "形態を たおした！ +5000", "#ffd93d");
+    /* 形態名の表示はネタバレ配慮の表記に合わせる（第1形態は無印、
+       第3形態は「最終形態」）。ボーナスを先に払った回（かりそめの撃破）
+       では、このフローターは出さない（撃破時に既に出ているため） */
+    if(paidNow){
+      var fdLabel = shTruePhaseLabel(firstDown);
+      shAddFloater(e.x, e.y - 10, "👑 " + (fdLabel ? fdLabel + "を" : "真なるボスを") + " たおした！ +5000", "#ffd93d");
+    }
     shSetBanner(e.phase >= SH_TRUE_PHASES ? "👑 真なるボス ふっかつ！ さいごの すがた" : "👑 真なるボス ふっかつ！ 第" + e.phase + "形態", 2.4);
     shSetMessage("まだ おわってない…！ 真なるボスが ふっかつした！", 3.2);
     if(typeof gsSfx === "function") gsSfx("foul");
     shRenderHud(true);
     return true;
   }
-  /* 形態が落ちた時の入口：第1形態は台詞→通常復活、第2形態は台詞→デバフ
-     パネル→復活→絶望の間→味方支援、という演出を先に挟む。演出中
-     （holdTimer>0／ダイアログ表示中）は無敵で、ここでは「死んでいない」
-     として扱う。 */
+  /* 第1形態を倒した直後の「かりそめの撃破」：撃破エフェクトと形態ボーナス
+     （+5000）を先に出し、ボスの姿を消したまま静かな時間を置く。
+     プレイヤーに「やっつけた」という安心感を与えてから、台詞→復活へ
+     入るための演出（実機フィードバック：復活が早すぎる）。
+     形態ボーナスはここで加算し、復活時（shTrueAdvancePhase）で二重に
+     加算しないよう phaseBonusPaid を立てておく。真クリアの祝福演出と
+     誤認させるもの（専用パネルや gsCelebrate）は出さない。 */
+  function shStartFakeDown(e){
+    e.fakeDown = true;
+    e.fakeDownTimer = SH_TRUE_FAKE_DOWN_SEC;
+    state.score += 5000;
+    e.phaseBonusPaid = true;
+    state.shake = Math.max(state.shake, 16);
+    shAddParticles(e.x, e.y, "#ffd93d", 150, 230);
+    shAddParticles(e.x, e.y, "#ff5964", 60, 180);
+    shAddFloater(e.x, e.y - 8, "たおした！ +5000", "#ffe66d");
+    if(typeof gsSfx === "function") gsSfx("boom");
+    shRenderHud(true);
+  }
+  /* 形態が落ちた時の入口：第1形態はかりそめの撃破→静かな時間→台詞→
+     通常復活、第2形態は台詞→デバフパネル→復活→絶望の間→味方支援、
+     という演出を先に挟む。演出中（holdTimer>0／ダイアログ表示中／
+     かりそめの撃破中）は無敵で、ここでは「死んでいない」として扱う。 */
   function shBossPhaseDown(e){
     if(!e || !e.trueBoss || e.dead) return false;
     if((e.phase || 1) >= SH_TRUE_PHASES) return false;
     if((e.holdTimer || 0) > 0) return true;
     if(state.dialog) return true;
-    if((e.phase || 1) === 1 && !e.trueLine1Done){ shStartTrueScript(e, "line1"); return true; }
+    if(e.fakeDown) return true; /* かりそめの撃破の静かな時間の最中 */
+    if((e.phase || 1) === 1 && !e.trueLine1Done){ shStartFakeDown(e); return true; }
     if((e.phase || 1) === 2 && !e.trueDebuffDone){ shStartTrueScript(e, "line2"); return true; }
     return shTrueAdvancePhase(e);
   }
@@ -15157,6 +15294,17 @@ var shApi = (function(){
       } else if(e.type === "boss"){
         if(e.reviveTimer > 0) e.reviveTimer = Math.max(0, e.reviveTimer - dt);
         if((e.holdTimer || 0) > 0) e.holdTimer = Math.max(0, e.holdTimer - dt);
+        if(e.fakeDown){
+          /* 第1形態を倒した後の「かりそめの安心感」：ボスは姿を消したまま
+             静かな時間が流れ、時間を終えたら台詞→復活の流れに入る。
+             この間は移動・苛烈化・退散の判定を一切しない */
+          e.fakeDownTimer = Math.max(0, (e.fakeDownTimer || 0) - dt);
+          if(e.fakeDownTimer <= 0){
+            e.fakeDown = false;
+            shStartTrueScript(e, "line1");
+          }
+          continue;
+        }
         if(e.trueBoss){
           e.phaseAge = (e.phaseAge || 0) + dt;
           /* 第3形態の苛烈化が一段上がったら知らせる（復帰中は上がらない） */
@@ -15168,7 +15316,11 @@ var shApi = (function(){
           }
         }
         if(e.y < e.targetY) e.y += e.vy * dt;
-        else e.x = W / 2 + Math.sin(e.age * 0.55) * 104;
+        else if(!e.entering) e.x = W / 2 + Math.sin(e.age * 0.55) * 104;
+        /* 真なるボスの登場演出は targetY に降りきった時点で完了する。
+           それまでは entering のまま（無敵・無発射）で、完了して初めて
+           ダメージを受け、攻撃も始める */
+        if(e.entering && e.y >= e.targetY){ e.y = e.targetY; e.entering = false; }
         if(e.age > 75 && !e.dead && !state.trueScript && !(e.holdTimer > 0) && !state.recovering){
           /* 長引くと退散する詰み防止は真なるボスも同じ。ただし真なるボスが
              逃げた場合は進まず、WAVE100 に再挑戦になる（shUpdate の遷移側）。
@@ -15183,6 +15335,7 @@ var shApi = (function(){
             state.player = JSON.parse(JSON.stringify(state.preDebuff));
             state.player.x = kept.x; state.player.y = kept.y; state.player.tx = kept.tx; state.player.ty = kept.ty;
             state.recovering = false;
+            state.recoveryPriority = false;
             state.preDebuff = null;
             state.ally = null;
             state.despairTimer = 0;
@@ -15215,8 +15368,8 @@ var shApi = (function(){
             shEnemyShoot(e, cntT, 0.24, 0.94 + 0.05 * (tierT - 1));
             e.fireTimer = Math.max(1.55, 3.1 * p.fireMul * (1 - 0.09 * (tierT - 1))) + Math.random() * 0.6;
           } else if(e.type === "boss"){
-            if(e.reviveTimer > 0 || (e.holdTimer || 0) > 0){
-              /* 復活演出中・台詞演出中は撃たない（プレイヤーの立て直しの猶予） */
+            if(e.entering || e.reviveTimer > 0 || (e.holdTimer || 0) > 0){
+              /* 登場演出中・復活演出中・台詞演出中は撃たない（プレイヤーの立て直しの猶予） */
               e.fireTimer = 0.9;
             } else {
               shBossShoot(e);
@@ -15251,7 +15404,7 @@ var shApi = (function(){
       for(ei = 0; ei < state.enemies.length; ei++){
         var e = state.enemies[ei];
         if(e.dead) continue;
-        if(e.reviveTimer > 0 || (e.holdTimer || 0) > 0) continue; /* 復活・台詞演出中の真なるボスは無敵（弾は素通り） */
+        if(e.entering || e.fakeDown || e.reviveTimer > 0 || (e.holdTimer || 0) > 0) continue; /* 登場演出中・かりそめの撃破中・復活・台詞演出中の真なるボスは無敵（弾は素通り） */
         var rr = e.r + b.r;
         if(shDist2(b.x, b.y, e.x, e.y) < rr * rr){
           state.bullets.splice(bi, 1);
@@ -15281,7 +15434,7 @@ var shApi = (function(){
     if(pl.invuln <= 0 && state.mode === "playing"){
       for(ei = 0; ei < state.enemies.length; ei++){
         var en = state.enemies[ei];
-        if(en.reviveTimer > 0 || (en.holdTimer || 0) > 0) continue; /* 復活・台詞演出中は接触も無効 */
+        if(en.entering || en.fakeDown || en.reviveTimer > 0 || (en.holdTimer || 0) > 0) continue; /* 登場演出中・かりそめの撃破中・復活・台詞演出中は接触も無効 */
         var contactR = 7 + en.r * 0.62;
         if(shDist2(en.x, en.y, pl.x, pl.y) < contactR * contactR){
           if(en.type !== "boss") shKillEnemy(en, false);
@@ -15557,6 +15710,8 @@ var shApi = (function(){
     if(draining) ctx.restore();
   }
   function shDrawEnemy(e){
+    /* かりそめの撃破中はボスの姿を消す（「やっつけた」と思わせる静けさ） */
+    if(e.fakeDown) return;
     ctx.save();
     ctx.translate(e.x, e.y);
     if((e.type === "shooter" || e.type === "tank") && (e.tier || 1) >= 3){
@@ -15869,13 +16024,20 @@ var shApi = (function(){
     }
     ctx.globalAlpha = 1;
     var boss = null;
-    for(i = 0; i < state.enemies.length; i++) if(state.enemies[i].type === "boss") boss = state.enemies[i];
+    for(i = 0; i < state.enemies.length; i++) if(state.enemies[i].type === "boss" && !state.enemies[i].fakeDown) boss = state.enemies[i];
     if(boss){
       ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(34, 14, W - 68, 17);
       ctx.fillStyle = boss.trueBoss ? ["#ffb703", "#ff7b00", "#e63946"][(boss.phase || 1) - 1] : "#e63946";
       ctx.fillRect(37, 17, (W - 74) * Math.max(0, boss.hp / boss.maxHp), 11);
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.strokeRect(34, 14, W - 68, 17);
-      ctx.fillStyle = boss.trueBoss ? "#ffd93d" : "#fff"; ctx.font = "900 12px sans-serif"; ctx.fillText(boss.trueBoss ? ("👑 真なるボス 第" + (boss.phase || 1) + "形態") : "BOSS", W / 2, 40);
+      /* 形態名はネタバレ配慮：第1形態は「👑 真なるボス」だけ、第2形態は
+         「第2形態」、第3形態は「最終形態」と出す */
+      var bossLabel = "BOSS";
+      if(boss.trueBoss){
+        var phLabel = shTruePhaseLabel(boss.phase);
+        bossLabel = "👑 真なるボス" + (phLabel ? " " + phLabel : "");
+      }
+      ctx.fillStyle = boss.trueBoss ? "#ffd93d" : "#fff"; ctx.font = "900 12px sans-serif"; ctx.fillText(bossLabel, W / 2, 40);
     }
     if(state.flash > 0){
       ctx.fillStyle = "rgba(255,0,40," + Math.min(0.22, state.flash * 0.55) + ")";
@@ -15898,6 +16060,11 @@ var shApi = (function(){
            ダイアログで戦闘が止まっている間に出るので、上の視界を
            遮っても問題ない。位置は shDrawBubble 側で画面内に収まる */
         shDrawBubble(state.player.x, state.player.y - 32, state.speech.text, false, 20);
+      } else if(boss && state.dialog && state.dialog.below){
+        /* ボスの画像の下に出す吹き出し（しっぽは上向き＝話者は上）。
+           絶望の間の挑発「その ていどか？」用：ボス本体の上の吹き出しは
+           画像やHPバーに紛れて目立たないため、下側に置く */
+        shDrawBubble(boss.x, boss.y + boss.r + 30, state.speech.text, true, 20);
       } else if(boss){
         shDrawBubble(boss.x, boss.y - boss.r - 16, state.speech.text, false, 20);
       }
@@ -15922,8 +16089,10 @@ var shApi = (function(){
       ctx.globalAlpha = 1;
     }
     /* セリフ表示中は「タップで すすむ」の目印を出す（点滅は実時間ベース：
-       ゲーム内時間はダイアログ中 凍結しているため） */
-    if(state.dialog && state.dialog.kind === "speech"){
+       ゲーム内時間はダイアログ中 凍結しているため）。
+       誤タップ防止ロック（表示から2秒）の間は目印自体を出さない：
+       出ていない＝まだ進めない、と見た目でも分かるようにする */
+    if(state.dialog && state.dialog.kind === "speech" && Date.now() - (state.dialog.shownAt || 0) >= SH_DIALOG_LOCK_MS){
       var tapBlink = Math.floor(Date.now() / 450) % 2 === 0;
       ctx.save();
       ctx.font = "900 15px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -16374,6 +16543,11 @@ var shApi = (function(){
       beginDespair: shBeginDespair,
       dialog: function(){ return state.dialog; },
       advanceDialog: shAdvanceDialog,
+      phaseLabel: shTruePhaseLabel,
+      startFakeDown: shStartFakeDown,
+      priorityCount: shRecoveryPriorityCount,
+      FAKE_DOWN_SEC: SH_TRUE_FAKE_DOWN_SEC,
+      DIALOG_LOCK_MS: SH_DIALOG_LOCK_MS,
       bossPressure: shTrueBossPressure,
       debuffRows: shDebuffRows,
       imgAdj: shImgAdj,
