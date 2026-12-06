@@ -1914,7 +1914,7 @@
           <li>5ウェーブごとに 大きなボスが 出てくるよ。ボスの体力は 上のバーで 見られるよ。</li>
           <li>🏁 クリア条件：WAVE 30の 最終ボスを たおすと クリア！クリア画面では スコアが 見られるよ。</li>
           <li>クリアしたあとは「無限モード」で そのまま つづけられるよ。敵は どんどん 強くなるけど、特殊強化も 積み重ねられるよ。</li>
-          <li>👑 無限モードは WAVE 100が 最後のウェーブ。WAVE 100では「真なるボス」が 出てくるよ（どんな姿かは お楽しみ！）。真なるボスは 3つの形態が あって、たおしたと思っても ふっかつして 大きく・強くなるよ。ボスや さくやの セリフが 出ている間は ゲームが 止まるから、タップで ゆっくり すすめてね。第2形態を たおすと、ボスの さいごの あがきで そだてた ちからが ぜんぶ リセットされちゃう…！しばらくは 弱いまま たたかうことに なるけど、たえていれば さくやが 3回に わけて アイテムを まいてくれるよ。来るたびに たいりょくは 全回復して、ひろえば だんだん つよくなって、さいごは ぜんぶ さいきょうレベルに なれるよ。最終形態は たたかいの 最中に だんだん はげしくなるよ。最終形態を たおせば「真クリア」で、その回は 終わりになるよ。にげられたら、もう一度 WAVE 100に 挑戦できるよ。</li>
+          <li>👑 無限モードは WAVE 100が 最後のウェーブ。WAVE 100では「真なるボス」が 出てくるよ（どんな姿かは お楽しみ！）。真なるボスは 3つの形態が あって、たおしたと思っても ふっかつして 大きく・強くなるよ。形態が かわるときや さくやの セリフが 出ている間は ゲームが 止まるから、タップで ゆっくり すすめてね。第2形態を たおすと、ボスの さいごの あがきで そだてた ちからが ぜんぶ リセットされちゃう…！しばらくは 弱いまま たたかうことに なるけど、たえていれば さくやが 3回に わけて アイテムを まいてくれるよ。来るたびに たいりょくは 全回復して、ひろえば だんだん つよくなって、さいごは ぜんぶ さいきょうレベルに なれるよ。最終形態は たたかいの 最中に だんだん はげしくなるよ。最終形態を たおせば「真クリア」で、その回は 終わりになるよ。にげられたら、もう一度 WAVE 100に 挑戦できるよ。</li>
           <li>▶️ ゲームオーバーになっても「コンティニュー」で、その WAVEの はじめから、そだてた ちから そのままで 再開できるよ。何回でも OK！</li>
           <li>無限モードは、一時停止メニューの「🏁 おわる」から いつでも 自分で 終われるよ。終えると 結果画面で スコアが 見られて、ベストも 保存されるよ。</li>
         </ul>
@@ -12795,9 +12795,11 @@ $("go-mines").addEventListener("click", function(){
    光りながら最終形態の大きさまで徐々に大きくなり、体力も回復していく）
    を同時に行い、自機の力がボスへ移っていく感じを出す。デバフパネル後、
    戦いが始まってからはこの演出は繰り返さず、そのまま戦闘開始になる。
-   物語上の台詞（ボス・味方とも）は表示中
+   物語上の台詞（ボス・味方とも）は原則として表示中
    ゲームが完全に止まり（画面シェイクも止まる）、タップで次へ進む（読む
-   時間を確保するため）。誤タップで読まずに飛ばしてしまわないよう、
+   時間を確保するため）。ただし絶望の間の心の声と挑発だけは例外で、
+   ゲームを止めない流れる吹き出しとして数秒ずつ表示される。
+   誤タップで読まずに飛ばしてしまわないよう、
    ダイアログ表示から最低1秒はタップを受け付けない。デバフ時は、吸収演出が
    終わってから3〜4秒の間（衝撃が収まる静かな時間）を置いて専用パネルに
    「いままでの きょうかが すべて リセットされてしまった」の一文を出し、
@@ -13346,15 +13348,15 @@ var shApi = (function(){
       /* 真なるボスの演出スクリプト（台詞→デバフ→味方）と復帰管理 */
       trueScript: null, speech: null, ally: null,
       /* 戦闘を止めない自機の吹き出し（ドレイン中の
-         「ちからが ぬけていく…」用）。timer が残っている間だけ
-         自機の上に描く */
+         「ちからが ぬけていく…」、絶望の間の心の声、「ありがとう」用）。
+         timer が残っている間だけ自機の上に描く */
       playerSpeech: null,
       /* さくやの退場後に少し置いて出す自機の「ありがとう」までの
          待ち時間（節目のフローターと重ならないよう遅らせる） */
       thankTimer: 0,
-      /* 戦闘を止めないボスの吹き出し（完全復帰後の最終形態戦で
-         一方的にやられている間の「なんだと…」用）と、その
-         発話タイミング管理（復帰完了直後＋HPの節目ごとに1回） */
+      /* 戦闘を止めないボスの吹き出し（絶望の間の挑発と、完全復帰後の
+         最終形態戦で一方的にやられている間の「なんだと…」用）と、
+         後者の発話タイミング管理（復帰完了直後＋HPの節目ごとに1回） */
       bossSpeech: null, nandatoStage: 0, nandatoTimer: 0,
       /* ドレイン中に各ステータスが最後に下がった演出時刻（fx.t）。
          HUDチップで「いま下がっている項目」を赤・太字にする判定に使う */
@@ -15075,26 +15077,31 @@ var shApi = (function(){
       state.despairTimer -= dt;
       /* 絶望の間のセリフは段階的に出る：まずプレイヤー側の心の声
          「このままでは…」、続いて敵の挑発「その ていどか？」（ボス側の
-         吹き出し）、その後も心の声（中盤→味方登場の直前）。各セリフは
-         ボスの台詞と同じく「一時停止＋タップで進める」ダイアログで
-         出す。ダイアログ中は shUpdate 自体が止まるので絶望の間の
-         タイマーも進まず、停止時間のぶん間（実戦闘25秒）が実質
-         延びることはない */
+         吹き出し）、その後も心の声（中盤→味方登場の直前）。
+         ここだけは実機フィードバックにより、ゲームを止めない流れる
+         吹き出しで出す（playerSpeech／bossSpeech）。表示時間は次の
+         セリフと重ならない範囲で数秒ずつ取り、絶望タイマーも
+         戦闘もそのまま進むので、実戦闘25秒は変わらない */
       if(state.despairMsgStage === 0 && state.despairTimer <= 22){
         state.despairMsgStage = 1;
-        shOpenDialog({ kind: "speech", speaker: "player", text: "このままでは…", after: function(){} });
+        /* 次の挑発（残り20秒）と重ならないよう、この一言だけ少し短め */
+        state.bossSpeech = null;
+        state.playerSpeech = { text: "このままでは…", timer: 1.8 };
       } else if(state.despairMsgStage === 1 && state.despairTimer <= 20){
         state.despairMsgStage = 2;
-        /* 挑発セリフはボスの画像の下に吹き出しを出す（below）：
+        /* 挑発セリフはボスの画像の下に吹き出しを出す：
            上側はボス画像とHPバーに紛れて目立たないため。
            猫・うんこ帽子の専用セリフ（5番）も同じ順序で出る */
-        shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: shTrueLine(4, shFindTrueBoss()), after: function(){} });
+        state.playerSpeech = null;
+        state.bossSpeech = { text: shTrueLine(4, shFindTrueBoss()), timer: 3.0 };
       } else if(state.despairMsgStage === 2 && state.despairTimer <= 12.5){
         state.despairMsgStage = 3;
-        shOpenDialog({ kind: "speech", speaker: "player", text: "なにか ほうほうは ないか…", after: function(){} });
+        state.bossSpeech = null;
+        state.playerSpeech = { text: "なにか ほうほうは ないか…", timer: 3.2 };
       } else if(state.despairMsgStage === 3 && state.despairTimer <= 4){
         state.despairMsgStage = 4;
-        shOpenDialog({ kind: "speech", speaker: "player", text: "だれかの あしおとが きこえる…！", after: function(){} });
+        state.bossSpeech = null;
+        state.playerSpeech = { text: "だれかの あしおとが きこえる…！", timer: 3.2 };
       }
       if(state.despairTimer <= 0 && !state.ally && state.allyVisits < SH_ALLY_VISITS){
         shStartAllyVisit();
@@ -17041,29 +17048,26 @@ var shApi = (function(){
       if(state.dialog && state.dialog.kind === "speech" && state.dialog.speaker === "ally" && state.ally){
         shDrawBubble(state.ally.x + 30, state.ally.y + 52, state.speech.text, true, 16);
       } else if(state.dialog && state.dialog.kind === "speech" && state.dialog.speaker === "player"){
-        /* プレイヤーの心の声：自機の上に付けた吹き出し（しっぽは下向き）。
-           ダイアログで戦闘が止まっている間に出るので、上の視界を
-           遮っても問題ない。位置は shDrawBubble 側で画面内に収まる */
+        /* プレイヤーのタップ進行セリフ：自機の上に付けた吹き出し
+           （しっぽは下向き）。位置は shDrawBubble 側で画面内に収まる */
         shDrawBubble(state.player.x, state.player.y - 32, state.speech.text, false, 20);
       } else if(boss && state.dialog && state.dialog.below){
         /* ボスの画像の下に出す吹き出し（しっぽは上向き＝話者は上）。
-           絶望の間の挑発「その ていどか？」用：ボス本体の上の吹き出しは
-           画像やHPバーに紛れて目立たないため、下側に置く。
-           出現演出で拡大中の見た目の大きさにも合わせる */
+           ボス本体の上の吹き出しは画像やHPバーに紛れて目立たないため、
+           下側に置く。出現演出で拡大中の見た目の大きさにも合わせる */
         shDrawBubble(boss.x, boss.y + boss.r * (boss.drawScale || 1) + 30, state.speech.text, true, 20);
       } else if(boss){
         shDrawBubble(boss.x, boss.y - boss.r - 16, state.speech.text, false, 20);
       }
     }
-    /* 戦闘を止めない自機の吹き出し（ドレイン中の
-       「ちからが ぬけていく…」）。自機の上に付け、しっぽは下向き。
-       ダイアログ表示中はそちらを優先する */
+    /* 戦闘を止めない自機の吹き出し（ドレイン中・絶望の間など）。
+       自機の上に付け、しっぽは下向き。ダイアログ表示中はそちらを優先する */
     if(state.playerSpeech && state.playerSpeech.timer > 0 && !state.dialog){
       shDrawBubble(state.player.x, state.player.y - 32, state.playerSpeech.text, false, 20);
     }
-    /* 戦闘を止めないボスの吹き出し（完全復帰後の「なんだと…」）。
-       ボス画像の下に出す。ダイアログ・余韻・ゲームオーバー演出中は
-       そちらを優先して出さない */
+    /* 戦闘を止めないボスの吹き出し（絶望の間の挑発・完全復帰後の
+       「なんだと…」）。ボス画像の下に出す。ダイアログ・余韻・
+       ゲームオーバー演出中はそちらを優先して出さない */
     if(state.bossSpeech && state.bossSpeech.timer > 0 && boss && !state.dialog && !state.trueEndFx && !state.overFx){
       shDrawBubble(boss.x, boss.y + boss.r * (boss.drawScale || 1) + 30, state.bossSpeech.text, true, 20);
     }
