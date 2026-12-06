@@ -12766,14 +12766,15 @@ $("go-mines").addEventListener("click", function(){
    姿のないまま数秒の静かな時間
    （かりそめの安心感。その間に自機の「やったか？」がタップ進行の
    セリフで出る）を置いてから、第2形態がフェードインしながら徐々に
-   大きくなって出現し、台詞「まだ おわらぬ」→「なかなか やるな。だが…」
-   →通常復活で第2形態へ。静かな時間と出現演出の間は敵の攻撃だけでなく
+   大きくなって出現し、台詞「まだ おわらぬ」→通常復活で第2形態へ。
+   静かな時間と出現演出の間は敵の攻撃だけでなく
    自機の射撃も止まり、完全な静けさになる。第2形態が落ちる時は、撃破の
    瞬間に画面を揺らして「やっつけた感」を出し（揺れが収まってから台詞）、
    敵弾も全て消して台詞→デバフの流れに入る。この流れの間も自機の射撃は
    止まる。復活時にも敵弾を全消去するので、絶望の間はクリーンな状態から
    始まる。第2形態が
-   落ちると台詞→理由づけの台詞（ちからを奪う宣言。ボスの台詞の吹き出しは
+   落ちると台詞「なかなか やるな。だが…」→「このままでは おわらんぞ…！」
+   →理由づけの台詞（ちからを奪う宣言。ボスの台詞の吹き出しは
    画像の下に出す）→力を吸い取られる演出
    （開始と終了の衝撃で画面シェイク＆フラッシュが入り、自機から力が
    漏れ出て周辺へ霧散し、自機が点滅しながら縮んでいく
@@ -12865,8 +12866,9 @@ var shApi = (function(){
      形態ごとのHPは全体量（shBossMaxHp(100)）の配分で決め、合計は従来の
      真ボスHPと同量に保つ（協力プレイの共有計算もウェーブ基準で一致する）。
      形態が進むほど発射間隔が短くなる（SH_TRUE_FIRE_MUL）。
-     第1形態が落ちる時は台詞「なかなか やるな。だが…」→通常復活。
-     第2形態が落ちる時は台詞「このままでは おわらんぞ…！」→理由づけの台詞
+     第1形態が落ちる時は台詞「まだ おわらぬ」→通常復活。
+     第2形態が落ちる時は台詞「なかなか やるな。だが…」→
+     「このままでは おわらんぞ…！」→理由づけの台詞
      「おまえの ちからを うばってやる！」→強制デバフ（成長を全て初期状態へ。
      専用パネルは一文のみ）→第3形態へ復活→絶望の間（約25秒、弱いまま戦う）
      →味方が3回に分けて復帰アイテムをばらまき、段階的に元の強さへ戻る。
@@ -14342,7 +14344,17 @@ var shApi = (function(){
       state.particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 25, age: 0, life: (0.35 + Math.random() * 0.4) * (lifeMul || 1), color: color, r: 2 + Math.random() * 3 });
     }
   }
-  function shAddFloater(x, y, text, color){ state.floaters.push({ x: x, y: y, text: text, color: color || "#fff", age: 0, life: 0.95 }); }
+  /* フローター（浮かぶ文字）。opts で大きさ・表示時間・上昇速度・縁取り・
+     発光・不透明を保つ時間・画面端でのクランプを指定できる（省略時は
+     従来どおり 15px・0.95秒・線形フェード）。重要な一文を暗い場面でも
+     読めるようにするための拡張（実機フィードバック） */
+  function shAddFloater(x, y, text, color, opts){
+    opts = opts || {};
+    state.floaters.push({ x: x, y: y, text: text, color: color || "#fff", age: 0,
+      life: opts.life || 0.95, size: opts.size || 15, rise: (typeof opts.rise === "number" ? opts.rise : 34),
+      outline: !!opts.outline, glow: opts.glow || null,
+      fadeHold: opts.fadeHold || 0, clamp: !!opts.clamp });
+  }
   function shPushPlayerBullet(x, y, vx, damage, isDrone){
     if(state.bullets.length >= MAX_PLAYER_BULLETS) return;
     var pl = state.player;
@@ -14584,8 +14596,10 @@ var shApi = (function(){
   }
   /* 真なるボスの台詞スクリプト開始：セリフをダイアログで出し、タップされる
      までゲームは止まる。ボスは無敵になり、弾も撃たない。
-     line1（第1形態）→ 通常復活のみ。line2（第2形態）→ 理由づけの台詞
-     （ちからを奪う宣言）→ デバフ → デバフパネル → 絶望の間へ。 */
+     line1（第1形態撃破→第2形態出現）→ 台詞「まだ おわらぬ」のみで通常復活。
+     line2（第2形態撃破）→「なかなか やるな。だが…」→
+     「このままでは おわらんぞ…！」→ 理由づけの台詞（ちからを奪う宣言）
+     → デバフ → デバフパネル → 絶望の間へ。 */
   function shStartTrueScript(e, stage){
     state.enemyBullets = [];
     shClearMissiles();
@@ -14593,22 +14607,24 @@ var shApi = (function(){
     if(typeof gsSfx === "function") gsSfx("foul");
     e.holdTimer = 9999; /* ダイアログが閉じるまで無敵・無発射（凍結中は減らない） */
     if(stage === "line1"){
-      /* 第2形態の出現演出（フェードイン＋拡大）の直後。台詞の最初に
-         「まだ おわらぬ」を置いて、倒し切れていなかったことを示す */
+      /* 第2形態の出現演出（フェードイン＋拡大）の直後。「まだ おわらぬ」
+         だけを置いて、倒し切れていなかったことを示す */
       shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "まだ おわらぬ", after: function(){
-        shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "なかなか やるな。だが…", after: function(){
-          e.trueLine1Done = true;
-          e.holdTimer = 0;
-          if(!shTrueAdvancePhase(e)) shKillEnemy(e, true);
-        }});
+        e.trueLine1Done = true;
+        e.holdTimer = 0;
+        if(!shTrueAdvancePhase(e)) shKillEnemy(e, true);
       }});
     } else {
-      shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "このままでは おわらんぞ…！", after: function(){
-        /* 理由づけの台詞：なぜ弱くなるのかをボス自身に宣言させてから、
-           力を吸い取られる演出を挟んでデバフを発動する（プレイヤーに
-           弱体化の理由と実感が伝わるように） */
-        shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "おまえの ちからを うばってやる！", after: function(){
-          shStartDrainFx(e);
+      /* 「なかなか やるな。だが…」は第2形態出現時ではなく、ここ
+         （第2形態撃破時）の最初に置く（実機フィードバック） */
+      shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "なかなか やるな。だが…", after: function(){
+        shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "このままでは おわらんぞ…！", after: function(){
+          /* 理由づけの台詞：なぜ弱くなるのかをボス自身に宣言させてから、
+             力を吸い取られる演出を挟んでデバフを発動する（プレイヤーに
+             弱体化の理由と実感が伝わるように） */
+          shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "おまえの ちからを うばってやる！", after: function(){
+            shStartDrainFx(e);
+          }});
         }});
       }});
     }
@@ -14865,7 +14881,7 @@ var shApi = (function(){
     }
     for(i = state.floaters.length - 1; i >= 0; i--){
       var fl = state.floaters[i];
-      fl.age += dt; fl.y -= 34 * dt;
+      fl.age += dt; fl.y -= (fl.rise || 34) * dt;
       if(fl.age >= fl.life) state.floaters.splice(i, 1);
     }
   }
@@ -15007,7 +15023,11 @@ var shApi = (function(){
     state.recoverHpGoal = 0;
     shAddParticles(keepX, keepY, "#7b2cbf", 60, 220);
     shAddParticles(keepX, keepY, "#111827", 40, 160);
-    shAddFloater(keepX, keepY - 30, "ちからが ぜんぶ うばわれた…！", "#c77dff");
+    /* 暗転の中でもはっきり読めるよう、白に近い明るい紫＋濃い縁取り＋
+       紫の発光で大きく出し、間の3.5秒いっぱい残す（実機フィードバック：
+       以前は中紫・15px・0.95秒フェードで暗転に覆われて読めなかった） */
+    shAddFloater(keepX, keepY - 30, "ちからが ぜんぶ うばわれた…！", "#f5d0fe",
+      { size: 20, life: 3.4, rise: 10, outline: true, glow: "#a855f7", fadeHold: 2.6, clamp: true });
     shSetMessage("ボスの さいごの あがき！ そだてた ちからが ぜんぶ きえた…！", 3.6);
     if(typeof gsSfx === "function") gsSfx("boom");
     shRenderHud(true);
@@ -16309,7 +16329,7 @@ var shApi = (function(){
     }
     for(i = state.floaters.length - 1; i >= 0; i--){
       var fl = state.floaters[i];
-      fl.age += dt; fl.y -= 34 * dt;
+      fl.age += dt; fl.y -= (fl.rise || 34) * dt;
       if(fl.age >= fl.life) state.floaters.splice(i, 1);
     }
     state.hudTimer -= dt;
@@ -16806,13 +16826,9 @@ var shApi = (function(){
       ctx.globalAlpha = 1;
     }
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    for(i = 0; i < state.floaters.length; i++){
-      var fl = state.floaters[i];
-      ctx.globalAlpha = Math.max(0, 1 - fl.age / fl.life);
-      ctx.font = "900 15px sans-serif"; ctx.fillStyle = fl.color;
-      ctx.fillText(fl.text, fl.x, fl.y);
-    }
-    ctx.globalAlpha = 1;
+    /* フローターの描画はフラッシュ・暗転オーバーレイの後（手前）で行う：
+       ここで描くと暗転に覆われて文字まで暗くなり読めなくなるため
+       （実機フィードバック） */
     var boss = null;
     /* 静かな時間と第2形態の出現演出の間はHPバーを出さない
        （倒した直後の空っぽのバーを見せないため）。台詞の吹き出し
@@ -16841,6 +16857,31 @@ var shApi = (function(){
       ctx.fillStyle = "rgba(10,0,30," + Math.min(0.6, state.darkTimer * 0.55) + ")";
       ctx.fillRect(0, 0, W, H);
     }
+    /* フローター（浮かぶ文字）はオーバーレイの手前に描く。縁取り・発光・
+       大きさ・不透明を保つ時間は shAddFloater の opts 指定分だけに付く */
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for(i = 0; i < state.floaters.length; i++){
+      var fl = state.floaters[i];
+      ctx.globalAlpha = fl.fadeHold > 0
+        ? Math.max(0, Math.min(1, (fl.life - fl.age) / Math.max(0.01, fl.life - fl.fadeHold)))
+        : Math.max(0, 1 - fl.age / fl.life);
+      ctx.font = "900 " + (fl.size || 15) + "px sans-serif";
+      var flx = fl.x;
+      if(fl.clamp){
+        var flHalf = ctx.measureText(fl.text).width / 2;
+        flx = Math.max(flHalf + 6, Math.min(W - flHalf - 6, flx));
+      }
+      if(fl.glow){ ctx.shadowColor = fl.glow; ctx.shadowBlur = 14; }
+      if(fl.outline){
+        ctx.lineWidth = Math.max(3, Math.round((fl.size || 15) / 4));
+        ctx.strokeStyle = "rgba(24,0,48,.92)";
+        ctx.strokeText(fl.text, flx, fl.y);
+      }
+      ctx.fillStyle = fl.color;
+      ctx.fillText(fl.text, flx, fl.y);
+      ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha = 1;
     /* 味方キャラクター（デバフ後の支援イベント中だけ登場） */
     if(state.ally) shDrawAlly();
     /* 台詞吹き出し（ボス／味方）。ダイアログ表示中は話者に寄せて描く。
