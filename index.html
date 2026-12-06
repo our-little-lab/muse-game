@@ -560,6 +560,10 @@
   .sh-overlay.sh-top{z-index:9;}
   .sh-chip.special{background:#fdf4ff; border-color:#f0abfc;}
   .sh-chip.flash{animation:shChipFlash 1.3s ease;}
+  /* ドレイン（力を吸い取られる演出）中に「いま下がっている最中」の
+     ステータス表示だけを赤文字・太字で目立たせる。下がった瞬間が
+     目で追えるようにするための表示で、変化していない項目には付かない */
+  .sh-chip .sh-dn{color:#d90429; font-weight:900;}
   @keyframes shChipFlash{
     0%{transform:scale(1);}
     25%{transform:scale(1.14); background:#fff3bf; box-shadow:0 0 0 6px rgba(255,183,3,.55);}
@@ -12756,15 +12760,18 @@ $("go-mines").addEventListener("click", function(){
    出現時にランダムで1枚選び、読み込めなければ描画ボスにフォールバックする。
    真なるボスの流れ：登場演出（所定位置へ降りきるまで）は無敵・無発射で、
    完了してから戦闘開始。第1形態が落ちると、まず撃破エフェクトとスコア
-   加算だけを出し、姿を消したまま数秒の静かな時間（かりそめの安心感）を
-   置いてから台詞→通常復活で第2形態へ。第2形態が
+   加算だけを出し、敵弾も全て消して、姿を消したまま数秒の静かな時間
+   （かりそめの安心感。その間に自機の「やったか？」の吹き出しが出る）を
+   置いてから台詞→通常復活で第2形態へ。第2形態が落ちる時も、撃破の
+   瞬間に敵弾を全て消してから台詞→デバフの流れに入り、復活時にも
+   敵弾を全消去するので、絶望の間はクリーンな状態から始まる。第2形態が
    落ちると台詞→理由づけの台詞（ちからを奪う宣言）→力を吸い取られる演出
    （自機から力が漏れ出て周辺へ霧散し、自機が点滅しながら縮んでいく
    約7.5秒。戦闘は止まったまま）→強制デバフ（その run の成長を全て初期状態に
    リセット）→第3形態へ復活する。物語上の台詞（ボス・味方とも）は表示中
    ゲームが完全に止まり（画面シェイクも止まる）、タップで次へ進む（読む
    時間を確保するため）。誤タップで読まずに飛ばしてしまわないよう、
-   ダイアログ表示から最低2秒はタップを受け付けない。デバフ時は専用パネルに「いままでの きょうかが
+   ダイアログ表示から最低1秒はタップを受け付けない。デバフ時は専用パネルに「いままでの きょうかが
    すべて リセットされてしまった」の一文を出し、タップで閉じるまで
    戦闘は止まる。形態名の表示はネタバレ配慮で、第1形態は無印
    （「👑 真なるボス」だけ）、第3形態は「最終形態」と出す。
@@ -12776,7 +12783,7 @@ $("go-mines").addEventListener("click", function(){
    側の心の声（「このままでは…」→「なにか ほうほうは ないか…」→「だれかの
    あしおとが きこえる…！」）が段階的に流れ、復帰が
    進む節目では「ちからが みなぎってくる！」の声も出る。さくやの1回目の
-   援軍では、応援の後に「アイテムだよ」の一言が続き、復帰内容は威力 Lv15 と
+   援軍では、応援の後に「アイテムだよ」の一言が続き、復帰内容は弾 Lv15 と
    僚機2機が優先される。復帰の順番は弾の
    最終レベル帯（レインボー到達点を含む）が一番最後になるよう調整してあり、
    戻った割合に応じてボスの攻撃も段階的に苛烈さを取り戻し、最後の訪問で
@@ -12872,8 +12879,13 @@ var shApi = (function(){
   var SH_TRUE_FAKE_DOWN_SEC = 3.5;
   /* ダイアログ（セリフ／デバフパネル）の誤タップ防止：表示から最低この
      時間（ミリ秒）はタップを受け付けない。セリフを読み始める前に
-     誤って飛ばしてしまわないようにするためのロック時間 */
-  var SH_DIALOG_LOCK_MS = 2000;
+     誤って飛ばしてしまわないようにするためのロック時間。
+     当初2秒だったが、実機フィードバックで待ち時間が長く感じられたため
+     1秒に短縮した */
+  var SH_DIALOG_LOCK_MS = 1000;
+  /* ドレイン演出中、ステータスが下がった直後のこの秒数だけ、その項目の
+     HUD表示を赤・太字（.sh-dn）で目立たせる */
+  var SH_DRAIN_HOT_SEC = 1.2;
   /* 形態名の表示（ネタバレ配慮）：第1形態には形態表記を付けず、第3形態は
      「最終形態」と出す。第2形態だけ従来どおり「第2形態」 */
   function shTruePhaseLabel(phase){
@@ -13211,6 +13223,12 @@ var shApi = (function(){
       trueBossKilled: false, trueCleared: false, trueBossImgIdx: -1,
       /* 真なるボスの演出スクリプト（台詞→デバフ→味方）と復帰管理 */
       trueScript: null, speech: null, ally: null,
+      /* 戦闘を止めない自機の吹き出し（かりそめの静かな時間の
+         「やったか？」用）。timer が残っている間だけ自機の上に描く */
+      playerSpeech: null,
+      /* ドレイン中に各ステータスが最後に下がった演出時刻（fx.t）。
+         HUDチップで「いま下がっている項目」を赤・太字にする判定に使う */
+      drainHitAt: {},
       /* セリフ／デバフパネルのダイアログ（表示中は shUpdate が止まる） */
       dialog: null,
       /* デバフ直前の「力を吸い取られる」演出（約5秒・戦闘は止まったまま。
@@ -13225,7 +13243,7 @@ var shApi = (function(){
          戻してよい残りステップ数（訪問ごとの上限） */
       despairTimer: 0, despairMsgStage: 0, allyVisits: 0, allyNextTimer: 0,
       recoverTotalSteps: 0, recoverVisitStepsLeft: 0, recoverAutoT: 0,
-      /* さくやの1回目の援軍の間だけ true：威力 Lv15・僚機2機を優先復帰させる */
+      /* さくやの1回目の援軍の間だけ true：弾 Lv15・僚機2機を優先復帰させる */
       recoveryPriority: false,
       darkTimer: 0,
       /* コンティニュー用：ウェーブ開始時点のスナップショット */
@@ -14391,10 +14409,10 @@ var shApi = (function(){
   function shAdvanceDialog(){
     var d = state.dialog;
     if(!d) return false;
-    /* 誤タップ防止：表示から最低2秒はタップを受け付けない。戦闘中の
+    /* 誤タップ防止：表示から最低1秒はタップを受け付けない。戦闘中の
        弾よけタップ等がそのまま「進む」になって、セリフを読まずに
        飛ばしてしまう事故を防ぐ（デバフパネルも同じ扱い）。
-       2秒経つまでは「タップで すすむ」の目印も出さない（shDraw 参照） */
+       1秒経つまでは「タップで すすむ」の目印も出さない（shDraw 参照） */
     if(typeof d.shownAt === "number" && Date.now() - d.shownAt < SH_DIALOG_LOCK_MS) return false;
     state.dialog = null;
     if(d.kind === "speech") state.speech = null;
@@ -14479,7 +14497,8 @@ var shApi = (function(){
      ただの見た目ではなく、演出の進行に合わせて実際のステータスが
      段階的に削られていく（shBuildDrainSteps の予定表どおり）：
      バリアが剥がれる→僚機が1機ずつ消える→各レベルが急速に下がる→
-     最大ハートと上限が縮む。HUDのチップも連動して下がっていくので、
+     最大ハートと上限が縮む。HUDのチップも連動して下がっていくうえ、
+     下がった直後の項目は赤文字・太字で目立たせる（shStatSpan 参照）ので、
      「弱体化していく様子」が目で追える。自機は点滅しながら少しずつ
      縮む（shDrawPlayer 参照）。演出中は戦闘を完全に止め（shUpdate が
      drainFx を見て粒とステップの更新だけを行う）、タップでは
@@ -14489,6 +14508,7 @@ var shApi = (function(){
     /* デバフ前の状態は演出の開始時点で保存する（段階的な弱体化の
        基準になり、そのまま復帰の目標にもなる） */
     shSnapshotPreDebuff();
+    state.drainHitAt = {};
     state.drainFx = { t: 0, dur: 7.5, boss: e, spawnAcc: 0, steps: shBuildDrainSteps(state.player), stepIdx: 0 };
     state.drainParts = [];
     state.shake = 0;
@@ -14550,9 +14570,25 @@ var shApi = (function(){
     steps.sort(function(a, b){ return a.at - b.at; });
     return steps;
   }
-  /* 弱体化ステップを1つ適用する（見た目だけでなく数値も実際に下げる） */
+  /* 弱体化ステップを1つ適用する（見た目だけでなく数値も実際に下げる）。
+     適用した瞬間に、そのステータスが「いま下がった」ことを HUD で
+     目立たせるため、変化した項目と演出時刻を drainHitAt に記録する
+     （shRenderHud の shStatSpan が赤・太字の判定に使う） */
   function shApplyDrainStep(st){
     var pl = state.player;
+    var hitKeys = st.kind === "shield" ? ["shield"]
+      : st.kind === "regen" ? ["shieldRegen"]
+      : st.kind === "option" ? ["options"]
+      : st.kind === "lv" ? [st.stat]
+      : st.kind === "heart" ? ["hp", "maxHp"]
+      : st.kind === "capTo" ? [st.stat]
+      : st.kind === "missileCapTo" ? ["missile"]
+      : st.kind === "regenCapTo" ? ["shieldRegen"]
+      : st.kind === "hpCapTo" ? ["maxHp"]
+      : st.kind === "dronePowerTo" ? ["dronePower"] : [];
+    if(state.drainFx){
+      for(var hk = 0; hk < hitKeys.length; hk++) state.drainHitAt[hitKeys[hk]] = state.drainFx.t;
+    }
     if(st.kind === "shield"){
       if(pl.shield > 0){ pl.shield--; shAddParticles(pl.x, pl.y, "#67e8f9", 10, 120); }
     } else if(st.kind === "regen"){
@@ -14786,17 +14822,22 @@ var shApi = (function(){
     shRenderHud(true);
     return rows;
   }
-  /* さくやの1回目の援軍での優先復帰ステップ：威力を Lv15 まで
-     （デバフ前の威力が上限。上限が足りなければ上限から戻す）と、
+  /* さくやの1回目の援軍での優先復帰ステップ：弾を Lv15 まで
+     （デバフ前の弾が上限。上限が足りなければ上限から戻す）と、
      僚機を 2機までを、他のステータスより先に戻す。最初の援軍で
-     「火力が戻ってきた」実感を持たせるための指定（実機フィードバック）。
+     「火力が戻ってきた」実感を持たせるための指定（実機フィードバック。
+     当初は威力が対象だったが、弾の見た目の変化が分かりやすいため
+     弾に変更された）。
+     弾の最終レベル帯（レインボー到達点）は最後に復帰するルールとの
+     関係：Lv45ビルドでは最終帯は Lv40 から先で、優先復帰は Lv15 で
+     止まるため、最終帯が最後に残る順序は崩れない。
      優先分が戻り切ったら false を返し、通常の順序に任せる */
   function shRecoveryPriorityStep(pl, tgt){
     if(!pl || !tgt) return false;
-    var dmgGoal = Math.min(15, tgt.damage || 0, tgt.caps.damage || 0);
-    if(pl.damage < dmgGoal){
-      if((pl.caps.damage || 0) < dmgGoal){ pl.caps.damage++; return true; }
-      pl.damage++;
+    var powGoal = Math.min(15, tgt.power || 0, tgt.caps.power || 0);
+    if(pl.power < powGoal){
+      if((pl.caps.power || 0) < powGoal){ pl.caps.power++; return true; }
+      pl.power++;
       return true;
     }
     var optGoal = Math.min(2, tgt.options || 0);
@@ -14821,7 +14862,7 @@ var shApi = (function(){
      ただし弾（power）の最終レベル帯だけは例外で、一番最後に戻す：
      レインボーに到達する瞬間が復帰のクライマックスになるように、
      他のステータスが全て戻り切ってから弾の最後の数レベルが戻る。
-     さくやの1回目の援軍の間（state.recoveryPriority）は、威力 Lv15 と
+     さくやの1回目の援軍の間（state.recoveryPriority）は、弾 Lv15 と
      僚機2機の優先復帰（shRecoveryPriorityStep）が通常順序より先に来る。
      優先復帰は通常ステップの部分集合なので、不足ステップ数の総量
      （shRecoveryDeficit の数え方）とは矛盾しない。 */
@@ -14898,7 +14939,7 @@ var shApi = (function(){
      間隔を置いて次の訪問が来る。 */
   function shStartAllyVisit(){
     var visit = state.allyVisits + 1;
-    /* 1回目の援軍は優先復帰（威力 Lv15・僚機2機）を行う。不足計算の
+    /* 1回目の援軍は優先復帰（弾 Lv15・僚機2機）を行う。不足計算の
        シミュレーションと実際の戻しで順序が食い違わないよう、この訪問の
        間は最初から優先モードにしておく */
     if(visit === 1) state.recoveryPriority = true;
@@ -14913,7 +14954,7 @@ var shApi = (function(){
       steps = Math.min(Math.max(0, cumAfter - cumBefore), deficitNow);
     }
     if(visit === 1){
-      /* 1回目の戻し量は、優先復帰（威力 Lv15・僚機2機）に必要な分を
+      /* 1回目の戻し量は、優先復帰（弾 Lv15・僚機2機）に必要な分を
          下回らないようにする（通常の1/3配分だけだと、育ち具合によっては
          優先分を戻し切る前に訪問が終わってしまうため） */
       var prioSteps = shRecoveryPriorityCount(state.player, state.preDebuff);
@@ -15050,14 +15091,34 @@ var shApi = (function(){
   }
   /* 第1形態を倒した直後の「かりそめの撃破」：撃破エフェクトと形態ボーナス
      （+5000）を先に出し、ボスの姿を消したまま静かな時間を置く。
+     静かな時間は敵弾も全て消して攻撃を完全に終わらせ、その間に
+     自機の「やったか？」の吹き出しを出す。
      プレイヤーに「やっつけた」という安心感を与えてから、台詞→復活へ
      入るための演出（実機フィードバック：復活が早すぎる）。
      形態ボーナスはここで加算し、復活時（shTrueAdvancePhase）で二重に
      加算しないよう phaseBonusPaid を立てておく。真クリアの祝福演出と
      誤認させるもの（専用パネルや gsCelebrate）は出さない。 */
+  /* ボス戦の増援（basic）を片付ける：静かな時間やデバフ演出の前に
+     残っている増援を、爆発の余波として消す（スコア・撃破数は付けない） */
+  function shClearBossAdds(){
+    for(var i = state.enemies.length - 1; i >= 0; i--){
+      var e = state.enemies[i];
+      if(e.type !== "boss"){
+        shAddParticles(e.x, e.y, "#ffd93d", 18, 170);
+        state.enemies.splice(i, 1);
+      }
+    }
+  }
   function shStartFakeDown(e){
     e.fakeDown = true;
     e.fakeDownTimer = SH_TRUE_FAKE_DOWN_SEC;
+    /* 静かな時間は攻撃も完全に終わらせる：画面に残っている敵弾を
+       全て消し、増援も片付けて、この間に新たな攻撃も一切ない
+       完全な静けさにする（増援の出現自体も shUpdate 側で止める） */
+    state.enemyBullets = [];
+    shClearBossAdds();
+    /* 静けさの中で自機がぽつりと呟く（戦闘は止めない吹き出し表示） */
+    state.playerSpeech = { text: "やったか？", timer: 2.4 };
     state.score += 5000;
     e.phaseBonusPaid = true;
     state.shake = Math.max(state.shake, 16);
@@ -15078,7 +15139,18 @@ var shApi = (function(){
     if(state.dialog) return true;
     if(e.fakeDown) return true; /* かりそめの撃破の静かな時間の最中 */
     if((e.phase || 1) === 1 && !e.trueLine1Done){ shStartFakeDown(e); return true; }
-    if((e.phase || 1) === 2 && !e.trueDebuffDone){ shStartTrueScript(e, "line2"); return true; }
+    if((e.phase || 1) === 2 && !e.trueDebuffDone){
+      /* デバフを受ける流れに入る時点でも攻撃をいったん終了させる：
+         撃破の瞬間に画面の敵弾を全て消し、増援も片付ける。この先は
+         台詞（ダイアログで凍結）→吸収演出（更新は粒だけ）→デバフ
+         パネル（凍結）と進み、復活は shTrueAdvancePhase 側でも敵弾を
+         全消去してからなので、絶望の間の戦闘再開は敵弾も増援もない
+         クリーンな状態から始まる */
+      state.enemyBullets = [];
+      shClearBossAdds();
+      shStartTrueScript(e, "line2");
+      return true;
+    }
     return shTrueAdvancePhase(e);
   }
   function shKillEnemy(e, award){
@@ -15146,7 +15218,7 @@ var shApi = (function(){
     state.overAt = 0;
     state.pendingChoice = false; state.currentChoices = null;
     state.finalBossKilled = false; state.trueBossKilled = false; state.finishedRun = false;
-    state.trueScript = null; state.speech = null; state.ally = null;
+    state.trueScript = null; state.speech = null; state.playerSpeech = null; state.ally = null;
     state.dialog = null;
     shHideDebuffPanel();
     state.preDebuff = null; state.recovering = false; state.recoverTimer = 0; state.recoverItemsLeft = 0;
@@ -15181,7 +15253,7 @@ var shApi = (function(){
     state.overAt = 0;
     state.pendingChoice = false; state.currentChoices = null;
     state.finalBossKilled = false; state.trueBossKilled = false; state.finishedRun = false;
-    state.trueScript = null; state.speech = null; state.ally = null;
+    state.trueScript = null; state.speech = null; state.playerSpeech = null; state.ally = null;
     state.dialog = null;
     shHideDebuffPanel();
     /* 復帰管理は絶望の間の開始時点からやり直す（味方はすぐ来る） */
@@ -15479,6 +15551,11 @@ var shApi = (function(){
     } else pl.shieldRegenTimer = 0;
     if(state.bannerTimer > 0) state.bannerTimer = Math.max(0, state.bannerTimer - dt);
     if(state.messageTimer > 0) state.messageTimer = Math.max(0, state.messageTimer - dt);
+    /* 戦闘を止めない自機の吹き出し（「やったか？」）の表示時間 */
+    if(state.playerSpeech){
+      state.playerSpeech.timer -= dt;
+      if(state.playerSpeech.timer <= 0) state.playerSpeech = null;
+    }
     if(state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
     if(state.flash > 0) state.flash = Math.max(0, state.flash - dt);
     if(state.darkTimer > 0) state.darkTimer = Math.max(0, state.darkTimer - dt);
@@ -15521,10 +15598,15 @@ var shApi = (function(){
       if(params.boss){
         if(!state.bossSpawned && state.spawnTimer <= 0) shSpawnGroup();
         else if(state.bossSpawned && !state.bossGone){
-          state.bossAddTimer -= dt;
-          if(state.bossAddTimer <= 0 && state.enemies.length < 4){
-            shSpawnEnemy("basic", 55 + Math.random() * (W - 110), -35);
-            state.bossAddTimer = 11 + Math.random() * 4;
+          /* かりそめの静かな時間（第1形態撃破直後）は増援も出さない：
+             攻撃が完全に終わった静けさを保つための抑制 */
+          var tbQuiet = shFindTrueBoss();
+          if(!(tbQuiet && tbQuiet.fakeDown)){
+            state.bossAddTimer -= dt;
+            if(state.bossAddTimer <= 0 && state.enemies.length < 4){
+              shSpawnEnemy("basic", 55 + Math.random() * (W - 110), -35);
+              state.bossAddTimer = 11 + Math.random() * 4;
+            }
           }
         }
       } else if(state.spawnLeft > 0 && state.spawnTimer <= 0 && state.enemies.length < MAX_ENEMIES - 4){
@@ -15626,22 +15708,42 @@ var shApi = (function(){
       if(state.pendingChoice){ shOpenChoice(); return; }
     }
   }
+  /* HUDチップの項目を span で包む。ドレイン演出中にその項目が下がった
+     直後（SH_DRAIN_HOT_SEC 以内）だけ .sh-dn（赤・太字）を付け、
+     下がった瞬間が目で追えるようにする。変化していない項目・
+     通常プレイ中はクラスなしの通常表示 */
+  function shStatSpan(key, text){
+    var hot = false;
+    var fx = state.drainFx;
+    if(fx && state.drainHitAt){
+      var hit = state.drainHitAt[key];
+      if(typeof hit === "number" && fx.t - hit < SH_DRAIN_HOT_SEC) hot = true;
+    }
+    return "<span data-stat=\"" + key + "\"" + (hot ? " class=\"sh-dn\"" : "") + ">" + text + "</span>";
+  }
   function shRenderHud(force){
     scoreEl.textContent = "スコア " + fmtFull(state.score);
     bestEl.textContent = "ベスト " + fmtFull(Math.max(shBest(), state.score));
     waveEl.textContent = (state.endless ? "WAVE " + state.wave + " / " + TRUE_WAVE + " ♾️" : "WAVE " + state.wave + " / " + FINAL_WAVE) + (state.testMode ? " 🧪テスト中" : "");
     var pl = state.player;
-    /* HPは数値表示（❤️ × 現在値 / 最大値）。最大HPが伸びてもハートを並べない */
-    hpEl.textContent = "❤️ × " + Math.max(0, pl.hp) + " / " + pl.maxHp;
-    shieldEl.textContent = "🛡️ × " + pl.shield + " / " + pl.shieldMax + (pl.shieldRegen > 0 ? " ・ 🔄自動回復 Lv" + pl.shieldRegen + "/" + pl.shieldRegenCap : "");
-    powerEl.textContent = "弾 Lv" + pl.power + "/" + pl.caps.power + "・連射 Lv" + pl.rapid + "/" + pl.caps.rapid + "・威力 Lv" + pl.damage + "/" + pl.caps.damage;
-    supportEl.textContent = "僚機 " + shDroneCount() + "/" + pl.caps.options + "・磁石 Lv" + pl.magnet + "/" + pl.caps.magnet;
+    /* HPは数値表示（❤️ × 現在値 / 最大値）。最大HPが伸びてもハートを並べない。
+       各項目は shStatSpan で包み、ドレイン中に下がった直後の項目だけ
+       赤・太字（.sh-dn）で目立たせる */
+    hpEl.innerHTML = "❤️ × " + shStatSpan("hp", "" + Math.max(0, pl.hp)) + " / " + shStatSpan("maxHp", "" + pl.maxHp);
+    /* 自動回復はドレインで 0 になる瞬間も見せたいので、演出中は
+       デバフ前に持っていた場合だけ Lv0 の項目を残す */
+    var regenShow = pl.shieldRegen > 0 || (!!state.drainFx && !!state.preDebuff && state.preDebuff.shieldRegen > 0);
+    shieldEl.innerHTML = "🛡️ × " + shStatSpan("shield", "" + pl.shield) + " / " + pl.shieldMax + (regenShow ? " ・ " + shStatSpan("shieldRegen", "🔄自動回復 Lv" + pl.shieldRegen + "/" + pl.shieldRegenCap) : "");
+    powerEl.innerHTML = shStatSpan("power", "弾 Lv" + pl.power + "/" + pl.caps.power) + "・" + shStatSpan("rapid", "連射 Lv" + pl.rapid + "/" + pl.caps.rapid) + "・" + shStatSpan("damage", "威力 Lv" + pl.damage + "/" + pl.caps.damage);
+    supportEl.innerHTML = shStatSpan("options", "僚機 " + shDroneCount() + "/" + pl.caps.options) + "・" + shStatSpan("magnet", "磁石 Lv" + pl.magnet + "/" + pl.caps.magnet);
     if(specialEl){
       var parts = [];
       if(pl.picks.limitBreak > 0) parts.push("💪限界突破 ×" + pl.picks.limitBreak);
-      if(pl.missileCap > 0) parts.push("🚀誘導 Lv" + pl.missile + "/" + pl.missileCap);
-      if(pl.dronePower > 0) parts.push("🛩️僚機火力 Lv" + pl.dronePower);
-      if(parts.length){ specialEl.style.display = ""; specialEl.textContent = "特殊：" + parts.join("・"); }
+      /* 誘導・僚機火力も、ドレインで消える瞬間が見えるよう演出中だけ
+         デバフ前の所持を Lv0 表示で残す */
+      if(pl.missileCap > 0 || (!!state.drainFx && !!state.preDebuff && state.preDebuff.missileCap > 0)) parts.push(shStatSpan("missile", "🚀誘導 Lv" + pl.missile + "/" + pl.missileCap));
+      if(pl.dronePower > 0 || (!!state.drainFx && !!state.preDebuff && state.preDebuff.dronePower > 0)) parts.push(shStatSpan("dronePower", "🛩️僚機火力 Lv" + pl.dronePower));
+      if(parts.length){ specialEl.style.display = ""; specialEl.innerHTML = "特殊：" + parts.join("・"); }
       else specialEl.style.display = "none";
     }
     msgEl.textContent = state.messageTimer > 0 ? state.message : "";
@@ -16069,6 +16171,11 @@ var shApi = (function(){
         shDrawBubble(boss.x, boss.y - boss.r - 16, state.speech.text, false, 20);
       }
     }
+    /* 戦闘を止めない自機の吹き出し（かりそめの静かな時間の「やったか？」）。
+       自機の上に付け、しっぽは下向き。ダイアログ表示中はそちらを優先する */
+    if(state.playerSpeech && state.playerSpeech.timer > 0 && !state.dialog){
+      shDrawBubble(state.player.x, state.player.y - 32, state.playerSpeech.text, false, 20);
+    }
     /* 告知バナー（中央の大きな文字）は一番手前に描く：ボス画像や味方の
        吹き出し・ポートレートより後に描くことで、文字が後ろに隠れて
        読めなくならないようにする。ダイアログ表示中はセリフを優先し、
@@ -16090,7 +16197,7 @@ var shApi = (function(){
     }
     /* セリフ表示中は「タップで すすむ」の目印を出す（点滅は実時間ベース：
        ゲーム内時間はダイアログ中 凍結しているため）。
-       誤タップ防止ロック（表示から2秒）の間は目印自体を出さない：
+       誤タップ防止ロック（表示から1秒）の間は目印自体を出さない：
        出ていない＝まだ進めない、と見た目でも分かるようにする */
     if(state.dialog && state.dialog.kind === "speech" && Date.now() - (state.dialog.shownAt || 0) >= SH_DIALOG_LOCK_MS){
       var tapBlink = Math.floor(Date.now() / 450) % 2 === 0;
@@ -16545,6 +16652,11 @@ var shApi = (function(){
       advanceDialog: shAdvanceDialog,
       phaseLabel: shTruePhaseLabel,
       startFakeDown: shStartFakeDown,
+      playerSpeech: function(){ return state.playerSpeech; },
+      drainHitAt: function(){ return state.drainHitAt; },
+      enemyBullets: function(){ return state.enemyBullets; },
+      chooseEndless: shChooseEndless,
+      finishRun: shFinishRun,
       priorityCount: shRecoveryPriorityCount,
       FAKE_DOWN_SEC: SH_TRUE_FAKE_DOWN_SEC,
       DIALOG_LOCK_MS: SH_DIALOG_LOCK_MS,
