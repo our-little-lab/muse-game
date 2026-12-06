@@ -1789,9 +1789,9 @@
             <p id="sh-final-detail">WAVE 1</p>
             <p id="sh-over-coop"></p>
             <p id="sh-final-best">ベスト 0</p>
-            <button class="sh-big-btn" id="sh-continue-btn" type="button" style="display:none;">▶️ コンティニュー</button>
+            <button class="sh-big-btn" id="sh-continue-btn" type="button" style="display:none;">▶️ つづきから</button>
             <p id="sh-continue-note" style="display:none;margin:2px 0 8px;font-size:12px;color:#475569;">WAVEの はじめから、そだてた ちから そのままで 再開できるよ（何回でも OK）</p>
-            <button class="sh-big-btn" id="sh-retry-btn" type="button">🔄 もう1回</button>
+            <button class="sh-big-btn" id="sh-retry-btn" type="button">🔄 はじめから</button>
           </div>
         </div>
 
@@ -1825,7 +1825,7 @@
             <p id="sh-true-detail">WAVE 100 真なるボス撃破！</p>
             <p id="sh-true-count"></p>
             <p>100階モードの てっぺんまで たどりついた！本当に おつかれさま！</p>
-            <button class="sh-big-btn" id="sh-true-retry-btn" type="button">🔄 もう1回</button>
+            <button class="sh-big-btn" id="sh-true-retry-btn" type="button">🔄 はじめから</button>
             <button class="sh-sub-btn" id="sh-true-home-btn" type="button">🏠 タイトルへ</button>
           </div>
         </div>
@@ -1917,7 +1917,7 @@
           <li>🏁 クリア条件：WAVE 30の 最終ボスを たおすと クリア！クリア画面では スコアが 見られるよ。</li>
           <li>クリアしたあとは「100階モード」で そのまま つづけられるよ。敵は どんどん 強くなるけど、特殊強化も 積み重ねられるよ。</li>
           <li>👑 100階モードは WAVE 100が 最後のウェーブ。WAVE 100では「真なるボス」が 出てくるよ（どんな姿かは お楽しみ！）。真なるボスは 3つの形態が あって、たおしたと思っても ふっかつして 大きく・強くなるよ。形態が かわるときや さくやの セリフが 出ている間は ゲームが 止まるから、タップで ゆっくり すすめてね。第2形態を たおすと、ボスの さいごの あがきで そだてた ちからが ぜんぶ リセットされちゃう…！しばらくは 弱いまま たたかうことに なるけど、たえていれば さくやが 3回に わけて アイテムを まいてくれるよ。来るたびに たいりょくは 全回復して、ひろえば だんだん つよくなって、さいごは ぜんぶ さいきょうレベルに なれるよ。最終形態は たたかいの 最中に だんだん はげしくなるよ。最終形態を たおせば「真クリア」で、その回は 終わりになるよ。にげられたら、もう一度 WAVE 100に 挑戦できるよ。</li>
-          <li>▶️ ゲームオーバーになっても「コンティニュー」で、その WAVEの はじめから、そだてた ちから そのままで 再開できるよ。何回でも OK！</li>
+          <li>▶️ ゲームオーバーになっても「つづきから」で、その WAVEの はじめから、そだてた ちから そのままで 再開できるよ。何回でも OK！</li>
           <li>100階モードは、一時停止メニューの「🏁 おわる」から いつでも 自分で 終われるよ。終えると 結果画面で スコアが 見られて、ベストも 保存されるよ。</li>
         </ul>
         <h4>👆 操作</h4>
@@ -16004,7 +16004,7 @@ var shApi = (function(){
     shShowOverlays(null);
     state.mode = "playing";
     shStartWave(snap.wave);
-    shSetBanner("▶️ コンティニュー！ WAVE " + snap.wave, 1.8);
+    shSetBanner("▶️ つづきから！ WAVE " + snap.wave, 1.8);
     shRenderHud(true);
     shStartLoop();
     return true;
