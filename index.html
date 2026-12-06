@@ -1854,7 +1854,7 @@
             <h2 id="sh-confirm-title">最初から やり直す？</h2>
             <p id="sh-confirm-body">今のスコアと 強化は 消えてしまうよ。</p>
             <button class="sh-big-btn" id="sh-confirm-yes" type="button">🔄 やり直す</button>
-            <button class="sh-sub-btn" id="sh-confirm-no" type="button">やめる</button>
+            <button class="sh-sub-btn" id="sh-confirm-no" type="button">もどる</button>
           </div>
         </div>
         <div class="sh-overlay sh-top sh-overlay-fixed sh-hidden" id="sh-debuff-overlay">
@@ -14404,7 +14404,7 @@ var shApi = (function(){
   }
   /* ===== 「はじめから」「おわる」の確認モーダル =====
      同じモーダルを使い、文言と確定時の動作だけ切り替える。
-     「やめる」ではモーダルを閉じるだけで、一時停止メニューに戻る
+     「もどる」ではモーダルを閉じるだけで、一時停止メニューに戻る
      （再開も終了もしない）。 */
   function shOpenConfirm(action){
     shConfirmAction = action;
@@ -14416,7 +14416,7 @@ var shApi = (function(){
     }else if(action === "clearFinish"){
       /* WAVE30クリアカードの「おわる」：100階モードへ進むつもりの
          押し間違いが多いので、進めなくなることを明示して確認する。
-         「やめる」では確認モーダルだけ閉じてクリアカードに戻る */
+         「もどる」では確認モーダルだけ閉じてクリアカードに戻る */
       if(confirmIconEl) confirmIconEl.textContent = "🏁";
       if(confirmTitleEl) confirmTitleEl.textContent = "ほんとうに おわる？";
       if(confirmBodyEl) confirmBodyEl.textContent = "100階モードに 進めなくなるよ。";
