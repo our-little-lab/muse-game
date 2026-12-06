@@ -1762,6 +1762,8 @@
             <p>🏁 WAVE 30の 最終ボスを たおすと クリア！そのまま 無限モードも あるよ。</p>
             <p>👑 無限モードは WAVE 100が 最後。真なるボスを たおせば「真クリア」だよ！</p>
             <button class="sh-big-btn" id="sh-start-btn" type="button">▶️ スタート</button>
+            <button class="sh-sub-btn" id="sh-bosschallenge-btn" type="button" style="display:none;">👑 ボス挑戦モード</button>
+            <p id="sh-bosschallenge-note" style="display:none;margin:2px 0 0;font-size:11px;color:#94a3b8;">真クリア3回の ごほうび。最大強化で WAVE 100から はじめるよ。記録は 残らないよ</p>
             <button class="sh-sub-btn" id="sh-testboss-btn" type="button">🧪 テスト：真ボスに挑戦</button>
             <p id="sh-testboss-note" style="margin:2px 0 0;font-size:11px;color:#94a3b8;">最大強化で WAVE 100から はじめる テスト用。記録は 残らないよ</p>
             <button class="sh-sub-btn" id="sh-imgadj-btn" type="button">🖼️ 画像の表示を調整</button>
@@ -12885,6 +12887,10 @@ var shApi = (function(){
      両方の入口が復活する（テストモードのロジックも画像調整の反映も
      そのまま残っている）。 */
   var SH_SHOW_DEV_TOOLS = false;
+  /* ボス挑戦モードの解禁条件：真クリアがこの回数以上で開始パネルに
+     「👑 ボス挑戦モード」が現れる。開発用入口（SH_SHOW_DEV_TOOLS）とは
+     別物で、あちらの表示・非表示には影響されない */
+  var SH_BOSS_CHALLENGE_CLEARS = 3;
   /* 真なるボスは3形態制：第1形態は「あっさり倒せた」と思わせるための
      見せかけの弱さ（通常ボスより弱い）で、倒すたびに復活して大きく・強くなる。
      形態ごとのHPは全体量（shBossMaxHp(100)）の配分で決め、合計は従来の
@@ -12984,7 +12990,7 @@ var shApi = (function(){
   function shRecordTrueClear(){
     if(!save.shooter) save.shooter = { best: 0 };
     var s = save.shooter;
-    if(state.testMode) return { count: shTrueClears(), firstAt: s.trueFirstAt || 0, lastAt: s.trueLastAt || 0 }; /* テストプレイでは記録しない */
+    if(state.testMode || state.bossMode) return { count: shTrueClears(), firstAt: s.trueFirstAt || 0, lastAt: s.trueLastAt || 0 }; /* テストプレイ／ボス挑戦モードでは記録しない */
     s.trueClears = shTrueClears() + 1;
     var now = Date.now();
     if(typeof s.trueFirstAt !== "number" || !(s.trueFirstAt > 0)) s.trueFirstAt = now;
@@ -13417,6 +13423,9 @@ var shApi = (function(){
       despairSnapshot: null, despairResume: false,
       /* テストプレイ（真ボス挑戦ボタン）：記録を保存しない */
       testMode: false,
+      /* ボス挑戦モード（真クリア3回で解禁）：テストモードと同じく
+         WAVE100・最大強化から開始し、記録を保存しない */
+      bossMode: false,
       lastUpgrade: null, overAt: 0,
       player: shDefaultPlayer(),
       bullets: [], enemyBullets: [], enemies: [], items: [], particles: [], floaters: []
@@ -13957,7 +13966,7 @@ var shApi = (function(){
   }
   /* ===== クリア（WAVE30 最終ボス撃破）と無限モード ===== */
   function shSaveBest(){
-    if(state.testMode) return false; /* テストプレイでは記録を汚さない */
+    if(state.testMode || state.bossMode) return false; /* テストプレイ／ボス挑戦モードでは記録を汚さない */
     var best = shBest();
     if(state.score > best){
       save.shooter.best = Math.floor(state.score);
@@ -16508,7 +16517,7 @@ var shApi = (function(){
   function shRenderHud(force){
     scoreEl.textContent = "スコア " + fmtFull(state.score);
     bestEl.textContent = "ベスト " + fmtFull(Math.max(shBest(), state.score));
-    waveEl.textContent = (state.endless ? "WAVE " + state.wave + " / " + TRUE_WAVE + " ♾️" : "WAVE " + state.wave + " / " + FINAL_WAVE) + (state.testMode ? " 🧪テスト中" : "");
+    waveEl.textContent = (state.endless ? "WAVE " + state.wave + " / " + TRUE_WAVE + " ♾️" : "WAVE " + state.wave + " / " + FINAL_WAVE) + (state.bossMode ? " 👑ボス挑戦中" : (state.testMode ? " 🧪テスト中" : ""));
     var pl = state.player;
     /* HPは数値表示（❤️ × 現在値 / 最大値）。最大HPが伸びてもハートを並べない。
        各項目は shStatSpan で包み、ドレイン中に下がった直後の項目だけ
@@ -17179,18 +17188,19 @@ var shApi = (function(){
     shDraw();
     shStartLoop();
   }
-  /* ===== テストプレイ：絶対上限まで最大強化で WAVE100 真なるボス戦から直接開始 =====
-     マスターが真ボス戦の演出（デバフ→味方支援→復帰→第3形態の苛烈化）を
-     一通り確認するための導線。ベストスコア・真クリア記録は保存しない
-     （shSaveBest / shRecordTrueClear 側で testMode を見て止めている）。
+  /* ===== 真ボス直接挑戦：絶対上限まで最大強化で WAVE100 真なるボス戦から開始 =====
+     テストプレイ（開発用入口）とボス挑戦モード（真クリア3回で解禁）で
+     共通の導線。ベストスコア・真クリア記録は保存しない
+     （shSaveBest / shRecordTrueClear 側で testMode / bossMode を見て止めている）。
      協力プレイ中は相方の戦況と混ざるので使えない。 */
-  function shStartTestBoss(){
+  function shStartBossRun(kind){
     if(shCoop.active){
-      shSetMessage("協力プレイ中は テストできないよ", 2.5);
+      shSetMessage(kind === "boss" ? "協力プレイ中は ボス挑戦できないよ" : "協力プレイ中は テストできないよ", 2.5);
       return false;
     }
     shStartGame();
-    state.testMode = true;
+    if(kind === "boss") state.bossMode = true;
+    else state.testMode = true;
     state.endless = true;
     state.cleared = true;
     var pl = state.player;
@@ -17203,16 +17213,32 @@ var shApi = (function(){
      "missile", "missileCap", "shieldRegen", "shieldRegenCap",
      "dronePower", "picks", "maxHp", "hp", "shield"].forEach(function(k){ pl[k] = maxB[k]; });
     shStartWave(TRUE_WAVE);
-    shSetBanner("🧪 テスト：真なるボス戦！", 2.6);
+    shSetBanner(kind === "boss" ? "👑 ボス挑戦モード！" : "🧪 テスト：真なるボス戦！", 2.6);
     shRenderHud(true);
     shDraw();
     return true;
+  }
+  function shStartTestBoss(){ return shStartBossRun("test"); }
+  /* ボス挑戦モード：真クリア SH_BOSS_CHALLENGE_CLEARS 回以上で解禁。
+     未解禁の間は入口自体を伏せる（ボタンも説明文も出さない） */
+  function shBossChallengeUnlocked(){ return shTrueClears() >= SH_BOSS_CHALLENGE_CLEARS; }
+  function shRefreshBossChallengeBtn(){
+    var unlocked = shBossChallengeUnlocked();
+    ["sh-bosschallenge-btn", "sh-bosschallenge-note"].forEach(function(id){
+      var el = $(id); if(el) el.style.display = unlocked ? "" : "none";
+    });
+    return unlocked;
+  }
+  function shStartBossChallenge(){
+    if(!shBossChallengeUnlocked()) return false;
+    return shStartBossRun("boss");
   }
   function shShowStart(){
     shStopLoop();
     state = shNewState();
     state.mode = "title";
     pointer.active = false;
+    shRefreshBossChallengeBtn();
     shShowOverlays("start");
     shRenderHud(true);
     shDraw();
@@ -17452,6 +17478,9 @@ var shApi = (function(){
     });
   }
   $("sh-testboss-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartTestBoss(); });
+  /* ボス挑戦モードの入口は SH_SHOW_DEV_TOOLS の影響を受けない。
+     表示・非表示は真クリア回数だけで決まる（shRefreshBossChallengeBtn） */
+  $("sh-bosschallenge-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartBossChallenge(); });
   /* 画像調整パネルの入口と操作 */
   $("sh-imgadj-btn").addEventListener("click", function(){ shOpenImgAdj(); });
   $("sh-imgadj-close").addEventListener("click", function(){ shCloseImgAdj(); });
@@ -17613,6 +17642,10 @@ var shApi = (function(){
       pickAllyImg: shAllyImgPick,
       doContinue: shContinue,
       startTestBoss: shStartTestBoss,
+      startBossChallenge: shStartBossChallenge,
+      bossChallengeUnlocked: shBossChallengeUnlocked,
+      refreshBossChallengeBtn: shRefreshBossChallengeBtn,
+      BOSS_CHALLENGE_CLEARS: SH_BOSS_CHALLENGE_CLEARS,
       showDevTools: SH_SHOW_DEV_TOOLS,
       refreshContinueBtn: shRefreshContinueBtn,
       openTrueClear: shOpenTrueClear,
