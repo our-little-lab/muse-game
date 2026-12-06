@@ -13015,6 +13015,53 @@ var shApi = (function(){
     if(state.trueBossImgIdx >= 0) shEnsureTrueImg(state.trueBossImgIdx);
     return state.trueBossImgIdx;
   }
+  /* 真なるボスの台詞（全9つ・出現順）。写真によって言い回しが変わる：
+     猫の写真（TRUEBOSS_IMGS の index 3＝茶トラ猫の顔）は猫語尾、
+     うんこ帽子の写真（index 5＝ピンクのうんこ帽子＋ハート型
+     サングラスの子ども）はうんこ口調、その他は通常文言。
+     番号は実物確認済み（0灰ウサギ/1茶白ウサギ座/2茶白ウサギ寝/
+     3猫/4赤マスクの子/5うんこ帽子の子）。写真は出現ごとに
+     ランダム選出され戦闘中は変わらないので、その回の imgIdx で選ぶ */
+  var SH_TRUE_LINES = [
+    "まだ おわらぬ",
+    "なかなか やるな。だが…",
+    "このままでは おわらんぞ…！",
+    "おまえの ちからを うばってやる！",
+    "その ていどか？",
+    "なんだと…",
+    "なんだ このちからは！？",
+    "うおおぉぉ…",
+    "そんな バカな・・・"
+  ];
+  var SH_TRUE_LINES_CAT = [
+    "まだおわらにゃい",
+    "なかなか やるにゃ",
+    "このままではおわらにゃいぞ",
+    "おまえの ちからを うばってやるにゃ！",
+    "その ていどかにゃ？",
+    "にゃんだと…",
+    "にゃんだ このちからは！？",
+    "にゃははぁぁ…",
+    "そんな バカにゃ・・・"
+  ];
+  var SH_TRUE_LINES_UNKO = [
+    "まだおわらんこ",
+    "なかなか やるなプリッ",
+    "このままではおわらんこ",
+    "これがうんこの ちからだ！",
+    "そんなの へでもない",
+    "なんだと…",
+    "ぶりぶりうんこ！？",
+    "くそったれぇぇ…",
+    "うんこ・・・プリッ"
+  ];
+  var SH_TRUE_IMG_CAT = 3, SH_TRUE_IMG_UNKO = 5;
+  function shTrueLine(n, e){
+    var idx = (e && typeof e.imgIdx === "number" && e.imgIdx >= 0) ? e.imgIdx : state.trueBossImgIdx;
+    if(idx === SH_TRUE_IMG_CAT) return SH_TRUE_LINES_CAT[n];
+    if(idx === SH_TRUE_IMG_UNKO) return SH_TRUE_LINES_UNKO[n];
+    return SH_TRUE_LINES[n];
+  }
   /* ===== 味方キャラクターの写真（ally-assets.js の window.ALLY_IMGS） =====
      真なるボスのデバフ後に登場する味方が使う。真ボス写真と同じ流儀で、
      ランダム1枚・遅延読み込み・失敗時はベクター描画にフォールバック。 */
@@ -14624,7 +14671,7 @@ var shApi = (function(){
     if(stage === "line1"){
       /* 第2形態の出現演出（フェードイン＋拡大）の直後。「まだ おわらぬ」
          だけを置いて、倒し切れていなかったことを示す */
-      shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "まだ おわらぬ", after: function(){
+      shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: shTrueLine(0, e), after: function(){
         e.trueLine1Done = true;
         e.holdTimer = 0;
         if(!shTrueAdvancePhase(e)) shKillEnemy(e, true);
@@ -14632,12 +14679,12 @@ var shApi = (function(){
     } else {
       /* 「なかなか やるな。だが…」は第2形態出現時ではなく、ここ
          （第2形態撃破時）の最初に置く（実機フィードバック） */
-      shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "なかなか やるな。だが…", after: function(){
-        shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "このままでは おわらんぞ…！", after: function(){
+      shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: shTrueLine(1, e), after: function(){
+        shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: shTrueLine(2, e), after: function(){
           /* 理由づけの台詞：なぜ弱くなるのかをボス自身に宣言させてから、
              力を吸い取られる演出を挟んでデバフを発動する（プレイヤーに
              弱体化の理由と実感が伝わるように） */
-          shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "おまえの ちからを うばってやる！", after: function(){
+          shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: shTrueLine(3, e), after: function(){
             shStartDrainFx(e);
           }});
         }});
@@ -14977,7 +15024,7 @@ var shApi = (function(){
         state.despairMsgStage = 1;
         /* 挑発セリフはボスの画像の下に吹き出しを出す（below）：
            上側はボス画像とHPバーに紛れて目立たないため */
-        shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "その ていどか？", after: function(){} });
+        shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: shTrueLine(4, shFindTrueBoss()), after: function(){} });
       } else if(state.despairMsgStage === 1 && state.despairTimer <= 20){
         state.despairMsgStage = 2;
         shOpenDialog({ kind: "speech", speaker: "player", text: "このままでは…", after: function(){} });
@@ -15243,7 +15290,7 @@ var shApi = (function(){
       state.nandatoTimer -= dt;
       if(state.nandatoTimer <= 0){
         state.nandatoTimer = 0;
-        state.bossSpeech = { text: "なんだと…", timer: 2.2 };
+        state.bossSpeech = { text: shTrueLine(5, tb), timer: 2.2 };
       }
       return;
     }
@@ -15252,7 +15299,7 @@ var shApi = (function(){
     var stage = frac <= 0.25 ? 3 : (frac <= 0.5 ? 2 : 1);
     if(stage > state.nandatoStage && !state.bossSpeech){
       state.nandatoStage = stage;
-      state.bossSpeech = { text: stage >= 3 ? "うおおぉぉ…" : "なんだ このちからは！？", timer: 2.2 };
+      state.bossSpeech = { text: shTrueLine(stage >= 3 ? 7 : 6, tb), timer: 2.2 };
     }
   }
   /* 味方の訪問（全 SH_ALLY_VISITS 回）：写真を1枚選び、登場セリフの
@@ -15611,7 +15658,7 @@ var shApi = (function(){
     shSetMessage("👑 真なるボスを たおした！", 3.5);
     shRenderHud(true);
     state.trueCelebShown = false;
-    shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: "そんな バカな・・・", after: function(){
+    shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: shTrueLine(8, e), after: function(){
       var fx = state.trueEndFx;
       if(!fx) return;
       fx.stage = "boom";
@@ -17562,6 +17609,8 @@ var shApi = (function(){
       openTrueClear: shOpenTrueClear,
       trueClears: shTrueClears,
       pickTrueImg: shTrueImgPick,
+      trueLine: shTrueLine,
+      trueLines: { normal: SH_TRUE_LINES.slice(), cat: SH_TRUE_LINES_CAT.slice(), unko: SH_TRUE_LINES_UNKO.slice(), catIdx: SH_TRUE_IMG_CAT, unkoIdx: SH_TRUE_IMG_UNKO },
       trueImgCount: function(){ return shTrueImgSrcs().length; },
       TRUE_WAVE: TRUE_WAVE,
       TRUE_PHASES: SH_TRUE_PHASES,
