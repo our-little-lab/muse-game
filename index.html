@@ -606,7 +606,7 @@
     border-color:#f87171; text-align:center;
     max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); overflow-y:auto;
   }
-  .sh-debuff-main{font-size:19px; font-weight:900; color:#fca5a5; line-height:1.6; margin:10px 0 14px;}
+  .sh-debuff-main{font-size:26px; font-weight:900; color:#fca5a5; line-height:1.6; margin:10px 0 14px;}
   /* ---- shooter 協力プレイ（並走） ---- */
   .sh-coop{margin-top:12px; border:2px solid #bfd9ff; background:#f4faff; border-radius:14px; padding:10px 12px 12px; font-size:14px; text-align:left;}
   .sh-coop-title{font-size:16px; font-weight:900; color:#17457e; margin-bottom:4px;}
@@ -1801,7 +1801,7 @@
           <div class="sh-panel sh-panel-debuff">
             <div style="font-size:40px;">💥</div>
             <p class="sh-debuff-main">いままでの きょうかが すべて リセットされてしまった</p>
-            <button class="sh-big-btn" id="sh-debuff-btn" type="button">💪 たたかう</button>
+            <button class="sh-big-btn" id="sh-debuff-btn" type="button">💪 それでも たたかう</button>
           </div>
         </div>
       </div>
@@ -13031,8 +13031,9 @@ var shApi = (function(){
       trueScript: null, speech: null, ally: null,
       /* セリフ／デバフパネルのダイアログ（表示中は shUpdate が止まる） */
       dialog: null,
-      /* デバフ直前の「力を吸い取られる」演出（数秒・戦闘は止まったまま。
-         粒だけが自機からボスへ流れる）。drainParts は演出専用の粒 */
+      /* デバフ直前の「力を吸い取られる」演出（約5秒・戦闘は止まったまま。
+         粒が自機からボスへ流れ、ステータスも段階的に下がっていく）。
+         drainParts は演出専用の粒 */
       drainFx: null, drainParts: [],
       /* 「ちからが みなぎってくる！」を訪問ごとに1回だけ出すための印 */
       recoverCheerShown: false,
@@ -13045,6 +13046,11 @@ var shApi = (function(){
       darkTimer: 0,
       /* コンティニュー用：ウェーブ開始時点のスナップショット */
       waveSnapshot: null, continueOk: false,
+      /* 絶望の間でのゲームオーバー専用：絶望の間が始まった時点
+         （第3形態・デバフ済み）のスナップショット。despairResume が
+         立っている間のコンティニューはこちらから再開し、絶望の間を
+         待たずに味方がすぐ来る */
+      despairSnapshot: null, despairResume: false,
       /* テストプレイ（真ボス挑戦ボタン）：記録を保存しない */
       testMode: false,
       lastUpgrade: null, overAt: 0,
@@ -13811,6 +13817,9 @@ var shApi = (function(){
   }
   function shCoopDoRevive(fromName){
     shCoop.revivesReceived++;
+    /* 絶望の間にやられて復活支援を受けたかどうか（復活処理で
+       タイマーが動く前に判定しておく） */
+    var wasDespair = state.despairTimer > 0 && state.recovering && !!state.preDebuff;
     var pl = state.player;
     pl.hp = Math.max(1, Math.ceil(pl.maxHp / 2));
     pl.invuln = 3;
@@ -13824,6 +13833,14 @@ var shApi = (function(){
     shShowOverlays(null);
     state.mode = "playing";
     shStartWave(state.wave);
+    if(wasDespair){
+      /* 絶望の間に復活した場合は、25秒を待たずに味方がすぐ来る
+         （ソロのコンティニューと同じ扱い） */
+      state.despairTimer = 0;
+      state.despairMsgStage = 3; /* 心の声は出し直さない */
+      state.allyNextTimer = 0;
+      shStartAllyVisit();
+    }
     shSetBanner("💖 " + shCoopDispName(fromName) + "の支援で 復活！", 2);
     if(typeof gsSfx === "function") gsSfx("powerup");
     shRenderHud(true);
@@ -14218,16 +14235,115 @@ var shApi = (function(){
     }
   }
   /* ===== 力を吸い取られる演出：理由づけの台詞の後、デバフパネルを出す前に
-     数秒間、自機からボスへ光の粒が吸い込まれていく様子を見せる。自機は
-     点滅しながら少しずつ縮む（shDrawPlayer 参照）。演出中は戦闘を完全に
-     止め（shUpdate が drainFx を見て粒の更新だけを行う）、タップでは
-     スキップしない（数秒で終わる見せ場のため）。終わったらデバフを
-     適用してリセットパネルを出す。 ===== */
+     約5秒間、自機からボスへ光の粒が吸い込まれていく様子を見せる。
+     ただの見た目ではなく、演出の進行に合わせて実際のステータスが
+     段階的に削られていく（shBuildDrainSteps の予定表どおり）：
+     バリアが剥がれる→僚機が1機ずつ消える→各レベルが急速に下がる→
+     最大ハートと上限が縮む。HUDのチップも連動して下がっていくので、
+     「弱体化していく様子」が目で追える。自機は点滅しながら少しずつ
+     縮む（shDrawPlayer 参照）。演出中は戦闘を完全に止め（shUpdate が
+     drainFx を見て粒とステップの更新だけを行う）、タップでは
+     スキップしない。終わったら残りを初期状態に確定させて
+     リセットパネルを出す。 ===== */
   function shStartDrainFx(e){
-    state.drainFx = { t: 0, dur: 2.6, boss: e, spawnAcc: 0 };
+    /* デバフ前の状態は演出の開始時点で保存する（段階的な弱体化の
+       基準になり、そのまま復帰の目標にもなる） */
+    shSnapshotPreDebuff();
+    state.drainFx = { t: 0, dur: 5.0, boss: e, spawnAcc: 0, steps: shBuildDrainSteps(state.player), stepIdx: 0 };
     state.drainParts = [];
     state.shake = 0;
     if(typeof gsSfx === "function") gsSfx("foul");
+  }
+  /* 弱体化ステップの予定表を作る：各フェイズの区間 [t0, t1] に、
+     そのフェイズのステップを等間隔に並べる */
+  function shBuildDrainSteps(pl){
+    var def = shDefaultPlayer();
+    var steps = [];
+    function phase(list, t0, t1){
+      for(var i = 0; i < list.length; i++){
+        list[i].at = list.length <= 1 ? (t0 + t1) / 2 : t0 + (t1 - t0) * (i / (list.length - 1));
+        steps.push(list[i]);
+      }
+    }
+    /* 1. バリアが剥がれる（シールドが1つずつ消え、自動回復も止まる） */
+    var ph1 = [];
+    for(var i = 0; i < pl.shield; i++) ph1.push({ kind: "shield" });
+    if(pl.shieldRegen > 0) ph1.push({ kind: "regen" });
+    phase(ph1, 0.3, 1.1);
+    /* 2. 僚機が1機ずつ消えていく */
+    var ph2 = [];
+    for(var j = 0; j < pl.options; j++) ph2.push({ kind: "option" });
+    phase(ph2, 1.0, 2.6);
+    /* 3. 弾・連射・威力・磁石・誘導のレベルが急速に下がっていく
+       （種類を混ぜながら少しずつ削る） */
+    var lvKinds = [["power", pl.power - def.power], ["rapid", pl.rapid - def.rapid], ["damage", pl.damage - def.damage], ["magnet", pl.magnet - def.magnet], ["missile", pl.missile - def.missile]];
+    var lvMins = { power: def.power, rapid: def.rapid, damage: def.damage, magnet: def.magnet, missile: def.missile };
+    var ph3 = [], remain = true;
+    while(remain){
+      remain = false;
+      for(var k = 0; k < lvKinds.length; k++){
+        if(lvKinds[k][1] > 0){ ph3.push({ kind: "lv", stat: lvKinds[k][0], min: lvMins[lvKinds[k][0]] }); lvKinds[k][1]--; remain = true; }
+      }
+    }
+    phase(ph3, 1.6, 4.2);
+    /* 4. 最大ハートが縮む */
+    var ph4 = [];
+    for(var m = 0; m < pl.maxHp - def.maxHp; m++) ph4.push({ kind: "heart" });
+    phase(ph4, 4.0, 4.7);
+    /* 5. 上限も初期値まで縮む（各3段階で落とす） */
+    var ph5 = [];
+    var capKeys = ["power", "rapid", "damage", "magnet", "options"];
+    for(var c = 0; c < capKeys.length; c++){
+      var ck = capKeys[c], excess = pl.caps[ck] - def.caps[ck];
+      if(excess > 0){
+        var chunk = Math.ceil(excess / 3);
+        var vals = [Math.max(def.caps[ck], pl.caps[ck] - chunk), Math.max(def.caps[ck], pl.caps[ck] - chunk * 2), def.caps[ck]];
+        for(var v = 0; v < vals.length; v++) if(v === 0 || vals[v] !== vals[v - 1]) ph5.push({ kind: "capTo", stat: ck, value: vals[v] });
+      }
+    }
+    if(pl.missileCap > def.missileCap) ph5.push({ kind: "missileCapTo", value: def.missileCap });
+    if(pl.shieldRegenCap > def.shieldRegenCap) ph5.push({ kind: "regenCapTo", value: def.shieldRegenCap });
+    if(pl.hpCap > def.hpCap) ph5.push({ kind: "hpCapTo", value: def.hpCap });
+    if(pl.dronePower > def.dronePower) ph5.push({ kind: "dronePowerTo", value: def.dronePower });
+    phase(ph5, 4.3, 4.9);
+    steps.sort(function(a, b){ return a.at - b.at; });
+    return steps;
+  }
+  /* 弱体化ステップを1つ適用する（見た目だけでなく数値も実際に下げる） */
+  function shApplyDrainStep(st){
+    var pl = state.player;
+    if(st.kind === "shield"){
+      if(pl.shield > 0){ pl.shield--; shAddParticles(pl.x, pl.y, "#67e8f9", 10, 120); }
+    } else if(st.kind === "regen"){
+      pl.shieldRegen = 0;
+    } else if(st.kind === "option"){
+      if(pl.options > 0){
+        var off = shDroneOffset(pl.options - 1);
+        shAddParticles(pl.x + off[0], pl.y + off[1], "#64dfdf", 14, 140);
+        pl.options--;
+      }
+    } else if(st.kind === "lv"){
+      if(pl[st.stat] > st.min){
+        pl[st.stat]--;
+        shAddParticles(pl.x, pl.y - 6, "#c77dff", 3, 90);
+      }
+    } else if(st.kind === "heart"){
+      if(pl.maxHp > 5){
+        pl.maxHp--;
+        if(pl.hp > pl.maxHp) pl.hp = pl.maxHp;
+        shAddParticles(pl.x, pl.y - 12, "#ff6b81", 8, 100);
+      }
+    } else if(st.kind === "capTo"){
+      pl.caps[st.stat] = st.value;
+    } else if(st.kind === "missileCapTo"){
+      pl.missileCap = st.value;
+    } else if(st.kind === "regenCapTo"){
+      pl.shieldRegenCap = st.value;
+    } else if(st.kind === "hpCapTo"){
+      pl.hpCap = st.value;
+    } else if(st.kind === "dronePowerTo"){
+      pl.dronePower = st.value;
+    }
   }
   function shUpdateDrainFx(dt){
     var fx = state.drainFx;
@@ -14236,6 +14352,15 @@ var shApi = (function(){
     var pl = state.player;
     var b = fx.boss;
     var bx = b ? b.x : W / 2, by = b ? b.y : 120;
+    /* 段階的な弱体化：予定時刻を過ぎたステップを順に適用し、
+       HUDのチップ表示もその場で更新する */
+    var stepped = false;
+    while(fx.stepIdx < fx.steps.length && fx.steps[fx.stepIdx].at <= fx.t){
+      shApplyDrainStep(fx.steps[fx.stepIdx]);
+      fx.stepIdx++;
+      stepped = true;
+    }
+    if(stepped) shRenderHud(true);
     /* 自機の周りから光の粒が湧き、ボスへ吸い込まれていく */
     fx.spawnAcc += dt * 120;
     while(fx.spawnAcc >= 1){
@@ -14254,12 +14379,19 @@ var shApi = (function(){
       p.y += dy / dd * pull * dt;
       if(dd < 26 || p.age >= p.life) state.drainParts.splice(i, 1);
     }
+    /* 弱体化ステップで発生させた通常パーティクルも進める
+       （演出中は本編の更新が止まっているため） */
+    for(var pi = state.particles.length - 1; pi >= 0; pi--){
+      var pt = state.particles[pi];
+      pt.age += dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 130 * dt;
+      if(pt.age >= pt.life) state.particles.splice(pi, 1);
+    }
     if(fx.t >= fx.dur){
       var boss = fx.boss;
       state.drainFx = null;
       state.drainParts = [];
       boss.trueDebuffDone = true;
-      shApplyTrueDebuff();
+      shFinalizeTrueDebuff();
       shOpenDialog({ kind: "debuff", after: function(){
         boss.holdTimer = 0;
         if(shTrueAdvancePhase(boss)){
@@ -14284,8 +14416,27 @@ var shApi = (function(){
     }
     state.despairTimer = SH_DESPAIR_SEC;
     state.despairMsgStage = 0;
-    shSetBanner("💦 ちからが ない…！", 2.6);
-    shSetMessage("いまは たえしのぶしか ない… みかたが きてくれるはず！", 3.8);
+    /* 絶望の間でやられた場合のコンティニュー用に、この時点
+       （第3形態・デバフ済み・スコア）のスナップショットを残す。
+       コンティニュー時はここから再開し、絶望の間を待たずに
+       味方の第1回訪問がすぐ始まる（shContinueFromDespair） */
+    var tbSnap = shFindTrueBoss();
+    state.despairSnapshot = {
+      wave: state.wave, endless: !!state.endless, cleared: !!state.cleared,
+      score: state.score, kills: state.kills,
+      player: JSON.parse(JSON.stringify(state.player)),
+      preDebuff: JSON.parse(JSON.stringify(state.preDebuff)),
+      recoverTotalSteps: state.recoverTotalSteps,
+      recoverStepsPerItem: state.recoverStepsPerItem,
+      imgIdx: (tbSnap && typeof tbSnap.imgIdx === "number") ? tbSnap.imgIdx : -1
+    };
+    state.despairResume = true;
+    shSetBanner("💦 よわくなってしまった…！", 2.6);
+    /* 絶望の間の始まりも、プレイヤーの心の声として自機の吹き出し＋
+       タップで進めるダイアログで見せる。キャンバス下のメッセージ欄は
+       プレイ中に気づけない（実機で「画面外にセリフが出ていた」との
+       目撃報告があった）ため、物語のセリフはキャンバス内に出す */
+    shOpenDialog({ kind: "speech", speaker: "player", text: "いまは たえしのぶしか ない…", after: function(){} });
   }
   /* 復帰の進行管理：絶望の間→味方の訪問（全 SH_ALLY_VISITS 回、間隔あり）。
      訪問の合間は戻った割合に応じてボスの苛烈さが段階的に戻る
@@ -14294,17 +14445,20 @@ var shApi = (function(){
     state.recoverTimer += dt;
     if(state.despairTimer > 0){
       state.despairTimer -= dt;
-      /* 絶望の間にはプレイヤー側の心の声が段階的に流れる（戦闘は止めない。
-         序盤→中盤→味方登場の直前、の順に気持ちが変化していく） */
+      /* 絶望の間にはプレイヤー側の心の声が段階的に出る（序盤→中盤→
+         味方登場の直前）。各セリフはボスの台詞と同じく「一時停止＋
+         タップで進める」ダイアログ（自機の上の吹き出し）で出す。
+         ダイアログ中は shUpdate 自体が止まるので絶望の間のタイマーも
+         進まず、停止時間のぶん間が実質延びることはない */
       if(state.despairMsgStage === 0 && state.despairTimer <= 20){
         state.despairMsgStage = 1;
-        shSetMessage("このままでは…", 3.4);
+        shOpenDialog({ kind: "speech", speaker: "player", text: "このままでは…", after: function(){} });
       } else if(state.despairMsgStage === 1 && state.despairTimer <= 12.5){
         state.despairMsgStage = 2;
-        shSetMessage("なにか ほうほうは ないか…", 3.4);
+        shOpenDialog({ kind: "speech", speaker: "player", text: "なにか ほうほうは ないか…", after: function(){} });
       } else if(state.despairMsgStage === 2 && state.despairTimer <= 4){
         state.despairMsgStage = 3;
-        shSetMessage("だれかの あしおとが きこえる…！", 3.4);
+        shOpenDialog({ kind: "speech", speaker: "player", text: "だれかの あしおとが きこえる…！", after: function(){} });
       }
       if(state.despairTimer <= 0 && !state.ally && state.allyVisits < SH_ALLY_VISITS){
         shStartAllyVisit();
@@ -14324,13 +14478,27 @@ var shApi = (function(){
       }
     }
   }
-  /* 強制デバフ：その run の成長を全て初期状態に戻す（回避不可）。
-     デバフ前の状態は state.preDebuff に保持し、復帰アイテムの不足計算に使う。
+  /* デバフ前の状態を保存する（吸収演出の開始時点／即時デバフの直前）。
+     保存した状態は復帰アイテムの不足計算と、復帰の目標に使う */
+  function shSnapshotPreDebuff(){
+    state.preDebuff = JSON.parse(JSON.stringify(state.player));
+  }
+  /* 強制デバフ（即時版）：その run の成長を全て初期状態に戻す（回避不可）。
+     ゲーム本編では吸収演出（shStartDrainFx）が開始時にスナップショットを
+     取り、演出の進行に合わせて段階的に弱体化させたうえで、終わりに
+     shFinalizeTrueDebuff で初期状態へ確定させる。こちらはテストAPIなど
+     演出を挟まない経路用に残してある。
      戻り値は弱体化した項目の前後比較（shDebuffRows。検証・将来用で、
      デバフパネル自体は一文のみの表示）。 */
   function shApplyTrueDebuff(){
+    shSnapshotPreDebuff();
+    return shFinalizeTrueDebuff();
+  }
+  /* デバフの確定：プレイヤーを初期状態に戻し、復帰管理を開始する。
+     state.preDebuff は設定済みの前提（無ければ現在値で補う） */
+  function shFinalizeTrueDebuff(){
+    if(!state.preDebuff) shSnapshotPreDebuff();
     var pl = state.player;
-    state.preDebuff = JSON.parse(JSON.stringify(pl));
     var keepX = pl.x, keepY = pl.y;
     var fresh = shDefaultPlayer();
     fresh.x = keepX; fresh.y = keepY; fresh.tx = keepX; fresh.ty = keepY;
@@ -14410,6 +14578,10 @@ var shApi = (function(){
     if(!state.recovering || !state.preDebuff) return;
     if(shRecoveryDeficit() > 0) return;
     state.recovering = false;
+    /* 復帰が完了したら絶望の間のコンティニュー分岐は終わり。
+       以後のゲームオーバーは通常の（ウェーブ開始時点から）になる */
+    state.despairResume = false;
+    state.despairSnapshot = null;
     state.despairTimer = 0;
     state.allyNextTimer = 0;
     state.recoverVisitStepsLeft = 0;
@@ -14470,7 +14642,9 @@ var shApi = (function(){
     if(!state.recovering) return;
     if(state.allyVisits < SH_ALLY_VISITS && shRecoveryDeficit() > 0){
       state.allyNextTimer = SH_ALLY_GAP_SEC;
-      shSetMessage("つぎの えんぐんまで たたかって！", 2.6);
+      /* キャンバス下のメッセージ欄はプレイ中に気づけないため、
+         この案内はキャンバス内の大きなバナーで出す */
+      shSetBanner("つぎの えんぐんまで たたかって！", 2.2);
     }
   }
   function shUpdateAlly(dt){
@@ -14618,6 +14792,9 @@ var shApi = (function(){
   function shContinue(){
     if(state.mode !== "over" || !state.continueOk || !state.waveSnapshot) return false;
     if(shCoop.active) return false;
+    /* 絶望の間（とその後の復帰中）にやられた場合は、絶望の間が
+       始まった時点から再開する分岐へ（味方が待たずに来る） */
+    if(state.despairResume && state.despairSnapshot) return shContinueFromDespair();
     var snap = state.waveSnapshot;
     state.score = snap.score;
     state.kills = snap.kills;
@@ -14634,12 +14811,74 @@ var shApi = (function(){
     shHideDebuffPanel();
     state.preDebuff = null; state.recovering = false; state.recoverTimer = 0; state.recoverItemsLeft = 0;
     state.despairTimer = 0; state.allyVisits = 0; state.allyNextTimer = 0;
+    state.despairSnapshot = null; state.despairResume = false;
     state.recoverVisitStepsLeft = 0; state.recoverTotalSteps = 0; state.recoverAutoT = 0;
     state.darkTimer = 0;
     shShowOverlays(null);
     state.mode = "playing";
     shStartWave(snap.wave);
     shSetBanner("▶️ コンティニュー！ WAVE " + snap.wave, 1.8);
+    shRenderHud(true);
+    shStartLoop();
+    return true;
+  }
+  /* 絶望の間（と、その後の復帰中）にやられた場合のコンティニュー：
+     絶望の間が始まった時点のスナップショットから再開する。
+     ボスは第3形態・満タン、プレイヤーはデバフ済みの状態で、
+     絶望の間の25秒は待たずに味方の第1回訪問がすぐ始まる。
+     ウェーブ開始時点（デバフ前）のスナップショットは元のまま残す
+     ので、復帰完了後のゲームオーバーは通常の分岐に戻る。 */
+  function shContinueFromDespair(){
+    var snap = state.despairSnapshot;
+    var keepWaveSnap = state.waveSnapshot;
+    state.score = snap.score;
+    state.kills = snap.kills;
+    state.endless = !!snap.endless;
+    state.cleared = !!snap.cleared;
+    state.player = JSON.parse(JSON.stringify(snap.player));
+    state.player.invuln = Math.max(state.player.invuln, 2);
+    state.enemies = []; state.bullets = []; state.enemyBullets = []; state.items = []; state.particles = []; state.floaters = [];
+    state.overAt = 0;
+    state.pendingChoice = false; state.currentChoices = null;
+    state.finalBossKilled = false; state.trueBossKilled = false; state.finishedRun = false;
+    state.trueScript = null; state.speech = null; state.ally = null;
+    state.dialog = null;
+    shHideDebuffPanel();
+    /* 復帰管理は絶望の間の開始時点からやり直す（味方はすぐ来る） */
+    state.preDebuff = JSON.parse(JSON.stringify(snap.preDebuff));
+    state.recovering = true;
+    state.recoverTimer = 0;
+    state.recoverAutoT = 0;
+    state.recoverTotalSteps = snap.recoverTotalSteps;
+    state.recoverStepsPerItem = snap.recoverStepsPerItem;
+    state.recoverItemsLeft = 0;
+    state.recoverVisitStepsLeft = 0;
+    state.recoverCheerShown = true; /* 味方の訪問が始まるまで節目の声は出さない */
+    state.allyVisits = 0;
+    state.allyNextTimer = 0;
+    state.despairTimer = 0;    /* 絶望の間はスキップする */
+    state.despairMsgStage = 3; /* 心の声は出し直さない */
+    state.darkTimer = 0;
+    shShowOverlays(null);
+    state.mode = "playing";
+    shStartWave(snap.wave);
+    state.waveSnapshot = keepWaveSnap;
+    /* 出現した真なるボスを第3形態・満タンに差し替える（姿も元のまま） */
+    shSpawnGroup();
+    var nb = shFindTrueBoss();
+    if(nb){
+      nb.phase = SH_TRUE_PHASES;
+      nb.maxHp = Math.max(1, Math.round(shBossMaxHp(TRUE_WAVE) * SH_TRUE_PHASE_HP[SH_TRUE_PHASES - 1] * SH_TRUE_PHASE3_HP_MUL));
+      nb.hp = nb.maxHp;
+      nb.r = SH_TRUE_PHASE_R[SH_TRUE_PHASES - 1];
+      nb.targetY = 132;
+      nb.age = 0; nb.phaseAge = 0; nb.escLevel = 0;
+      nb.reviveTimer = 0; nb.holdTimer = 0;
+      nb.trueLine1Done = true; nb.trueDebuffDone = true;
+      if(typeof snap.imgIdx === "number" && snap.imgIdx >= 0) nb.imgIdx = snap.imgIdx;
+    }
+    /* 待ち時間なしで味方の第1回訪問を始める */
+    shStartAllyVisit();
     shRenderHud(true);
     shStartLoop();
     return true;
@@ -14744,6 +14983,8 @@ var shApi = (function(){
             state.preDebuff = null;
             state.ally = null;
             state.despairTimer = 0;
+            state.despairSnapshot = null;
+            state.despairResume = false;
             state.allyVisits = 0;
             state.allyNextTimer = 0;
             state.recoverVisitStepsLeft = 0;
@@ -15171,14 +15412,21 @@ var shApi = (function(){
      既定は (x, yBottom) の上に置き、しっぽは下向き（話者は吹き出しの下）。
      tailUp=true のときは (x, yTop) の下に置き、しっぽは上向き（話者は上）。
      味方の吹き出しはボス画像と重ならないよう、ポートレートの下側に出す */
-  function shDrawBubble(x, yEdge, text, tailUp){
+  /* セリフの吹き出し。fontPx で文字の大きさを指定できる（ボスの台詞と
+     プレイヤーの心の声は大きめにして、プレイ中でも読みやすくする）。
+     吹き出し本体としっぽは必ずキャンバス内に収まるようクランプする：
+     横は話者の位置によらず画面内、縦は上端がボスHPバーの下、
+     下端はしっぽまで含めて画面内に収める */
+  function shDrawBubble(x, yEdge, text, tailUp, fontPx){
+    var fp = fontPx || 14;
     ctx.save();
-    ctx.font = "700 14px sans-serif";
+    ctx.font = (fp >= 18 ? "900 " : "700 ") + fp + "px sans-serif";
     var tw = 120;
     try{ tw = ctx.measureText(text).width; }catch(e){}
-    var bw = tw + 24, bh = 32;
-    var bx = shClamp(x - bw / 2, 6, W - bw - 6);
+    var bw = Math.min(tw + 28, W - 12), bh = fp + 18;
+    var bx = bw >= W - 12 ? 6 : shClamp(x - bw / 2, 6, W - bw - 6);
     var by = tailUp ? yEdge : Math.max(52, yEdge - bh);
+    if(by + bh + 10 > H) by = H - bh - 10;
     ctx.fillStyle = "rgba(255,255,255,.96)";
     ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
     if(typeof ctx.roundRect === "function"){
@@ -15436,9 +15684,14 @@ var shApi = (function(){
        味方の吹き出しはポートレートの下側に出し、ボス画像と重ならないようにする */
     if(state.speech && state.speech.timer > 0){
       if(state.dialog && state.dialog.kind === "speech" && state.dialog.speaker === "ally" && state.ally){
-        shDrawBubble(state.ally.x + 30, state.ally.y + 52, state.speech.text, true);
+        shDrawBubble(state.ally.x + 30, state.ally.y + 52, state.speech.text, true, 16);
+      } else if(state.dialog && state.dialog.kind === "speech" && state.dialog.speaker === "player"){
+        /* プレイヤーの心の声：自機の上に付けた吹き出し（しっぽは下向き）。
+           ダイアログで戦闘が止まっている間に出るので、上の視界を
+           遮っても問題ない。位置は shDrawBubble 側で画面内に収まる */
+        shDrawBubble(state.player.x, state.player.y - 32, state.speech.text, false, 20);
       } else if(boss){
-        shDrawBubble(boss.x, boss.y - boss.r - 16, state.speech.text);
+        shDrawBubble(boss.x, boss.y - boss.r - 16, state.speech.text, false, 20);
       }
     }
     /* 告知バナー（中央の大きな文字）は一番手前に描く：ボス画像や味方の
