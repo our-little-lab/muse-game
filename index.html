@@ -15369,6 +15369,23 @@ var shApi = (function(){
       if(a.leaveTimer > 0.9) a.leaving = true;
     }
   }
+  /* 真ボス復活時のHPバー回復演出（表示専用）：実際のHP・形態HPの
+     計算には一切触れず、バーの表示割合だけを 0 から目標割合まで
+     アニメーションさせる。第2形態はフェードイン＋拡大の出現演出と
+     合わせて伸び、最終形態は変身演出と合わせてモリモリ（勢いよく
+     うねりながら）回復していく様子を見せる（実機フィードバック）。
+     ダイアログ中は shUpdate が止まるので、バーの伸びもその場で止まる */
+  function shStartHpBarFx(e, dur, to, surge){
+    e.hpBarFx = { t: 0, dur: dur, from: 0, to: Math.max(0, Math.min(1, to)), surge: !!surge };
+  }
+  function shHpBarFrac(e){
+    var fx = e.hpBarFx;
+    if(!fx) return e.maxHp > 0 ? Math.max(0, Math.min(1, e.hp / e.maxHp)) : 0;
+    var k = Math.min(1, fx.t / fx.dur);
+    var ease = 1 - Math.pow(1 - k, 3);
+    if(fx.surge) ease += 0.05 * Math.sin(k * Math.PI * 4) * (1 - k); /* モリモリうねる */
+    return Math.max(0, Math.min(1, fx.from + (fx.to - fx.from) * ease));
+  }
   /* 真なるボスの形態遷移：HPが尽きても最終形態までは死なずに「復活」する。
      復活の瞬間に敵弾を全消去し、自機に短い無敵（立て直しの猶予）を与え、
      ボス自身も演出中は無敵。姿（当たり判定＝大きさ）も形態ごとに大きくなる。
@@ -15404,11 +15421,19 @@ var shApi = (function(){
       e.transformFx = { t: 0, dur: 2.4, spawnAcc: 0, fromScale: fromScale };
       e.drawScale = fromScale;
       e.reviveTimer = 2.4;
+      /* 吸収した力で体力がモリモリ回復していく様子を、変身演出と
+         合わせてHPバーでも見せる（表示割合だけ 0 から実割合へ） */
+      shStartHpBarFx(e, 2.4, e.maxHp > 0 ? e.hp / e.maxHp : 1, true);
     } else {
       /* 第2形態は出現演出で既に大きい姿になっているので、半径の
          切り替えと同時に等倍へ戻して見た目の大きさを連続させる */
       e.drawScale = 1;
       e.reviveTimer = 2.0;
+      /* HPバーは出現演出の間に 0 から伸び切っているはずなので、
+         ここでは表示を実割合へ引き継ぐ（出現演出を経ない経路で
+         来た場合だけ、ここから伸ばす） */
+      if(e.hpBarFx) e.hpBarFx = null;
+      else shStartHpBarFx(e, 1.6, e.maxHp > 0 ? e.hp / e.maxHp : 1, false);
     }
     e.fireTimer = 1.2;
     e.phaseAge = 0;
@@ -15884,6 +15909,14 @@ var shApi = (function(){
       } else if(e.type === "boss"){
         if(e.reviveTimer > 0) e.reviveTimer = Math.max(0, e.reviveTimer - dt);
         if((e.holdTimer || 0) > 0) e.holdTimer = Math.max(0, e.holdTimer - dt);
+        /* HPバー回復演出の進行（表示専用）。伸び切ったら実割合表示へ
+           戻すが、第2形態の出現演出〜台詞の間はまだ実HPが 0 以下
+           （形態が進む前）なので、その間は消さずに満タンの表示を
+           保つ（消すと台詞中にバーが空に戻ってしまう） */
+        if(e.hpBarFx){
+          e.hpBarFx.t += dt;
+          if(e.hpBarFx.t >= e.hpBarFx.dur && e.hp > 0) e.hpBarFx = null;
+        }
         if((e.downFxTimer || 0) > 0){
           /* 第2形態撃破直後の「やっつけた感」の揺れ：揺れが収まるまで
              台詞を遅らせ、終わったら台詞→デバフの流れへ入る。この間は
@@ -15925,6 +15958,11 @@ var shApi = (function(){
             e.holdTimer = 9999;
             e.drawAlpha = 0;
             e.drawScale = 0.5;
+            /* 出現演出と合わせて、体力バーもゼロから最大へ戻っていく
+               様子を見せる（表示専用。目標割合は超過ダメージ持ち越し
+               分を引いた、復活直後の実割合に合わせる） */
+            var nextMaxHp = Math.max(1, Math.round(shBossMaxHp(TRUE_WAVE) * SH_TRUE_PHASE_HP[Math.min(SH_TRUE_PHASES - 1, e.phase || 1)] * SH_TRUE_PHASE12_HP_MUL));
+            shStartHpBarFx(e, 1.6, (nextMaxHp + Math.min(0, e.hp)) / nextMaxHp, false);
           }
           continue;
         }
@@ -16844,14 +16882,24 @@ var shApi = (function(){
        ここで描くと暗転に覆われて文字まで暗くなり読めなくなるため
        （実機フィードバック） */
     var boss = null;
-    /* 静かな時間と第2形態の出現演出の間はHPバーを出さない
-       （倒した直後の空っぽのバーを見せないため）。台詞の吹き出し
-       位置決めには boss が要るので、出現演出が終われば通常どおり拾う */
-    for(i = 0; i < state.enemies.length; i++) if(state.enemies[i].type === "boss" && !state.enemies[i].fakeDown && !state.enemies[i].appearFx) boss = state.enemies[i];
+    /* 静かな時間の間はHPバーを出さない（倒した直後の空っぽのバーを
+       見せないため）。第2形態の出現演出では、バーがゼロから最大へ
+       戻っていく回復演出を見せるため表示する（shHpBarFrac）。
+       台詞の吹き出し位置決めにも boss が要る */
+    for(i = 0; i < state.enemies.length; i++) if(state.enemies[i].type === "boss" && !state.enemies[i].fakeDown) boss = state.enemies[i];
     if(boss && !state.trueEndFx){
       ctx.fillStyle = "rgba(0,0,0,.55)"; ctx.fillRect(34, 14, W - 68, 17);
       ctx.fillStyle = boss.trueBoss ? ["#ffb703", "#ff7b00", "#e63946"][(boss.phase || 1) - 1] : "#e63946";
-      ctx.fillRect(37, 17, (W - 74) * Math.max(0, boss.hp / boss.maxHp), 11);
+      if(boss.hpBarFx){
+        /* 回復中はバーを光らせる。最終形態は変身に合わせて虹色に */
+        ctx.save();
+        ctx.shadowColor = boss.hpBarFx.surge ? "hsl(" + Math.floor(Date.now() / 6) % 360 + ",100%,65%)" : "#ffd93d";
+        ctx.shadowBlur = boss.hpBarFx.surge ? 18 : 12;
+        ctx.fillRect(37, 17, (W - 74) * shHpBarFrac(boss), 11);
+        ctx.restore();
+      } else {
+        ctx.fillRect(37, 17, (W - 74) * shHpBarFrac(boss), 11);
+      }
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.strokeRect(34, 14, W - 68, 17);
       /* 形態名はネタバレ配慮：第1形態は「👑 真なるボス」だけ、第2形態は
          「第2形態」、第3形態は「最終形態」と出す */
@@ -17400,6 +17448,7 @@ var shApi = (function(){
       bossShoot: shBossShoot,
       phaseDown: shBossPhaseDown,
       advancePhase: shTrueAdvancePhase,
+      hpBarFrac: shHpBarFrac,
       startScript: shStartTrueScript,
       startDrainFx: shStartDrainFx,
       drainFx: function(){ return state.drainFx; },
