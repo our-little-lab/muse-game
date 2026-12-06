@@ -1949,9 +1949,10 @@
           <li>敵を 倒すと、たまに アイテムを 落とすよ。取ると、弾の数・連射・威力が 上がったり、シールドや ハートが 増えたりするよ。</li>
           <li>弾・連射・威力は まず Lv10まで、磁石は Lv5まで、子機は 4機まで、最大ハートは 8まで 強くなるよ。レベルが 高いほど 上がりにくくなるよ。</li>
           <li>子機アイテムでは 小さな仲間が 一緒に 撃ってくれる。磁石アイテムでは、近くの アイテムが 引き寄せられるよ。</li>
-          <li>🎁 WAVE 5から、ボスを たおすたびに 特殊強化が えらべるよ。WAVE 30からは 2つ、WAVE 50からは 3つ、WAVE 75からは 4つ えらべて、同じ系統を 重ねて えらんでも OKだよ。系統は5つで、どれも 9回まで 強くできるよ（カードの「3/9」は 今の進み具合だよ）。限界突破（弾・連射・威力の上限+5、最大Lv55）、誘導ミサイル（装備→アイテムで成長）、防御強化（シールド自動回復・最大ハートの上限アップ）、子機（上限が 7機→10機に 伸びる回と、子機の弾が 強くなる回があるよ）、ビット（自機の周りを 回って 敵と 敵の弾を 消してくれるよ）。上限が 伸びたら アイテムで また 育て直せるよ。9回まで 強くした系統は 灰色に なって えらべなくなるよ。全部 最大になったら「✨ ぜんぶ さいきょう！」だよ。</li>
+          <li>🎁 WAVE 5から、ボスを たおすたびに 特殊強化が えらべるよ。WAVE 30からは 2つ、WAVE 50からは 3つ、WAVE 80からは 4つ えらべて、同じ系統を 重ねて えらんでも OKだよ。系統は5つで、どれも 9回まで 強くできるよ（カードの「3/9」は 今の進み具合だよ）。限界突破（弾・連射・威力の上限+5、最大Lv55）、誘導ミサイル（装備→アイテムで成長）、防御強化（シールド自動回復・最大ハートの上限アップ）、子機（上限が 7機→10機に 伸びる回と、子機の弾が 強くなる回があるよ）、ビット（自機の周りを 回って 敵と 敵の弾を 消してくれるよ）。上限が 伸びたら アイテムで また 育て直せるよ。9回まで 強くした系統は 灰色に なって えらべなくなるよ。全部 最大になったら「✨ ぜんぶ さいきょう！」だよ。</li>
           <li>弾の レベルが 上がると、弾の 色や 太さも 少しずつ 派手になるよ。いちばん上（Lv55）まで 上がると 虹色に なるよ。敵は こちらの 強さに 合わせて 強く・多くなるよ。序盤は サクサク、後半は 歯ごたえが あるよ。</li>
           <li>🛡️ 銀色の 六角形「アーマー」（WAVE10ごろ〜）には 弾も ミサイルも ビットも 効かないよ。でも 自機で 直接 ぶつかれば たおせて、こちらは ダメージを 受けないよ。思いきって 体当たりだ！</li>
+          <li>⚡ ボスは たまに 光って ワープしたり（WAVE10ごろ〜）、点滅しながら チャージして 太いビームを 撃ってくるよ。ビームは 赤い予告ラインが 出ている間に ラインの外へ 逃げれば 当たらないよ。ビットでも 消せないから 気をつけてね。</li>
           <li>🟡 黄色い強敵（丸い砲台と 五角形）には 色違いの 上位種が いるよ。オレンジ（WAVE10ごろ〜）→ 赤（WAVE20ごろ〜）→ 紫・黒（WAVE30〜）の順に 強くなって、少しずつ 出てくるよ。色が 濃いほど 硬くて 弾も 強いけど、倒すと スコアも アイテムも 多めだよ。</li>
         </ul>
         <h4>👥 協力プレイ（並走）</h4>
@@ -12914,11 +12915,11 @@ var shApi = (function(){
   var SH_BIT_MAX = 9, SH_PICK_MAX = 9;
   var FINAL_WAVE = 30;
   /* 特殊強化はWAVE5のボス撃破から毎回必ず選べる。選べる数は
-     WAVE30以降2つ、WAVE50以降3つ、WAVE75以降4つで、同じ系統を
+     WAVE30以降2つ、WAVE50以降3つ、WAVE80以降4つで、同じ系統を
      重ねて選ぶこともできる */
   var SH_SPECIAL_CHOICE_DOUBLE_WAVE = 30;
   var SH_SPECIAL_CHOICE_TRIPLE_WAVE = 50;
-  var SH_SPECIAL_CHOICE_QUAD_WAVE = 75;
+  var SH_SPECIAL_CHOICE_QUAD_WAVE = 80;
   /* 100階モードの上限ウェーブ。ここでは通常ボスの代わりに真なるボスが出て、
      倒すと真クリアで強制終了する（ウェーブはこれ以上進まない）。 */
   var TRUE_WAVE = 100;
@@ -13693,6 +13694,12 @@ var shApi = (function(){
     if(e.elite){ e.hp *= 1.8; e.maxHp = e.hp; e.score *= 3; e.r += 3; }
     if(type === "boss"){
       e.x = W / 2; e.baseX = W / 2; e.y = -70; e.targetY = 104; e.fireTimer = 1.6;
+      /* 横移動（スウェイ）専用タイマーと特殊行動（ワープ／ビーム）の状態。
+         swayT は到達後にだけ進むので、登場位置（中央）から滑らかに
+         動き出せる（age で位相を決めると到達の瞬間に横へ跳ぶ） */
+      e.swayT = 0; e.beam = null; e.warp = null;
+      e.beamCd = 5.5 + Math.random() * 2.5;
+      e.warpCd = 6.5 + Math.random() * 3.5;
       if(state.wave >= TRUE_WAVE){
         /* WAVE100 では通常ボスの代わりに「真なるボス」になる。第1形態は
            わざと弱く・小さく始まり、倒されるたびに復活して大きく・強くなる。
@@ -13815,7 +13822,7 @@ var shApi = (function(){
            pl.magnet >= pl.caps.magnet && pl.options >= pl.caps.options;
   }
   /* ボス撃破時の特殊強化を選べる数。WAVE30以降2つ、WAVE50以降3つ、
-     WAVE75以降4つ。同じ系統を重複して選ぶこともできる */
+     WAVE80以降4つ。同じ系統を重複して選ぶこともできる */
   function shSpecialChoiceCount(wave){
     wave = Math.max(1, wave || state.wave || 1);
     if(wave >= SH_SPECIAL_CHOICE_QUAD_WAVE) return 4;
@@ -13972,12 +13979,12 @@ var shApi = (function(){
   }
 
   /* ===== 特殊強化（WAVE5のボス撃破から毎回選択。WAVE30以降2つ・
-     WAVE50以降3つ・WAVE75以降4つ、重複選択可） =====
+     WAVE50以降3つ・WAVE80以降4つ、重複選択可） =====
      5系統すべて9回まで強化できる（タイトルに「n/9」の進捗を表示）。
        限界突破：弾・連射・威力の上限 +5（9回で Lv55。強さは shEffLv で
          旧Lv45相当に緩めてある）
        誘導ミサイル：1回目は装備（Lv1・上限5）、以降は上限 +5（9回で上限45）
-       防御：シールド自動回復の上限 +5 ＆ 最大ハートの上限が段階的に
+       防御強化：シールド自動回復の上限 +5 ＆ 最大ハートの上限が段階的に
          40まで伸びる（9回で両方とも上限到達。初回は自動回復Lv1も付く）
        子機：9回のうち2回（1回目・4回目）は子機の上限解放
          （4機→7機→10機。上限が伸びるだけで即座には増えず、
@@ -14004,7 +14011,7 @@ var shApi = (function(){
     var maxDesc = "MAX！ これ以上は 強くならないよ";
     /* 限界突破 */
     choices.push({
-      id: "limitBreak", icon: "💪", maxed: pl.picks.limitBreak >= SH_PICK_MAX,
+      id: "limitBreak", maxed: pl.picks.limitBreak >= SH_PICK_MAX,
       title: title("限界突破", pl.picks.limitBreak),
       desc: pl.picks.limitBreak >= SH_PICK_MAX ? maxDesc
         : "弾・連射・威力の上限 Lv" + pl.caps.power + " → Lv" + Math.min(SH_MAIN_CAP_ABS, pl.caps.power + 5),
@@ -14017,7 +14024,7 @@ var shApi = (function(){
     });
     /* 誘導ミサイル */
     choices.push({
-      id: "missile", icon: "🚀", maxed: pl.picks.missile >= SH_PICK_MAX,
+      id: "missile", maxed: pl.picks.missile >= SH_PICK_MAX,
       title: title("誘導ミサイル", pl.picks.missile),
       desc: pl.picks.missile >= SH_PICK_MAX ? maxDesc
         : (pl.missileCap <= 0 ? "敵を追いかけるミサイルを装備するよ"
@@ -14028,10 +14035,10 @@ var shApi = (function(){
         pl.picks.missile++;
       }
     });
-    /* 防御 */
+    /* 防御強化 */
     var defNextHpCap = Math.max(pl.hpCap, Math.min(SH_HP_CAP_ABS, SH_HP_ITEM_MAX + Math.round((SH_HP_CAP_ABS - SH_HP_ITEM_MAX) * (pl.picks.defense + 1) / SH_PICK_MAX)));
     choices.push({
-      id: "defense", icon: "🛡️", maxed: pl.picks.defense >= SH_PICK_MAX,
+      id: "defense", maxed: pl.picks.defense >= SH_PICK_MAX,
       title: title("防御強化", pl.picks.defense),
       desc: pl.picks.defense >= SH_PICK_MAX ? maxDesc
         : "自動回復の上限 Lv" + pl.shieldRegenCap + " → Lv" + Math.min(SH_CAP_ABS, pl.shieldRegenCap + 5) + "／最大ハート上限 " + pl.hpCap + " → " + defNextHpCap,
@@ -14046,7 +14053,7 @@ var shApi = (function(){
     /* 子機 */
     var droneKind = shDronePickKind(pl.picks.drone);
     choices.push({
-      id: "drone", icon: "🛩️", maxed: pl.picks.drone >= SH_PICK_MAX,
+      id: "drone", maxed: pl.picks.drone >= SH_PICK_MAX,
       title: title("子機", pl.picks.drone),
       desc: pl.picks.drone >= SH_PICK_MAX ? maxDesc
         : (droneKind === "power"
@@ -14062,7 +14069,7 @@ var shApi = (function(){
     });
     /* ビット */
     choices.push({
-      id: "bit", icon: "🛰️", maxed: pl.picks.bit >= SH_PICK_MAX,
+      id: "bit", maxed: pl.picks.bit >= SH_PICK_MAX,
       title: title("ビット", pl.picks.bit),
       desc: pl.picks.bit >= SH_PICK_MAX ? maxDesc
         : (pl.bit <= 0 ? "自機の周りを回って、敵と敵の弾を消すよ"
@@ -14089,7 +14096,7 @@ var shApi = (function(){
       btn.type = "button";
       btn.className = "sh-choice-btn" + (ch.maxed ? " sh-choice-maxed" : "");
       if(ch.maxed) btn.disabled = true;
-      var t = document.createElement("span"); t.className = "sh-choice-title"; t.textContent = ch.icon + " " + ch.title;
+      var t = document.createElement("span"); t.className = "sh-choice-title"; t.textContent = ch.title;
       var d = document.createElement("span"); d.className = "sh-choice-desc"; d.textContent = ch.desc;
       btn.appendChild(t); btn.appendChild(d);
       btn.addEventListener("click", function(){
@@ -14127,7 +14134,7 @@ var shApi = (function(){
   function shOpenChoice(){
     /* 選べる数はボス撃破時に予約するが、開く時点でも「そのウェーブで
        選べる数」を下回らないよう再計算する（WAVE30以降2つ・WAVE50以降
-       3つ・WAVE75以降4つの仕様を、予約側の値が何らかの理由で
+       3つ・WAVE80以降4つの仕様を、予約側の値が何らかの理由で
        小さくても守るため） */
     state.pendingChoiceCount = Math.max(state.pendingChoiceCount || 0, shSpecialChoiceCount(state.wave));
     state.pendingChoice = true;
@@ -14864,6 +14871,202 @@ var shApi = (function(){
     var p = 1 - Math.min(1, shRecoveryDeficit() / total);
     /* 絶望の間の値から単調に本来の強さへ戻るよう係数を揃えてある */
     return { cnt: 0.7 + 0.3 * p, spd: 0.85 + 0.15 * p, fire: 1.35 - 0.35 * p, extra: p >= 0.66 };
+  }
+  /* ===== ボスの特殊行動：ワープと波動砲風ビーム =====
+     ワープは通常ボスのみ（WAVE10以降）：光って消え、予告リングの
+     場所に現れる。ビームは通常ボス（WAVE10以降）と真なるボス
+     （全形態）：点滅が次第に速くなるチャージ＋赤い予告ラインの後、
+     直線上の太いビームを撃つ。ビームは弾ではないのでビットでは
+     消せず、命中判定は自機の核だけ・ダメージは通常の被弾と同じ
+     （シールドで防げる）。真なるボスは形態が進むほど太く・
+     チャージが短く・頻繁になり、デバフ後の復帰中は pressure 係数で
+     頻度と太さを抑え、チャージを長くする（絶望の間が一番ゆるい） */
+  var SH_BOSS_SPECIAL_MIN_WAVE = 10;
+  function shBossBeamSpec(e){
+    var tb = !!e.trueBoss, ph = tb ? (e.phase || 1) : 0;
+    var esc = tb ? shTrueEsc(e) : 0;
+    var calm = tb && state.recovering;
+    var pressure = tb ? shTrueBossPressure() : { cnt: 1, spd: 1, fire: 1, extra: true };
+    var charge = tb ? [1.7, 1.5, 1.35][ph - 1] - esc * 0.05 : 1.6;
+    var halfW = tb ? [24, 30, 36][ph - 1] + esc * 2 : 24;
+    var fire = (tb && ph >= 3) ? 0.9 : 0.75;
+    var interval = tb ? [10, 8.5, 7][ph - 1] - esc * 0.5 : 8.5;
+    if(calm){
+      charge = charge / Math.max(0.5, pressure.cnt);
+      halfW = halfW * pressure.cnt;
+      interval = interval * pressure.fire;
+    }
+    return { charge: Math.max(0.9, charge), fire: fire, halfW: halfW, interval: interval };
+  }
+  function shBossWarpPickX(e){
+    for(var i = 0; i < 12; i++){
+      var x = W / 2 + (Math.random() * 2 - 1) * 100;
+      if(Math.abs(x - e.x) >= 95) return x;
+    }
+    return e.x < W / 2 ? W / 2 + 100 : W / 2 - 100;
+  }
+  function shUpdateBossSpecial(e, dt){
+    /* かりそめの撃破・出現演出・撃破の揺れに入ったら特殊行動は打ち切る
+       （静かな時間や台詞の最中にビームが残らないように） */
+    if(e.fakeDown || e.appearFx || (e.downFxTimer || 0) > 0){
+      e.beam = null; e.warp = null;
+      return;
+    }
+    var pl = state.player;
+    if(e.warp){
+      var wp = e.warp;
+      wp.t += dt;
+      var wk = Math.min(1, wp.t / wp.dur);
+      if(wp.stage === "out"){
+        e.drawAlpha = 1 - wk;
+        if(wk >= 1){
+          e.x = wp.toX;
+          /* スウェイ位相を出現位置に合わせ、出現後も滑らかに動き続ける */
+          var sw = shClamp((wp.toX - W / 2) / 104, -1, 1);
+          var period = Math.PI * 2 / 0.55;
+          var cand = (Math.random() < 0.5 ? Math.asin(sw) : Math.PI - Math.asin(sw)) / 0.55;
+          e.swayT = cand + Math.ceil(((e.swayT || 0) - cand) / period) * period;
+          wp.stage = "in"; wp.t = 0;
+          shAddParticles(e.x, e.y, "#67e8f9", 22, 150);
+          if(typeof gsSfx === "function") gsSfx("slide");
+        }
+      } else {
+        e.drawAlpha = wk;
+        if(wk >= 1){
+          e.warp = null; e.drawAlpha = 1;
+          e.warpCd = 9 + Math.random() * 5;
+        }
+      }
+      return;
+    }
+    if(e.beam){
+      var bm = e.beam;
+      bm.t += dt;
+      if(bm.stage === "charge"){
+        /* チャージ中は周りの光の粒が集まってくる */
+        if(Math.random() < dt * 26){
+          var ca = Math.random() * Math.PI * 2, cr = 34 + Math.random() * 42;
+          shAddParticles(e.x + Math.cos(ca) * cr, e.y + Math.sin(ca) * cr, "#fda4af", 1, 36, 0.7);
+        }
+        if(bm.t >= bm.charge){
+          bm.stage = "fire"; bm.t = 0;
+          state.shake = Math.max(state.shake, 6);
+          state.flash = Math.max(state.flash, 0.16);
+          shAddParticles(e.x, e.y, "#ff7b00", 26, 190);
+          if(typeof gsSfx === "function") gsSfx("boom");
+        }
+      } else {
+        /* 発射中：自機の核がライン内に入ったら通常の被弾処理。
+           ビームは弾ではないのでビットではかき消せない */
+        var bdx = pl.x - e.x, bdy = pl.y - e.y;
+        var proj = bdx * Math.cos(bm.angle) + bdy * Math.sin(bm.angle);
+        var perp = Math.abs(-bdx * Math.sin(bm.angle) + bdy * Math.cos(bm.angle));
+        if(proj > 0 && perp < bm.halfW + 5) shDamagePlayer(1);
+        if(Math.random() < dt * 40){
+          var bd = 60 + Math.random() * 420;
+          shAddParticles(e.x + Math.cos(bm.angle) * bd + (Math.random() - 0.5) * bm.halfW,
+                         e.y + Math.sin(bm.angle) * bd + (Math.random() - 0.5) * bm.halfW,
+                         "#fdba74", 1, 60, 0.6);
+        }
+        if(bm.t >= bm.fire){
+          e.beam = null;
+          e.beamCd = bm.interval + Math.random() * 3;
+        }
+      }
+      return;
+    }
+    /* 登場完了後・台詞や復活演出中でない時だけ次の特殊行動を数える */
+    var ready = e.y >= e.targetY && !e.entering &&
+                (e.holdTimer || 0) <= 0 && (e.reviveTimer || 0) <= 0 &&
+                !state.trueScript && !state.dialog && state.mode === "playing";
+    if(!ready) return;
+    var normalSpecial = !e.trueBoss && state.wave >= SH_BOSS_SPECIAL_MIN_WAVE;
+    if(e.trueBoss || normalSpecial){
+      e.beamCd = (typeof e.beamCd === "number" ? e.beamCd : 6) - dt;
+      if(e.beamCd <= 0){
+        var spec = shBossBeamSpec(e);
+        /* 狙いはチャージ開始時点の自機位置で固定する（予告ラインを
+           見て逃げれば当たらない、子どもでも避けられる猶予） */
+        e.beam = { stage: "charge", t: 0, charge: spec.charge, fire: spec.fire,
+                   halfW: spec.halfW, interval: spec.interval,
+                   angle: Math.atan2(pl.y - e.y, pl.x - e.x) };
+        if(typeof gsSfx === "function") gsSfx("foul");
+        return;
+      }
+    }
+    if(normalSpecial){
+      e.warpCd = (typeof e.warpCd === "number" ? e.warpCd : 7) - dt;
+      if(e.warpCd <= 0){
+        e.warp = { stage: "out", t: 0, dur: 0.45, toX: shBossWarpPickX(e) };
+        shAddParticles(e.x, e.y, "#67e8f9", 18, 130);
+        shAddParticles(e.warp.toX, e.y, "#67e8f9", 14, 110);
+        if(typeof gsSfx === "function") gsSfx("slide");
+      }
+    }
+  }
+  /* ワープの予告リングとビーム（予告ライン／発射）の描画。
+     敵の描画の直後・弾より前に描く */
+  function shDrawBossSpecialFx(){
+    for(var i = 0; i < state.enemies.length; i++){
+      var e = state.enemies[i];
+      if(e.type !== "boss" || e.dead || e.fakeDown) continue;
+      if(e.warp && e.warp.stage === "out"){
+        /* 出現場所の予告：光のリングが縮みながら脈打つ */
+        var wk = Math.min(1, e.warp.t / e.warp.dur);
+        ctx.save();
+        ctx.globalAlpha = 0.35 + 0.45 * wk;
+        ctx.strokeStyle = "#67e8f9"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(e.warp.toX, e.y, 52 - 20 * wk, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 0.25 + 0.35 * wk;
+        ctx.beginPath(); ctx.arc(e.warp.toX, e.y, 30 - 10 * wk, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      if(!e.beam) continue;
+      var bm = e.beam;
+      var ex = e.x + Math.cos(bm.angle) * 950, ey = e.y + Math.sin(bm.angle) * 950;
+      ctx.save();
+      ctx.lineCap = "round";
+      if(bm.stage === "charge"){
+        var p = Math.min(1, bm.t / bm.charge);
+        /* 予告：当たる範囲の帯＋中心ライン。進むほど濃くなる */
+        ctx.globalAlpha = 0.08 + 0.12 * p;
+        ctx.strokeStyle = "#ff006e"; ctx.lineWidth = bm.halfW * 2;
+        ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.globalAlpha = 0.35 + 0.5 * p;
+        ctx.strokeStyle = "#ff5a5a"; ctx.lineWidth = 3;
+        if(ctx.setLineDash) ctx.setLineDash([10, 8]);
+        ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(ex, ey); ctx.stroke();
+        if(ctx.setLineDash) ctx.setLineDash([]);
+        /* チャージの光：点滅が次第に速くなり、輪が縮んでいく */
+        var period = 0.45 + (0.07 - 0.45) * p;
+        var blinkOn = (bm.t % period) < period * 0.55;
+        ctx.globalAlpha = blinkOn ? 0.9 : 0.3;
+        ctx.fillStyle = "#ff006e";
+        ctx.beginPath(); ctx.arc(e.x, e.y, 14 + 16 * p, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = blinkOn ? 1 : 0.45;
+        ctx.fillStyle = "#fff";
+        ctx.beginPath(); ctx.arc(e.x, e.y, 6 + 8 * p, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.5 + 0.4 * p;
+        ctx.strokeStyle = "#fda4af"; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(e.x, e.y, 72 - 44 * p, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        var fp = Math.min(1, bm.t / bm.fire);
+        var fade = fp > 0.8 ? Math.max(0, 1 - (fp - 0.8) / 0.2) : 1;
+        ctx.globalAlpha = 0.30 * fade;
+        ctx.strokeStyle = "#ff006e"; ctx.lineWidth = bm.halfW * 2;
+        ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.globalAlpha = 0.75 * fade;
+        ctx.strokeStyle = "#ff7b00"; ctx.lineWidth = bm.halfW * 1.25;
+        ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.globalAlpha = 0.95 * fade;
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = bm.halfW * 0.55;
+        ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = "#fff";
+        ctx.beginPath(); ctx.arc(e.x, e.y, bm.halfW * 0.8, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
   }
   function shBossShoot(e){
     var p = shWaveParams(state.wave);
@@ -15952,6 +16155,8 @@ var shApi = (function(){
       else shStartHpBarFx(e, 1.6, e.maxHp > 0 ? e.hp / e.maxHp : 1, false);
     }
     e.fireTimer = 1.2;
+    e.beam = null;
+    e.beamCd = 6 + Math.random() * 2; /* 復活直後にいきなりビームは撃たない */
     e.phaseAge = 0;
     e.escLevel = 0;
     state.enemyBullets = [];
@@ -16045,6 +16250,7 @@ var shApi = (function(){
     if((e.holdTimer || 0) > 0) return true;
     if(state.dialog) return true;
     if(e.fakeDown) return true; /* かりそめの撃破の静かな時間の最中 */
+    e.beam = null; /* 形態が落ちたらチャージ／発射中のビームは打ち切る */
     if((e.phase || 1) === 1 && !e.trueLine1Done){ shStartFakeDown(e); return true; }
     if((e.phase || 1) === 2 && !e.trueDebuffDone){
       /* デバフを受ける流れに入る時点でも攻撃をいったん終了させる：
@@ -16535,8 +16741,18 @@ var shApi = (function(){
             if(typeof gsSfx === "function") gsSfx("foul");
           }
         }
+        /* 横移動はスウェイ専用タイマー（swayT）で進める。登場中は中央で
+           降りてきて、到達した瞬間に swayT=0（中央）から滑らかに
+           動き出す。以前は経過時間 age で位相を決めていたため、到達の
+           瞬間に最大100pxほど横へ瞬間移動して見える不具合があった。
+           ワープ／ビーム中は横移動を止める（ビームの予告ラインと
+           発射位置を固定して避けやすくするため） */
         if(e.y < e.targetY) e.y += e.vy * dt;
-        else if(!e.entering) e.x = W / 2 + Math.sin(e.age * 0.55) * 104;
+        else if(!e.entering && !e.beam && !e.warp){
+          e.swayT = (e.swayT || 0) + dt;
+          e.x = W / 2 + Math.sin(e.swayT * 0.55) * 104;
+        }
+        shUpdateBossSpecial(e, dt);
         /* 真なるボスの登場演出は targetY に降りきった時点で完了する。
            それまでは entering のまま（無敵・無発射）で、完了して初めて
            ダメージを受け、攻撃も始める */
@@ -16589,8 +16805,8 @@ var shApi = (function(){
             shEnemyShoot(e, cntT, 0.24, 0.94 + 0.05 * (tierT - 1));
             e.fireTimer = Math.max(1.55, 3.1 * p.fireMul * (1 - 0.09 * (tierT - 1))) + Math.random() * 0.6;
           } else if(e.type === "boss"){
-            if(e.entering || e.reviveTimer > 0 || (e.holdTimer || 0) > 0){
-              /* 登場演出中・復活演出中・台詞演出中は撃たない（プレイヤーの立て直しの猶予） */
+            if(e.entering || e.reviveTimer > 0 || (e.holdTimer || 0) > 0 || e.beam || e.warp){
+              /* 登場演出中・復活演出中・台詞演出中・ワープ／ビーム中は撃たない */
               e.fireTimer = 0.9;
             } else {
               shBossShoot(e);
@@ -17090,8 +17306,8 @@ var shApi = (function(){
     if(e.fakeDown && (typeof e.drawAlpha !== "number" || e.drawAlpha <= 0.01)) return;
     ctx.save();
     ctx.translate(e.x, e.y);
-    if(e.trueBoss){
-      /* 出現・ドレイン・フェードアウト演出の透明度と拡大率を反映する */
+    if(e.type === "boss"){
+      /* 出現・ドレイン・フェードアウト・ワープ演出の透明度と拡大率を反映する */
       if(typeof e.drawAlpha === "number") ctx.globalAlpha *= Math.max(0, Math.min(1, e.drawAlpha));
       if(typeof e.drawScale === "number" && e.drawScale !== 1) ctx.scale(e.drawScale, e.drawScale);
     }
@@ -17172,7 +17388,15 @@ var shApi = (function(){
       ctx.strokeStyle = "#e0aaff"; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(0, 0, 58, 34, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#3c096c"; ctx.beginPath(); ctx.ellipse(0, -10, 30, 19, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#ff006e"; ctx.beginPath(); ctx.arc(0, -8, 9, 0, Math.PI * 2); ctx.fill();
+      if(e.beam && e.beam.stage === "charge"){
+        /* 波動砲チャージ：核の点滅が次第に速くなり、少しずつ大きくなる */
+        var bp = Math.min(1, e.beam.t / e.beam.charge);
+        var bPeriod = 0.45 + (0.07 - 0.45) * bp;
+        ctx.fillStyle = (e.beam.t % bPeriod) < bPeriod * 0.55 ? "#ffffff" : "#ff006e";
+        ctx.beginPath(); ctx.arc(0, -8, 9 + 5 * bp, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = "#ff006e"; ctx.beginPath(); ctx.arc(0, -8, 9, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.fillStyle = "#9d4edd";
       ctx.fillRect(-72, -8, 22, 14); ctx.fillRect(50, -8, 22, 14);
       ctx.fillStyle = "#ffd93d"; ctx.fillRect(-8, 18, 16, 10);
@@ -17399,6 +17623,7 @@ var shApi = (function(){
       ctx.restore();
     }
     for(i = 0; i < state.enemies.length; i++) shDrawEnemy(state.enemies[i]);
+    shDrawBossSpecialFx(); /* ワープの予告リングとビーム（予告／発射） */
     for(i = 0; i < state.bullets.length; i++){
       var b = state.bullets[i];
       if(b.kind === "missile"){
@@ -18107,6 +18332,9 @@ var shApi = (function(){
       shotPattern: shShotPattern,
       droneOffset: shDroneOffset,
       bossShoot: shBossShoot,
+      bossBeamSpec: shBossBeamSpec,
+      updateBossSpecial: shUpdateBossSpecial,
+      BOSS_SPECIAL_MIN_WAVE: SH_BOSS_SPECIAL_MIN_WAVE,
       phaseDown: shBossPhaseDown,
       advancePhase: shTrueAdvancePhase,
       hpBarFrac: shHpBarFrac,
