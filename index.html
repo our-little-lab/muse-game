@@ -1905,7 +1905,7 @@
           <li>5ウェーブごとに 大きなボスが 出てくるよ。ボスの体力は 上のバーで 見られるよ。</li>
           <li>🏁 クリア条件：WAVE 30の 最終ボスを たおすと クリア！クリア画面では スコアが 見られるよ。</li>
           <li>クリアしたあとは「無限モード」で そのまま つづけられるよ。敵は どんどん 強くなるけど、特殊強化も 積み重ねられるよ。</li>
-          <li>👑 無限モードは WAVE 100が 最後のウェーブ。WAVE 100では「真なるボス」が 出てくるよ（どんな姿かは お楽しみ！）。真なるボスは 3つの形態が あって、たおしたと思っても ふっかつして 大きく・強くなるよ。ボスや さくやの セリフが 出ている間は ゲームが 止まるから、タップで ゆっくり すすめてね。第2形態を たおすと、ボスの さいごの あがきで そだてた ちからが ぜんぶ リセットされちゃう…！しばらくは 弱いまま たたかうことに なるけど、たえていれば さくやが 3回に わけて アイテムを まいてくれるから、ひろえば だんだん 元の つよさに もどれるよ。最終形態は たたかいの 最中に だんだん はげしくなるよ。最終形態を たおせば「真クリア」で、その回は 終わりになるよ。にげられたら、もう一度 WAVE 100に 挑戦できるよ。</li>
+          <li>👑 無限モードは WAVE 100が 最後のウェーブ。WAVE 100では「真なるボス」が 出てくるよ（どんな姿かは お楽しみ！）。真なるボスは 3つの形態が あって、たおしたと思っても ふっかつして 大きく・強くなるよ。ボスや さくやの セリフが 出ている間は ゲームが 止まるから、タップで ゆっくり すすめてね。第2形態を たおすと、ボスの さいごの あがきで そだてた ちからが ぜんぶ リセットされちゃう…！しばらくは 弱いまま たたかうことに なるけど、たえていれば さくやが 3回に わけて アイテムを まいてくれるよ。来るたびに たいりょくは 全回復して、ひろえば だんだん つよくなって、さいごは ぜんぶ さいきょうレベルに なれるよ。最終形態は たたかいの 最中に だんだん はげしくなるよ。最終形態を たおせば「真クリア」で、その回は 終わりになるよ。にげられたら、もう一度 WAVE 100に 挑戦できるよ。</li>
           <li>▶️ ゲームオーバーになっても「コンティニュー」で、その WAVEの はじめから、そだてた ちから そのままで 再開できるよ。何回でも OK！</li>
           <li>無限モードは、一時停止メニューの「🏁 おわる」から いつでも 自分で 終われるよ。終えると 結果画面で スコアが 見られて、ベストも 保存されるよ。</li>
         </ul>
@@ -12762,9 +12762,12 @@ $("go-mines").addEventListener("click", function(){
    完了してから戦闘開始。第1形態が落ちると、まず撃破エフェクトとスコア
    加算だけを出し、敵弾も全て消して、姿を消したまま数秒の静かな時間
    （かりそめの安心感。その間に自機の「やったか？」の吹き出しが出る）を
-   置いてから台詞→通常復活で第2形態へ。第2形態が落ちる時も、撃破の
-   瞬間に敵弾を全て消してから台詞→デバフの流れに入り、復活時にも
-   敵弾を全消去するので、絶望の間はクリーンな状態から始まる。第2形態が
+   置いてから台詞→通常復活で第2形態へ。静かな時間は敵の攻撃だけでなく
+   自機の射撃も止まり、完全な静けさになる。第2形態が落ちる時は、撃破の
+   瞬間に画面を揺らして「やっつけた感」を出し（揺れが収まってから台詞）、
+   敵弾も全て消して台詞→デバフの流れに入る。この流れの間も自機の射撃は
+   止まる。復活時にも敵弾を全消去するので、絶望の間はクリーンな状態から
+   始まる。第2形態が
    落ちると台詞→理由づけの台詞（ちからを奪う宣言）→力を吸い取られる演出
    （自機から力が漏れ出て周辺へ霧散し、自機が点滅しながら縮んでいく
    約7.5秒。戦闘は止まったまま）→強制デバフ（その run の成長を全て初期状態に
@@ -12777,7 +12780,10 @@ $("go-mines").addEventListener("click", function(){
    （「👑 真なるボス」だけ）、第3形態は「最終形態」と出す。
    デバフ直後は「絶望の間」（約25秒）：弱いまま強化ボスと戦い、歯が立たない
    実感を持たせてから、味方キャラ（ally-assets.js の写真7枚からランダム）が
-   3回に分けて登場し、1回ごとに失った成長の一部を復帰アイテムで返す。
+   3回に分けて登場し、1回ごとに復帰アイテムをまく。来るたびに体力は
+   全回復し、復帰の目標はデバフ前の状態ではなく全ステータスの絶対最高
+   レベル（テストモードの最強ビルド相当）：真ボス到着時点の育ち具合に
+   かかわらず、最後の援軍が終わる時点で全て最高レベルになる。
    絶望の間には、まず敵の挑発（「その ていどか？」。吹き出しはボス画像の
    下に出す）が入り、続いてプレイヤー
    側の心の声（「このままでは…」→「なにか ほうほうは ないか…」→「だれかの
@@ -12786,8 +12792,9 @@ $("go-mines").addEventListener("click", function(){
    援軍では、応援の後に「アイテムだよ」の一言が続き、復帰内容は弾 Lv15 と
    僚機2機が優先される。復帰の順番は弾の
    最終レベル帯（レインボー到達点を含む）が一番最後になるよう調整してあり、
-   戻った割合に応じてボスの攻撃も段階的に苛烈さを取り戻し、最後の訪問で
-   完全復帰するとボスも本気に戻る。第3形態は戦闘中に段階的に苛烈化する。
+   最高レベルへ近づく割合に応じてボスの攻撃も段階的に苛烈さを取り戻し、
+   最後の訪問で全て最高レベルになるとボスも本気に戻る。
+   第3形態は戦闘中に段階的に苛烈化する。
    真なるボス戦の台詞・バナー類は子ども向けに かな表記中心にしている。
    ゲームオーバー時は「コンティニュー」で、そのウェーブ開始時点のスナップ
    ショット（成長・スコア保持）から再開できる（回数制限なし・ソロ専用）。
@@ -13114,6 +13121,30 @@ var shApi = (function(){
       picks: { limitBreak: 0, missile: 0, defense: 0, drone: 0 }
     };
   }
+  /* 全ステータスの絶対最高レベル（テストモードの最強ビルド相当）。
+     弾・連射・威力・誘導・シールド自動回復は上限含め Lv45、僚機16機、
+     磁石はその上限（Lv5）、最大HPは上限（40）、僚機火力は見た目の
+     進み方が飽和する Lv20 を上限の目安にする。picks は上限に届くまでに
+     必要な取得回数の目安。さくやの援軍による復帰の目標に使う */
+  function shAbsoluteMaxBuild(){
+    var pl = shDefaultPlayer();
+    pl.picks = { limitBreak: 7, missile: 9, defense: 9, drone: 24 };
+    pl.caps.power = SH_CAP_ABS; pl.caps.rapid = SH_CAP_ABS; pl.caps.damage = SH_CAP_ABS;
+    pl.power = SH_CAP_ABS; pl.rapid = SH_CAP_ABS; pl.damage = SH_CAP_ABS;
+    pl.magnet = pl.caps.magnet;
+    pl.caps.options = SH_OPTIONS_ABS; pl.options = SH_OPTIONS_ABS;
+    pl.missileCap = SH_CAP_ABS; pl.missile = SH_CAP_ABS;
+    pl.shieldRegenCap = SH_CAP_ABS; pl.shieldRegen = SH_CAP_ABS;
+    pl.dronePower = 20;
+    pl.hpCap = SH_HP_CAP_ABS;
+    pl.maxHp = pl.hpCap; pl.hp = pl.maxHp;
+    pl.shield = pl.shieldMax;
+    return pl;
+  }
+  /* 復帰の目標（絶対最高レベル）。recoverTarget が無い古い経路
+     （旧スナップショットからの再開など）ではデバフ前の状態に
+     フォールバックする */
+  function shRecoveryTarget(){ return state.recoverTarget || state.preDebuff; }
   function shDroneCount(){ return state.player.options; }
   /* 僚機の配置。機数が増えても左右交互に少しずつ広がる編隊で自動生成する */
   function shDroneOffset(i){
@@ -13238,6 +13269,11 @@ var shApi = (function(){
       /* 「ちからが みなぎってくる！」を訪問ごとに1回だけ出すための印 */
       recoverCheerShown: false,
       preDebuff: null, recovering: false, recoverTimer: 0, recoverStepsPerItem: 3, recoverItemsLeft: 0, recoverPerSpawn: 2,
+      /* 復帰の目標：デバフ前の状態ではなく全ステータスの絶対最高レベル
+         （shAbsoluteMaxBuild）。真ボス到着時点の育ち具合にかかわらず、
+         最後の援軍で全て最高レベルになる。preDebuff はデバフ前の実状態
+         （前後比較・退散時の保険用）として別に残す */
+      recoverTarget: null,
       /* 絶望の間と段階復帰の管理：despairTimer>0 の間は味方が来ない。
          allyVisits は完了した訪問数、recoverVisitStepsLeft は今回の訪問で
          戻してよい残りステップ数（訪問ごとの上限） */
@@ -13579,12 +13615,13 @@ var shApi = (function(){
     switch(type){
       case "recover": {
         /* 復帰アイテム（真なるボスのデバフ後に味方がばらまく専用）：
-           デバフ前の成長へ向けて、不足を複数ステップまとめて戻す。
+           全ステータスの絶対最高レベルへ向けて、不足を複数ステップ
+           まとめて戻す（デバフ前の状態が目標ではない）。
            ただし1回の訪問では その回の分（recoverVisitStepsLeft）までしか
            戻らない。訪問の分を戻し切った後の余りはスコアに変換する */
         var steps = state.recoverStepsPerItem || 3, didR = 0;
         if(state.recovering) steps = Math.min(steps, Math.max(0, state.recoverVisitStepsLeft || 0));
-        for(var rs = 0; rs < steps; rs++){ if(shRecoveryStepOnce(pl, state.preDebuff)) didR++; else break; }
+        for(var rs = 0; rs < steps; rs++){ if(shRecoveryStepOnce(pl, shRecoveryTarget())) didR++; else break; }
         if(state.recovering) state.recoverVisitStepsLeft = Math.max(0, (state.recoverVisitStepsLeft || 0) - didR);
         /* この訪問の分が戻り切った節目で、プレイヤー側の手応えの声を出す
            （訪問ごとに1回だけ。戦闘は止めない） */
@@ -14058,7 +14095,7 @@ var shApi = (function(){
     shCoop.revivesReceived++;
     /* 絶望の間にやられて復活支援を受けたかどうか（復活処理で
        タイマーが動く前に判定しておく） */
-    var wasDespair = state.despairTimer > 0 && state.recovering && !!state.preDebuff;
+    var wasDespair = state.despairTimer > 0 && state.recovering && !!shRecoveryTarget();
     var pl = state.player;
     pl.hp = Math.max(1, Math.ceil(pl.maxHp / 2));
     pl.invuln = 3;
@@ -14252,7 +14289,19 @@ var shApi = (function(){
     state.bullets.push({ x: x, y: y, vx: 0, vy: -390, r: 6, damage: 3 + lv * 2, kind: "missile", mlv: lv, age: 0 });
     state.shotsFired++;
   }
+  /* 自機の射撃を止めるべき場面か：第1形態撃破後の静かな時間
+     （かりそめの安心感）と、第2形態撃破〜台詞〜吸収演出〜デバフの
+     流れの間は、敵の攻撃だけでなく自機の攻撃もいったん終了させる
+     （実機フィードバック）。台詞ダイアログ・吸収演出中は shUpdate
+     自体が止まるが、ここでも明示的に止めておく。既に飛んでいる
+     自機弾はそのまま飛んで消える（自然な形） */
+  function shPlayerFireHeld(){
+    if(state.dialog || state.drainFx) return true;
+    var tb = shFindTrueBoss();
+    return !!(tb && (tb.fakeDown || (tb.downFxTimer || 0) > 0));
+  }
   function shFireWeapons(dt){
+    if(shPlayerFireHeld()) return;
     var pl = state.player;
     pl.fireTimer -= dt;
     pl.droneTimer -= dt;
@@ -14301,7 +14350,7 @@ var shApi = (function(){
      戻っていき、完全復帰（recovering=false）で本来の強さになる。
      extra は追加の狙い撃ち高速弾を重ねるかどうか（復帰が進んでから）。 */
   function shTrueBossPressure(){
-    if(!state.recovering || !state.preDebuff) return { cnt: 1, spd: 1, fire: 1, extra: true };
+    if(!state.recovering || !shRecoveryTarget()) return { cnt: 1, spd: 1, fire: 1, extra: true };
     if(state.despairTimer > 0) return { cnt: 0.7, spd: 0.85, fire: 1.35, extra: false };
     var total = Math.max(1, state.recoverTotalSteps || 0);
     var p = 1 - Math.min(1, shRecoveryDeficit() / total);
@@ -14687,12 +14736,13 @@ var shApi = (function(){
     }
   }
   /* デバフ直後の「絶望の間」開始：しばらくは弱いまま戦い、耐えた後に
-     味方の1回目の訪問が来る。失った成長が無ければ（実質デバフ無効）即終了 */
+     味方の1回目の訪問が来る。復帰目標は絶対最高レベルなので、到着時に
+     弱かった場合でも不足は必ずあり、絶望の間→援軍の流れは常に入る */
   function shBeginDespair(){
     state.allyVisits = 0;
     state.allyNextTimer = 0;
     state.recoverVisitStepsLeft = 0;
-    if(!state.preDebuff || shRecoveryDeficit() <= 0){
+    if(!shRecoveryTarget() || shRecoveryDeficit() <= 0){
       state.recovering = false;
       state.despairTimer = 0;
       return;
@@ -14709,6 +14759,7 @@ var shApi = (function(){
       score: state.score, kills: state.kills,
       player: JSON.parse(JSON.stringify(state.player)),
       preDebuff: JSON.parse(JSON.stringify(state.preDebuff)),
+      recoverTarget: state.recoverTarget ? JSON.parse(JSON.stringify(state.recoverTarget)) : null,
       recoverTotalSteps: state.recoverTotalSteps,
       recoverStepsPerItem: state.recoverStepsPerItem,
       imgIdx: (tbSnap && typeof tbSnap.imgIdx === "number") ? tbSnap.imgIdx : -1
@@ -14759,16 +14810,17 @@ var shApi = (function(){
       if(state.allyNextTimer <= 0) shStartAllyVisit();
     }
     /* 安全弁：長引きすぎたら少しずつ自動で戻す（詰み防止） */
-    if(state.recoverTimer > 150 && state.preDebuff && shRecoveryDeficit() > 0){
+    if(state.recoverTimer > 150 && shRecoveryTarget() && shRecoveryDeficit() > 0){
       state.recoverAutoT += dt;
       if(state.recoverAutoT >= 0.5){
         state.recoverAutoT = 0;
-        if(shRecoveryStepOnce(state.player, state.preDebuff)) shCheckRecoveryDone();
+        if(shRecoveryStepOnce(state.player, shRecoveryTarget())) shCheckRecoveryDone();
       }
     }
   }
   /* デバフ前の状態を保存する（吸収演出の開始時点／即時デバフの直前）。
-     保存した状態は復帰アイテムの不足計算と、復帰の目標に使う */
+     保存した状態はデバフの前後比較と退散時の保険に使う。復帰の目標は
+     別途 shFinalizeTrueDebuff で絶対最高レベルに設定する */
   function shSnapshotPreDebuff(){
     state.preDebuff = JSON.parse(JSON.stringify(state.player));
   }
@@ -14794,6 +14846,10 @@ var shApi = (function(){
     fresh.invuln = 3;
     var rows = shDebuffRows(state.preDebuff, fresh);
     state.player = fresh;
+    /* 復帰の目標はデバフ前の状態ではなく全ステータスの絶対最高
+       レベル：真ボス到着時点の育ち具合にかかわらず、さくやの
+       最後の援軍が終わる時点で全て最高レベルになる */
+    state.recoverTarget = shAbsoluteMaxBuild();
     state.recovering = true;
     state.recoverTimer = 0;
     state.recoverAutoT = 0;
@@ -14823,14 +14879,15 @@ var shApi = (function(){
     return rows;
   }
   /* さくやの1回目の援軍での優先復帰ステップ：弾を Lv15 まで
-     （デバフ前の弾が上限。上限が足りなければ上限から戻す）と、
-     僚機を 2機までを、他のステータスより先に戻す。最初の援軍で
+     （上限が足りなければ上限から戻す）と、僚機を 2機までを、
+     他のステータスより先に戻す。目標は絶対最高レベルなので、
+     到着時の育ち具合にかかわらず必ず Lv15／2機まで戻る。最初の援軍で
      「火力が戻ってきた」実感を持たせるための指定（実機フィードバック。
      当初は威力が対象だったが、弾の見た目の変化が分かりやすいため
      弾に変更された）。
      弾の最終レベル帯（レインボー到達点）は最後に復帰するルールとの
-     関係：Lv45ビルドでは最終帯は Lv40 から先で、優先復帰は Lv15 で
-     止まるため、最終帯が最後に残る順序は崩れない。
+     関係：目標は常に Lv45 なので最終帯は Lv40 から先で、優先復帰は
+     Lv15 で止まるため、最終帯が最後に残る順序は崩れない。
      優先分が戻り切ったら false を返し、通常の順序に任せる */
   function shRecoveryPriorityStep(pl, tgt){
     if(!pl || !tgt) return false;
@@ -14864,6 +14921,7 @@ var shApi = (function(){
      他のステータスが全て戻り切ってから弾の最後の数レベルが戻る。
      さくやの1回目の援軍の間（state.recoveryPriority）は、弾 Lv15 と
      僚機2機の優先復帰（shRecoveryPriorityStep）が通常順序より先に来る。
+     目標（tgt）は絶対最高レベル（shRecoveryTarget）。
      優先復帰は通常ステップの部分集合なので、不足ステップ数の総量
      （shRecoveryDeficit の数え方）とは矛盾しない。 */
   function shRecoveryStepOnce(pl, tgt){
@@ -14896,16 +14954,18 @@ var shApi = (function(){
     if(pl.power < Math.min(tgt.power, pl.caps.power)){ pl.power++; return true; }
     return false;
   }
-  /* デバフ前との差分（復帰ステップ数）。シミュレーションで正確に数える */
+  /* 復帰目標（絶対最高レベル）との差分（復帰ステップ数）。
+     シミュレーションで正確に数える */
   function shRecoveryDeficit(){
-    if(!state.preDebuff) return 0;
+    var tgt = shRecoveryTarget();
+    if(!tgt) return 0;
     var sim = JSON.parse(JSON.stringify(state.player));
     var n = 0;
-    while(n < 3000 && shRecoveryStepOnce(sim, state.preDebuff)) n++;
+    while(n < 3000 && shRecoveryStepOnce(sim, tgt)) n++;
     return n;
   }
   function shCheckRecoveryDone(){
-    if(!state.recovering || !state.preDebuff) return;
+    if(!state.recovering || !shRecoveryTarget()) return;
     if(shRecoveryDeficit() > 0) return;
     state.recovering = false;
     state.recoveryPriority = false;
@@ -14927,16 +14987,16 @@ var shApi = (function(){
       state.recoverCheerShown = true;
       shAddFloater(state.player.x, state.player.y - 48, "ちからが みなぎってくる！", "#ffd93d");
     }
-    shSetBanner("✨ ちからが ぜんぶ もどった！", 2.4);
+    shSetBanner("✨ ちからが さいきょうに なった！", 2.4);
     shSetMessage("ボスが ほんきに なった…！ きを つけて！", 3.0);
     if(typeof gsSfx === "function") gsSfx("powerup");
     shRenderHud(true);
   }
   /* 味方の訪問（全 SH_ALLY_VISITS 回）：写真を1枚選び、登場セリフの
      ダイアログ（タップで進む）を出してから、その回の分の復帰アイテムを
-     ばらまく。1回の訪問では失った成長の約1/3までしか戻らない
-     （recoverVisitStepsLeft が上限）。まき終えて回収され切ったら退場し、
-     間隔を置いて次の訪問が来る。 */
+     ばらまく。来るたびに体力は全回復する。1回の訪問では絶対最高レベル
+     までの不足の約1/3までしか戻らない（recoverVisitStepsLeft が上限）。
+     まき終えて回収され切ったら退場し、間隔を置いて次の訪問が来る。 */
   function shStartAllyVisit(){
     var visit = state.allyVisits + 1;
     /* 1回目の援軍は優先復帰（弾 Lv15・僚機2機）を行う。不足計算の
@@ -14957,10 +15017,20 @@ var shApi = (function(){
       /* 1回目の戻し量は、優先復帰（弾 Lv15・僚機2機）に必要な分を
          下回らないようにする（通常の1/3配分だけだと、育ち具合によっては
          優先分を戻し切る前に訪問が終わってしまうため） */
-      var prioSteps = shRecoveryPriorityCount(state.player, state.preDebuff);
+      var prioSteps = shRecoveryPriorityCount(state.player, shRecoveryTarget());
       steps = Math.min(deficitNow, Math.max(steps, prioSteps));
     }
     state.recoverVisitStepsLeft = steps;
+    /* さくやが来るたびに体力は全回復する（3回とも）。この訪問の
+       復帰で最大HPが伸びる分も、最大HPステップが hp を一緒に
+       押し上げるので全回復のまま保たれる */
+    if(state.player.hp < state.player.maxHp){
+      state.player.hp = state.player.maxHp;
+      shAddFloater(state.player.x, state.player.y - 48, "❤️ たいりょく ぜんかいふく！", "#ff8fab");
+    } else {
+      state.player.hp = state.player.maxHp;
+    }
+    shRenderHud(true);
     /* この訪問で戻す分がある時だけ、節目の「みなぎってくる」を解禁する */
     state.recoverCheerShown = !(steps > 0);
     var spi = Math.max(1, state.recoverStepsPerItem || 3);
@@ -15114,7 +15184,8 @@ var shApi = (function(){
     e.fakeDownTimer = SH_TRUE_FAKE_DOWN_SEC;
     /* 静かな時間は攻撃も完全に終わらせる：画面に残っている敵弾を
        全て消し、増援も片付けて、この間に新たな攻撃も一切ない
-       完全な静けさにする（増援の出現自体も shUpdate 側で止める） */
+       完全な静けさにする（増援の出現自体も shUpdate 側で止め、
+       自機の射撃も shPlayerFireHeld で止まる） */
     state.enemyBullets = [];
     shClearBossAdds();
     /* 静けさの中で自機がぽつりと呟く（戦闘は止めない吹き出し表示） */
@@ -15141,14 +15212,25 @@ var shApi = (function(){
     if((e.phase || 1) === 1 && !e.trueLine1Done){ shStartFakeDown(e); return true; }
     if((e.phase || 1) === 2 && !e.trueDebuffDone){
       /* デバフを受ける流れに入る時点でも攻撃をいったん終了させる：
-         撃破の瞬間に画面の敵弾を全て消し、増援も片付ける。この先は
-         台詞（ダイアログで凍結）→吸収演出（更新は粒だけ）→デバフ
-         パネル（凍結）と進み、復活は shTrueAdvancePhase 側でも敵弾を
-         全消去してからなので、絶望の間の戦闘再開は敵弾も増援もない
-         クリーンな状態から始まる */
+         撃破の瞬間に画面の敵弾を全て消し、増援も片付ける。まず画面を
+         揺らして「やっつけた感」を出し、揺れが収まってから台詞へ入る
+         （downFxTimer の間はボス無敵・無発射、自機の射撃も止まる。
+         台詞が揺れて読めない、という以前のフィードバックへの配慮で、
+         台詞表示中はシェイクゼロのまま）。この先は台詞（ダイアログで
+         凍結）→吸収演出（更新は粒だけ）→デバフパネル（凍結）と進み、
+         復活は shTrueAdvancePhase 側でも敵弾を全消去してからなので、
+         絶望の間の戦闘再開は敵弾も増援もないクリーンな状態から始まる */
       state.enemyBullets = [];
       shClearBossAdds();
-      shStartTrueScript(e, "line2");
+      e.holdTimer = 9999; /* 揺れ〜台詞〜デバフの間ずっと無敵・無発射 */
+      e.downFxTimer = 0.9;
+      state.shake = Math.max(state.shake, 18);
+      state.flash = Math.max(state.flash, 0.35);
+      shAddParticles(e.x, e.y, "#ffd93d", 150, 230);
+      shAddParticles(e.x, e.y, "#ff5964", 60, 180);
+      shAddFloater(e.x, e.y - 8, "たおした！", "#ffe66d");
+      if(typeof gsSfx === "function") gsSfx("boom");
+      shRenderHud(true);
       return true;
     }
     return shTrueAdvancePhase(e);
@@ -15221,7 +15303,7 @@ var shApi = (function(){
     state.trueScript = null; state.speech = null; state.playerSpeech = null; state.ally = null;
     state.dialog = null;
     shHideDebuffPanel();
-    state.preDebuff = null; state.recovering = false; state.recoverTimer = 0; state.recoverItemsLeft = 0;
+    state.preDebuff = null; state.recoverTarget = null; state.recovering = false; state.recoverTimer = 0; state.recoverItemsLeft = 0;
     state.despairTimer = 0; state.allyVisits = 0; state.allyNextTimer = 0;
     state.despairSnapshot = null; state.despairResume = false;
     state.recoverVisitStepsLeft = 0; state.recoverTotalSteps = 0; state.recoverAutoT = 0;
@@ -15258,6 +15340,7 @@ var shApi = (function(){
     shHideDebuffPanel();
     /* 復帰管理は絶望の間の開始時点からやり直す（味方はすぐ来る） */
     state.preDebuff = JSON.parse(JSON.stringify(snap.preDebuff));
+    state.recoverTarget = snap.recoverTarget ? JSON.parse(JSON.stringify(snap.recoverTarget)) : null;
     state.recovering = true;
     state.recoverTimer = 0;
     state.recoverAutoT = 0;
@@ -15366,6 +15449,19 @@ var shApi = (function(){
       } else if(e.type === "boss"){
         if(e.reviveTimer > 0) e.reviveTimer = Math.max(0, e.reviveTimer - dt);
         if((e.holdTimer || 0) > 0) e.holdTimer = Math.max(0, e.holdTimer - dt);
+        if((e.downFxTimer || 0) > 0){
+          /* 第2形態撃破直後の「やっつけた感」の揺れ：揺れが収まるまで
+             台詞を遅らせ、終わったら台詞→デバフの流れへ入る。この間は
+             移動・発射・退散判定を一切しない（自機の射撃も
+             shPlayerFireHeld で止まっている） */
+          e.downFxTimer = Math.max(0, e.downFxTimer - dt);
+          if(e.downFxTimer <= 0){
+            e.downFxTimer = 0;
+            state.shake = 0; /* 台詞が始まる前に揺れを完全に収束させる */
+            shStartTrueScript(e, "line2");
+          }
+          continue;
+        }
         if(e.fakeDown){
           /* 第1形態を倒した後の「かりそめの安心感」：ボスは姿を消したまま
              静かな時間が流れ、時間を終えたら台詞→復活の流れに入る。
@@ -15409,6 +15505,7 @@ var shApi = (function(){
             state.recovering = false;
             state.recoveryPriority = false;
             state.preDebuff = null;
+            state.recoverTarget = null;
             state.ally = null;
             state.despairTimer = 0;
             state.despairSnapshot = null;
@@ -16290,23 +16387,14 @@ var shApi = (function(){
     state.endless = true;
     state.cleared = true;
     var pl = state.player;
-    /* 本当の最大強化ビルド：全ステータスを絶対上限まで引き上げる
-       （弾・連射・威力は Lv45＝レインボー弾になる水準。磁石だけは上限を
-       伸ばす経路が無いので SH_MAGNET_MAX が上限。僚機火力は見た目の
-       進み方が飽和する Lv20 を上限の目安にする）。
-       picks は上限に届くまでに必要な取得回数の目安（デバフ→復帰の
-       復元対象として preDebuff にそのまま入る） */
-    pl.picks = { limitBreak: 7, missile: 9, defense: 9, drone: 24 };
-    pl.caps.power = SH_CAP_ABS; pl.caps.rapid = SH_CAP_ABS; pl.caps.damage = SH_CAP_ABS;
-    pl.power = SH_CAP_ABS; pl.rapid = SH_CAP_ABS; pl.damage = SH_CAP_ABS;
-    pl.magnet = pl.caps.magnet;
-    pl.caps.options = SH_OPTIONS_ABS; pl.options = SH_OPTIONS_ABS;
-    pl.missileCap = SH_CAP_ABS; pl.missile = SH_CAP_ABS;
-    pl.shieldRegenCap = SH_CAP_ABS; pl.shieldRegen = SH_CAP_ABS;
-    pl.dronePower = 20;
-    pl.hpCap = SH_HP_CAP_ABS;
-    pl.maxHp = pl.hpCap; pl.hp = pl.maxHp;
-    pl.shield = pl.shieldMax;
+    /* 本当の最大強化ビルド（全ステータス絶対上限。弾・連射・威力は
+       Lv45＝レインボー弾になる水準）。さくやの援軍による復帰の目標と
+       同じ定義（shAbsoluteMaxBuild）を自機に写す。位置などの実行時
+       フィールドはそのまま残す */
+    var maxB = shAbsoluteMaxBuild();
+    ["power", "rapid", "damage", "options", "magnet", "caps", "hpCap",
+     "missile", "missileCap", "shieldRegen", "shieldRegenCap",
+     "dronePower", "picks", "maxHp", "hp", "shield"].forEach(function(k){ pl[k] = maxB[k]; });
     shStartWave(TRUE_WAVE);
     shSetBanner("🧪 テスト：真なるボス戦！", 2.6);
     shRenderHud(true);
@@ -16658,6 +16746,9 @@ var shApi = (function(){
       chooseEndless: shChooseEndless,
       finishRun: shFinishRun,
       priorityCount: shRecoveryPriorityCount,
+      fireHeld: shPlayerFireHeld,
+      absoluteMaxBuild: shAbsoluteMaxBuild,
+      recoveryTarget: shRecoveryTarget,
       FAKE_DOWN_SEC: SH_TRUE_FAKE_DOWN_SEC,
       DIALOG_LOCK_MS: SH_DIALOG_LOCK_MS,
       bossPressure: shTrueBossPressure,
