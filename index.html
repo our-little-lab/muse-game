@@ -12790,9 +12790,11 @@ $("go-mines").addEventListener("click", function(){
    漏れ出て周辺へ霧散し、自機が点滅しながら縮んでいく約7.5秒。
    同時にボスの体力バーがモリモリ回復し、姿も少しずつ大きく・光って
    強化されていく。戦闘は止まったまま）→強制デバフ（その run の成長を全て初期状態に
-   リセット）→第3形態へ復活する。最終形態への変身時は、吸収した力を
-   得る演出として光の粒子がボスへ吸い込まれ（ドレインの逆）、ボスが
-   虹色に光りながら徐々に大きくなって強くなった感じを出す。
+   リセット）→第3形態へ復活する。力を吸い取られる演出の間、敵側では
+   その逆の演出（虹色の光の粒子がボスへ吸い込まれ、ボスが虹色に
+   光りながら最終形態の大きさまで徐々に大きくなり、体力も回復していく）
+   を同時に行い、自機の力がボスへ移っていく感じを出す。デバフパネル後、
+   戦いが始まってからはこの演出は繰り返さず、そのまま戦闘開始になる。
    物語上の台詞（ボス・味方とも）は表示中
    ゲームが完全に止まり（画面シェイクも止まる）、タップで次へ進む（読む
    時間を確保するため）。誤タップで読まずに飛ばしてしまわないよう、
@@ -12809,10 +12811,10 @@ $("go-mines").addEventListener("click", function(){
    全ステータスの絶対最高
    レベル（テストモードの最強ビルド相当）：真ボス到着時点の育ち具合に
    かかわらず、最後の援軍が終わる時点で全て最高レベルになる。
-   絶望の間には、まず敵の挑発（「その ていどか？」。吹き出しはボス画像の
-   下に出す）が入り（開始直後の心の声は削除済み）、続いてプレイヤー
-   側の心の声（「このままでは…」→「なにか ほうほうは ないか…」→「だれかの
-   あしおとが きこえる…！」）が段階的に流れ、復帰が
+   絶望の間には、まずプレイヤー側の心の声「このままでは…」が入り
+   （開始直後の心の声は削除済み）、続いて敵の挑発（「その ていどか？」。
+   吹き出しはボス画像の下に出す）、その後も心の声（「なにか ほうほうは
+   ないか…」→「だれかの あしおとが きこえる…！」）が段階的に流れ、復帰が
    進む節目では「ちからが みなぎってくる！」の声も出る。さくやの1回目の
    援軍では、応援「あきらめないで！」の後に自機の驚き「さくや！？」を
    挟んで「アイテムだよ」の一言が続き、復帰内容は弾 Lv15 と
@@ -13363,8 +13365,9 @@ var shApi = (function(){
          粒が自機からボスへ流れ、ステータスも段階的に下がっていく）。
          drainParts は演出専用の粒 */
       drainFx: null, drainParts: [],
-      /* 最終形態への変身演出で、光の粒子がボスへ吸い込まれていく粒
-         （ドレインの逆。更新は shUpdate、描画は shDraw） */
+      /* ドレイン中に、虹色の光の粒子がボスへ吸い込まれていく粒
+         （自機の力が抜ける演出の逆＝奪った力を得る演出。発生と更新は
+         shUpdateDrainFx / shUpdateDrainEndFx、描画は shDraw） */
       absorbParts: [],
       /* さくやの援軍ごとに段階的に引き上げる最大HPの目標
          （1回目10→2回目20→3回目40）。訪問中だけ有効 */
@@ -14701,8 +14704,11 @@ var shApi = (function(){
      下がった直後の項目は赤文字・太字で目立たせる（shStatSpan 参照）ので、
      「弱体化していく様子」が目で追える。自機は点滅しながら少しずつ
      縮む（shDrawPlayer 参照）。対になるボス側では、同じタイミングで
-     体力バーがモリモリ回復し、姿も少しずつ大きく・光って強化されて
-     いく（表示専用。実際のHP・形態HP計算には触れない）。
+     「デバフの逆」の演出を行う：虹色の光の粒子がボスへ吸い込まれ、
+     体力バーがモリモリ回復し、姿も虹色に光りながら最終形態の大きさ
+     まで徐々に大きくなっていく（表示専用。実際のHP・形態HP計算には
+     触れない）。自機から力が吸い取られてボスへ移っていく感じを出す
+     ためで、デバフパネル後の戦闘開始時にはこの演出を繰り返さない。
      演出中は戦闘を完全に止め（shUpdate が
      drainFx を見て粒とステップの更新だけを行う）、タップでは
      スキップしない。終わったら残りを初期状態に確定させて
@@ -14713,14 +14719,19 @@ var shApi = (function(){
     shSnapshotPreDebuff();
     state.drainHitAt = {};
     var bossScaleFrom = typeof e.drawScale === "number" ? e.drawScale : 1;
-    state.drainFx = { t: 0, dur: 7.5, boss: e, spawnAcc: 0, steps: shBuildDrainSteps(state.player), stepIdx: 0,
-      bossScaleFrom: bossScaleFrom, bossScaleTo: bossScaleFrom + 0.10 };
-    /* 自機が弱くなっていくのと同時に、ボスの体力バーがゼロ付近から
-       最大までモリモリ回復していく様子を見せる（表示専用。目標割合は
-       超過ダメージ持ち越し分を引いた最終形態の実割合に合わせ、変身時に
-       跳ねずに引き継ぐ）。ボスの姿も進行に合わせて少しずつ大きく・
-       光って強化感を出す（shUpdateDrainFx / shDrawTrueBoss 参照）。
-       最終形態への変身演出の時点ではバーは既に満タンになっている */
+    /* ボスの姿はドレインの進行に合わせて最終形態の見た目の大きさ
+       （半径82相当）まで徐々に大きくする。デバフパネル後に形態が
+       進んで半径が切り替わっても、見た目の大きさが連続する */
+    var bossScaleTo = Math.max(bossScaleFrom, SH_TRUE_PHASE_R[SH_TRUE_PHASES - 1] / Math.max(1, e.r));
+    state.drainFx = { t: 0, dur: 7.5, boss: e, spawnAcc: 0, absorbAcc: 0, steps: shBuildDrainSteps(state.player), stepIdx: 0,
+      bossScaleFrom: bossScaleFrom, bossScaleTo: bossScaleTo };
+    /* 自機が弱くなっていくのと同時に、ボス側では「デバフの逆」の
+       演出を行う：虹色の粒子がボスへ吸い込まれ（shUpdateDrainFx）、
+       体力バーがゼロ付近から最大までモリモリ回復し（表示専用。目標
+       割合は超過ダメージ持ち越し分を引いた最終形態の実割合に合わせ、
+       形態遷移時に跳ねずに引き継ぐ）、姿も虹色に光りながら大きく
+       なっていく（shDrawTrueBoss 参照）。戦闘開始の時点ではバーは
+       既に満タンで、姿も最終形態の大きさになっている */
     var finalMaxHp = Math.max(1, Math.round(shBossMaxHp(TRUE_WAVE) * SH_TRUE_PHASE_HP[SH_TRUE_PHASES - 1] * SH_TRUE_PHASE3_HP_MUL));
     shStartHpBarFx(e, state.drainFx.dur, (finalMaxHp + Math.min(0, e.hp)) / finalMaxHp, true);
     /* 奪われている間の自機のセリフ（演出は止めない吹き出し）。
@@ -14844,19 +14855,65 @@ var shApi = (function(){
       pl.dronePower = st.value;
     }
   }
+  /* 「デバフの逆」の吸収粒子をボスの周囲に発生させる：接線方向の
+     初速で渦を巻きながら、虹色の光の粒子がボスへ吸い込まれていく */
+  function shSpawnAbsorbParts(e, count){
+    for(var i = 0; i < count; i++){
+      if(state.absorbParts.length >= 260) return;
+      var ta = Math.random() * Math.PI * 2, trad = 150 + Math.random() * 90;
+      var tspd = 70 + Math.random() * 70;
+      state.absorbParts.push({
+        x: e.x + Math.cos(ta) * trad, y: e.y + Math.sin(ta) * trad,
+        vx: -Math.sin(ta) * tspd, vy: Math.cos(ta) * tspd,
+        age: 0, life: 1.3, hue: Math.floor(Math.random() * 360),
+        r: 2 + Math.random() * 2.5
+      });
+    }
+  }
+  /* 吸収粒子をボス中心へ加速しながら吸い込む。ドレイン中・直後の
+     間は本編の更新が止まっているので、それぞれの演出更新から呼ぶ。
+     戦闘開始後に残っていた分も shUpdate 側で吸い切る */
+  function shUpdateAbsorbParts(dt){
+    if(!state.absorbParts.length) return;
+    var abBoss = shFindTrueBoss();
+    for(var abi = state.absorbParts.length - 1; abi >= 0; abi--){
+      var abp = state.absorbParts[abi];
+      abp.age += dt;
+      if(abBoss){
+        var abdx = abBoss.x - abp.x, abdy = abBoss.y - abp.y;
+        var abd = Math.sqrt(abdx * abdx + abdy * abdy) || 1;
+        abp.vx += abdx / abd * 1050 * dt;
+        abp.vy += abdy / abd * 1050 * dt;
+        abp.x += abp.vx * dt;
+        abp.y += abp.vy * dt;
+        if(abd < 34 || abp.age >= abp.life) state.absorbParts.splice(abi, 1);
+      } else if(abp.age >= abp.life){
+        state.absorbParts.splice(abi, 1);
+      }
+    }
+  }
   function shUpdateDrainFx(dt){
     var fx = state.drainFx;
     if(!fx) return;
     fx.t += dt;
-    /* ボス側の強化演出を自機の弱体化と同時に進める：HPバー回復
-       （表示専用。shUpdateEnemies は止まっているのでここで進める）と、
-       姿の少しずつの拡大。発光の強まりは shDrawTrueBoss 側 */
+    /* ボス側の「デバフの逆」の演出を自機の弱体化と同時に進める：
+       HPバー回復（表示専用。shUpdateEnemies は止まっているのでここで
+       進める）と、最終形態の大きさまでの拡大、虹色の粒子がボスへ
+       吸い込まれる様子。発光の強まりは shDrawTrueBoss 側 */
     if(fx.boss){
       if(fx.boss.hpBarFx) fx.boss.hpBarFx.t += dt;
       var dK = Math.min(1, fx.t / fx.dur);
       var dEase = 1 - Math.pow(1 - dK, 3);
       fx.boss.drawScale = fx.bossScaleFrom + (fx.bossScaleTo - fx.bossScaleFrom) * dEase;
+      /* 吸収粒子は進行に合わせて勢いを増す（奪う力が強まっていく感じ） */
+      fx.absorbAcc += dt * (70 + 110 * dK);
+      var absorbCount = Math.floor(fx.absorbAcc);
+      if(absorbCount > 0){
+        fx.absorbAcc -= absorbCount;
+        shSpawnAbsorbParts(fx.boss, absorbCount);
+      }
     }
+    shUpdateAbsorbParts(dt);
     /* 開始時のシェイク＆フラッシュと、ステップごとの小さな揺れを
        減衰させる（本編の更新が止まっているためここで進める）。
        デバフパネルが出る頃には収まっている */
@@ -14926,7 +14983,7 @@ var shApi = (function(){
          時間が欲しい）。衝撃の間（drainEndFx）でシェイク＆フラッシュと
          暗転を減衰させ、粒とフローターだけが漂う静かな時間にする。
          戦闘・自機射撃は止まったまま */
-      state.drainEndFx = { t: 0, dur: 3.5, boss: boss };
+      state.drainEndFx = { t: 0, dur: 3.5, boss: boss, glowT0: fx.t };
     }
   }
   /* ドレイン終了直後の衝撃の間：シェイク＆フラッシュと粒・暗転だけを
@@ -14936,8 +14993,10 @@ var shApi = (function(){
     if(!fx) return;
     fx.t += dt;
     /* HPバーはドレイン中に回復し切っているので満タン表示を保つ
-       （念のため演出時計だけ進めておく） */
+       （念のため演出時計だけ進めておく）。吸収粒子は新規発生させず、
+       残っている分だけボスへ吸い切る */
     if(fx.boss && fx.boss.hpBarFx) fx.boss.hpBarFx.t += dt;
+    shUpdateAbsorbParts(dt);
     if(state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
     if(state.flash > 0) state.flash = Math.max(0, state.flash - dt);
     if(state.darkTimer > 0) state.darkTimer = Math.max(0, state.darkTimer - dt);
@@ -15004,7 +15063,7 @@ var shApi = (function(){
     state.despairResume = true;
     shSetBanner("💦 よわくなってしまった…！", 2.6);
     /* 絶望の間の始まりの心の声（旧「いまは たえしのぶしか ない…」）は
-       実機フィードバックで削除した。挑発→心の声の段階セリフと
+       実機フィードバックで削除した。心の声→挑発の段階セリフと
        実戦闘25秒の長さはそのまま */
   }
   /* 復帰の進行管理：絶望の間→味方の訪問（全 SH_ALLY_VISITS 回、間隔あり）。
@@ -15014,20 +15073,22 @@ var shApi = (function(){
     state.recoverTimer += dt;
     if(state.despairTimer > 0){
       state.despairTimer -= dt;
-      /* 絶望の間のセリフは段階的に出る：まず敵の挑発「その ていどか？」
-         （ボス側の吹き出し）、続いてプレイヤー側の心の声（序盤→中盤→
-         味方登場の直前）。各セリフはボスの台詞と同じく「一時停止＋
-         タップで進める」ダイアログで出す。ダイアログ中は shUpdate 自体が
-         止まるので絶望の間のタイマーも進まず、停止時間のぶん間（実戦闘
-         25秒）が実質延びることはない */
+      /* 絶望の間のセリフは段階的に出る：まずプレイヤー側の心の声
+         「このままでは…」、続いて敵の挑発「その ていどか？」（ボス側の
+         吹き出し）、その後も心の声（中盤→味方登場の直前）。各セリフは
+         ボスの台詞と同じく「一時停止＋タップで進める」ダイアログで
+         出す。ダイアログ中は shUpdate 自体が止まるので絶望の間の
+         タイマーも進まず、停止時間のぶん間（実戦闘25秒）が実質
+         延びることはない */
       if(state.despairMsgStage === 0 && state.despairTimer <= 22){
         state.despairMsgStage = 1;
-        /* 挑発セリフはボスの画像の下に吹き出しを出す（below）：
-           上側はボス画像とHPバーに紛れて目立たないため */
-        shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: shTrueLine(4, shFindTrueBoss()), after: function(){} });
+        shOpenDialog({ kind: "speech", speaker: "player", text: "このままでは…", after: function(){} });
       } else if(state.despairMsgStage === 1 && state.despairTimer <= 20){
         state.despairMsgStage = 2;
-        shOpenDialog({ kind: "speech", speaker: "player", text: "このままでは…", after: function(){} });
+        /* 挑発セリフはボスの画像の下に吹き出しを出す（below）：
+           上側はボス画像とHPバーに紛れて目立たないため。
+           猫・うんこ帽子の専用セリフ（5番）も同じ順序で出る */
+        shOpenDialog({ kind: "speech", speaker: "boss", below: true, text: shTrueLine(4, shFindTrueBoss()), after: function(){} });
       } else if(state.despairMsgStage === 2 && state.despairTimer <= 12.5){
         state.despairMsgStage = 3;
         shOpenDialog({ kind: "speech", speaker: "player", text: "なにか ほうほうは ないか…", after: function(){} });
@@ -15447,7 +15508,7 @@ var shApi = (function(){
      アニメーションさせる。第2形態はフェードイン＋拡大の出現演出と
      合わせて伸び、最終形態分は自機が弱くなっていくドレイン演出と
      同時にモリモリ（勢いよくうねりながら）回復していく様子を見せる
-     （実機フィードバック。変身演出の時点では既に満タン）。
+     （実機フィードバック。戦闘開始の時点では既に満タン）。
      ダイアログ中は shUpdate が止まるので、バーの伸びもその場で止まる */
   function shStartHpBarFx(e, dur, to, surge){
     e.hpBarFx = { t: 0, dur: dur, from: 0, to: Math.max(0, Math.min(1, to)), surge: !!surge };
@@ -15487,23 +15548,18 @@ var shApi = (function(){
     e.targetY = e.phase >= SH_TRUE_PHASES ? 132 : 122;
     e.drawAlpha = 1;
     if(e.phase >= SH_TRUE_PHASES){
-      /* 最終形態への変身演出：デバフで吸収した力を得て、光の粒子を
-         吸い込みながら虹色に光って徐々に大きくなる（第2形態の
-         大きさから最終形態の大きさへ）。演出の間は無敵・無発射
-         （reviveTimer を演出時間まで延ばす） */
-      /* ドレイン中に既に少し大きくなっている分を引き継ぎ、見た目の
-         大きさが跳ねないようにする（ドレインを経ない経路では従来どおり
-         第2形態の大きさから拡大する） */
-      var curScale = typeof e.drawScale === "number" ? e.drawScale : 1;
-      var fromScale = Math.min(0.97, SH_TRUE_PHASE_R[SH_TRUE_PHASES - 2] * curScale / SH_TRUE_PHASE_R[SH_TRUE_PHASES - 1]);
-      e.transformFx = { t: 0, dur: 2.4, spawnAcc: 0, fromScale: fromScale };
-      e.drawScale = fromScale;
-      e.reviveTimer = 2.4;
-      /* HPバーはドレイン中にモリモリ回復し切っているので、ここでは
-         実割合表示へ引き継ぐだけ。ドレインを経ない経路で来た場合だけ、
-         変身演出と合わせてここから伸ばす */
-      if(e.hpBarFx && e.hpBarFx.t >= e.hpBarFx.dur) e.hpBarFx = null;
-      else if(!e.hpBarFx) shStartHpBarFx(e, 2.4, e.maxHp > 0 ? e.hp / e.maxHp : 1, true);
+      /* 最終形態への移行：「デバフの逆」の演出（虹色の粒子を吸い込み、
+         光りながら大きくなり、体力が回復する）はドレイン中に済ませて
+         あるので、戦いが始まるここでは繰り返さない。姿はドレイン中に
+         最終形態の見た目の大きさまで拡大済みで、半径の切り替えと
+         同時に等倍へ戻すと大きさが連続する。HPバーも回復し切って
+         いるので実割合表示へ引き継ぐだけ（ドレインを経ない経路でも
+         ここで逆ドレイン演出は行わない）。復活の合図は第2形態と
+         同じ短い無敵・無発射（reviveTimer）と、後段のシェイク・
+         フラッシュ・バナーで足りる */
+      e.drawScale = 1;
+      e.reviveTimer = 2.0;
+      e.hpBarFx = null;
     } else {
       /* 第2形態は出現演出で既に大きい姿になっているので、半径の
          切り替えと同時に等倍へ戻して見た目の大きさを連続させる */
@@ -16070,42 +16126,6 @@ var shApi = (function(){
           }
           continue;
         }
-        if(e.transformFx){
-          /* 最終形態への変身：吸収した力を得て、虹色に光りながら
-             徐々に大きくなっていく。光の粒子が周囲からボスへ
-             吸い込まれる（自機の力が抜けるドレイン演出の逆）。
-             移動・発射まわりは通常の流れ（reviveTimer の間は
-             無敵・無発射）に任せ、ここでは見た目だけ進める */
-          var tfx = e.transformFx;
-          tfx.t += dt;
-          var tk = Math.min(1, tfx.t / tfx.dur);
-          var tease = 1 - Math.pow(1 - tk, 3);
-          e.drawScale = tfx.fromScale + (1 - tfx.fromScale) * tease;
-          tfx.spawnAcc += dt * 150;
-          while(tfx.spawnAcc >= 1){
-            tfx.spawnAcc -= 1;
-            if(state.absorbParts.length < 260){
-              var ta = Math.random() * Math.PI * 2, trad = 150 + Math.random() * 90;
-              var tpx = e.x + Math.cos(ta) * trad, tpy = e.y + Math.sin(ta) * trad;
-              /* 接線方向の初速で渦を巻きながら吸い込まれる */
-              var tspd = 70 + Math.random() * 70;
-              state.absorbParts.push({
-                x: tpx, y: tpy,
-                vx: -Math.sin(ta) * tspd, vy: Math.cos(ta) * tspd,
-                age: 0, life: 1.3, hue: Math.floor(Math.random() * 360),
-                r: 2 + Math.random() * 2.5
-              });
-            }
-          }
-          if(tk >= 1){
-            e.transformFx = null;
-            e.drawScale = 1;
-            state.shake = Math.max(state.shake, 10);
-            state.flash = Math.max(state.flash, 0.35);
-            shAddParticles(e.x, e.y, "#ffd93d", 70, 260, 1.8);
-            if(typeof gsSfx === "function") gsSfx("foul");
-          }
-        }
         if(e.trueBoss){
           e.phaseAge = (e.phaseAge || 0) + dt;
           /* 第3形態の苛烈化が一段上がったら知らせる（復帰中は上がらない） */
@@ -16377,27 +16397,9 @@ var shApi = (function(){
 
     shFireWeapons(dt);
     shUpdateEnemies(dt);
-    /* 最終形態への変身演出の吸収粒子：ボス中心へ加速しながら
-       吸い込まれていく（発生は shUpdateEnemies の transformFx 側。
-       演出が終わった後の残りもここで吸い切る） */
-    if(state.absorbParts.length){
-      var abBoss = shFindTrueBoss();
-      for(var abi = state.absorbParts.length - 1; abi >= 0; abi--){
-        var abp = state.absorbParts[abi];
-        abp.age += dt;
-        if(abBoss){
-          var abdx = abBoss.x - abp.x, abdy = abBoss.y - abp.y;
-          var abd = Math.sqrt(abdx * abdx + abdy * abdy) || 1;
-          abp.vx += abdx / abd * 1050 * dt;
-          abp.vy += abdy / abd * 1050 * dt;
-          abp.x += abp.vx * dt;
-          abp.y += abp.vy * dt;
-          if(abd < 34 || abp.age >= abp.life) state.absorbParts.splice(abi, 1);
-        } else if(abp.age >= abp.life){
-          state.absorbParts.splice(abi, 1);
-        }
-      }
-    }
+    /* ドレイン中の吸収粒子の残り（通常は直後の間で吸い切れている）。
+       戦闘開始後に新規発生はしないので、ここでは残りを吸い切るだけ */
+    shUpdateAbsorbParts(dt);
 
     var i;
     for(i = state.bullets.length - 1; i >= 0; i--){
@@ -16590,7 +16592,7 @@ var shApi = (function(){
     ctx.save();
     ctx.translate(e.x, e.y);
     if(e.trueBoss){
-      /* 出現・変身・フェードアウト演出の透明度と拡大率を反映する */
+      /* 出現・ドレイン・フェードアウト演出の透明度と拡大率を反映する */
       if(typeof e.drawAlpha === "number") ctx.globalAlpha *= Math.max(0, Math.min(1, e.drawAlpha));
       if(typeof e.drawScale === "number" && e.drawScale !== 1) ctx.scale(e.drawScale, e.drawScale);
     }
@@ -16782,43 +16784,29 @@ var shApi = (function(){
       for(var k = -2; k <= 2; k++) ctx.fillRect(k * 26 - 5, -72 - (k === 0 ? 10 : 0), 10, 18);
       ctx.restore();
     }
-    /* 最終形態への変身中：虹色に光るグローと回転リングで、
-       吸収した力を得て強くなっていく感じを出す */
-    if(e.transformFx){
-      ctx.save();
-      var hueBase = (state.time * 170) % 360;
-      ctx.globalAlpha = baseA * (0.16 + 0.08 * Math.sin(state.time * 7));
-      ctx.fillStyle = "hsl(" + hueBase + ",100%,65%)";
-      ctx.beginPath(); ctx.arc(0, 0, e.r + 6, 0, Math.PI * 2); ctx.fill();
-      for(var ri = 0; ri < 3; ri++){
-        ctx.globalAlpha = baseA * 0.6;
-        ctx.strokeStyle = "hsl(" + ((hueBase + ri * 120) % 360) + ",100%,65%)";
-        ctx.lineWidth = 4;
-        if(typeof ctx.setLineDash === "function") ctx.setLineDash([18, 12]);
-        ctx.lineDashOffset = -state.time * (40 + ri * 22) * (ri % 2 ? -1 : 1);
-        ctx.beginPath(); ctx.arc(0, 0, e.r + 18 + ri * 13, 0, Math.PI * 2); ctx.stroke();
-      }
-      if(typeof ctx.setLineDash === "function") ctx.setLineDash([]);
-      ctx.restore();
-    }
-    /* ドレイン中（と直後の間）：自機から奪った力でボスが少しずつ
-       光って強くなっていく。進行に合わせて発光とリングを強める。
-       state.time は止まっているので、色回しはドレインの経過時間で */
+    /* ドレイン中（と直後の間）：「デバフの逆」の演出として、奪った力で
+       ボスが虹色に光って強くなっていく。進行に合わせて発光と回転
+       リングを強める（旧・変身演出の見た目をここへ移した）。
+       state.time は止まっているので、色回しはドレインの経過時間で
+       （直後の間へ移っても glowT0 で連続させる） */
     var drainGlowFx = state.drainFx && state.drainFx.boss === e ? state.drainFx
       : (state.drainEndFx && state.drainEndFx.boss === e ? state.drainEndFx : null);
     if(drainGlowFx){
       var gProg = state.drainFx ? Math.min(1, drainGlowFx.t / drainGlowFx.dur) : 1;
-      var gHue = (drainGlowFx.t * 170) % 360;
+      var gT = (drainGlowFx.glowT0 || 0) + drainGlowFx.t;
+      var gHue = (gT * 170) % 360;
       ctx.save();
-      ctx.globalAlpha = baseA * (0.05 + 0.17 * gProg);
+      ctx.globalAlpha = baseA * (0.05 + 0.17 * gProg + 0.04 * Math.sin(gT * 7) * gProg);
       ctx.fillStyle = "hsl(" + gHue + ",100%,65%)";
       ctx.beginPath(); ctx.arc(0, 0, e.r + 6, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = baseA * (0.15 + 0.5 * gProg);
-      ctx.strokeStyle = "hsl(" + gHue + ",100%,65%)";
-      ctx.lineWidth = 3 + 2 * gProg;
-      if(typeof ctx.setLineDash === "function") ctx.setLineDash([18, 12]);
-      ctx.lineDashOffset = -drainGlowFx.t * 46;
-      ctx.beginPath(); ctx.arc(0, 0, e.r + 16 + 6 * gProg, 0, Math.PI * 2); ctx.stroke();
+      for(var ri = 0; ri < 3; ri++){
+        ctx.globalAlpha = baseA * (0.12 + 0.48 * gProg);
+        ctx.strokeStyle = "hsl(" + ((gHue + ri * 120) % 360) + ",100%,65%)";
+        ctx.lineWidth = 3 + gProg;
+        if(typeof ctx.setLineDash === "function") ctx.setLineDash([18, 12]);
+        ctx.lineDashOffset = -gT * (40 + ri * 22) * (ri % 2 ? -1 : 1);
+        ctx.beginPath(); ctx.arc(0, 0, e.r + 16 + ri * 13 + 6 * gProg, 0, Math.PI * 2); ctx.stroke();
+      }
       if(typeof ctx.setLineDash === "function") ctx.setLineDash([]);
       ctx.restore();
     }
@@ -16946,7 +16934,7 @@ var shApi = (function(){
         ctx.restore();
       }
     }
-    /* 最終形態への変身演出：虹色の光の粒子がボスへ吸い込まれていく */
+    /* ドレイン中の「デバフの逆」演出：虹色の光の粒子がボスへ吸い込まれていく */
     if(state.absorbParts.length){
       for(i = 0; i < state.absorbParts.length; i++){
         var abp2 = state.absorbParts[i];
