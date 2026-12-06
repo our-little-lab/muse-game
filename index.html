@@ -1834,7 +1834,7 @@
         <div class="sh-overlay sh-top sh-overlay-fixed sh-hidden" id="sh-imgadj-overlay">
           <div class="sh-panel sh-panel-choice" style="max-width:380px;">
             <h2 style="font-size:24px;">🖼️ 画像の表示を調整</h2>
-            <p>写真ごとに、見せたい部分が 枠に 入るよう ずらしたり、大きく／小さく したりできるよ。調整は その場で 保存されるよ。</p>
+            <p>ふだんは 写真ぜんぶが 枠に 入るように なっているよ。写真ごとに、見せたい部分が 大きく 見えるよう ずらしたり、大きく／小さく したりできるよ。調整は その場で 保存されるよ。</p>
             <div class="sh-imgadj-kinds">
               <button type="button" class="sh-imgadj-kind" id="sh-imgadj-kind-boss">👑 真ボス</button>
               <button type="button" class="sh-imgadj-kind" id="sh-imgadj-kind-ally">💖 味方</button>
@@ -12766,8 +12766,9 @@ $("go-mines").addEventListener("click", function(){
    デバフ直後は「絶望の間」（約25秒）：弱いまま強化ボスと戦い、歯が立たない
    実感を持たせてから、味方キャラ（ally-assets.js の写真7枚からランダム）が
    3回に分けて登場し、1回ごとに失った成長の一部を復帰アイテムで返す。
-   絶望の間にはプレイヤー側の心の声（「このままでは…」→「なにか ほうほうは
-   ないか…」→「だれかの あしおとが きこえる…！」）が段階的に流れ、復帰が
+   絶望の間には、まず敵の挑発（「その ていどか？」）が入り、続いてプレイヤー
+   側の心の声（「このままでは…」→「なにか ほうほうは ないか…」→「だれかの
+   あしおとが きこえる…！」）が段階的に流れ、復帰が
    進む節目では「ちからが みなぎってくる！」の声も出る。復帰の順番は弾の
    最終レベル帯（レインボー到達点を含む）が一番最後になるよう調整してあり、
    戻った割合に応じてボスの攻撃も段階的に苛烈さを取り戻し、最後の訪問で
@@ -12959,10 +12960,20 @@ var shApi = (function(){
      写真ごとに「枠の中でどこを見せるか」が違うため、利用者が自分で
      位置（x: 左右 / y: 上下、いずれも -1〜1）と大きさ（z: 0.5〜2.2）を
      調整できるようにする。調整値は save.shooter.imgAdj に
-     { boss: {idx: {x,y,z}}, ally: {...} } の形で保存する
-     （キー自体が無い旧セーブでも、未調整＝従来表示として動く）。
-     描画は cover-fit の中央クロップを基準に、フレーム内での描画サイズと
-     オフセットへ調整値を反映する（ソース矩形は常に画像内に収まる）。 */
+     { boss: {idx: {x,y,z,v}}, ally: {...} } の形で保存する
+     （キー自体が無い旧セーブでも、未調整＝標準表示として動く）。
+     描画の既定は contain：ソースは写真全体で、写真全体が枠内に収まる
+     大きさで描く（余白は呼び出し側が敷く枠の地色になる）。z はその
+     基準サイズへの倍率で、大きくするほど拡大して端が切り抜かれる
+     方向へ寄る。x/y はフレーム一辺の半分を単位とする位置のずらし。
+     【旧仕様（v1）からの移行】初期実装は cover-fit で、ソース矩形が
+     写真中央の正方形に固定されていたため、写真の端はスライダーを
+     どう動かしても表示できなかった（実機報告「トリミングする前から
+     切れている」の原因）。v の無い v1 レコードは、写真の寸法が分かる
+     描画時に shImgAdjFor が v2 へ自動変換する：旧表示で見えていた
+     中央部分がおおよそ同じ大きさで見えるよう、z に写真のアスペクト比
+     （長辺/短辺）を掛け、x/y はそのまま引き継いで保存し直す。 */
+  var SH_IMGADJ_VER = 2;
   function shImgAdjRoot(){
     if(!save.shooter) save.shooter = { best: 0 };
     if(!save.shooter.imgAdj || typeof save.shooter.imgAdj !== "object") save.shooter.imgAdj = { boss: {}, ally: {} };
@@ -12981,13 +12992,31 @@ var shApi = (function(){
     }
     return a;
   }
+  /* 写真の寸法が分かる場所（実際の描画・プレビュー）で使う取得関数。
+     v1 レコード（v フィールドなし）があれば v2 へ変換して保存し直す：
+     旧 cover 表示で見えていた中央の正方形部分が、おおよそ同じ大きさで
+     見えるよう z にアスペクト比（長辺/短辺）を掛ける。x/y は不変。 */
+  function shImgAdjFor(kind, idx, iw, ih){
+    var a = shImgAdj(kind, idx);
+    var root = shImgAdjRoot();
+    var rec = root[kind] ? root[kind][idx] : null;
+    if(rec && rec.v !== SH_IMGADJ_VER && iw > 0 && ih > 0){
+      var aspect = Math.max(iw, ih) / Math.min(iw, ih);
+      var nz = shClamp(a.z * aspect, 0.5, 2.2);
+      root[kind][idx] = { x: a.x, y: a.y, z: nz, v: SH_IMGADJ_VER };
+      persist();
+      a = { x: a.x, y: a.y, z: nz };
+    }
+    return a;
+  }
   function shSetImgAdj(kind, idx, adj){
     var root = shImgAdjRoot();
     if(!root[kind]) root[kind] = {};
     root[kind][idx] = {
       x: shClamp(typeof adj.x === "number" && isFinite(adj.x) ? adj.x : 0, -1, 1),
       y: shClamp(typeof adj.y === "number" && isFinite(adj.y) ? adj.y : 0, -1, 1),
-      z: shClamp(typeof adj.z === "number" && isFinite(adj.z) && adj.z > 0 ? adj.z : 1, 0.5, 2.2)
+      z: shClamp(typeof adj.z === "number" && isFinite(adj.z) && adj.z > 0 ? adj.z : 1, 0.5, 2.2),
+      v: SH_IMGADJ_VER
     };
     persist();
   }
@@ -12996,14 +13025,17 @@ var shApi = (function(){
     if(root[kind]) delete root[kind][idx];
     persist();
   }
-  /* 調整値を反映した描画パラメータ：cover-fit のソース矩形（中央クロップ）と、
-     フレーム内での拡大率・オフセット（フレーム一辺に対する割合）を返す */
+  /* 調整値を反映した描画パラメータ：ソースは写真全体（sx=sy=0, sw=iw,
+     sh=ih）。dwF/dhF は「フレーム一辺を 1 としたときの描画幅・高さ」で、
+     z=1（未調整）では写真全体がちょうど枠内に収まる contain サイズに
+     なる。z を上げるほど拡大され、枠からはみ出した分が切り抜かれる */
   function shImgDrawParams(iw, ih, adj){
-    var side = Math.min(iw, ih);
     var a = adj || { x: 0, y: 0, z: 1 };
+    var z = (typeof a.z === "number" && a.z > 0) ? a.z : 1;
     return {
-      sx: (iw - side) / 2, sy: (ih - side) / 2, side: side,
-      scale: (typeof a.z === "number" && a.z > 0) ? a.z : 1,
+      sx: 0, sy: 0, sw: iw, sh: ih, side: Math.min(iw, ih),
+      dwF: Math.min(1, iw / ih) * z, dhF: Math.min(1, ih / iw) * z,
+      scale: z,
       fx: (typeof a.x === "number") ? a.x : 0,
       fy: (typeof a.y === "number") ? a.y : 0
     };
@@ -13012,10 +13044,10 @@ var shApi = (function(){
      size がフレームの一辺。呼び出し側でフレーム形にクリップしておくこと */
   function shDrawAdjImageTo(c, img, iw, ih, adj, cx, cy, size){
     var p = shImgDrawParams(iw, ih, adj);
-    var dw = size * p.scale;
+    var dw = size * p.dwF, dh = size * p.dhF;
     var dx = cx - dw / 2 + p.fx * size * 0.5;
-    var dy = cy - dw / 2 + p.fy * size * 0.5;
-    c.drawImage(img, p.sx, p.sy, p.side, p.side, dx, dy, dw, dw);
+    var dy = cy - dh / 2 + p.fy * size * 0.5;
+    c.drawImage(img, p.sx, p.sy, p.sw, p.sh, dx, dy, dw, dh);
     return p;
   }
   function shDrawAdjImage(img, iw, ih, adj, cx, cy, size){
@@ -13988,7 +14020,7 @@ var shApi = (function(){
       /* 絶望の間に復活した場合は、25秒を待たずに味方がすぐ来る
          （ソロのコンティニューと同じ扱い） */
       state.despairTimer = 0;
-      state.despairMsgStage = 3; /* 心の声は出し直さない */
+      state.despairMsgStage = 4; /* 挑発・心の声は出し直さない */
       state.allyNextTimer = 0;
       shStartAllyVisit();
     }
@@ -14604,19 +14636,23 @@ var shApi = (function(){
     state.recoverTimer += dt;
     if(state.despairTimer > 0){
       state.despairTimer -= dt;
-      /* 絶望の間にはプレイヤー側の心の声が段階的に出る（序盤→中盤→
+      /* 絶望の間のセリフは段階的に出る：まず敵の挑発「その ていどか？」
+         （ボス側の吹き出し）、続いてプレイヤー側の心の声（序盤→中盤→
          味方登場の直前）。各セリフはボスの台詞と同じく「一時停止＋
-         タップで進める」ダイアログ（自機の上の吹き出し）で出す。
-         ダイアログ中は shUpdate 自体が止まるので絶望の間のタイマーも
-         進まず、停止時間のぶん間が実質延びることはない */
-      if(state.despairMsgStage === 0 && state.despairTimer <= 20){
+         タップで進める」ダイアログで出す。ダイアログ中は shUpdate 自体が
+         止まるので絶望の間のタイマーも進まず、停止時間のぶん間（実戦闘
+         25秒）が実質延びることはない */
+      if(state.despairMsgStage === 0 && state.despairTimer <= 22){
         state.despairMsgStage = 1;
-        shOpenDialog({ kind: "speech", speaker: "player", text: "このままでは…", after: function(){} });
-      } else if(state.despairMsgStage === 1 && state.despairTimer <= 12.5){
+        shOpenDialog({ kind: "speech", speaker: "boss", text: "その ていどか？", after: function(){} });
+      } else if(state.despairMsgStage === 1 && state.despairTimer <= 20){
         state.despairMsgStage = 2;
-        shOpenDialog({ kind: "speech", speaker: "player", text: "なにか ほうほうは ないか…", after: function(){} });
-      } else if(state.despairMsgStage === 2 && state.despairTimer <= 4){
+        shOpenDialog({ kind: "speech", speaker: "player", text: "このままでは…", after: function(){} });
+      } else if(state.despairMsgStage === 2 && state.despairTimer <= 12.5){
         state.despairMsgStage = 3;
+        shOpenDialog({ kind: "speech", speaker: "player", text: "なにか ほうほうは ないか…", after: function(){} });
+      } else if(state.despairMsgStage === 3 && state.despairTimer <= 4){
+        state.despairMsgStage = 4;
         shOpenDialog({ kind: "speech", speaker: "player", text: "だれかの あしおとが きこえる…！", after: function(){} });
       }
       if(state.despairTimer <= 0 && !state.ally && state.allyVisits < SH_ALLY_VISITS){
@@ -15016,7 +15052,7 @@ var shApi = (function(){
     state.allyVisits = 0;
     state.allyNextTimer = 0;
     state.despairTimer = 0;    /* 絶望の間はスキップする */
-    state.despairMsgStage = 3; /* 心の声は出し直さない */
+    state.despairMsgStage = 4; /* 挑発・心の声は出し直さない */
     state.darkTimer = 0;
     shShowOverlays(null);
     state.mode = "playing";
@@ -15621,7 +15657,7 @@ var shApi = (function(){
       if(iw > 0 && ih > 0){
         /* 調整で縮小・ずらした場合に円の余白が透けないよう、先に地色を敷く */
         ctx.fillStyle = "#ffd6e0"; ctx.fillRect(x - r, y - r, r * 2, r * 2);
-        try{ shDrawAdjImage(rec.img, iw, ih, shImgAdj("ally", a.imgIdx), x, y, r * 2); drawn = true; }catch(e){}
+        try{ shDrawAdjImage(rec.img, iw, ih, shImgAdjFor("ally", a.imgIdx, iw, ih), x, y, r * 2); drawn = true; }catch(e){}
       }
     }
     if(!drawn){
@@ -15668,7 +15704,7 @@ var shApi = (function(){
              ずらし・縮小で写真が枠からはみ出す／余白ができても、
              枠の内側だけにクリップして見た目を保つ */
           ctx.beginPath(); ctx.rect(-d / 2, -d / 2, d, d); ctx.clip();
-          shDrawAdjImage(rec.img, iw, ih, shImgAdj("boss", e.imgIdx), 0, 0, d);
+          shDrawAdjImage(rec.img, iw, ih, shImgAdjFor("boss", e.imgIdx, iw, ih), 0, 0, d);
           ctx.restore();
           ctx.save();
           ctx.strokeStyle = "#fff3bf"; ctx.lineWidth = 2.5;
@@ -16127,12 +16163,12 @@ var shApi = (function(){
     }
     var kind = shImgAdjSel.kind, idx = shImgAdjSel.idx;
     var rec = kind === "boss" ? shEnsureTrueImg(idx) : shEnsureAllyImg(idx);
-    var adj = shImgAdj(kind, idx);
     var size = 168, cx = S / 2, cy = S / 2;
     if(rec && rec.ok && rec.img){
       var iw = rec.img.naturalWidth || rec.img.width || 0;
       var ih = rec.img.naturalHeight || rec.img.height || 0;
       if(iw > 0 && ih > 0){
+        var adj = shImgAdjFor(kind, idx, iw, ih);
         c2.save();
         if(kind === "boss"){
           c2.fillStyle = "#ffd93d"; c2.fillRect(cx - size / 2 - 5, cy - size / 2 - 5, size + 10, size + 10);
@@ -16171,12 +16207,24 @@ var shApi = (function(){
     var kb = $("sh-imgadj-kind-boss"), ka = $("sh-imgadj-kind-ally");
     if(kb) kb.classList.toggle("on", kind === "boss");
     if(ka) ka.classList.toggle("on", kind === "ally");
-    var a = shImgAdj(kind, shImgAdjSel.idx);
+    /* スライダー表示値も、写真の寸法が分かるなら v2 変換後の値に揃える
+       （未読込で寸法不明な間は保存値そのまま。読込後のプレビュー描画で
+       変換され、次に開いたときには変換後の値が表示される） */
+    var recR = kind === "boss" ? shEnsureTrueImg(shImgAdjSel.idx) : shEnsureAllyImg(shImgAdjSel.idx);
+    var iwR = recR && recR.img ? (recR.img.naturalWidth || recR.img.width || 0) : 0;
+    var ihR = recR && recR.img ? (recR.img.naturalHeight || recR.img.height || 0) : 0;
+    var a = (iwR > 0 && ihR > 0) ? shImgAdjFor(kind, shImgAdjSel.idx, iwR, ihR) : shImgAdj(kind, shImgAdjSel.idx);
     var ex = $("sh-imgadj-x"), ey = $("sh-imgadj-y"), ez = $("sh-imgadj-z");
     if(ex) ex.value = Math.round(a.x * 100);
     if(ey) ey.value = Math.round(a.y * 100);
     if(ez) ez.value = Math.round(a.z * 100);
     shImgAdjDrawPreview();
+    /* プレビュー描画の過程で v1→v2 変換が走った場合は、保存値（変換後）に
+       スライダー表示を合わせ直す */
+    var a2 = shImgAdj(kind, shImgAdjSel.idx);
+    if(ex) ex.value = Math.round(a2.x * 100);
+    if(ey) ey.value = Math.round(a2.y * 100);
+    if(ez) ez.value = Math.round(a2.z * 100);
   }
   function shImgAdjOnSlider(){
     var ex = $("sh-imgadj-x"), ey = $("sh-imgadj-y"), ez = $("sh-imgadj-z");
@@ -16321,6 +16369,7 @@ var shApi = (function(){
       bossPressure: shTrueBossPressure,
       debuffRows: shDebuffRows,
       imgAdj: shImgAdj,
+      imgAdjFor: shImgAdjFor,
       setImgAdj: shSetImgAdj,
       resetImgAdj: shResetImgAdj,
       imgDrawParams: shImgDrawParams,
