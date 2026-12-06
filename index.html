@@ -12839,8 +12839,11 @@ $("go-mines").addEventListener("click", function(){
    デバフ直後は「絶望の間」（約25秒）：弱いまま強化ボスと戦い、歯が立たない
    実感を持たせてから、味方キャラ（ally-assets.js の写真7枚からランダム）が
    3回に分けて登場し、1回ごとに復帰アイテムをまく。来るたびに体力は
-   全回復し、最大HPは援軍ごとに段階的に引き上げられる
-   （1回目10→2回目20→3回目40）。復帰の目標はデバフ前の状態ではなく
+   全回復する。復帰は全系統均等で、訪問ごとに特殊強化5系統が
+   3/9ずつ進む（1回目3/9・2回目6/9・3回目9/9。上限・レベル・
+   機数ともその段階まで充填され、ビットは Lv3→Lv6→Lv9、
+   最大HPはその段階の上限 19→29→40 まで）。復帰の目標は
+   デバフ前の状態ではなく
    全ステータスの絶対最高
    レベル（テストモードの最強ビルド相当）：真ボス到着時点の育ち具合に
    かかわらず、最後の援軍が終わる時点で全て最高レベルになる。
@@ -12850,11 +12853,10 @@ $("go-mines").addEventListener("click", function(){
    ないか…」→「だれかの あしおとが きこえる…！」）が段階的に流れ、復帰が
    進む節目では「ちからが みなぎってくる！」の声も出る。さくやの1回目の
    援軍では、応援「あきらめないで！」の後に自機の驚き「さくや！？」を
-   挟んで「アイテムだよ」の一言が続き、復帰内容は弾 Lv15 と
-   子機2機が優先される。各援軍でアイテムを受け取り終えてさくやが
-   退場する頃、自機が流れる吹き出しで「ありがとう」と言う
-   （戦闘は止まらない）。復帰の順番は弾の
-   最終レベル帯（レインボー到達点を含む）が一番最後になるよう調整してあり、
+   挟んで「アイテムだよ」の一言が続く。各援軍でアイテムを受け取り
+   終えてさくやが退場する頃、自機が流れる吹き出しで「ありがとう」と
+   言う（戦闘は止まらない）。復帰の順番は全系統が均等に
+   伸びていくよう調整してあり、
    最高レベルへ近づく割合に応じてボスの攻撃も段階的に苛烈さを取り戻し、
    最後の訪問で全て最高レベルになるとボスも本気に戻る。
    第3形態は戦闘中に段階的に苛烈化する。
@@ -13304,6 +13306,50 @@ var shApi = (function(){
      （旧スナップショットからの再開など）ではデバフ前の状態に
      フォールバックする */
   function shRecoveryTarget(){ return state.recoverTarget || state.preDebuff; }
+  /* さくやの援軍の段階目標：訪問ごとに特殊強化5系統が3/9ずつ進む
+     均等配分（実機フィードバック）。visit 回目の訪問が終わった時点で、
+     全系統が「選択を 3*visit 回適用して、その上限までアイテムで
+     充填した状態」になる：
+       1回目 3/9：弾・連射・威力 Lv25（上限25）、誘導 Lv15（上限15）、
+         シールド自動回復 Lv15（上限15）・最大HP19、子機7機・火力Lv2、
+         ビットLv3
+       2回目 6/9：弾・連射・威力 Lv40、誘導 Lv30、自動回復 Lv30・
+         最大HP29、子機10機・火力Lv4、ビットLv6
+       3回目 9/9：絶対最高レベル（shAbsoluteMaxBuild）
+     最大HPはその段階の防御強化の上限（hpCap）まで、磁石は
+     訪問割合に応じて Lv2→Lv3→Lv5 とする */
+  function shStagedBuild(visit){
+    visit = Math.max(1, Math.min(SH_ALLY_VISITS, visit || 1));
+    if(visit >= SH_ALLY_VISITS) return shAbsoluteMaxBuild();
+    var n = Math.round(SH_PICK_MAX * visit / SH_ALLY_VISITS); /* 3 / 6 */
+    var pl = shDefaultPlayer();
+    pl.picks = { limitBreak: n, missile: n, defense: n, drone: n, bit: n };
+    var mainCap = Math.min(SH_MAIN_CAP_ABS, SH_POWER_MAX + 5 * n);
+    pl.caps.power = mainCap; pl.caps.rapid = mainCap; pl.caps.damage = mainCap;
+    pl.power = mainCap; pl.rapid = mainCap; pl.damage = mainCap;
+    pl.magnet = Math.round(SH_MAGNET_MAX * visit / SH_ALLY_VISITS);
+    /* 子機の上限解放は選択1回目（7機）と4回目（10機） */
+    pl.caps.options = n >= 4 ? SH_OPTIONS_ABS : 7;
+    pl.options = pl.caps.options;
+    pl.missileCap = Math.min(SH_CAP_ABS, 5 * n); pl.missile = pl.missileCap;
+    pl.shieldRegenCap = Math.min(SH_CAP_ABS, 5 * n); pl.shieldRegen = pl.shieldRegenCap;
+    /* 子機火力は上限解放の2回を除いた選択回数分 */
+    pl.dronePower = n - (n >= 1 ? 1 : 0) - (n >= 4 ? 1 : 0);
+    pl.bit = n;
+    pl.hpCap = Math.min(SH_HP_CAP_ABS,
+      SH_HP_ITEM_MAX + Math.round((SH_HP_CAP_ABS - SH_HP_ITEM_MAX) * n / SH_PICK_MAX));
+    pl.maxHp = pl.hpCap; pl.hp = pl.maxHp;
+    pl.shield = pl.shieldMax;
+    return pl;
+  }
+  /* 現在の訪問で目指す段階目標。訪問が終わった後も次の訪問までは
+     その段階のままにして、余った復帰アイテムで先の段階まで
+     進んでしまわないようにする */
+  function shRecoveryStageTarget(){
+    var visit = state.recoverStageVisit ||
+      Math.min(SH_ALLY_VISITS, (state.allyVisits || 0) + 1);
+    return shStagedBuild(visit);
+  }
   function shDroneCount(){ return state.player.options; }
   /* 子機の配置。機数が増えても左右交互に少しずつ広がる編隊で自動生成する */
   function shDroneOffset(i){
@@ -13484,9 +13530,9 @@ var shApi = (function(){
          （自機の力が抜ける演出の逆＝奪った力を得る演出。発生と更新は
          shUpdateDrainFx / shUpdateDrainEndFx、描画は shDraw） */
       absorbParts: [],
-      /* さくやの援軍ごとに段階的に引き上げる最大HPの目標
-         （1回目10→2回目20→3回目40）。訪問中だけ有効 */
-      recoverHpGoal: 0,
+      /* さくやの援軍の現在の段階（訪問番号）。復帰アイテムは
+         この段階の目標（shStagedBuild）までしか戻さない */
+      recoverStageVisit: 0,
       /* ドレイン終了直後の衝撃の間（シェイク＆フラッシュが収まってから
          デバフパネルを出すための短い演出時間） */
       drainEndFx: null,
@@ -13514,8 +13560,6 @@ var shApi = (function(){
          戻してよい残りステップ数（訪問ごとの上限） */
       despairTimer: 0, despairMsgStage: 0, allyVisits: 0, allyNextTimer: 0,
       recoverTotalSteps: 0, recoverVisitStepsLeft: 0, recoverAutoT: 0,
-      /* さくやの1回目の援軍の間だけ true：弾 Lv15・子機2機を優先復帰させる */
-      recoveryPriority: false,
       darkTimer: 0,
       /* コンティニュー用：ウェーブ開始時点のスナップショット */
       waveSnapshot: null, continueOk: false,
@@ -13881,13 +13925,14 @@ var shApi = (function(){
     switch(type){
       case "recover": {
         /* 復帰アイテム（真なるボスのデバフ後に味方がばらまく専用）：
-           全ステータスの絶対最高レベルへ向けて、不足を複数ステップ
-           まとめて戻す（デバフ前の状態が目標ではない）。
-           ただし1回の訪問では その回の分（recoverVisitStepsLeft）までしか
+           その訪問の段階目標（全系統3/9ずつ）へ向けて、不足を
+           複数ステップまとめて戻す（デバフ前の状態が目標ではない）。
+           1回の訪問では その回の段階（recoverVisitStepsLeft）までしか
            戻らない。訪問の分を戻し切った後の余りはスコアに変換する */
         var steps = state.recoverStepsPerItem || 3, didR = 0;
         if(state.recovering) steps = Math.min(steps, Math.max(0, state.recoverVisitStepsLeft || 0));
-        for(var rs = 0; rs < steps; rs++){ if(shRecoveryStepOnce(pl, shRecoveryTarget())) didR++; else break; }
+        var recTgt = state.recovering ? shRecoveryStageTarget() : shRecoveryTarget();
+        for(var rs = 0; rs < steps; rs++){ if(shRecoveryStepOnce(pl, recTgt)) didR++; else break; }
         if(state.recovering) state.recoverVisitStepsLeft = Math.max(0, (state.recoverVisitStepsLeft || 0) - didR);
         /* この訪問の分が戻り切った節目で、プレイヤー側の手応えの声を出す
            （訪問ごとに1回だけ。戦闘は止めない） */
@@ -15737,11 +15782,12 @@ var shApi = (function(){
       if(state.allyNextTimer <= 0) shStartAllyVisit();
     }
     /* 安全弁：長引きすぎたら少しずつ自動で戻す（詰み防止） */
-    if(state.recoverTimer > 150 && shRecoveryTarget() && shRecoveryDeficit() > 0){
+    if(state.recovering && state.recoverTimer > 150 && shRecoveryTarget() && shRecoveryDeficit() > 0){
       state.recoverAutoT += dt;
       if(state.recoverAutoT >= 0.5){
         state.recoverAutoT = 0;
-        if(shRecoveryStepOnce(state.player, shRecoveryTarget())) shCheckRecoveryDone();
+        /* 安全弁でも現在の段階目標までしか戻さない（段階配分を崩さない） */
+        if(shRecoveryStepOnce(state.player, shRecoveryStageTarget())) shCheckRecoveryDone();
       }
     }
   }
@@ -15798,8 +15844,7 @@ var shApi = (function(){
     state.allyVisits = 0;
     state.allyNextTimer = 0;
     state.despairTimer = 0;
-    state.recoveryPriority = false;
-    state.recoverHpGoal = 0;
+    state.recoverStageVisit = 0;
     shAddParticles(keepX, keepY, "#7b2cbf", 60, 220);
     shAddParticles(keepX, keepY, "#111827", 40, 160);
     /* 暗転の中でもはっきり読めるよう、白に近い明るい紫＋濃い縁取り＋
@@ -15812,124 +15857,100 @@ var shApi = (function(){
     shRenderHud(true);
     return rows;
   }
-  /* さくやの1回目の援軍での優先復帰ステップ：弾を Lv15 まで
-     （上限が足りなければ上限から戻す）と、子機を 2機までを、
-     他のステータスより先に戻す。目標は絶対最高レベルなので、
-     到着時の育ち具合にかかわらず必ず Lv15／2機まで戻る。最初の援軍で
-     「火力が戻ってきた」実感を持たせるための指定（実機フィードバック。
-     当初は威力が対象だったが、弾の見た目の変化が分かりやすいため
-     弾に変更された）。
-     弾の最終レベル帯（レインボー到達点）は最後に復帰するルールとの
-     関係：目標は常に Lv55 なので最終帯は Lv50 から先で、優先復帰は
-     Lv15 で止まるため、最終帯が最後に残る順序は崩れない。
-     優先分が戻り切ったら false を返し、通常の順序に任せる */
-  function shRecoveryPriorityStep(pl, tgt){
-    if(!pl || !tgt) return false;
-    var powGoal = Math.min(15, tgt.power || 0, tgt.caps.power || 0);
-    if(pl.power < powGoal){
-      if((pl.caps.power || 0) < powGoal){ pl.caps.power++; return true; }
-      pl.power++;
-      return true;
-    }
-    var optGoal = Math.min(2, tgt.options || 0);
-    if(pl.options < optGoal){
-      if((pl.caps.options || 0) < optGoal){ pl.caps.options++; return true; }
-      pl.options++;
-      return true;
-    }
-    return false;
-  }
-  /* 優先復帰に必要なステップ数（訪問1回目の戻し量の目安に使う）。
-     クローン上でシミュレーションして数える */
-  function shRecoveryPriorityCount(pl, tgt){
-    if(!pl || !tgt) return 0;
-    var sim = JSON.parse(JSON.stringify(pl));
-    var n = 0;
-    while(n < 500 && shRecoveryPriorityStep(sim, tgt)) n++;
-    return n;
-  }
-  /* 援軍ごとの最大HPの段階引き上げ：1回目の援軍で最大HPを10まで、
-     2回目で20まで、3回目で最高の40まで増やす（実機フィードバック）。
-     通常の復帰順序では最大HPは最後の方まで戻らないので、訪問中は
-     その回の目標（state.recoverHpGoal）までを優先して戻す。
-     上限（hpCap）が足りなければ先に上限から戻す。最大HPが伸びる分は
-     hp も一緒に押し上げるので、訪問開始時の全回復が保たれる。
-     優先分は通常ステップの部分集合なので不足総量とは矛盾しない */
-  function shRecoveryHpGoalStep(pl, tgt){
-    var goal = Math.min(state.recoverHpGoal || 0, tgt.maxHp || 0);
-    if(!pl || !tgt || goal <= 0 || pl.maxHp >= goal) return false;
-    if(pl.hpCap < goal && pl.hpCap < tgt.hpCap){ pl.hpCap++; return true; }
-    pl.maxHp++;
-    pl.hp = Math.min(pl.maxHp, pl.hp + 1);
-    return true;
-  }
-  /* 最大HP目標までに必要なステップ数（訪問の戻し量の下限に使う） */
-  function shRecoveryHpGoalCount(pl, tgt){
-    if(!pl || !tgt) return 0;
-    var sim = JSON.parse(JSON.stringify(pl));
-    var n = 0;
-    while(n < 500 && shRecoveryHpGoalStep(sim, tgt)) n++;
-    return n;
-  }
-  /* 復帰の1ステップ：不足している成長を優先順に1つだけ戻す。
-     上限→レベル→最大HP→特殊強化の記録、の順で不足を埋める。
-     ただし弾（power）の最終レベル帯だけは例外で、一番最後に戻す：
-     レインボーに到達する瞬間が復帰のクライマックスになるように、
-     他のステータスが全て戻り切ってから弾の最後の数レベルが戻る。
-     さくやの1回目の援軍の間（state.recoveryPriority）は、弾 Lv15 と
-     子機2機の優先復帰（shRecoveryPriorityStep）が通常順序より先に来る。
-     目標（tgt）は絶対最高レベル（shRecoveryTarget）。
-     優先復帰は通常ステップの部分集合なので、不足ステップ数の総量
-     （shRecoveryDeficit の数え方）とは矛盾しない。 */
+  /* 復帰の1ステップ：目標（tgt）へ向けて、不足している成長を
+     1つだけ戻す。全系統が均等に伸びるよう、目標に対する到達割合が
+     一番低い項目から戻す（上限が足りないレベル項目は上限が
+     伸びるまで待つ）。目標は訪問ごとの段階目標（shStagedBuild）か、
+     不足総量の計算では絶対最高レベル（shRecoveryTarget）。
+     最大HPが伸びる分は hp も一緒に押し上げるので、訪問開始時の
+     全回復が保たれる。シールド残量は戻さない（従来どおり） */
   function shRecoveryStepOnce(pl, tgt){
     if(!pl || !tgt) return false;
-    if(state.recoveryPriority && shRecoveryPriorityStep(pl, tgt)) return true;
-    /* 援軍ごとの最大HP目標（10→20→40）も通常順序より先に戻す */
-    if(shRecoveryHpGoalStep(pl, tgt)) return true;
-    var keys = ["power", "rapid", "damage", "magnet", "options"], k, i;
-    /* 弾の最終レベル帯の開始位置（目標レベルの最後の約1/3、最大5レベル分）。
-       ここから先の弾レベルは通常の順番では戻さず、最後の最後に回す */
-    var pTailStart = Math.max(1, (tgt.power || 1) - Math.min(5, Math.floor((tgt.power || 1) / 3)));
-    if(pl.missileCap === 0 && tgt.missileCap > 0){
-      pl.missileCap = Math.min(5, tgt.missileCap);
-      pl.missile = Math.max(pl.missile, Math.min(1, tgt.missile));
-      return true;
+    if(!pl.picks) pl.picks = { limitBreak: 0, missile: 0, defense: 0, drone: 0, bit: 0 };
+    var tp = tgt.picks || pl.picks;
+    var fields = [
+      { cur: pl.bit || 0, goal: tgt.bit || 0,
+        up: function(){ pl.bit = (pl.bit || 0) + 1; } },
+      { cur: pl.dronePower, goal: tgt.dronePower,
+        up: function(){ pl.dronePower++; } },
+      { cur: pl.caps.options, goal: tgt.caps.options,
+        up: function(){ pl.caps.options++; } },
+      { cur: pl.options, goal: tgt.options,
+        can: pl.options < pl.caps.options,
+        up: function(){ pl.options++; } },
+      { cur: pl.missileCap, goal: tgt.missileCap,
+        up: function(){ pl.missileCap++; } },
+      { cur: pl.missile, goal: tgt.missile,
+        can: pl.missile < pl.missileCap,
+        up: function(){ pl.missile++; } },
+      { cur: pl.shieldRegenCap, goal: tgt.shieldRegenCap,
+        up: function(){ pl.shieldRegenCap++; } },
+      { cur: pl.shieldRegen, goal: tgt.shieldRegen,
+        can: pl.shieldRegen < pl.shieldRegenCap,
+        up: function(){ pl.shieldRegen++; } },
+      { cur: pl.hpCap, goal: tgt.hpCap,
+        up: function(){ pl.hpCap++; } },
+      { cur: pl.maxHp, goal: tgt.maxHp,
+        can: pl.maxHp < pl.hpCap,
+        up: function(){ pl.maxHp++; pl.hp = Math.min(pl.maxHp, pl.hp + 1); } },
+      { cur: pl.caps.power, goal: tgt.caps.power,
+        up: function(){ pl.caps.power++; } },
+      { cur: pl.power, goal: tgt.power,
+        can: pl.power < pl.caps.power,
+        up: function(){ pl.power++; } },
+      { cur: pl.caps.rapid, goal: tgt.caps.rapid,
+        up: function(){ pl.caps.rapid++; } },
+      { cur: pl.rapid, goal: tgt.rapid,
+        can: pl.rapid < pl.caps.rapid,
+        up: function(){ pl.rapid++; } },
+      { cur: pl.caps.damage, goal: tgt.caps.damage,
+        up: function(){ pl.caps.damage++; } },
+      { cur: pl.damage, goal: tgt.damage,
+        can: pl.damage < pl.caps.damage,
+        up: function(){ pl.damage++; } },
+      { cur: pl.magnet, goal: tgt.magnet,
+        can: pl.magnet < pl.caps.magnet,
+        up: function(){ pl.magnet++; } },
+      { cur: pl.picks.limitBreak, goal: tp.limitBreak,
+        up: function(){ pl.picks.limitBreak++; } },
+      { cur: pl.picks.missile, goal: tp.missile,
+        up: function(){ pl.picks.missile++; } },
+      { cur: pl.picks.defense, goal: tp.defense,
+        up: function(){ pl.picks.defense++; } },
+      { cur: pl.picks.drone, goal: tp.drone,
+        up: function(){ pl.picks.drone++; } },
+      { cur: pl.picks.bit || 0, goal: tp.bit || 0,
+        up: function(){ pl.picks.bit = (pl.picks.bit || 0) + 1; } }
+    ];
+    var best = null, bestRatio = Infinity;
+    for(var i = 0; i < fields.length; i++){
+      var f = fields[i];
+      if(f.goal <= 0 || f.cur >= f.goal) continue;
+      if(f.can === false) continue;
+      var ratio = f.cur / f.goal;
+      if(ratio < bestRatio){ bestRatio = ratio; best = f; }
     }
-    for(i = 0; i < keys.length; i++){ k = keys[i]; if(pl.caps[k] < tgt.caps[k]){ pl.caps[k]++; return true; } }
-    if(pl.missileCap < tgt.missileCap){ pl.missileCap++; return true; }
-    if(pl.shieldRegenCap < tgt.shieldRegenCap){ pl.shieldRegenCap++; return true; }
-    if(pl.hpCap < tgt.hpCap){ pl.hpCap++; return true; }
-    for(i = 0; i < keys.length; i++){ k = keys[i]; if(k === "power" && pl.power >= pTailStart) continue; if(pl[k] < Math.min(tgt[k], pl.caps[k])){ pl[k]++; return true; } }
-    if(pl.missile < Math.min(tgt.missile, pl.missileCap)){ pl.missile++; return true; }
-    if(pl.shieldRegen < Math.min(tgt.shieldRegen, pl.shieldRegenCap)){ pl.shieldRegen++; return true; }
-    if(pl.dronePower < tgt.dronePower){ pl.dronePower++; return true; }
-    if((pl.bit || 0) < (tgt.bit || 0)){ pl.bit = (pl.bit || 0) + 1; return true; }
-    if(pl.maxHp < tgt.maxHp){ pl.maxHp++; pl.hp = Math.min(pl.maxHp, pl.hp + 1); return true; }
-    if(pl.picks.limitBreak !== tgt.picks.limitBreak || pl.picks.missile !== tgt.picks.missile || pl.picks.defense !== tgt.picks.defense || pl.picks.drone !== tgt.picks.drone || (pl.picks.bit || 0) !== (tgt.picks.bit || 0)){
-      pl.picks = JSON.parse(JSON.stringify(tgt.picks));
-      return true;
-    }
-    /* 一番最後：弾の最終レベル帯（レインボー到達点を含む）を戻す。
-       ここに来るのは他の全ステータスが戻り切った後だけ */
-    if(pl.power < Math.min(tgt.power, pl.caps.power)){ pl.power++; return true; }
-    return false;
+    if(!best) return false;
+    best.up();
+    return true;
   }
-  /* 復帰目標（絶対最高レベル）との差分（復帰ステップ数）。
-     シミュレーションで正確に数える */
-  function shRecoveryDeficit(){
-    var tgt = shRecoveryTarget();
+  /* 目標（tgt）までの不足ステップ数。シミュレーションで正確に数える */
+  function shRecoveryDeficitTo(tgt){
     if(!tgt) return 0;
     var sim = JSON.parse(JSON.stringify(state.player));
     var n = 0;
     while(n < 3000 && shRecoveryStepOnce(sim, tgt)) n++;
     return n;
   }
+  /* 絶対最高レベルまでの不足（ボスの圧の段階・復帰完了判定に使う） */
+  function shRecoveryDeficit(){
+    return shRecoveryDeficitTo(shRecoveryTarget());
+  }
   function shCheckRecoveryDone(){
     if(!state.recovering || !shRecoveryTarget()) return;
     if(shRecoveryDeficit() > 0) return;
     state.recovering = false;
-    state.recoveryPriority = false;
-    state.recoverHpGoal = 0;
+    state.recoverStageVisit = 0;
     /* 復帰が完了したら絶望の間のコンティニュー分岐は終わり。
        以後のゲームオーバーは通常の（ウェーブ開始時点から）になる */
     state.despairResume = false;
@@ -15997,43 +16018,22 @@ var shApi = (function(){
   }
   /* 味方の訪問（全 SH_ALLY_VISITS 回）：写真を1枚選び、登場セリフの
      ダイアログ（タップで進む）を出してから、その回の分の復帰アイテムを
-     ばらまく。来るたびに体力は全回復する。1回の訪問では絶対最高レベル
-     までの不足の約1/3までしか戻らない（recoverVisitStepsLeft が上限）。
-     まき終えて回収され切ったら退場し、間隔を置いて次の訪問が来る。 */
+     ばらまく。来るたびに体力は全回復する。1回の訪問では、その回の
+     段階目標（全系統3/9ずつ。shStagedBuild）までしか戻らない
+     （recoverVisitStepsLeft が上限）。まき終えて回収され切ったら
+     退場し、間隔を置いて次の訪問が来る。 */
   function shStartAllyVisit(){
     var visit = state.allyVisits + 1;
-    /* 1回目の援軍は優先復帰（弾 Lv15・子機2機）を行う。不足計算の
-       シミュレーションと実際の戻しで順序が食い違わないよう、この訪問の
-       間は最初から優先モードにしておく */
-    if(visit === 1) state.recoveryPriority = true;
-    /* 最大HPは援軍ごとに段階的に引き上げる：1回目10・2回目20・
-       3回目40（最高）。不足計算より先に目標を立てて、シミュレーションと
-       実際の戻しの順序を一致させる */
-    state.recoverHpGoal = [10, 20, 40][Math.min(visit, SH_ALLY_VISITS) - 1];
-    var total = Math.max(0, state.recoverTotalSteps || 0);
-    var deficitNow = shRecoveryDeficit();
-    var steps;
-    if(visit >= SH_ALLY_VISITS){
-      steps = deficitNow; /* 最後の訪問で残りを全部返す */
-    } else {
-      var cumBefore = Math.ceil(total * (visit - 1) / SH_ALLY_VISITS);
-      var cumAfter = Math.ceil(total * visit / SH_ALLY_VISITS);
-      steps = Math.min(Math.max(0, cumAfter - cumBefore), deficitNow);
-    }
-    if(visit === 1){
-      /* 1回目の戻し量は、優先復帰（弾 Lv15・子機2機）に必要な分を
-         下回らないようにする（通常の1/3配分だけだと、育ち具合によっては
-         優先分を戻し切る前に訪問が終わってしまうため） */
-      var prioSteps = shRecoveryPriorityCount(state.player, shRecoveryTarget());
-      steps = Math.min(deficitNow, Math.max(steps, prioSteps));
-    }
-    /* その回の最大HP目標（10／20）まで戻し切れる量も下限として保証する */
-    var hpGoalSteps = shRecoveryHpGoalCount(state.player, shRecoveryTarget());
-    steps = Math.min(deficitNow, Math.max(steps, hpGoalSteps));
+    /* この訪問の段階目標を固定する（訪問後も次の訪問まではこの段階） */
+    state.recoverStageVisit = visit;
+    var steps = shRecoveryDeficitTo(shStagedBuild(visit));
+    /* アイテム1個あたりの効きは「1回の訪問で6〜10個ほど拾えば
+       その回の段階まで戻る」目安で、訪問ごとに決める */
+    if(steps > 0) state.recoverStepsPerItem = Math.max(2, Math.ceil(steps / 8));
     state.recoverVisitStepsLeft = steps;
     /* さくやが来るたびに体力は全回復する（3回とも）。この訪問の
-       復帰で最大HPが伸びる分も、最大HPステップが hp を一緒に
-       押し上げるので全回復のまま保たれる */
+       復帰で最大HPがその段階の上限まで伸びる分も、最大HPステップが
+       hp を一緒に押し上げるので全回復のまま保たれる */
     if(state.player.hp < state.player.maxHp){
       state.player.hp = state.player.maxHp;
       shAddFloater(state.player.x, state.player.y - 48, "❤️ たいりょく ぜんかいふく！", "#ff8fab");
@@ -16074,7 +16074,6 @@ var shApi = (function(){
   }
   function shStartAlly(){ shStartAllyVisit(); }
   function shOnAllyVisitEnd(a){
-    state.recoveryPriority = false; /* 優先復帰は1回目の援軍だけ */
     state.allyVisits = Math.max(state.allyVisits, a.visit || (state.allyVisits + 1));
     if(!state.recovering) return;
     if(state.allyVisits < SH_ALLY_VISITS && shRecoveryDeficit() > 0){
@@ -16505,7 +16504,7 @@ var shApi = (function(){
     state.bossSpeech = null; state.nandatoStage = 0; state.nandatoTimer = 0;
     state.dialog = null;
     state.drainFx = null; state.drainEndFx = null; state.trueEndFx = null; state.overFx = null; state.clearEndFx = null;
-    state.absorbParts = []; state.recoverHpGoal = 0; state.trueCelebShown = false; state.clearCelebShown = false; state.clearBonusPaid = false;
+    state.absorbParts = []; state.recoverStageVisit = 0; state.trueCelebShown = false; state.clearCelebShown = false; state.clearBonusPaid = false;
     shHideCelebration();
     state.shake = 0; state.flash = 0;
     shHideDebuffPanel();
@@ -16549,7 +16548,7 @@ var shApi = (function(){
     state.bossSpeech = null; state.nandatoStage = 0; state.nandatoTimer = 0;
     state.dialog = null;
     state.drainFx = null; state.drainEndFx = null; state.trueEndFx = null; state.overFx = null; state.clearEndFx = null;
-    state.absorbParts = []; state.recoverHpGoal = 0; state.trueCelebShown = false; state.clearCelebShown = false; state.clearBonusPaid = false;
+    state.absorbParts = []; state.recoverStageVisit = 0; state.trueCelebShown = false; state.clearCelebShown = false; state.clearBonusPaid = false;
     shHideCelebration();
     state.shake = 0; state.flash = 0;
     shHideDebuffPanel();
@@ -16822,7 +16821,7 @@ var shApi = (function(){
             state.player = JSON.parse(JSON.stringify(state.preDebuff));
             state.player.x = kept.x; state.player.y = kept.y; state.player.tx = kept.tx; state.player.ty = kept.ty;
             state.recovering = false;
-            state.recoveryPriority = false;
+            state.recoverStageVisit = 0;
             state.preDebuff = null;
             state.recoverTarget = null;
             state.ally = null;
@@ -18477,7 +18476,9 @@ var shApi = (function(){
       enemyBullets: function(){ return state.enemyBullets; },
       chooseEndless: shChooseEndless,
       finishRun: shFinishRun,
-      priorityCount: shRecoveryPriorityCount,
+      stagedBuild: shStagedBuild,
+      recoveryDeficitTo: shRecoveryDeficitTo,
+      recoveryStageTarget: shRecoveryStageTarget,
       fireHeld: shPlayerFireHeld,
       absoluteMaxBuild: shAbsoluteMaxBuild,
       recoveryTarget: shRecoveryTarget,
