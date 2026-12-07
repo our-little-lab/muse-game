@@ -13460,7 +13460,9 @@ var shApi = (function(){
      Lv5でビット直径の0.5個分、Lv9で1個分まで大きくなる
      （pulseAmp は全幅の半分）。直接当たった時のダメージは
      近づくリスクへの報酬として強め（Lv0で20、Lv9で223）。
-     ダメージは敵ごとに短いクールダウン（shUpdateCollisions 側）で入る */
+     ダメージは敵ごとに短いクールダウン（cd、shUpdateCollisions 側）で
+     入り、クールダウンはレベルで短くなる（Lv0で0.22秒、Lv9で0.10秒）。
+     裏側の設定なので説明文には書かない */
   function shBitSpec(lv){
     lv = shClamp(Math.floor(lv || 0), 0, SH_BIT_MAX);
     var counts = [1, 1, 2, 2, 3, 3, 4, 4, 5, 6];
@@ -13472,7 +13474,8 @@ var shApi = (function(){
       pulseAmp: lv >= 5 ? r * (0.5 + (lv - 5) * 0.125) : 0,
       r: r,
       rot: lv <= 0 ? 2.05 : 2.3 + lv * 0.24,
-      damage: Math.round(20 + lv * 22.5)
+      damage: Math.round(20 + lv * 22.5),
+      cd: 0.22 - lv * (0.12 / 9)
     };
   }
   function shBitOwned(pl){
@@ -17668,11 +17671,11 @@ var shApi = (function(){
         var be = state.enemies[ei];
         if(be.dead || be.type === "armor") continue;
         if(be.entering || be.fakeDown || be.reviveTimer > 0 || (be.holdTimer || 0) > 0) continue;
-        if((be.bitCd || 0) > state.time) continue;
+        if((be.bitCd || 0) > state.time + 1e-9) continue;
         for(var bk = 0; bk < bitPos.length; bk++){
           var brr2 = bitPos[bk].r + be.r;
           if(shDist2(be.x, be.y, bitPos[bk].x, bitPos[bk].y) < brr2 * brr2){
-            be.bitCd = state.time + 0.22;
+            be.bitCd = state.time + bitSpec.cd;
             be.hp -= bitSpec.damage;
             if(be.type === "boss") shCoopAddBossDamage(bitSpec.damage);
             shAddParticles(bitPos[bk].x, bitPos[bk].y, "#a5f3fc", 4, 100);
