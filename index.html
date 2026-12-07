@@ -515,12 +515,21 @@
   .sh-hud .sh-hud-r{text-align:right;}
   .sh-hud .sh-hud-c{text-align:center; color:#17457e;}
   .sh-status{
-    display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:8px;
+    position:relative;
+    display:flex; flex-wrap:wrap; gap:5px; justify-content:center; margin-bottom:8px;
     font-size:13px; font-weight:800;
   }
-  .sh-chip{background:#eef6ff; border:2px solid #bfd9ff; border-radius:999px; padding:4px 9px;}
-  .sh-chip.hp{background:#fff1f2; border-color:#fecdd3;}
-  .sh-chip.shield{background:#ecfeff; border-color:#a5f3fc;}
+  .sh-chip{background:#eef6ff; border:2px solid #bfd9ff; border-radius:999px; padding:3px 8px;
+    cursor:help; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+    touch-action:manipulation; white-space:nowrap;}
+  .sh-chip.sys{background:#fdf4ff; border-color:#f0abfc;}
+  /* アイコンチップの長押し／ホバーで出る説明の吹き出し */
+  .sh-tip{
+    position:absolute; z-index:6; max-width:min(300px, calc(100% - 8px));
+    background:rgba(10,25,54,.96); color:#fff8dc; border:2px solid rgba(255,255,255,.4);
+    border-radius:14px; padding:8px 12px; font-size:13px; font-weight:700; line-height:1.45;
+    box-shadow:0 8px 20px rgba(0,0,0,.35); pointer-events:none; text-align:left;
+  }
   .sh-field{
     position:relative; border-radius:20px; overflow:hidden; line-height:0;
     background:#07142e; box-shadow:0 10px 0 rgba(0,0,0,.15), inset 0 0 0 4px rgba(255,255,255,.18);
@@ -569,7 +578,6 @@
     border-radius:999px; padding:5px 16px; margin:2px 0 8px;
   }
   .sh-overlay.sh-top{z-index:9;}
-  .sh-chip.special{background:#fdf4ff; border-color:#f0abfc;}
   .sh-chip.flash{animation:shChipFlash 1.3s ease;}
   /* ドレイン（力を吸い取られる演出）中に「いま下がっている最中」の
      ステータス表示だけを赤文字・太字で目立たせる。下がった瞬間が
@@ -1762,12 +1770,17 @@
         <span class="sh-hud-c" id="sh-wave">WAVE 1</span>
         <span class="sh-hud-r" id="sh-best">ベスト 0</span>
       </div>
-      <div class="sh-status">
-        <span class="sh-chip hp" id="sh-hp">❤️ × 5 / 5</span>
-        <span class="sh-chip shield" id="sh-shield">🛡️ シールド 0</span>
-        <span class="sh-chip" id="sh-power">弾 Lv1・連射 Lv1・威力 Lv1</span>
-        <span class="sh-chip" id="sh-support">子機 1機・威力1・磁石 Lv0</span>
-        <span class="sh-chip special" id="sh-special" style="display:none;">特殊強化</span>
+      <div class="sh-status" id="sh-status">
+        <span class="sh-chip" id="sh-chip-power" data-tip="✦ 弾：一度に 出る弾の 数だよ。アイテムで 上がるよ。">✦ <span class="sh-val" id="sh-val-power">1/10</span></span>
+        <span class="sh-chip" id="sh-chip-rapid" data-tip="≫ 連射：弾を 撃つ速さだよ。アイテムで 上がるよ。">≫ <span class="sh-val" id="sh-val-rapid">1/10</span></span>
+        <span class="sh-chip" id="sh-chip-damage" data-tip="🔥 威力：弾1発の ダメージだよ。アイテムで 上がるよ。">🔥 <span class="sh-val" id="sh-val-damage">1/10</span></span>
+        <span class="sh-chip" id="sh-chip-magnet" data-tip="🧲 磁石：近くの アイテムを 引き寄せる力だよ。">🧲 <span class="sh-val" id="sh-val-magnet">0/5</span></span>
+        <span class="sh-chip sys" id="sh-chip-limitBreak" data-tip="💪 限界突破：特殊強化。弾・連射・威力の 上限が +5 されるよ（最大Lv55）。">💪 <span class="sh-val" id="sh-val-limitBreak">0/9</span></span>
+        <span class="sh-chip sys" id="sh-chip-missile" data-tip="🚀 誘導ミサイル：特殊強化。敵を 追いかけるミサイルが 強くなるよ。WAVE 3で 付くよ。">🚀 <span class="sh-val" id="sh-val-missile">0/9</span></span>
+        <span class="sh-chip sys" id="sh-chip-defense" data-tip="🛡️ 防御強化：特殊強化。シールド自動回復と 最大ハートの 上限が 上がるよ。">🛡️ <span class="sh-val" id="sh-val-defense">0/9</span></span>
+        <span class="sh-chip sys" id="sh-chip-drone" data-tip="🛩️ 子機：特殊強化。選ぶたびに 機数と 威力が 1ずつ増えるよ。WAVE 2で 付くよ。">🛩️ <span class="sh-val" id="sh-val-drone">0/9</span></span>
+        <span class="sh-chip sys" id="sh-chip-bit" data-tip="🛰️ ビット：特殊強化。自機の周りを 回って 敵と 敵の弾を 消すよ。WAVE 4で 付くよ。">🛰️ <span class="sh-val" id="sh-val-bit">0/9</span></span>
+        <div class="sh-tip sh-hidden" id="sh-tip"></div>
       </div>
 
       <div class="sh-field">
@@ -1957,10 +1970,11 @@
           <li>弾・連射・威力は まず Lv10まで、磁石は Lv5まで、最大ハートは 8まで アイテムで 強くなるよ。レベルが 高いほど 上がりにくくなるよ。最初は 自機だけだよ。WAVE 2で 子機、WAVE 3で 誘導ミサイル、WAVE 4で ビットが 自動で 仲間になるよ。</li>
           <li>磁石アイテムでは、近くの アイテムが 引き寄せられるよ。子機・🚀 誘導ミサイル・🛰️ ビットは アイテムでは 出ず、WAVE 2・3・4で 自動で 付くよ（特殊強化0/9のまま）。その後は 特殊強化で 強くできるよ。子機は 選ぶたびに 機数と 威力が 増え、誘導ミサイルと ビットは Lv1から Lv9まで 上がるよ。</li>
           <li>🎁 WAVE 5から、ボスを たおすたびに 特殊強化が えらべるよ。WAVE 30からは 2つ、WAVE 50からは 3つ、WAVE 80からは 4つ えらべて、同じ系統を 重ねて えらんでも OKだよ。系統は5つで、どれも 9回まで 強くできるよ（カードの「3/9」は 今の進み具合だよ）。限界突破（弾・連射・威力の上限+5、最大Lv55）、誘導ミサイル（選ぶたびに Lvが上がるよ）、防御強化（シールド自動回復・最大ハートの上限アップ）、子機（選ぶたびに 機数と威力が 1ずつ増えて、9回で 10機・威力10になるよ）、ビット（自機の周りを 回って 敵と 敵の弾を 消してくれるよ。直接 当てると 大ダメージだよ。Lv5からは 軌道が 伸び縮みして、Lv9では 伸縮が 一番 大きくなるよ）。上限が 伸びたら アイテムで また 育て直せるよ。9回まで 強くした系統は 灰色に なって えらべなくなるよ。全部 最大になったら「✨ ぜんぶ さいきょう！」だよ。</li>
+          <li>画面の 上の アイコンは 今の 強さだよ（✦弾・≫連射・🔥威力・🧲磁石と、特殊強化5系統）。アイコンを 長押しすると 説明が 出るよ。ハートと シールドは ゲーム画面の 左下に 出ているよ。</li>
           <li>弾の レベルが 上がると、弾の 色や 太さも 少しずつ 派手になるよ。いちばん上（Lv55）まで 上がると 虹色に なるよ。敵は こちらの 強さに 合わせて 強く・多くなるよ。序盤は サクサク、後半は 歯ごたえが あるよ。</li>
           <li>🛡️ 銀色の 六角形「アーマー」には 弾も ミサイルも ビットも 効かないよ。でも 自機で 直接 ぶつかれば たおせて、こちらは ダメージを 受けないよ。思いきって 体当たりだ！WAVE40ごろからは、大きくて 色の違う 硬いアーマー（体当たり2〜3回）も たまに 出るよ。</li>
           <li>🧩 WAVE6ごろからは、敵が 陣形を 組んで 出てくるウェーブも あるよ。アーマーの壁、大群、同心円、円形アーマー、文字の形など いろいろ。進むほど 陣形の 数も 増えていくよ（大群は 後半100機くらい！）。陣形は ゆっくり 降りてくるから、倒しきれなくても 画面の下へ 抜けていくよ。</li>
-          <li>⚡ ボスは 登場して 定位置に 着くまで バリアで 無敵だよ。たまに 光って ワープしたり（WAVE10ごろ〜）、点滅しながら チャージして 太いビームを 撃ってくるよ。ビームは 赤い予告ラインが 出ている間に ラインの外へ 逃げれば 当たらないよ。ビットでも 消せないから 気をつけてね。中盤からは ビームの 2連射（WAVE30ごろ〜）や 2方向・3方向（WAVE40・60ごろ〜）も あるよ。さらに WAVE25ごろからは、ボスが 画面の 横を 伝って 下まで 回り込んでくることも あるよ。下に いる間は 弾が 届きにくいから、ビットや 誘導ミサイルで 攻撃しよう。ボスを たおすと 爆発の 余韻の あとに 特殊強化が えらべるよ。</li>
+          <li>⚡ ボスは 登場して 定位置に 着くまで バリアで 無敵だよ。たまに 光って ワープしたり（WAVE10ごろ〜）、点滅しながら チャージして 太いビームを 撃ってくるよ。ビームは 赤い予告ラインが 出ている間に ラインの外へ 逃げれば 当たらないよ。ビットでも 消せないから 気をつけてね。中盤からは ビームの 2連射（WAVE30ごろ〜）や 2方向・3方向（WAVE40・60ごろ〜）も あるよ。後半（WAVE50ごろ〜）は、撃っている間に ビームが ゆっくり 向きを 変えて 追ってくることも あるよ。さらに WAVE25ごろからは、ボスが 画面の 横を 伝って 下まで 回り込んでくることも あるよ。下に いる間は 弾が 届きにくいから、ビットや 誘導ミサイルで 攻撃しよう。ボスを たおすと 爆発の 余韻の あとに 特殊強化が えらべるよ。</li>
           <li>🟡 黄色い強敵（丸い砲台と 五角形）には 色違いの 上位種が いるよ。オレンジ（WAVE10ごろ〜）→ 赤（WAVE20ごろ〜）→ 紫・黒（WAVE30〜）の順に 強くなって、少しずつ 出てくるよ。色が 濃いほど 硬くて 弾も 強いけど、倒すと スコアも アイテムも 多めだよ。</li>
         </ul>
         <h4>👥 協力プレイ（並走）</h4>
@@ -12892,7 +12906,76 @@ var shApi = (function(){
   var ctx = canvas.getContext("2d");
   var screenEl = $("scr-shooter");
   var scoreEl = $("sh-score"), bestEl = $("sh-best"), waveEl = $("sh-wave");
-  var hpEl = $("sh-hp"), shieldEl = $("sh-shield"), powerEl = $("sh-power"), supportEl = $("sh-support"), specialEl = $("sh-special");
+  /* 上部ステータスはアイコン＋数値のチップ9個（✦弾・≫連射・🔥威力・
+     🧲磁石＋特殊強化5系統）。ハート・シールドは画面内左下表示に
+     一本化したので上部には出さない。チップは静的DOMで、数値だけ
+     書き換える（長押し説明の吹き出しを再描画で壊さないため） */
+  var statusEl = $("sh-status"), tipEl = $("sh-tip");
+  var SH_CHIP_KEYS = ["power", "rapid", "damage", "magnet",
+                      "limitBreak", "missile", "defense", "drone", "bit"];
+  var chipEls = {}, valEls = {};
+  SH_CHIP_KEYS.forEach(function(k){
+    chipEls[k] = $("sh-chip-" + k);
+    valEls[k] = $("sh-val-" + k);
+  });
+  /* アイコンチップの説明：長押し（450ms）で吹き出しを出し、次に
+     どこかをタップするまで残す。マウス環境ではホバーでも出る */
+  var shTipTimer = null, shTipChip = null;
+  function shShowStatTip(chip){
+    if(!tipEl || !chip) return;
+    shTipChip = chip;
+    tipEl.textContent = chip.getAttribute("data-tip") || "";
+    tipEl.classList.remove("sh-hidden");
+    var cw = statusEl ? (statusEl.offsetWidth || 0) : 0;
+    var tw = Math.min(300, Math.max(140, cw - 8));
+    var left = (chip.offsetLeft || 0) + (chip.offsetWidth || 0) / 2 - tw / 2;
+    left = Math.max(4, Math.min(left, Math.max(4, cw - tw - 4)));
+    tipEl.style.left = left + "px";
+    tipEl.style.top = ((chip.offsetTop || 0) + (chip.offsetHeight || 0) + 6) + "px";
+    tipEl.style.width = tw + "px";
+  }
+  function shHideStatTip(){
+    shTipChip = null;
+    if(tipEl) tipEl.classList.add("sh-hidden");
+  }
+  function shChipFromEvent(e){
+    var t = e && e.target;
+    while(t && t !== statusEl){
+      if(t.classList && t.classList.contains("sh-chip")) return t;
+      t = t.parentNode;
+    }
+    return null;
+  }
+  if(statusEl && statusEl.addEventListener){
+    statusEl.addEventListener("pointerdown", function(e){
+      var chip = shChipFromEvent(e);
+      if(!chip) return;
+      if(shTipTimer) clearTimeout(shTipTimer);
+      shTipTimer = setTimeout(function(){ shTipTimer = null; shShowStatTip(chip); }, 450);
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function(ev){
+      statusEl.addEventListener(ev, function(){
+        if(shTipTimer){ clearTimeout(shTipTimer); shTipTimer = null; }
+      });
+    });
+    var canHover = typeof window !== "undefined" && window.matchMedia &&
+                   window.matchMedia("(hover: hover)").matches;
+    if(canHover){
+      statusEl.addEventListener("mouseover", function(e){
+        var chip = shChipFromEvent(e);
+        if(chip) shShowStatTip(chip);
+      });
+      statusEl.addEventListener("mouseout", function(e){
+        if(shChipFromEvent(e)) shHideStatTip();
+      });
+    }
+    statusEl.addEventListener("contextmenu", function(e){
+      if(e.preventDefault) e.preventDefault();
+    });
+    document.addEventListener("pointerdown", function(e){
+      if(shTipChip && !shChipFromEvent(e)) shHideStatTip();
+    });
+  }
   var msgEl = $("sh-msg");
   var startOverlay = $("sh-start-overlay"), pauseOverlay = $("sh-pause-overlay"), overOverlay = $("sh-over-overlay");
   var choiceOverlay = $("sh-choice-overlay"), clearOverlay = $("sh-clear-overlay"), confirmOverlay = $("sh-confirm-overlay");
@@ -14404,11 +14487,10 @@ var shApi = (function(){
      表示データは state.lastUpgrade に残す（検証用）。 */
   var shUpTimer = null;
   function shChipForType(type){
-    if(type === "power" || type === "rapid" || type === "damage") return powerEl;
-    if(type === "shield" || type === "regen") return shieldEl;
-    if(type === "life") return hpEl;
-    if(type === "special" || type === "missile" || type === "bit") return specialEl;
-    return supportEl;
+    if(chipEls[type]) return chipEls[type];
+    if(type === "shield" || type === "regen" || type === "life") return chipEls.defense;
+    if(type === "special") return chipEls.limitBreak;
+    return chipEls.drone;
   }
   function shShowUpgrade(info){
     state.lastUpgrade = info;
@@ -14748,7 +14830,7 @@ var shApi = (function(){
     var ch = choices[idx];
     ch.apply();
     state.pendingChoiceCount = Math.max(0, (state.pendingChoiceCount || 1) - 1);
-    shShowUpgrade({ type: "special", label: "特殊強化", from: null, to: null, capped: false, bonus: 0, banner: "🎁 特殊強化！ " + ch.title, short: ch.title });
+    shShowUpgrade({ type: ch.id, label: "特殊強化", from: null, to: null, capped: false, bonus: 0, banner: "🎁 特殊強化！ " + ch.title, short: ch.title });
     if(typeof gsSfx === "function") gsSfx("powerup");
     if(state.pendingChoiceCount > 0){
       /* まだ選べる：上限状態を再評価して同じモーダルで選び直す
@@ -15841,7 +15923,9 @@ var shApi = (function(){
     var side = e.x < W / 2 ? -1 : 1;
     var sideX = side < 0 ? 56 : W - 56;
     var oppX = side < 0 ? W - 56 : 56;
-    var bottomY = H - 118;
+    /* 自機の活動域に食い込むくらい下まで来る（ボスの半径50でも
+       画面外に出ない高さ）。下にいる間はビット攻撃が主な手段になる */
+    var bottomY = H - 66;
     e.dive = { side: side, wp: 0,
                speed: 152 + Math.min(42, Math.max(0, state.wave - SH_BOSS_DIVE_MIN_WAVE) * 0.8),
                points: [[sideX, e.targetY], [sideX, bottomY], [oppX, bottomY],
@@ -15869,10 +15953,16 @@ var shApi = (function(){
     /* 狙いはチャージ開始時点の自機位置で固定する（予告ラインを
        見て逃げれば当たらない、子どもでも避けられる猶予）。
        2連射（WAVE30以降の通常ボス）の2発目はチャージを短くする */
+    /* 後半（WAVE50以降）の通常ボスは、発射中にビームの向きが
+       ゆっくり自機を追うことがある（警告線は発射開始時点の方向）。
+       回転速度はウェーブで段階的に 15→25度/秒。真ボスは対象外 */
+    var trackDeg = (!e.trueBoss && state.wave >= 50 && Math.random() < 0.7)
+      ? 15 + Math.min(10, (state.wave - 50) * 0.25) : 0;
     e.beam = { stage: "charge", t: 0,
                charge: chain ? Math.max(0.85, spec.charge * 0.65) : spec.charge,
                fire: spec.fire, halfW: spec.halfW, interval: spec.interval,
                angles: shBossBeamAngles(e),
+               track: trackDeg * Math.PI / 180,
                shotsLeft: (!chain && !e.trueBoss && state.wave >= 30 && Math.random() < 0.6) ? 1 : 0 };
     e.beam.angle = e.beam.angles[Math.floor(e.beam.angles.length / 2)];
     if(typeof gsSfx === "function") gsSfx("foul");
@@ -15928,6 +16018,20 @@ var shApi = (function(){
           if(typeof gsSfx === "function") gsSfx("boom");
         }
       } else {
+        /* 追尾ビーム（WAVE50以降）：発射中に中央方向が自機をゆっくり
+           追い、複数方向でも扇の形を保ったまま全体が回る */
+        if(bm.track > 0 && bm.angles.length){
+          var midA = bm.angles[Math.floor(bm.angles.length / 2)];
+          var wantA = Math.atan2(pl.y - e.y, pl.x - e.x);
+          var diffA = wantA - midA;
+          while(diffA > Math.PI) diffA -= Math.PI * 2;
+          while(diffA < -Math.PI) diffA += Math.PI * 2;
+          var stepA = Math.max(-bm.track * dt, Math.min(bm.track * dt, diffA));
+          if(stepA !== 0){
+            for(var tai = 0; tai < bm.angles.length; tai++) bm.angles[tai] += stepA;
+            bm.angle += stepA;
+          }
+        }
         /* 発射中：自機の核がライン内に入ったら通常の被弾処理。
            ビームは弾ではないのでビットではかき消せない。
            複数方向の場合は方向ごとに判定する */
@@ -16267,7 +16371,7 @@ var shApi = (function(){
      段階的に削られていく（shBuildDrainSteps の予定表どおり）：
      バリアが剥がれる→子機が1機ずつ消える→各レベルが急速に下がる→
      最大ハートと上限が縮む。HUDのチップも連動して下がっていくうえ、
-     下がった直後の項目は赤文字・太字で目立たせる（shStatSpan 参照）ので、
+     下がった直後の項目は赤文字・太字で目立たせる（shRenderHud 参照）ので、
      「弱体化していく様子」が目で追える。自機は点滅しながら少しずつ
      縮む（shDrawPlayer 参照）。対になるボス側では、同じタイミングで
      「デバフの逆」の演出を行う：虹色の光の粒子がボスへ吸い込まれ、
@@ -16372,7 +16476,7 @@ var shApi = (function(){
   /* 弱体化ステップを1つ適用する（見た目だけでなく数値も実際に下げる）。
      適用した瞬間に、そのステータスが「いま下がった」ことを HUD で
      目立たせるため、変化した項目と演出時刻を drainHitAt に記録する
-     （shRenderHud の shStatSpan が赤・太字の判定に使う） */
+     （shRenderHud が赤・太字の判定に使う） */
   function shApplyDrainStep(st){
     var pl = state.player;
     var hitKeys = st.kind === "shield" ? ["shield"]
@@ -18195,53 +18299,58 @@ var shApi = (function(){
       if(state.pendingChoice && !state.clearEndFx && !state.bossEndFx){ shOpenChoice(); return; }
     }
   }
-  /* HUDチップの項目を span で包む。ドレイン演出中にその項目が下がった
-     直後（SH_DRAIN_HOT_SEC 以内）だけ .sh-dn（赤・太字）を付け、
-     下がった瞬間が目で追えるようにする。変化していない項目・
-     通常プレイ中はクラスなしの通常表示 */
-  function shStatSpan(key, text){
-    var hot = false;
-    var fx = state.drainFx;
-    if(fx && state.drainHitAt){
-      var hit = state.drainHitAt[key];
-      if(typeof hit === "number" && fx.t - hit < SH_DRAIN_HOT_SEC) hot = true;
-    }
-    return "<span data-stat=\"" + key + "\"" + (hot ? " class=\"sh-dn\"" : "") + ">" + text + "</span>";
-  }
   function shRenderHud(force){
     scoreEl.textContent = "スコア " + fmtFull(state.score);
     bestEl.textContent = "ベスト " + fmtFull(Math.max(shBest(), state.score));
     waveEl.textContent = (state.endless ? "WAVE " + state.wave + " / " + TRUE_WAVE : "WAVE " + state.wave + " / " + FINAL_WAVE) + (state.bossMode ? " 👑ボス挑戦中" : (state.testMode ? " 🧪テスト中" : ""));
     var pl = state.player;
-    /* HPは数値表示（❤️ × 現在値 / 最大値）。最大HPが伸びてもハートを並べない。
-       各項目は shStatSpan で包み、ドレイン中に下がった直後の項目だけ
-       赤・太字（.sh-dn）で目立たせる */
-    hpEl.innerHTML = "❤️ × " + shStatSpan("hp", "" + Math.max(0, pl.hp)) + " / " + shStatSpan("maxHp", "" + pl.maxHp);
-    /* 自動回復はドレインで 0 になる瞬間も見せたいので、演出中は
-       デバフ前に持っていた場合だけ Lv0 の項目を残す */
-    var regenShow = pl.shieldRegen > 0 || (!!state.drainFx && !!state.preDebuff && state.preDebuff.shieldRegen > 0);
-    shieldEl.innerHTML = "🛡️ × " + shStatSpan("shield", "" + pl.shield) + " / " + pl.shieldMax + (regenShow ? " ・ " + shStatSpan("shieldRegen", "🔄自動回復 Lv" + pl.shieldRegen + "/" + pl.shieldRegenCap) : "");
-    powerEl.innerHTML = shStatSpan("power", "弾 Lv" + pl.power + "/" + pl.caps.power) + "・" + shStatSpan("rapid", "連射 Lv" + pl.rapid + "/" + pl.caps.rapid) + "・" + shStatSpan("damage", "威力 Lv" + pl.damage + "/" + pl.caps.damage);
-    /* 子機はWAVE2で付くまでは「なし」。ドレインで消える瞬間が見えるよう、
-       演出中だけデバフ前の所持を 0機・威力0 表示で残す */
-    var droneShow = shDroneOwned(pl) ||
-      (!!state.drainFx && !!state.preDebuff && shDroneOwned(state.preDebuff));
-    supportEl.innerHTML = (droneShow
-      ? "子機 " + shStatSpan("options", shDroneCount() + "機") + "・" +
-        shStatSpan("dronePower", "威力" + (pl.dronePower || 0))
-      : "子機 なし") + "・" +
-      shStatSpan("magnet", "磁石 Lv" + pl.magnet + "/" + pl.caps.magnet);
-    if(specialEl){
-      var parts = [];
-      if(pl.picks.limitBreak > 0) parts.push("💪限界突破 " + pl.picks.limitBreak + "/" + SH_PICK_MAX);
-      /* 誘導・ビットも、ドレインで消える瞬間が見えるよう
-         演出中だけデバフ前の所持を Lv0 表示で残す。
-         子機の機数・威力は support チップ側に常時表示する */
-      if(shMissileOwned(pl) || (!!state.drainFx && !!state.preDebuff && shMissileOwned(state.preDebuff))) parts.push(shStatSpan("missile", "🚀誘導 Lv" + (pl.missile || 0) + "/" + SH_PICK_MAX));
-      if(shBitOwned(pl) || (!!state.drainFx && !!state.preDebuff && shBitOwned(state.preDebuff))) parts.push(shStatSpan("bit", "🛰️ビット Lv" + (pl.bit || 0) + "/" + SH_BIT_MAX));
-      if(parts.length){ specialEl.style.display = ""; specialEl.innerHTML = "特殊：" + parts.join("・"); }
-      else specialEl.style.display = "none";
+    /* アイコンチップの数値を更新する。特殊強化5系統は「進み具合/9」。
+       ドレイン演出中は picks ではなく実際の状態から導いた値にし、
+       下がっていく様子が見えるようにする（通常時は picks と一致）。
+       下がった直後の項目は .sh-dn（赤・太字）で目立たせる */
+    function setChip(key, text, hotKeys){
+      var v = valEls[key];
+      if(!v) return;
+      if(v.textContent !== text) v.textContent = text;
+      var hot = false, fx = state.drainFx;
+      if(fx && state.drainHitAt){
+        for(var hi = 0; hi < hotKeys.length; hi++){
+          var hit = state.drainHitAt[hotKeys[hi]];
+          if(typeof hit === "number" && fx.t - hit < SH_DRAIN_HOT_SEC) hot = true;
+        }
+      }
+      if(v.classList) v.classList.toggle("sh-dn", hot);
     }
+    setChip("power", pl.power + "/" + pl.caps.power, ["power"]);
+    setChip("rapid", pl.rapid + "/" + pl.caps.rapid, ["rapid"]);
+    setChip("damage", pl.damage + "/" + pl.caps.damage, ["damage"]);
+    setChip("magnet", pl.magnet + "/" + pl.caps.magnet, ["magnet"]);
+    var lbNow = Math.max(0, Math.min(SH_PICK_MAX, Math.round((pl.caps.power - 10) / 5)));
+    setChip("limitBreak", lbNow + "/" + SH_PICK_MAX, ["power", "rapid", "damage"]);
+    setChip("missile", (pl.missile || 0) + "/" + SH_PICK_MAX, ["missile"]);
+    setChip("defense", ((pl.picks && pl.picks.defense) || 0) + "/" + SH_PICK_MAX,
+            ["shield", "shieldRegen", "maxHp"]);
+    var droneNow = shDroneOwned(pl) ? Math.max(0, shDroneCount() - 1) : 0;
+    setChip("drone", droneNow + "/" + SH_PICK_MAX, ["options", "dronePower"]);
+    setChip("bit", (pl.bit || 0) + "/" + SH_BIT_MAX, ["bit"]);
+    /* 長押し説明（data-tip）に現在の詳細を反映する */
+    if(chipEls.defense) chipEls.defense.setAttribute("data-tip",
+      "🛡️ 防御強化：特殊強化。シールド自動回復と 最大ハートの 上限が 上がるよ。" +
+      "（いま：自動回復 Lv" + (pl.shieldRegen || 0) + "/" + (pl.shieldRegenCap || 0) +
+      "・最大ハート上限 " + (pl.hpCap || 0) + "）");
+    if(chipEls.drone) chipEls.drone.setAttribute("data-tip",
+      shDroneOwned(pl)
+        ? "🛩️ 子機：特殊強化。いま " + shDroneCount() + "機・威力" + (pl.dronePower || 0) +
+          "。選ぶたびに 機数と 威力が 1ずつ増えるよ（9回で 10機・威力10）。"
+        : "🛩️ 子機：特殊強化。WAVE 2で 付くよ。選ぶたびに 機数と 威力が 1ずつ増えるよ。");
+    if(chipEls.missile) chipEls.missile.setAttribute("data-tip",
+      shMissileOwned(pl)
+        ? "🚀 誘導ミサイル：特殊強化。いま Lv" + (pl.missile || 0) + "。敵を 追いかけるミサイルが 強くなるよ。"
+        : "🚀 誘導ミサイル：特殊強化。WAVE 3で 付くよ。敵を 追いかけるミサイルだよ。");
+    if(chipEls.bit) chipEls.bit.setAttribute("data-tip",
+      shBitOwned(pl)
+        ? "🛰️ ビット：特殊強化。いま Lv" + (pl.bit || 0) + "。自機の周りを 回って 敵と 敵の弾を 消すよ。直接 当てると 大ダメージだよ。"
+        : "🛰️ ビット：特殊強化。WAVE 4で 付くよ。自機の周りを 回って 敵と 敵の弾を 消すよ。");
     msgEl.textContent = state.messageTimer > 0 ? state.message : "";
     if(shCoop.active) shCoopRenderPanel();
     var pauseBtn = $("sh-pause-btn");
@@ -19625,6 +19734,11 @@ var shApi = (function(){
       bossEndFx: function(){ return state.bossEndFx; },
       waveOverlayText: shWaveOverlayText,
       startBossDive: shStartBossDive,
+      showStatTip: shShowStatTip,
+      hideStatTip: shHideStatTip,
+      statTipEl: function(){ return tipEl; },
+      chipEls: chipEls,
+      valEls: valEls,
       bossBeamAngles: shBossBeamAngles,
       startBossBeam: shStartBossBeam,
       BOSS_END_FX_SEC: SH_BOSS_END_FX_SEC,
