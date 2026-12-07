@@ -547,6 +547,8 @@
     width:100%; margin-top:9px; padding:11px 10px; border-radius:12px;
     background:#e8f4ff; color:#17457e; font-size:16px; font-weight:800; cursor:pointer;
   }
+  .sh-sub-btn:disabled{opacity:.45; cursor:default;}
+  .sh-gift-sys{font-size:15px; text-align:left;}
   .sh-controls{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;}
   .sh-controls button{padding:12px 8px; font-size:16px; font-weight:800; border-radius:12px; cursor:pointer;}
   .sh-msg{
@@ -1915,8 +1917,9 @@
           <p style="margin:6px 0 0;">👥 合計スコア： <b id="sh-coop-total">0</b></p>
           <div class="sh-coop-row">
             <button class="sh-sub-btn" id="sh-gift-heart" type="button">❤️ ハートを送る（スコア500）</button>
-            <button class="sh-sub-btn" id="sh-gift-boost" type="button">⬆️ 強化を送る（スコア800）</button>
           </div>
+          <p class="sh-coop-desc" style="margin:10px 0 0;">⬆️ 強化プレゼント：自分が伸ばした系統を、相方に+1できるよ。分担して伸ばし合うと成長が早くなるよ（送るたびにコストが上がるよ）</p>
+          <div id="sh-gift-systems"></div>
           <div class="sh-coop-row">
             <button class="sh-sub-btn" id="sh-coop-leave" type="button">🚪 部屋を出る（ソロにもどる）</button>
           </div>
@@ -1960,7 +1963,7 @@
         <ul>
           <li>下の「協力プレイ」で 部屋を作る／入ると、友だちと それぞれの画面で 同時に 遊べるよ。ボスは 2人の攻撃の 合計で たおす 共有ボスだよ。</li>
           <li>プレイ中は、相方の 機体が 半透明の ゴーストで 自分の画面にも 見えるよ（子機や ビットも 一緒だよ）。ゴーストは 見るだけの 姿で、こちらの 敵には 当たらないよ。</li>
-          <li>スコアを 使って、相方に ❤️ハートや ⬆️強化を 送れるよ。相方が ゲームオーバーに なっても、30秒以内に ❤️を 送れば 復活させてあげられるよ（復活は 2回まで）。</li>
+          <li>スコアを 使って、相方に ❤️ハート（500点）や ⬆️強化プレゼントを 送れるよ。強化プレゼントは、自分が 1回以上 伸ばした系統を 選んで、相方の その系統を 特殊強化1回分（+1）進められるよ。2人で 違う系統を 分担して 伸ばし合うと、成長が 早くなるよ。コストは 初回800点で、送るたびに だんだん 上がるよ。相方が ゲームオーバーに なっても、30秒以内に ❤️を 送れば 復活させてあげられるよ（復活は 2回まで）。</li>
           <li>片方が 終わっても、もう片方は そのまま つづけられるよ。部屋を 出たり 接続が 切れたりしたら、自動で ソロプレイに もどるよ。</li>
         </ul>
         <h4>❤️ ダメージ</h4>
@@ -14622,6 +14625,9 @@ var shApi = (function(){
     pollTimer: null, posTimer: null,
     myDmg: {}, appliedPartner: {}, processedGifts: {},
     revivesReceived: 0,
+    /* 強化プレゼントを送った回数（そのランの中だけ数え、コスト逓増に使う）と
+       系統別ボタンの要素キャッシュ */
+    boostGiftCount: 0, giftBtns: null,
     /* ゴースト表示用：最後に送信した自機位置（間引き判定）と、
        相方ゴーストの現在位置（補間中）・目標位置・受信時刻など */
     lastSentPos: null, posSending: false, posFetching: false,
@@ -14632,7 +14638,68 @@ var shApi = (function(){
      止まっている間は送信を約1秒に1回へ間引く（受信側は2秒以上
      更新がなければゴーストを隠すので、その手前で必ず1回は送る） */
   var SH_COOP_POS_MS = 250, SH_COOP_POS_HEARTBEAT_MS = 1000, SH_COOP_GHOST_STALE_MS = 2000;
-  var SH_COOP_GIFT_COST = { heart: 500, boost: 800 };
+  var SH_COOP_GIFT_COST = { heart: 500 };
+  /* 強化プレゼント（系統指定+1）：送る人が1回以上伸ばした系統だけ送れて、
+     受け取った側のその系統が特殊強化1回分進む。コストはスコアで、
+     送るたびに約1.5倍ずつ逓増する（800→1,200→1,800→2,700…、上限10,000）。
+     逓増は送る人ごと・そのランの間だけ数える（shCoopOnRunStart でリセット） */
+  var SH_COOP_BOOST_BASE = 800, SH_COOP_BOOST_CAP = 10000;
+  var SH_COOP_SYSTEMS = [
+    { id: "limitBreak", label: "限界突破" },
+    { id: "missile", label: "誘導ミサイル" },
+    { id: "defense", label: "防御強化" },
+    { id: "drone", label: "子機" },
+    { id: "bit", label: "ビット" }
+  ];
+  function shCoopSystemLabel(id){
+    for(var i = 0; i < SH_COOP_SYSTEMS.length; i++)
+      if(SH_COOP_SYSTEMS[i].id === id) return SH_COOP_SYSTEMS[i].label;
+    return "";
+  }
+  function shCoopBoostCost(){
+    return Math.min(SH_COOP_BOOST_CAP,
+      Math.round(SH_COOP_BOOST_BASE * Math.pow(1.5, shCoop.boostGiftCount || 0) / 50) * 50);
+  }
+  /* 相方の系統進み具合（同期済みスナップショットから。不明なら null） */
+  function shCoopPartnerPicks(id){
+    var p = shCoop.partner;
+    if(p && p.picks && typeof p.picks[id] === "number") return p.picks[id];
+    return null;
+  }
+  /* 系統別プレゼントボタンの描画。ボタン要素は一度だけ作って使い回し、
+     自分と相方の進み具合・現在のコスト・送れない理由を表示する */
+  function shCoopRenderGiftButtons(){
+    var box = $("sh-gift-systems");
+    if(!box) return;
+    if(!shCoop.giftBtns){
+      shCoop.giftBtns = {};
+      SH_COOP_SYSTEMS.forEach(function(sys){
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "sh-sub-btn sh-gift-sys";
+        b.addEventListener("click", function(){ shCoopSendGift("boost", sys.id); });
+        box.appendChild(b);
+        shCoop.giftBtns[sys.id] = b;
+      });
+    }
+    var pl = state.player, cost = shCoopBoostCost();
+    SH_COOP_SYSTEMS.forEach(function(sys){
+      var b = shCoop.giftBtns[sys.id];
+      if(!b) return;
+      var mine = (pl.picks && pl.picks[sys.id]) || 0;
+      var theirs = shCoopPartnerPicks(sys.id);
+      var label = "⬆️ " + sys.label + " 自分" + mine + "/" + SH_PICK_MAX +
+        (theirs === null ? "" : " → 相方" + theirs + "/" + SH_PICK_MAX) +
+        "（スコア" + fmtFull(cost) + "）";
+      var dis = false, reason = "";
+      if(!shCoop.partnerId) dis = true;
+      else if(mine < 1){ dis = true; reason = "（まだ伸ばしてない）"; }
+      else if(theirs !== null && theirs >= SH_PICK_MAX){ dis = true; reason = "（相方はMAX）"; }
+      else if(state.score < cost) dis = true;
+      b.textContent = label + reason;
+      b.disabled = dis;
+    });
+  }
   var SH_COOP_REVIVE_WINDOW_MS = 30000, SH_COOP_REVIVE_MAX = 2, SH_COOP_DC_MS = 45000;
   /* 通常ボスHPの追加倍率。特殊強化がWAVE50以降2つ・WAVE70以降3つ
      選べるようになり成長が早くなる分、ボスも段階的に硬くする。
@@ -14675,6 +14742,8 @@ var shApi = (function(){
     return { name: shCoop.name, score: Math.floor(state.score), wave: state.wave, hp: Math.max(0, pl.hp), maxHp: pl.maxHp,
              alive: alive, over: state.mode === "over", overAt: state.overAt || 0, cleared: !!state.cleared, endless: !!state.endless,
              finished: !!state.finishedRun, trueCleared: !!state.trueCleared,
+      picks: pl.picks ? { limitBreak: pl.picks.limitBreak || 0, missile: pl.picks.missile || 0,
+                          defense: pl.picks.defense || 0, drone: pl.picks.drone || 0, bit: pl.picks.bit || 0 } : null,
       revives: shCoop.revivesReceived, ts: Date.now() };
   }
   /* 自機位置の送信データ（小さく保つ：座標・子機数・ビットLv・生存・時刻）。
@@ -14779,6 +14848,7 @@ var shApi = (function(){
     shCoop.myDmg = {};
     shCoop.appliedPartner = {};
     shCoop.revivesReceived = 0;
+    shCoop.boostGiftCount = 0;
   }
   function shCoopPoll(){
     if(!shCoop.active) return Promise.resolve(false);
@@ -14875,10 +14945,39 @@ var shApi = (function(){
       if(typeof gsSfx === "function") gsSfx("powerup");
       shRenderHud(true);
     } else if(g.kind === "boost"){
-      shSetMessage("💌 " + shCoopDispName(fromName) + "から ⬆️ プレゼントが届いた！", 3);
-      var t = shChooseDropType();
-      if(t) shApplyItem(t);
-      else { state.score += 300; shRenderHud(true); }
+      var sysLabel = shCoopSystemLabel(g.system);
+      if(g.system && sysLabel){
+        /* 系統指定+1：特殊強化で選んだ場合とまったく同じ apply を使う。
+           既にMAXなら無駄にならないよう送り手のコスト分をスコアに変換する */
+        var ch = null;
+        shBuildChoices().forEach(function(c){ if(c.id === g.system) ch = c; });
+        if(ch && !ch.maxed){
+          ch.apply();
+          var n = (state.player.picks && state.player.picks[g.system]) || 0;
+          shSetBanner("💌 " + shCoopDispName(fromName) + "から ⬆️" + sysLabel + "+1（" + n + "/" + SH_PICK_MAX + "）が届いた！", 2.4);
+          shAddFloater(state.player.x, state.player.y - 34, "⬆️" + sysLabel + "+1", "#ffd93d",
+            { size: 17, life: 1.4, rise: 30, outline: true, clamp: true });
+        } else {
+          var conv = (typeof g.cost === "number" && g.cost > 0) ? g.cost : SH_COOP_BOOST_BASE;
+          state.score += conv;
+          shSetBanner("💌 " + shCoopDispName(fromName) + "から ⬆️" + sysLabel + "が届いたけどMAXだったのでスコア+" + fmtFull(conv) + "！", 2.4);
+        }
+        if(typeof gsSfx === "function") gsSfx("powerup");
+        /* 特殊強化モーダル表示中なら選択肢を再評価する（MAX到達系統を
+           古い表示のまま選べて picks が上限を超えるのを防ぐ） */
+        if(state.mode === "choice" && state.currentChoices){
+          state.currentChoices = shBuildChoices();
+          shRenderChoiceList();
+        }
+        shRenderHud(true);
+        shCoopRenderPanel();
+      } else {
+        /* 系統指定のない旧形式のプレゼント（旧クライアント互換） */
+        shSetMessage("💌 " + shCoopDispName(fromName) + "から ⬆️ プレゼントが届いた！", 3);
+        var t = shChooseDropType();
+        if(t) shApplyItem(t);
+        else { state.score += 300; shRenderHud(true); }
+      }
     }
   }
   function shCoopDoRevive(fromName){
@@ -14917,23 +15016,42 @@ var shApi = (function(){
     shRenderHud(true);
     shStartLoop();
   }
-  function shCoopSendGift(kind){
+  function shCoopSendGift(kind, system){
     if(!shCoop.active || !shCoop.partnerId){ shCoopNote("相方が まだ いないよ"); return Promise.resolve(false); }
-    var cost = SH_COOP_GIFT_COST[kind] || 500;
-    if(state.score < cost){ shCoopNote("スコアが 足りないよ（" + cost + " 必要だよ）"); return Promise.resolve(false); }
+    var cost, sysLabel = "";
+    if(kind === "boost"){
+      sysLabel = shCoopSystemLabel(system);
+      if(!sysLabel){ shCoopNote("送る系統を 選んでね"); return Promise.resolve(false); }
+      var mine = (state.player.picks && state.player.picks[system]) || 0;
+      if(mine < 1){ shCoopNote("自分が まだ 伸ばしていない系統は 送れないよ"); return Promise.resolve(false); }
+      var theirs = shCoopPartnerPicks(system);
+      if(theirs !== null && theirs >= SH_PICK_MAX){ shCoopNote("相方の " + sysLabel + " は もうMAXだよ"); return Promise.resolve(false); }
+      cost = shCoopBoostCost();
+    } else {
+      cost = SH_COOP_GIFT_COST[kind] || 500;
+    }
+    if(state.score < cost){ shCoopNote("スコアが 足りないよ（" + fmtFull(cost) + " 必要だよ）"); return Promise.resolve(false); }
     state.score -= cost;
+    /* 連打で同額のまま複数送れないよう、送信前に回数を進める（失敗時に戻す） */
+    if(kind === "boost") shCoop.boostGiftCount = (shCoop.boostGiftCount || 0) + 1;
     shRenderHud(true);
+    shCoopRenderPanel();
     var partnerOver = !!(shCoop.partner && shCoop.partner.over && !shCoop.partner.finished);
     var gkind = (kind === "heart" && partnerOver) ? "revive" : kind;
     var gid = "g" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
     var data = { kind: gkind, from: shCoop.playerId, fromName: shCoop.name, ts: Date.now() };
+    if(kind === "boost"){ data.system = system; data.cost = cost; }
     var partnerName = shCoop.partnerPlayer ? shCoop.partnerPlayer.name : "相方";
     return fbPut(shCoopPath() + "/gifts/" + shCoop.partnerId + "/" + gid, data).then(function(){
-      shCoopNote(shCoopDispName(partnerName) + "に " + (gkind === "revive" ? "💖 復活支援" : (kind === "heart" ? "❤️ ハート" : "⬆️ 強化")) + " を送った！");
+      shCoopNote(shCoopDispName(partnerName) + "に " + (gkind === "revive" ? "💖 復活支援" : (kind === "heart" ? "❤️ ハート" : "⬆️" + sysLabel + "+1")) + " を送った！" +
+        (kind === "boost" ? "（次の強化プレゼントはスコア" + fmtFull(shCoopBoostCost()) + "）" : ""));
+      shCoopRenderPanel();
       return true;
     }).catch(function(){
       state.score += cost;
+      if(kind === "boost") shCoop.boostGiftCount = Math.max(0, (shCoop.boostGiftCount || 1) - 1);
       shRenderHud(true);
+      shCoopRenderPanel();
       shCoopNote("送信に 失敗したよ。スコアは 戻したよ");
       return false;
     });
@@ -15057,6 +15175,7 @@ var shApi = (function(){
     if(!el) return;
     var totalEl = $("sh-coop-total");
     if(!shCoop.active){ if(totalEl) totalEl.textContent = "0"; return; }
+    shCoopRenderGiftButtons();
     if(!shCoop.partnerId || !shCoop.partnerPlayer){
       el.textContent = "相方を 待っているよ…（部屋コードを 教えてね）";
       if(totalEl) totalEl.textContent = fmtFull(state.score);
@@ -18649,7 +18768,6 @@ var shApi = (function(){
   $("sh-coop-join").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shCoopJoin(($("sh-coop-code").value || "")); });
   $("sh-coop-leave").addEventListener("click", function(){ shCoopLeave(); });
   $("sh-gift-heart").addEventListener("click", function(){ shCoopSendGift("heart"); });
-  $("sh-gift-boost").addEventListener("click", function(){ shCoopSendGift("boost"); });
   $("sh-resume-btn").addEventListener("click", function(){ shResumeGame(); });
   $("sh-pause-finish-btn").addEventListener("click", function(){ shRequestFinish(); });
   $("sh-pause-btn").addEventListener("click", function(){
@@ -18712,6 +18830,9 @@ var shApi = (function(){
         poll: shCoopPoll,
         sendGift: shCoopSendGift,
         receiveGift: shCoopReceiveGift,
+        boostCost: shCoopBoostCost,
+        renderGiftButtons: shCoopRenderGiftButtons,
+        systems: SH_COOP_SYSTEMS,
         snapshot: shCoopSnapshot,
         applyPartnerBossDamage: shCoopApplyPartnerBossDamage,
         bossMaxHp: shBossMaxHp,
