@@ -627,7 +627,7 @@
   .sh-choice-btn.sh-choice-maxed .sh-choice-desc{color:#b6bcc7;}
   .sh-choice-btn:disabled{opacity:1;}
   .sh-choice-btn .sh-choice-title{display:block; font-size:18px; font-weight:900;}
-  .sh-choice-btn .sh-choice-desc{display:block; font-size:13px; font-weight:700; color:#4a6b96; margin-top:2px;}
+  .sh-choice-btn .sh-choice-desc{display:block; font-size:13px; font-weight:700; color:#4a6b96; margin-top:2px; white-space:pre-line;}
   /* 特殊強化の選択モーダルは、ゲーム画面の枠（.sh-field は overflow:hidden で
      背の高い内容が上下で切れ、下の選択肢に触れなくなる）ではなく、
      ビューポート全体への固定表示にする（.modal-bg と同じ流儀）。
@@ -1777,7 +1777,7 @@
         <span class="sh-chip" id="sh-chip-magnet" data-tip="🧲 磁石：近くの アイテムを 引き寄せる力だよ。">🧲 <span class="sh-val" id="sh-val-magnet">0/5</span></span>
         <span class="sh-chip sys" id="sh-chip-limitBreak" data-tip="💪 限界突破：特殊強化。弾・連射・威力の 上限が +5 されるよ（最大Lv55）。">💪 <span class="sh-val" id="sh-val-limitBreak">0/9</span></span>
         <span class="sh-chip sys" id="sh-chip-missile" data-tip="🚀 誘導ミサイル：特殊強化。敵を 追いかけるミサイルが 強くなるよ。WAVE 3で 付くよ。">🚀 <span class="sh-val" id="sh-val-missile">0/9</span></span>
-        <span class="sh-chip sys" id="sh-chip-defense" data-tip="🛡️ 防御強化：特殊強化。シールド自動回復と 最大ハートの 上限が 上がるよ。">🛡️ <span class="sh-val" id="sh-val-defense">0/9</span></span>
+        <span class="sh-chip sys" id="sh-chip-pierce" data-tip="🏹 貫通弾：特殊強化。自機と 子機の 弾が 敵を 貫通して、少し 大きくなるよ。アーマーでは 止まるよ。">🏹 <span class="sh-val" id="sh-val-pierce">0/9</span></span>
         <span class="sh-chip sys" id="sh-chip-drone" data-tip="🛩️ 子機：特殊強化。選ぶたびに 機数と 威力が 1ずつ増えるよ。WAVE 2で 付くよ。">🛩️ <span class="sh-val" id="sh-val-drone">0/9</span></span>
         <span class="sh-chip sys" id="sh-chip-bit" data-tip="🛰️ ビット：特殊強化。自機の周りを 回って 敵と 敵の弾を 消すよ。WAVE 4で 付くよ。">🛰️ <span class="sh-val" id="sh-val-bit">0/9</span></span>
         <div class="sh-tip sh-hidden" id="sh-tip"></div>
@@ -1967,12 +1967,12 @@
         <h4>✨ アイテムと強化</h4>
         <ul>
           <li>敵を 倒すと、たまに アイテムを 落とすよ。取ると、弾の数・連射・威力が 上がったり、シールドや ハートが 増えたりするよ。</li>
-          <li>弾・連射・威力は まず Lv10まで、磁石は Lv5まで、最大ハートは 8まで アイテムで 強くなるよ。レベルが 高いほど 上がりにくくなるよ。最初は 自機だけだよ。WAVE 2で 子機、WAVE 3で 誘導ミサイル、WAVE 4で ビットが 自動で 仲間になるよ。</li>
+          <li>弾・連射・威力は まず Lv10まで、磁石は Lv5まで アイテムで 強くなるよ。最大ハートは 5のままで、ハートアイテムでは 回復するよ。レベルが 高いほど 上がりにくくなるよ。最初は 自機だけだよ。WAVE 2で 子機、WAVE 3で 誘導ミサイル、WAVE 4で ビットが 自動で 仲間になるよ。</li>
           <li>磁石アイテムでは、近くの アイテムが 引き寄せられるよ。子機・🚀 誘導ミサイル・🛰️ ビットは アイテムでは 出ず、WAVE 2・3・4で 自動で 付くよ（特殊強化0/9のまま）。その後は 特殊強化で 強くできるよ。子機は 選ぶたびに 機数と 威力が 増え、誘導ミサイルと ビットは Lv1から Lv9まで 上がるよ。</li>
-          <li>🎁 WAVE 5から、ボスを たおすたびに 特殊強化が えらべるよ。WAVE 30からは 2つ、WAVE 50からは 3つ、WAVE 80からは 4つ えらべて、同じ系統を 重ねて えらんでも OKだよ。系統は5つで、どれも 9回まで 強くできるよ（カードの「3/9」は 今の進み具合だよ）。限界突破（弾・連射・威力の上限+5、最大Lv55）、誘導ミサイル（選ぶたびに Lvが上がるよ）、防御強化（シールド自動回復・最大ハートの上限アップ）、子機（選ぶたびに 機数と威力が 1ずつ増えて、9回で 10機・威力10になるよ）、ビット（自機の周りを 回って 敵と 敵の弾を 消してくれるよ。直接 当てると 大ダメージだよ。Lv5からは 軌道が 伸び縮みして、Lv9では 伸縮が 一番 大きくなるよ）。上限が 伸びたら アイテムで また 育て直せるよ。9回まで 強くした系統は 灰色に なって えらべなくなるよ。全部 最大になったら「✨ ぜんぶ さいきょう！」だよ。</li>
+          <li>🎁 WAVE 5から、ボスを たおすたびに 特殊強化が えらべるよ。WAVE 30からは 2つ、WAVE 50からは 3つ、WAVE 80からは 4つ えらべて、同じ系統を 重ねて えらんでも OKだよ。系統は5つで、どれも 9回まで 強くできるよ（カードの「3/9」は 今の進み具合だよ）。限界突破（弾・連射・威力の上限+5、最大Lv55）、誘導ミサイル（選ぶたびに Lvが上がるよ）、貫通弾（自機と子機の弾が敵を貫通して少し大きくなるよ。アーマーでは止まるよ）、子機（選ぶたびに 機数と威力が 1ずつ増えて、9回で 10機・威力10になるよ）、ビット（自機の周りを 回って 敵と 敵の弾を 消してくれるよ。直接 当てると 大ダメージだよ。Lv5からは 軌道が 伸び縮みして、Lv9では 伸縮が 一番 大きくなるよ）。上限が 伸びたら アイテムで また 育て直せるよ。9回まで 強くした系統は 灰色に なって えらべなくなるよ。全部 最大になったら「✨ ぜんぶ さいきょう！」だよ。</li>
           <li>画面の 上の アイコンは 今の 強さだよ（✦弾・≫連射・🔥威力・🧲磁石と、特殊強化5系統）。アイコンを 長押しすると 説明が 出るよ。ハートと シールドは ゲーム画面の 左下に 出ているよ。</li>
           <li>弾の レベルが 上がると、弾の 色や 太さも 少しずつ 派手になるよ。いちばん上（Lv55）まで 上がると 虹色に なるよ。敵は こちらの 強さに 合わせて 強く・多くなるよ。序盤は サクサク、後半は 歯ごたえが あるよ。</li>
-          <li>🛡️ 銀色の 六角形「アーマー」には 弾も ミサイルも ビットも 効かないよ。でも 自機で 直接 ぶつかれば たおせて、こちらは ダメージを 受けないよ。思いきって 体当たりだ！WAVE40ごろからは、大きくて 色の違う 硬いアーマー（体当たり2〜3回）も たまに 出るよ。</li>
+          <li>🛡️ 銀色の 六角形「アーマー」には 弾も ミサイルも ビットも 効かず、貫通弾も ここで 止まるよ。でも 自機で 直接 ぶつかれば たおせて、こちらは ダメージを 受けないよ。思いきって 体当たりだ！WAVE40ごろからは、大きくて 色の違う 硬いアーマー（体当たり2〜3回）も たまに 出るよ。</li>
           <li>🧩 WAVE6ごろからは、敵が 陣形を 組んで 出てくるウェーブも あるよ。アーマーの壁、大群、同心円、円形アーマー、文字の形など いろいろ。進むほど 陣形の 数も 増えていくよ（大群は 後半100機くらい！）。陣形は ゆっくり 降りてくるから、倒しきれなくても 画面の下へ 抜けていくよ。</li>
           <li>⚡ ボスは 登場して 定位置に 着くまで バリアで 無敵だよ。たまに 光って ワープしたり（WAVE10ごろ〜）、点滅しながら チャージして 太いビームを 撃ってくるよ。ビームは 赤い予告ラインが 出ている間に ラインの外へ 逃げれば 当たらないよ。ビットでも 消せないから 気をつけてね。中盤からは ビームの 2連射（WAVE30ごろ〜）や 2方向・3方向（WAVE40・60ごろ〜）も あるよ。後半（WAVE50ごろ〜）は、撃っている間に ビームが ゆっくり 向きを 変えて 追ってくることも あるよ。さらに WAVE25ごろからは、ボスが 画面の 横を 伝って 下まで 回り込んでくることも あるよ。下に いる間は 弾が 届きにくいから、ビットや 誘導ミサイルで 攻撃しよう。ボスを たおすと 爆発の 余韻の あとに 特殊強化が えらべるよ。</li>
           <li>🟡 黄色い強敵（丸い砲台と 五角形）には 色違いの 上位種が いるよ。オレンジ（WAVE10ごろ〜）→ 赤（WAVE20ごろ〜）→ 紫・黒（WAVE30〜）の順に 強くなって、少しずつ 出てくるよ。色が 濃いほど 硬くて 弾も 強いけど、倒すと スコアも アイテムも 多めだよ。</li>
@@ -12802,7 +12802,7 @@ $("go-mines").addEventListener("click", function(){
    強敵（五角形の shooter・丸い砲台の tank）には色違いの上位ティアがある：
    ティア1＝黄色系 → 2＝オレンジ → 3＝赤 → 4＝紫・黒系。ウェーブが進むと
    順に解禁され、上位ほど HP・弾・スコア・ドロップが強くなる。
-   強化上限は初期値で 弾・連射・威力 Lv10／磁石 Lv5／最大ハート8。子機・誘導・ビットは開始時なしで、WAVE2・3・4で自動付与。
+   強化上限は初期値で 弾・連射・威力 Lv10／磁石 Lv5、最大ハートは基礎値5固定。子機・誘導・ビットは開始時なしで、WAVE2・3・4で自動付与。
    レベルが高いほどアイテム抽選の重みが下がり、後半ほど上がりにくい。
    特殊強化の選択モーダルは、WAVE20未満では基本強化が「その時点の上限」
    まで育ち切った状態でボスを倒した時だけ出る。WAVE20以降（20・25・30…）
@@ -12810,7 +12810,7 @@ $("go-mines").addEventListener("click", function(){
    選べる数はWAVE50未満が1つ、WAVE50以降が2つ、WAVE70以降が3つで、
    同じ系統の重複選択もできる（各選択後に上限到達系統を再判定する）：
    限界突破（弾・連射・威力の上限+5）／誘導ミサイル（WAVE3で
-   Lv0、選択でLv1〜9）／防御（自動回復・最大ハートの上限+5）／子機
+   Lv0、選択でLv1〜9）／貫通弾（自機・子機弾が敵を貫通し少し大きくなる。アーマーでは止まる）／子機
    （選ぶたびに機数と威力が1ずつ増え、9回で10機・威力10）。
    上限が伸びたら、またアイテムで
    育て直していく循環になっている。
@@ -12865,7 +12865,7 @@ $("go-mines").addEventListener("click", function(){
    全回復する。復帰は全系統均等で、訪問ごとに特殊強化5系統が
    3/9ずつ進む（1回目3/9・2回目6/9・3回目9/9。上限・レベル・
    機数ともその段階まで充填され、ビットは Lv3→Lv6→Lv9、
-   最大HPはその段階の上限 19→29→40 まで）。復帰の目標は
+   貫通弾は 3→6→9体、最大HPは基礎値5のまま各訪問で全回復）。復帰の目標は
    デバフ前の状態ではなく
    全ステータスの絶対最高
    レベル（テストモードの最強ビルド相当）：真ボス到着時点の育ち具合に
@@ -12912,7 +12912,7 @@ var shApi = (function(){
      書き換える（長押し説明の吹き出しを再描画で壊さないため） */
   var statusEl = $("sh-status"), tipEl = $("sh-tip");
   var SH_CHIP_KEYS = ["power", "rapid", "damage", "magnet",
-                      "limitBreak", "missile", "defense", "drone", "bit"];
+                      "limitBreak", "missile", "pierce", "drone", "bit"];
   var chipEls = {}, valEls = {};
   SH_CHIP_KEYS.forEach(function(k){
     chipEls[k] = $("sh-chip-" + k);
@@ -12996,23 +12996,22 @@ var shApi = (function(){
   /* 陣形ウェーブ専用の敵数上限。通常出現は MAX_ENEMIES のまま、
      大群など意図的な陣形だけ後半100機規模まで許す */
   var SH_FORMATION_MAX = 120;
-  /* 強化上限の初期値。弾・連射・威力は Lv10、磁石は Lv5、最大ハートは8。
+  /* 強化上限の初期値。弾・連射・威力は Lv10、磁石は Lv5、最大ハートは基礎値5固定。
      子機は開始時なしでWAVE2到達時に1機・威力1（選択0回）が付き、
      選択1回ごとに機数と威力が1ずつ増えて、9回で
      10機・威力10になる（アイテムでは増えない）。上限値は
      プレイヤー状態（pl.caps 等）に持つ。ここにあるのは初期値と
      暴走防止の絶対上限。ゴールは WAVE30 の最終ボス撃破＝クリアで、
      その後は100階モードで続けられる。 */
-  var SH_POWER_MAX = 10, SH_RAPID_MAX = 10, SH_DAMAGE_MAX = 10, SH_MAGNET_MAX = 5, SH_OPTIONS_MAX = 0, SH_HP_ITEM_MAX = 8;
-  /* 特殊強化は5系統（限界突破・誘導ミサイル・防御・子機・ビット）で、
+  var SH_POWER_MAX = 10, SH_RAPID_MAX = 10, SH_DAMAGE_MAX = 10, SH_MAGNET_MAX = 5, SH_OPTIONS_MAX = 0, SH_BASE_MAX_HP = 5;
+  /* 特殊強化は5系統（限界突破・誘導ミサイル・貫通弾・子機・ビット）で、
      どの系統も9回まで強化できる（SH_PICK_MAX）で統一している。
      限界突破は9回で弾・連射・威力の上限が Lv10→Lv55（SH_MAIN_CAP_ABS）に
      伸びるが、1レベルあたりの伸びを緩めて新Lv55≒旧Lv45の強さに
      そろえてある（shEffLv 参照）。誘導はLv9で旧上限45相当、
-     シールド自動回復の上限は従来どおり Lv45（SH_CAP_ABS）、
-     最大ハート上限40、子機は最大10機・
+     貫通弾は9回で9体貫通、子機は最大10機・
      威力10（旧仕様の10機＋火力Lv7と同程度の総火力）、ビットは最大Lv9 */
-  var SH_CAP_ABS = 45, SH_MAIN_CAP_ABS = 55, SH_HP_CAP_ABS = 40, SH_OPTIONS_ABS = 10, SH_DRONE_POWER_MAX = 10;
+  var SH_CAP_ABS = 45, SH_MAIN_CAP_ABS = 55, SH_OPTIONS_ABS = 10, SH_DRONE_POWER_MAX = 10;
   var SH_BIT_MAX = 9, SH_PICK_MAX = 9;
   var FINAL_WAVE = 30;
   /* 特殊強化はWAVE5のボス撃破から毎回必ず選べる。選べる数は
@@ -13118,7 +13117,6 @@ var shApi = (function(){
     magnet: { label: "磁石", icon: "🧲", color: "#d1495b" },
     bit:    { label: "ビット", icon: "🛰️", color: "#0891b2" },
     missile:{ label: "誘導ミサイル", icon: "🚀", color: "#fb923c" },
-    regen:  { label: "自動回復", icon: "🔄", color: "#34d399" },
     recover:{ label: "ふっき", icon: "✨", color: "#ffd93d" }
   };
 
@@ -13362,19 +13360,20 @@ var shApi = (function(){
   function shDefaultPlayer(){
     return {
       x: W / 2, y: H - 88, tx: W / 2, ty: H - 88,
-      hp: 5, maxHp: 5, shield: 0, shieldMax: 3,
-      invuln: 0, fireTimer: 0, droneTimer: 0, shotSfxTimer: 0, missileTimer: 0, shieldRegenTimer: 0,
+      hp: SH_BASE_MAX_HP, maxHp: SH_BASE_MAX_HP, shield: 0, shieldMax: 3,
+      invuln: 0, fireTimer: 0, droneTimer: 0, shotSfxTimer: 0, missileTimer: 0,
       power: 1, rapid: 1, damage: 1, options: 0, magnet: 0,
-      /* 現在の上限（特殊強化で伸びる）。hpCap はハートアイテムで増やせる最大HPの上限 */
+      /* 現在の上限（特殊強化で伸びる）。最大HPは基礎値のまま固定 */
       caps: { power: SH_POWER_MAX, rapid: SH_RAPID_MAX, damage: SH_DAMAGE_MAX, magnet: SH_MAGNET_MAX, options: SH_OPTIONS_MAX },
-      hpCap: SH_HP_ITEM_MAX,
       /* 誘導ミサイル：開始時はなし。WAVE3到達でLv0（強化0/9のまま）の
          弱いミサイルが自動で付く。その後は特殊強化で
          1回選ぶごとにLv1→2→…→9と上がる（Lv9は旧上限45相当）。
          付く前に特殊強化／プレゼントで+1された場合はLv1から始まる。
          missileOwned はLv0所持と未所持の区別 */
       missile: 0, missileOwned: false,
-      shieldRegen: 0, shieldRegenCap: 0,
+      /* 貫通弾：特殊強化で1回選ぶごとに貫通できる敵が1体増え、
+         自機・子機の弾が少しずつ大きくなる（9回で9体貫通） */
+      pierce: 0,
       /* 子機：開始時はなし（0機・威力0）。WAVE2到達で1機・威力1
          （選択0回）が自動で付き、機数（options）と威力は
          1 + picks.drone で、9回で10機・威力10。
@@ -13387,28 +13386,74 @@ var shApi = (function(){
          bitOwned は「Lv0でも所持している」ことを未所持と区別する。
          bitAngle は回転角、bitPulse はLv5以降の軌道伸縮の位相 */
       bit: 0, bitOwned: false, bitAngle: 0, bitPulse: 0,
-      picks: { limitBreak: 0, missile: 0, defense: 0, drone: 0, bit: 0 }
+      picks: { limitBreak: 0, missile: 0, pierce: 0, drone: 0, bit: 0 }
     };
+  }
+  /* 旧状態（防御強化・シールド自動回復・最大ハート上限アップがあった頃の
+     スナップショットやセーブ由来の値）を現行仕様へ寄せる。防御強化の
+     選択回数は貫通弾へ引き継ぎ、廃止した項目は取り除く。最大HPは
+     基礎値へ戻し、現在HPもその範囲に収める */
+  function shNormalizePlayer(pl){
+    if(!pl || typeof pl !== "object") return shDefaultPlayer();
+    if(!pl.picks || typeof pl.picks !== "object") pl.picks = {};
+    ["limitBreak", "missile", "pierce", "drone", "bit"].forEach(function(k){
+      var v = (typeof pl.picks[k] === "number" && isFinite(pl.picks[k])) ? Math.floor(pl.picks[k]) : 0;
+      pl.picks[k] = shClamp(v, 0, SH_PICK_MAX);
+    });
+    if(typeof pl.picks.defense === "number" && isFinite(pl.picks.defense)){
+      pl.picks.pierce = Math.max(pl.picks.pierce, shClamp(Math.floor(pl.picks.defense), 0, SH_PICK_MAX));
+    }
+    delete pl.picks.defense;
+    var pierce = Math.max((typeof pl.pierce === "number" && isFinite(pl.pierce)) ? Math.floor(pl.pierce) : 0,
+                          pl.picks.pierce || 0);
+    pl.pierce = shClamp(pierce, 0, SH_PICK_MAX);
+    pl.picks.pierce = pl.pierce;
+    delete pl.shieldRegen;
+    delete pl.shieldRegenCap;
+    delete pl.shieldRegenTimer;
+    delete pl.hpCap;
+    pl.maxHp = SH_BASE_MAX_HP;
+    pl.hp = shClamp((typeof pl.hp === "number" && isFinite(pl.hp)) ? pl.hp : SH_BASE_MAX_HP,
+                    0, SH_BASE_MAX_HP);
+    if(!pl.caps || typeof pl.caps !== "object") pl.caps = {};
+    if(typeof pl.caps.power !== "number") pl.caps.power = SH_POWER_MAX;
+    if(typeof pl.caps.rapid !== "number") pl.caps.rapid = SH_RAPID_MAX;
+    if(typeof pl.caps.damage !== "number") pl.caps.damage = SH_DAMAGE_MAX;
+    if(typeof pl.caps.magnet !== "number") pl.caps.magnet = SH_MAGNET_MAX;
+    if(typeof pl.caps.options !== "number") pl.caps.options = SH_OPTIONS_MAX;
+    return pl;
+  }
+  function shPierceCount(pl){
+    pl = pl || state.player;
+    if(!pl) return 0;
+    return shClamp(Math.max(Math.floor(pl.pierce || 0),
+                            Math.floor((pl.picks && pl.picks.pierce) || 0)), 0, SH_PICK_MAX);
+  }
+  /* 貫通弾の性能。count は「弾が通り抜けられる敵の数」で、最後に
+     当たった敵でもダメージは入る。半径・長さ・発光も段階的に増える */
+  function shPierceSpec(pl){
+    var n = shPierceCount(pl);
+    return { count: n, r: 5 + n * 0.45, widthAdd: n * 0.38,
+             lenMul: 1 + n * 0.09, glow: n / SH_PICK_MAX };
   }
   /* 全ステータスの絶対最高レベル（テストモードの最強ビルド相当）。
      弾・連射・威力は上限含め Lv55（強さは旧Lv45相当）、誘導Lv9
-     （旧上限45相当）・シールド自動回復は Lv45、子機10機・威力10、
+     （旧上限45相当）・貫通弾9体、子機10機・威力10、
      ビットLv9、
-     磁石はその上限（Lv5）、最大HPは上限（40）。picks は5系統とも
+     磁石はその上限（Lv5）、最大HPは基礎値5。picks は5系統とも
      9/9。さくやの援軍による復帰の目標に使う */
   function shAbsoluteMaxBuild(){
     var pl = shDefaultPlayer();
-    pl.picks = { limitBreak: 9, missile: 9, defense: 9, drone: 9, bit: 9 };
+    pl.picks = { limitBreak: 9, missile: 9, pierce: 9, drone: 9, bit: 9 };
     pl.caps.power = SH_MAIN_CAP_ABS; pl.caps.rapid = SH_MAIN_CAP_ABS; pl.caps.damage = SH_MAIN_CAP_ABS;
     pl.power = SH_MAIN_CAP_ABS; pl.rapid = SH_MAIN_CAP_ABS; pl.damage = SH_MAIN_CAP_ABS;
     pl.magnet = pl.caps.magnet;
     pl.caps.options = SH_OPTIONS_ABS; pl.options = SH_OPTIONS_ABS; pl.droneOwned = true;
     pl.missile = SH_PICK_MAX; pl.missileOwned = true;
-    pl.shieldRegenCap = SH_CAP_ABS; pl.shieldRegen = SH_CAP_ABS;
+    pl.pierce = SH_PICK_MAX;
     pl.dronePower = SH_DRONE_POWER_MAX;
     pl.bit = SH_BIT_MAX; pl.bitOwned = true;
-    pl.hpCap = SH_HP_CAP_ABS;
-    pl.maxHp = pl.hpCap; pl.hp = pl.maxHp;
+    pl.maxHp = SH_BASE_MAX_HP; pl.hp = pl.maxHp;
     pl.shield = pl.shieldMax;
     return pl;
   }
@@ -13421,19 +13466,18 @@ var shApi = (function(){
      全系統が「選択を 3*visit 回適用して、その上限までアイテムで
      充填した状態」になる：
        1回目 3/9：弾・連射・威力 Lv25（上限25）、誘導Lv3、
-         シールド自動回復 Lv15（上限15）・最大HP19、子機4機・威力4、
-         ビットLv3
-       2回目 6/9：弾・連射・威力 Lv40、誘導Lv6、自動回復 Lv30・
-         最大HP29、子機7機・威力7、ビットLv6
+         貫通弾3体、子機4機・威力4、ビットLv3
+       2回目 6/9：弾・連射・威力 Lv40、誘導Lv6、貫通弾6体、
+         子機7機・威力7、ビットLv6
        3回目 9/9：絶対最高レベル（shAbsoluteMaxBuild）
-     最大HPはその段階の防御強化の上限（hpCap）まで、磁石は
+     最大HPは基礎値5のまま（訪問ごとに全回復）、磁石は
      訪問割合に応じて Lv2→Lv3→Lv5 とする */
   function shStagedBuild(visit){
     visit = Math.max(1, Math.min(SH_ALLY_VISITS, visit || 1));
     if(visit >= SH_ALLY_VISITS) return shAbsoluteMaxBuild();
     var n = Math.round(SH_PICK_MAX * visit / SH_ALLY_VISITS); /* 3 / 6 */
     var pl = shDefaultPlayer();
-    pl.picks = { limitBreak: n, missile: n, defense: n, drone: n, bit: n };
+    pl.picks = { limitBreak: n, missile: n, pierce: n, drone: n, bit: n };
     var mainCap = Math.min(SH_MAIN_CAP_ABS, SH_POWER_MAX + 5 * n);
     pl.caps.power = mainCap; pl.caps.rapid = mainCap; pl.caps.damage = mainCap;
     pl.power = mainCap; pl.rapid = mainCap; pl.damage = mainCap;
@@ -13442,12 +13486,10 @@ var shApi = (function(){
     pl.caps.options = 1 + n;
     pl.options = pl.caps.options; pl.droneOwned = true;
     pl.missile = n; pl.missileOwned = true;
-    pl.shieldRegenCap = Math.min(SH_CAP_ABS, 5 * n); pl.shieldRegen = pl.shieldRegenCap;
+    pl.pierce = n;
     pl.dronePower = 1 + n;
     pl.bit = n; pl.bitOwned = true;
-    pl.hpCap = Math.min(SH_HP_CAP_ABS,
-      SH_HP_ITEM_MAX + Math.round((SH_HP_CAP_ABS - SH_HP_ITEM_MAX) * n / SH_PICK_MAX));
-    pl.maxHp = pl.hpCap; pl.hp = pl.maxHp;
+    pl.maxHp = SH_BASE_MAX_HP; pl.hp = pl.maxHp;
     pl.shield = pl.shieldMax;
     return pl;
   }
@@ -13611,8 +13653,8 @@ var shApi = (function(){
     var droneGrowth = ((Math.max(1, pl.options || 1) - 1) +
                        (Math.max(1, pl.dronePower || 1) - 1)) * 55 / 18;
     return (shEffLv(pl.power) - 1) + (shEffLv(pl.rapid) - 1) + (shEffLv(pl.damage) - 1)
-         + droneGrowth + pl.magnet + Math.max(0, pl.maxHp - 5)
-         + (pl.missile || 0) * 10 + pl.shieldRegen + (pl.bit || 0) * 3;
+         + droneGrowth + pl.magnet + shPierceCount(pl) * 5
+         + (pl.missile || 0) * 10 + (pl.bit || 0) * 3;
   }
   /* 色の進み方：Lv1→絶対上限（SH_MAIN_CAP_ABS=55）まで色相を少しずつずらし、
      太さ・長さ・光（ハロー）も少しずつ増やす。虹色は最大レベル
@@ -13791,7 +13833,7 @@ var shApi = (function(){
          WAVE100・最大強化から開始し、記録を保存しない */
       bossMode: false,
       lastUpgrade: null, overAt: 0,
-      player: shDefaultPlayer(),
+      player: shDefaultPlayer(), enemySeq: 1,
       bullets: [], enemyBullets: [], enemies: [], items: [], particles: [], floaters: []
     };
   }
@@ -13955,6 +13997,7 @@ var shApi = (function(){
     if(type === "boss") hp = shBossMaxHp(state.wave);
     if(type === "armor") hp = Math.max(1, Math.floor(opts.armorHp || 1));
     var e = {
+      uid: state.enemySeq = (state.enemySeq || 1) + 1,
       type: type, x: (typeof x === "number") ? x : W / 2, y: (typeof y === "number") ? y : -40,
       baseX: (typeof x === "number") ? x : W / 2, r: b.r, hp: hp, maxHp: hp,
       vy: b.vy * p.speedMul, age: 0, phase: Math.random() * Math.PI * 2,
@@ -14417,8 +14460,8 @@ var shApi = (function(){
   /* アイテム抽選の重み。不足している項目を優先する方針は従来通り。
      レベル系は「今のレベルが高いほど重みが下がる」ので、後半ほど上がりにくい。
      上限は pl.caps 等の現在値で見る（特殊強化で伸びた分もドロップ対象になる）。
-     自動回復のアイテムは、上限拡張が済んでいてまだ上限まで
-     育っていないときだけ抽選に入る。子機／ビット／誘導ミサイルは
+     ハートは最大HPを上げず回復だけ、シールドは残量を増やすだけ。
+     子機／ビット／誘導ミサイルは
      アイテムでは出ず、WAVE2・4・3で自動付与される。
      全部上限＆満タンのときは空オブジェクト（＝ドロップなし）を返す。 */
   function shDropWeights(){
@@ -14433,9 +14476,8 @@ var shApi = (function(){
     lw("rapid", pl.rapid, pl.caps.rapid, 3.5);
     lw("damage", pl.damage, pl.caps.damage, 2.5);
     lw("magnet", pl.magnet, pl.caps.magnet, 2.5);
-    lw("regen", pl.shieldRegen, pl.shieldRegenCap, 2);
     if(pl.shield < pl.shieldMax) w.shield = 3;
-    if(pl.maxHp < pl.hpCap || pl.hp < pl.maxHp) w.life = 2;
+    if(pl.hp < pl.maxHp) w.life = 2;
     return w;
   }
   function shChooseDropType(){
@@ -14488,7 +14530,7 @@ var shApi = (function(){
   var shUpTimer = null;
   function shChipForType(type){
     if(chipEls[type]) return chipEls[type];
-    if(type === "shield" || type === "regen" || type === "life") return chipEls.defense;
+    if(type === "shield" || type === "life") return null;
     if(type === "special") return chipEls.limitBreak;
     return chipEls.drone;
   }
@@ -14588,10 +14630,7 @@ var shApi = (function(){
         info.to = pl.shield;
         break;
       case "life":
-        if(pl.maxHp < pl.hpCap){
-          info.from = pl.maxHp; pl.maxHp++; pl.hp = Math.min(pl.maxHp, pl.hp + 1); info.to = pl.maxHp;
-          info.banner = "⬆️ 最大ハート " + info.from + " → " + info.to; info.short = "最大ハート " + info.to;
-        } else if(pl.hp < pl.maxHp){
+        if(pl.hp < pl.maxHp){
           info.from = pl.hp; pl.hp = Math.min(pl.maxHp, pl.hp + 2); info.to = pl.hp;
           info.banner = "❤️ ハート回復 " + info.from + " → " + info.to; info.short = "回復！";
         } else { info.from = pl.hp; info.to = pl.hp; capBonus(); }
@@ -14634,12 +14673,6 @@ var shApi = (function(){
           capBonus();
         }
         break;
-      case "regen":
-        info.from = pl.shieldRegen;
-        if(pl.shieldRegenCap > 0 && pl.shieldRegen < pl.shieldRegenCap) pl.shieldRegen++; else capBonus();
-        info.to = pl.shieldRegen;
-        if(!info.capped){ info.banner = "⬆️ シールド自動回復 Lv" + info.from + " → Lv" + info.to; info.short = "自動回復 Lv" + info.to; }
-        break;
       default:
         info.banner = "✨ アイテム！"; info.short = "アイテム！";
         break;
@@ -14659,8 +14692,8 @@ var shApi = (function(){
        誘導ミサイル：WAVE3でLv0（0/9）の弱いミサイルが自動で付き、
          選ぶたびにLv1→2→…→9と上がる
          （Lv9は旧上限45相当）。付く前に選ぶとLv1から始まる
-       防御強化：シールド自動回復の上限 +5 ＆ 最大ハートの上限が段階的に
-         40まで伸びる（9回で両方とも上限到達。初回は自動回復Lv1も付く）
+       貫通弾：選ぶたびに自機・子機の弾が貫通できる敵が1体増え、
+         弾も少し大きくなる（9回で9体貫通。アーマーでは止まる）
        子機：開始時はなしでWAVE2で1機・威力1が付き、選ぶたびに機数と威力が
          1ずつ増え、9回で10機・威力10になる（選択した瞬間に増える。
          10機・威力10で旧仕様の10機＋火力Lv7と同程度の総火力）
@@ -14673,7 +14706,8 @@ var shApi = (function(){
      「✨ ぜんぶ さいきょう！」のバナーで済ませる（複数選択の途中で
      全上限になった場合も同様に閉じる） */
   function shBuildChoices(){
-    var pl = state.player;
+    var pl = shNormalizePlayer(state.player);
+    state.player = pl;
     var choices = [];
     function title(name, n){
       return name + " " + n + "/" + SH_PICK_MAX + (n >= SH_PICK_MAX ? " MAX" : "");
@@ -14705,19 +14739,16 @@ var shApi = (function(){
         pl.picks.missile = Math.min(SH_PICK_MAX, (pl.picks.missile || 0) + 1);
       }
     });
-    /* 防御強化 */
-    var defNextHpCap = Math.max(pl.hpCap, Math.min(SH_HP_CAP_ABS, SH_HP_ITEM_MAX + Math.round((SH_HP_CAP_ABS - SH_HP_ITEM_MAX) * (pl.picks.defense + 1) / SH_PICK_MAX)));
+    /* 貫通弾 */
+    var pierceNow = shPierceCount(pl);
     choices.push({
-      id: "defense", maxed: pl.picks.defense >= SH_PICK_MAX,
-      title: title("防御強化", pl.picks.defense),
-      desc: pl.picks.defense >= SH_PICK_MAX ? maxDesc
-        : "自動回復の上限 Lv" + pl.shieldRegenCap + " → Lv" + Math.min(SH_CAP_ABS, pl.shieldRegenCap + 5) + "／最大ハート上限 " + pl.hpCap + " → " + defNextHpCap,
+      id: "pierce", maxed: pierceNow >= SH_PICK_MAX,
+      title: title("貫通弾", pierceNow),
+      desc: pierceNow >= SH_PICK_MAX ? maxDesc
+        : "自機と子機の弾が敵を" + pierceNow + "体 → " + (pierceNow + 1) + "体貫通するよ。\n弾も少し大きくなるよ（アーマーでは止まるよ）",
       apply: function(){
-        pl.shieldRegenCap = Math.min(SH_CAP_ABS, pl.shieldRegenCap + 5);
-        pl.picks.defense++;
-        /* 最大ハートの上限は9回でちょうど40に届くよう段階配分する */
-        pl.hpCap = Math.max(pl.hpCap, Math.min(SH_HP_CAP_ABS, SH_HP_ITEM_MAX + Math.round((SH_HP_CAP_ABS - SH_HP_ITEM_MAX) * pl.picks.defense / SH_PICK_MAX)));
-        if(pl.shieldRegen < pl.shieldRegenCap) pl.shieldRegen++;
+        pl.pierce = Math.min(SH_PICK_MAX, shPierceCount(pl) + 1);
+        pl.picks.pierce = pl.pierce;
       }
     });
     /* 子機：選択回数 k に対して (1+k) 機・威力(1+k)。
@@ -15220,7 +15251,7 @@ var shApi = (function(){
   var SH_COOP_SYSTEMS = [
     { id: "limitBreak", label: "限界突破" },
     { id: "missile", label: "誘導ミサイル" },
-    { id: "defense", label: "防御強化" },
+    { id: "pierce", label: "貫通弾" },
     { id: "drone", label: "子機" },
     { id: "bit", label: "ビット" }
   ];
@@ -15321,7 +15352,7 @@ var shApi = (function(){
              alive: alive, over: state.mode === "over", overAt: state.overAt || 0, cleared: !!state.cleared, endless: !!state.endless,
              finished: !!state.finishedRun, trueCleared: !!state.trueCleared,
       picks: pl.picks ? { limitBreak: pl.picks.limitBreak || 0, missile: pl.picks.missile || 0,
-                          defense: pl.picks.defense || 0, drone: pl.picks.drone || 0, bit: pl.picks.bit || 0 } : null,
+                          pierce: pl.picks.pierce || 0, drone: pl.picks.drone || 0, bit: pl.picks.bit || 0 } : null,
       revives: shCoop.revivesReceived, ts: Date.now() };
   }
   /* 自機位置の送信データ（小さく保つ：座標・子機数・ビットLv・生存・時刻）。
@@ -15791,8 +15822,10 @@ var shApi = (function(){
   function shPushPlayerBullet(x, y, vx, damage, isDrone){
     if(state.bullets.length >= MAX_PLAYER_BULLETS) return;
     var pl = state.player;
-    state.bullets.push({ x: x, y: y, vx: vx, vy: -575, r: 5, damage: damage,
-                         lv: pl.power, drone: !!isDrone, dlv: pl.dronePower });
+    var pierce = shPierceSpec(pl);
+    state.bullets.push({ x: x, y: y, vx: vx, vy: -575, r: pierce.r, damage: damage,
+                         lv: pl.power, drone: !!isDrone, dlv: pl.dronePower,
+                         pierce: pierce.count, pierceLeft: pierce.count, hitIds: {} });
     state.shotsFired++;
   }
   function shPushMissile(x, y){
@@ -16318,14 +16351,13 @@ var shApi = (function(){
         before: shMissileOwned(before) ? "Lv" + (before.missile || 0) : "なし",
         after: shMissileOwned(after) ? "Lv" + (after.missile || 0) : "なし" });
     }
-    if(before.shieldRegen > 0 || before.shieldRegenCap > 0) lv("🔄 シールド自動回復", before.shieldRegen, before.shieldRegenCap, after.shieldRegen, after.shieldRegenCap);
+    if(shPierceCount(before) !== shPierceCount(after)){
+      rows.push({ label: "🏹 貫通弾", before: shPierceCount(before) + "体貫通", after: shPierceCount(after) + "体貫通" });
+    }
     if((before.bit || 0) !== (after.bit || 0) || shBitOwned(before) !== shBitOwned(after)){
       rows.push({ label: "🛰️ ビット",
         before: shBitOwned(before) ? "Lv" + (before.bit || 0) : "なし",
         after: shBitOwned(after) ? "Lv" + (after.bit || 0) : "なし" });
-    }
-    if(before.maxHp !== after.maxHp){
-      rows.push({ label: "❤️ 最大ハート（たいりょく）", before: "" + before.maxHp, after: "" + after.maxHp });
     }
     return rows;
   }
@@ -16370,7 +16402,7 @@ var shApi = (function(){
      ただの見た目ではなく、演出の進行に合わせて実際のステータスが
      段階的に削られていく（shBuildDrainSteps の予定表どおり）：
      バリアが剥がれる→子機が1機ずつ消える→各レベルが急速に下がる→
-     最大ハートと上限が縮む。HUDのチップも連動して下がっていくうえ、
+     貫通弾と上限が縮む。HUDのチップも連動して下がっていくうえ、
      下がった直後の項目は赤文字・太字で目立たせる（shRenderHud 参照）ので、
      「弱体化していく様子」が目で追える。自機は点滅しながら少しずつ
      縮む（shDrawPlayer 参照）。対になるボス側では、同じタイミングで
@@ -16428,11 +16460,10 @@ var shApi = (function(){
         steps.push(list[i]);
       }
     }
-    /* 1. バリアが剥がれる（シールドが1つずつ消え、自動回復も止まる）。
+    /* 1. バリアが剥がれる（シールドが1つずつ消える）。
        区間は演出時間 7.5秒に合わせて旧5秒版から1.5倍に引き延ばしてある */
     var ph1 = [];
     for(var i = 0; i < pl.shield; i++) ph1.push({ kind: "shield" });
-    if(pl.shieldRegen > 0) ph1.push({ kind: "regen" });
     phase(ph1, 0.45, 1.65);
     /* 2. 子機が1機ずつ消えていき（最後の1機も消えて「なし」に戻る）、
        ビットも1レベルずつ消える（Lv0の最後の1個も消える） */
@@ -16440,10 +16471,10 @@ var shApi = (function(){
     for(var j = 0; j < (pl.options || 0); j++) ph2.push({ kind: "option" });
     for(var jb = 0; jb < (pl.bit || 0) + (shBitOwned(pl) ? 1 : 0); jb++) ph2.push({ kind: "bit" });
     phase(ph2, 1.5, 3.9);
-    /* 3. 弾・連射・威力・磁石・誘導のレベルが急速に下がっていく
+    /* 3. 弾・連射・威力・磁石・誘導・貫通弾のレベルが急速に下がっていく
        （種類を混ぜながら少しずつ削る） */
-    var lvKinds = [["power", pl.power - def.power], ["rapid", pl.rapid - def.rapid], ["damage", pl.damage - def.damage], ["magnet", pl.magnet - def.magnet], ["missile", (pl.missile || 0) + (shMissileOwned(pl) ? 1 : 0)]];
-    var lvMins = { power: def.power, rapid: def.rapid, damage: def.damage, magnet: def.magnet, missile: def.missile };
+    var lvKinds = [["power", pl.power - def.power], ["rapid", pl.rapid - def.rapid], ["damage", pl.damage - def.damage], ["magnet", pl.magnet - def.magnet], ["missile", (pl.missile || 0) + (shMissileOwned(pl) ? 1 : 0)], ["pierce", shPierceCount(pl)]];
+    var lvMins = { power: def.power, rapid: def.rapid, damage: def.damage, magnet: def.magnet, missile: def.missile, pierce: 0 };
     var ph3 = [], remain = true;
     while(remain){
       remain = false;
@@ -16452,11 +16483,7 @@ var shApi = (function(){
       }
     }
     phase(ph3, 2.4, 6.3);
-    /* 4. 最大ハートが縮む */
-    var ph4 = [];
-    for(var m = 0; m < pl.maxHp - def.maxHp; m++) ph4.push({ kind: "heart" });
-    phase(ph4, 6.0, 7.05);
-    /* 5. 上限も初期値まで縮む（各3段階で落とす） */
+    /* 4. 上限も初期値まで縮む（各3段階で落とす） */
     var ph5 = [];
     var capKeys = ["power", "rapid", "damage", "magnet"];
     for(var c = 0; c < capKeys.length; c++){
@@ -16467,8 +16494,6 @@ var shApi = (function(){
         for(var v = 0; v < vals.length; v++) if(v === 0 || vals[v] !== vals[v - 1]) ph5.push({ kind: "capTo", stat: ck, value: vals[v] });
       }
     }
-    if(pl.shieldRegenCap > def.shieldRegenCap) ph5.push({ kind: "regenCapTo", value: def.shieldRegenCap });
-    if(pl.hpCap > def.hpCap) ph5.push({ kind: "hpCapTo", value: def.hpCap });
     phase(ph5, 6.45, 7.35);
     steps.sort(function(a, b){ return a.at - b.at; });
     return steps;
@@ -16480,21 +16505,16 @@ var shApi = (function(){
   function shApplyDrainStep(st){
     var pl = state.player;
     var hitKeys = st.kind === "shield" ? ["shield"]
-      : st.kind === "regen" ? ["shieldRegen"]
       : st.kind === "option" ? ["options", "dronePower"]
       : st.kind === "bit" ? ["bit"]
       : st.kind === "lv" ? [st.stat]
-      : st.kind === "heart" ? ["hp", "maxHp"]
       : st.kind === "capTo" ? [st.stat]
-      : st.kind === "regenCapTo" ? ["shieldRegen"]
-      : st.kind === "hpCapTo" ? ["maxHp"] : [];
+      : [];
     if(state.drainFx){
       for(var hk = 0; hk < hitKeys.length; hk++) state.drainHitAt[hitKeys[hk]] = state.drainFx.t;
     }
     if(st.kind === "shield"){
       if(pl.shield > 0){ pl.shield--; shAddParticles(pl.x, pl.y, "#67e8f9", 10, 120); }
-    } else if(st.kind === "regen"){
-      pl.shieldRegen = 0;
     } else if(st.kind === "option"){
       if(pl.options > 0){
         var off = shDroneOffset(pl.options - 1);
@@ -16518,22 +16538,19 @@ var shApi = (function(){
           else pl.missileOwned = false;
           shAddParticles(pl.x, pl.y - 6, "#c77dff", 3, 90);
         }
+      } else if(st.stat === "pierce"){
+        if(shPierceCount(pl) > 0){
+          pl.pierce = shPierceCount(pl) - 1;
+          if(!pl.picks) pl.picks = {};
+          pl.picks.pierce = pl.pierce;
+          shAddParticles(pl.x, pl.y - 6, "#fbbf24", 4, 100);
+        }
       } else if(pl[st.stat] > st.min){
         pl[st.stat]--;
         shAddParticles(pl.x, pl.y - 6, "#c77dff", 3, 90);
       }
-    } else if(st.kind === "heart"){
-      if(pl.maxHp > 5){
-        pl.maxHp--;
-        if(pl.hp > pl.maxHp) pl.hp = pl.maxHp;
-        shAddParticles(pl.x, pl.y - 12, "#ff6b81", 8, 100);
-      }
     } else if(st.kind === "capTo"){
       pl.caps[st.stat] = st.value;
-    } else if(st.kind === "regenCapTo"){
-      pl.shieldRegenCap = st.value;
-    } else if(st.kind === "hpCapTo"){
-      pl.hpCap = st.value;
     }
   }
   /* 「デバフの逆」の吸収粒子をボスの周囲に発生させる：接線方向の
@@ -16609,9 +16626,9 @@ var shApi = (function(){
       shApplyDrainStep(dst);
       fx.stepIdx++;
       stepped = true;
-      /* 力が削られるたびに小さく揺らす。シールド・子機・最大ハートが
+      /* 力が削られるたびに小さく揺らす。シールド・子機が
          消える大きなステップでは少し強め＋弱いフラッシュも添える */
-      if(dst.kind === "shield" || dst.kind === "option" || dst.kind === "heart"){
+      if(dst.kind === "shield" || dst.kind === "option"){
         state.shake = Math.max(state.shake, 7);
         state.flash = Math.max(state.flash, 0.18);
       } else {
@@ -16805,6 +16822,7 @@ var shApi = (function(){
      保存した状態はデバフの前後比較と退散時の保険に使う。復帰の目標は
      別途 shFinalizeTrueDebuff で絶対最高レベルに設定する */
   function shSnapshotPreDebuff(){
+    state.player = shNormalizePlayer(state.player);
     state.preDebuff = JSON.parse(JSON.stringify(state.player));
   }
   /* 強制デバフ（即時版）：その run の成長を全て初期状態に戻す（回避不可）。
@@ -16872,11 +16890,11 @@ var shApi = (function(){
      一番低い項目から戻す（上限が足りないレベル項目は上限が
      伸びるまで待つ）。目標は訪問ごとの段階目標（shStagedBuild）か、
      不足総量の計算では絶対最高レベル（shRecoveryTarget）。
-     最大HPが伸びる分は hp も一緒に押し上げるので、訪問開始時の
-     全回復が保たれる。シールド残量は戻さない（従来どおり） */
+     最大HPは基礎値5のままで、訪問開始時に全回復する。
+     シールド残量は戻さない（従来どおり） */
   function shRecoveryStepOnce(pl, tgt){
     if(!pl || !tgt) return false;
-    if(!pl.picks) pl.picks = { limitBreak: 0, missile: 0, defense: 0, drone: 0, bit: 0 };
+    if(!pl.picks) pl.picks = { limitBreak: 0, missile: 0, pierce: 0, drone: 0, bit: 0 };
     var tp = tgt.picks || pl.picks;
     var fields = [
       { cur: pl.bit || 0, goal: tgt.bit || 0,
@@ -16890,16 +16908,12 @@ var shApi = (function(){
         } },
       { cur: pl.missile || 0, goal: tgt.missile || 0,
         up: function(){ pl.missile = (pl.missile || 0) + 1; pl.missileOwned = true; } },
-      { cur: pl.shieldRegenCap, goal: tgt.shieldRegenCap,
-        up: function(){ pl.shieldRegenCap++; } },
-      { cur: pl.shieldRegen, goal: tgt.shieldRegen,
-        can: pl.shieldRegen < pl.shieldRegenCap,
-        up: function(){ pl.shieldRegen++; } },
-      { cur: pl.hpCap, goal: tgt.hpCap,
-        up: function(){ pl.hpCap++; } },
-      { cur: pl.maxHp, goal: tgt.maxHp,
-        can: pl.maxHp < pl.hpCap,
-        up: function(){ pl.maxHp++; pl.hp = Math.min(pl.maxHp, pl.hp + 1); } },
+      { cur: shPierceCount(pl), goal: shPierceCount(tgt),
+        up: function(){
+          pl.pierce = shPierceCount(pl) + 1;
+          if(!pl.picks) pl.picks = {};
+          pl.picks.pierce = pl.pierce;
+        } },
       { cur: pl.caps.power, goal: tgt.caps.power,
         up: function(){ pl.caps.power++; } },
       { cur: pl.power, goal: tgt.power,
@@ -16922,8 +16936,8 @@ var shApi = (function(){
         up: function(){ pl.picks.limitBreak++; } },
       { cur: pl.picks.missile, goal: tp.missile,
         up: function(){ pl.picks.missile++; } },
-      { cur: pl.picks.defense, goal: tp.defense,
-        up: function(){ pl.picks.defense++; } },
+      { cur: pl.picks.pierce || 0, goal: tp.pierce || 0,
+        up: function(){ pl.picks.pierce = (pl.picks.pierce || 0) + 1; pl.pierce = pl.picks.pierce; } },
       { cur: pl.picks.drone, goal: tp.drone,
         up: function(){ pl.picks.drone++; } },
       { cur: pl.picks.bit || 0, goal: tp.bit || 0,
@@ -17505,7 +17519,7 @@ var shApi = (function(){
     state.kills = snap.kills;
     state.endless = !!snap.endless;
     state.cleared = !!snap.cleared;
-    state.player = JSON.parse(JSON.stringify(snap.player));
+    state.player = shNormalizePlayer(JSON.parse(JSON.stringify(snap.player)));
     /* 「つづきから」は HP 全回復で再開する（シールドはそのまま） */
     if(typeof state.player.maxHp === "number") state.player.hp = state.player.maxHp;
     state.player.invuln = Math.max(state.player.invuln, 2);
@@ -17549,7 +17563,7 @@ var shApi = (function(){
     state.kills = snap.kills;
     state.endless = !!snap.endless;
     state.cleared = !!snap.cleared;
-    state.player = JSON.parse(JSON.stringify(snap.player));
+    state.player = shNormalizePlayer(JSON.parse(JSON.stringify(snap.player)));
     /* 「つづきから」は HP 全回復で再開する（シールドはそのまま） */
     if(typeof state.player.maxHp === "number") state.player.hp = state.player.maxHp;
     state.player.invuln = Math.max(state.player.invuln, 2);
@@ -17566,8 +17580,8 @@ var shApi = (function(){
     state.shake = 0; state.flash = 0;
     shHideDebuffPanel();
     /* 復帰管理は絶望の間の開始時点からやり直す（味方はすぐ来る） */
-    state.preDebuff = JSON.parse(JSON.stringify(snap.preDebuff));
-    state.recoverTarget = snap.recoverTarget ? JSON.parse(JSON.stringify(snap.recoverTarget)) : null;
+    state.preDebuff = shNormalizePlayer(JSON.parse(JSON.stringify(snap.preDebuff)));
+    state.recoverTarget = snap.recoverTarget ? shNormalizePlayer(JSON.parse(JSON.stringify(snap.recoverTarget))) : null;
     state.recovering = true;
     state.recoverTimer = 0;
     state.recoverAutoT = 0;
@@ -17947,12 +17961,13 @@ var shApi = (function(){
         var e = state.enemies[ei];
         if(e.dead) continue;
         if(e.entering || e.fakeDown || e.reviveTimer > 0 || (e.holdTimer || 0) > 0) continue; /* 登場演出中のボス／かりそめの撃破中・復活・台詞演出中の真なるボスは無敵（弾・子機弾・ミサイルは素通り） */
+        if(b.hitIds && e.uid && b.hitIds[e.uid]) continue; /* 貫通弾が同じ敵へ何度も当たらないようにする */
         var rr = e.r + b.r;
         if(shDist2(b.x, b.y, e.x, e.y) < rr * rr){
-          state.bullets.splice(bi, 1);
-          consumed = true;
           if(e.type === "armor"){
-            /* アーマーには遠距離攻撃が一切効かない：弾は弾かれて消える */
+            /* アーマーには遠距離攻撃が一切効かず、貫通弾もここで止まる */
+            state.bullets.splice(bi, 1);
+            consumed = true;
             shAddParticles(b.x, b.y - 4, "#e2e8f0", 4, 110);
             if(!e.clangAt || state.time - e.clangAt > 0.4){
               e.clangAt = state.time;
@@ -17961,11 +17976,19 @@ var shApi = (function(){
             }
             break;
           }
+          if(b.hitIds && e.uid) b.hitIds[e.uid] = 1;
           state.hits++;
           e.hp -= b.damage;
           if(e.type === "boss") shCoopAddBossDamage(b.damage);
           shAddParticles(b.x, b.y - 4, "#ffe66d", 3, 95);
           if(e.hp <= 0 && !shBossPhaseDown(e)) shKillEnemy(e, true);
+          if((b.pierceLeft || 0) > 0){
+            /* この敵を通り抜けて、後ろの敵にも当たる */
+            b.pierceLeft--;
+            continue;
+          }
+          state.bullets.splice(bi, 1);
+          consumed = true;
           break;
         }
       }
@@ -18098,17 +18121,6 @@ var shApi = (function(){
     if(state.bossEndFx) shUpdateBossEndFx(dt);
     var pl = state.player;
     if(pl.invuln > 0) pl.invuln = Math.max(0, pl.invuln - dt);
-    /* シールド自動回復（Lv が上がるほど回復間隔が短くなる） */
-    if(pl.shieldRegen > 0 && pl.shield < pl.shieldMax){
-      pl.shieldRegenTimer += dt;
-      var regenInterval = Math.max(2.5, 12 - 1.1 * pl.shieldRegen);
-      if(pl.shieldRegenTimer >= regenInterval){
-        pl.shieldRegenTimer = 0;
-        pl.shield++;
-        shAddFloater(pl.x, pl.y - 40, "シールド回復", "#7de3ff");
-        shRenderHud(true);
-      }
-    } else pl.shieldRegenTimer = 0;
     if(state.bannerTimer > 0) state.bannerTimer = Math.max(0, state.bannerTimer - dt);
     if(state.messageTimer > 0) state.messageTimer = Math.max(0, state.messageTimer - dt);
     /* 戦闘を止めない自機の吹き出し（ドレイン中のセリフ等）の表示時間 */
@@ -18328,16 +18340,14 @@ var shApi = (function(){
     var lbNow = Math.max(0, Math.min(SH_PICK_MAX, Math.round((pl.caps.power - 10) / 5)));
     setChip("limitBreak", lbNow + "/" + SH_PICK_MAX, ["power", "rapid", "damage"]);
     setChip("missile", (pl.missile || 0) + "/" + SH_PICK_MAX, ["missile"]);
-    setChip("defense", ((pl.picks && pl.picks.defense) || 0) + "/" + SH_PICK_MAX,
-            ["shield", "shieldRegen", "maxHp"]);
+    setChip("pierce", shPierceCount(pl) + "/" + SH_PICK_MAX, ["pierce"]);
     var droneNow = shDroneOwned(pl) ? Math.max(0, shDroneCount() - 1) : 0;
     setChip("drone", droneNow + "/" + SH_PICK_MAX, ["options", "dronePower"]);
     setChip("bit", (pl.bit || 0) + "/" + SH_BIT_MAX, ["bit"]);
     /* 長押し説明（data-tip）に現在の詳細を反映する */
-    if(chipEls.defense) chipEls.defense.setAttribute("data-tip",
-      "🛡️ 防御強化：特殊強化。シールド自動回復と 最大ハートの 上限が 上がるよ。" +
-      "（いま：自動回復 Lv" + (pl.shieldRegen || 0) + "/" + (pl.shieldRegenCap || 0) +
-      "・最大ハート上限 " + (pl.hpCap || 0) + "）");
+    if(chipEls.pierce) chipEls.pierce.setAttribute("data-tip",
+      "🏹 貫通弾：特殊強化。自機と 子機の 弾が 敵を " + shPierceCount(pl) +
+      "体貫通して、少し 大きくなるよ。アーマーでは 止まるよ。");
     if(chipEls.drone) chipEls.drone.setAttribute("data-tip",
       shDroneOwned(pl)
         ? "🛩️ 子機：特殊強化。いま " + shDroneCount() + "機・威力" + (pl.dronePower || 0) +
@@ -18939,14 +18949,37 @@ var shApi = (function(){
       var bodyCol = bs.body;
       if(bs.rainbow) bodyCol = "hsl(" + Math.floor((state.time * 260 + b.y * 1.5) % 360) + ",95%,72%)";
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.vx / 900);
-      if(bs.glow > 0.25){
-        ctx.globalAlpha = 0.10 + 0.25 * bs.glow;
-        ctx.fillStyle = bodyCol;
-        ctx.beginPath(); ctx.arc(0, 0, bs.w * (1.6 + 0.9 * bs.glow), 0, Math.PI * 2); ctx.fill();
+      var pierceLv = Math.max(0, Math.min(SH_PICK_MAX, b.pierce || 0));
+      var bulletW = bs.w + pierceLv * 0.38;
+      var bulletLen = bs.len * (1 + pierceLv * 0.09);
+      var glow = Math.max(bs.glow, pierceLv / SH_PICK_MAX);
+      if(glow > 0.12){
+        ctx.globalAlpha = 0.10 + 0.28 * glow;
+        ctx.fillStyle = pierceLv > 0 ? "#fbbf24" : bodyCol;
+        ctx.beginPath(); ctx.arc(0, 0, bulletW * (1.6 + 0.9 * glow), 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
       }
-      ctx.fillStyle = bodyCol; ctx.fillRect(-bs.w / 2, -bs.len * 0.62, bs.w, bs.len);
-      ctx.fillStyle = bs.core; ctx.fillRect(-bs.w / 4, -bs.len * 0.75, bs.w / 2, bs.len * 0.32);
+      if(pierceLv > 0){
+        /* 貫通弾は細長く尖った槍形＋金色の発光で見分けられるようにする */
+        ctx.fillStyle = bodyCol;
+        ctx.beginPath();
+        ctx.moveTo(0, -bulletLen * 0.78);
+        ctx.lineTo(bulletW * 0.62, -bulletLen * 0.18);
+        ctx.lineTo(bulletW * 0.34, bulletLen * 0.42);
+        ctx.lineTo(-bulletW * 0.34, bulletLen * 0.42);
+        ctx.lineTo(-bulletW * 0.62, -bulletLen * 0.18);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "rgba(251,191,36,.9)"; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = "#fff7ed";
+        ctx.beginPath();
+        ctx.moveTo(0, -bulletLen * 0.78);
+        ctx.lineTo(bulletW * 0.24, -bulletLen * 0.10);
+        ctx.lineTo(-bulletW * 0.24, -bulletLen * 0.10);
+        ctx.closePath(); ctx.fill();
+      } else {
+        ctx.fillStyle = bodyCol; ctx.fillRect(-bulletW / 2, -bulletLen * 0.62, bulletW, bulletLen);
+        ctx.fillStyle = bs.core; ctx.fillRect(-bulletW / 4, -bulletLen * 0.75, bulletW / 2, bulletLen * 0.32);
+      }
       ctx.restore();
     }
     ctx.fillStyle = "#ff4d6d";
@@ -19283,8 +19316,8 @@ var shApi = (function(){
        同じ定義（shAbsoluteMaxBuild）を自機に写す。位置などの実行時
        フィールドはそのまま残す */
     var maxB = shAbsoluteMaxBuild();
-    ["power", "rapid", "damage", "options", "magnet", "caps", "hpCap",
-     "missile", "missileOwned", "shieldRegen", "shieldRegenCap",
+    ["power", "rapid", "damage", "options", "magnet", "caps", "pierce",
+     "missile", "missileOwned",
      "dronePower", "droneOwned", "bit", "bitOwned", "picks", "maxHp", "hp", "shield"].forEach(function(k){ pl[k] = maxB[k]; });
     shStartWave(TRUE_WAVE);
     shSetBanner(kind === "boss" ? "👑 ボス挑戦モード！" : "🧪 テスト：真なるボス戦！", 2.6);
@@ -19692,6 +19725,11 @@ var shApi = (function(){
       upgradeTotal: shUpgradeTotal,
       growth: shPlayerGrowth,
       bulletStyle: shBulletStyle,
+      pierceCount: shPierceCount,
+      pierceSpec: shPierceSpec,
+      normalizePlayer: shNormalizePlayer,
+      pushPlayerBullet: shPushPlayerBullet,
+      updateCollisions: shUpdateCollisions,
       missileStyle: shMissileStyle,
       missileSpec: shMissileSpec,
       missileOwned: shMissileOwned,
