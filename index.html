@@ -1896,7 +1896,7 @@
       <div class="sh-coop" id="sh-coop-box">
         <div class="sh-coop-title">👥 協力プレイ（並走）</div>
         <div id="sh-coop-home">
-          <p class="sh-coop-desc">友だちと 同じ部屋に 入って、それぞれの画面で 遊ぶ協力モード。操作は 自分の画面だけなので ラグなし。スコア・ボスへの攻撃・支援アイテムは 協力できるよ。</p>
+          <p class="sh-coop-desc">友だちと 同じ部屋に 入って、それぞれの画面で 遊ぶ協力モード。操作は 自分の画面だけなので ラグなし。相方の機体は ゴーストで 見えるよ。スコア・ボスへの攻撃・支援アイテムは 協力できるよ。</p>
           <div class="sh-coop-row">
             <input type="text" id="sh-coop-name" placeholder="名前" maxlength="12">
           </div>
@@ -1959,6 +1959,7 @@
         <h4>👥 協力プレイ（並走）</h4>
         <ul>
           <li>下の「協力プレイ」で 部屋を作る／入ると、友だちと それぞれの画面で 同時に 遊べるよ。ボスは 2人の攻撃の 合計で たおす 共有ボスだよ。</li>
+          <li>プレイ中は、相方の 機体が 半透明の ゴーストで 自分の画面にも 見えるよ（子機や ビットも 一緒だよ）。ゴーストは 見るだけの 姿で、こちらの 敵には 当たらないよ。</li>
           <li>スコアを 使って、相方に ❤️ハートや ⬆️強化を 送れるよ。相方が ゲームオーバーに なっても、30秒以内に ❤️を 送れば 復活させてあげられるよ（復活は 2回まで）。</li>
           <li>片方が 終わっても、もう片方は そのまま つづけられるよ。部屋を 出たり 接続が 切れたりしたら、自動で ソロプレイに もどるよ。</li>
         </ul>
@@ -14618,10 +14619,19 @@ var shApi = (function(){
   var shCoop = {
     active: false, role: "", code: "", playerId: "", name: "",
     partnerId: "", partner: null, partnerPlayer: null,
-    pollTimer: null,
+    pollTimer: null, posTimer: null,
     myDmg: {}, appliedPartner: {}, processedGifts: {},
-    revivesReceived: 0
+    revivesReceived: 0,
+    /* ゴースト表示用：最後に送信した自機位置（間引き判定）と、
+       相方ゴーストの現在位置（補間中）・目標位置・受信時刻など */
+    lastSentPos: null, posSending: false, posFetching: false,
+    ghost: null
   };
+  /* ゴースト位置同期：約4回/秒。位置データは小さな1件だけを
+     rooms/<code>/pos/<pid> に上書きし、集計同期（1.2秒）とは別系統。
+     止まっている間は送信を約1秒に1回へ間引く（受信側は2秒以上
+     更新がなければゴーストを隠すので、その手前で必ず1回は送る） */
+  var SH_COOP_POS_MS = 250, SH_COOP_POS_HEARTBEAT_MS = 1000, SH_COOP_GHOST_STALE_MS = 2000;
   var SH_COOP_GIFT_COST = { heart: 500, boost: 800 };
   var SH_COOP_REVIVE_WINDOW_MS = 30000, SH_COOP_REVIVE_MAX = 2, SH_COOP_DC_MS = 45000;
   /* 通常ボスHPの追加倍率。特殊強化がWAVE50以降2つ・WAVE70以降3つ
@@ -14666,6 +14676,99 @@ var shApi = (function(){
              alive: alive, over: state.mode === "over", overAt: state.overAt || 0, cleared: !!state.cleared, endless: !!state.endless,
              finished: !!state.finishedRun, trueCleared: !!state.trueCleared,
       revives: shCoop.revivesReceived, ts: Date.now() };
+  }
+  /* 自機位置の送信データ（小さく保つ：座標・子機数・ビットLv・生存・時刻）。
+     ビット未所持は b=-1、所持していれば Lv0〜9 */
+  function shCoopPosPayload(){
+    var pl = state.player;
+    var alive = (state.mode === "playing" || state.mode === "paused" || state.mode === "choice" || state.mode === "clear")
+      && pl.hp > 0 && !state.overFx;
+    return { x: Math.round(pl.x), y: Math.round(pl.y),
+             d: shDroneCount(), b: shBitOwned(pl) ? (pl.bit || 0) : -1,
+             a: alive ? 1 : 0, t: Date.now() };
+  }
+  function shCoopSendPos(force){
+    if(!shCoop.active || shCoop.posSending) return Promise.resolve(false);
+    var payload = shCoopPosPayload();
+    var last = shCoop.lastSentPos;
+    var now = Date.now();
+    if(!force && last){
+      var moved = Math.abs(payload.x - last.x) >= 3 || Math.abs(payload.y - last.y) >= 3;
+      var changed = payload.d !== last.d || payload.b !== last.b || payload.a !== last.a;
+      if(!moved && !changed && now - last.at < SH_COOP_POS_HEARTBEAT_MS) return Promise.resolve(false);
+    }
+    shCoop.posSending = true;
+    return fbPatch(shCoopPath() + "/pos/" + shCoop.playerId, payload).then(function(){
+      shCoop.lastSentPos = { x: payload.x, y: payload.y, d: payload.d, b: payload.b, a: payload.a, at: now };
+      return true;
+    }).catch(function(){ return false; }).then(function(r){ shCoop.posSending = false; return r; });
+  }
+  function shCoopFetchPos(){
+    if(!shCoop.active || !shCoop.partnerId || shCoop.posFetching) return Promise.resolve(false);
+    if(state.mode !== "playing") return Promise.resolve(false);
+    shCoop.posFetching = true;
+    return fbGet(shCoopPath() + "/pos/" + shCoop.partnerId).then(function(sample){
+      shCoopApplyPosSample(sample);
+      return true;
+    }).catch(function(){ return false; }).then(function(r){ shCoop.posFetching = false; return r; });
+  }
+  function shCoopPosTick(){
+    if(!shCoop.active) return;
+    shCoopSendPos(false);
+    shCoopFetchPos();
+  }
+  function shCoopResetGhost(){
+    shCoop.ghost = null;
+    shCoop.lastSentPos = null;
+  }
+  /* 相方の位置サンプルを取り込む。表示位置は目標へ滑らかに追従させる
+     （shCoopUpdateGhost）ので、ここでは目標だけを更新する。
+     受信時刻は自分の時計で記録する（端末間の時計ずれで
+     古い／新しいを誤判定しないため）。同じサンプルの再取得では
+     受信時刻を進めない */
+  function shCoopApplyPosSample(sample){
+    if(!sample || typeof sample.x !== "number" || typeof sample.y !== "number") return false;
+    var g = shCoop.ghost;
+    if(g && sample.t && g.sampleT === sample.t) return false;
+    var tx = shClamp(sample.x, 0, W), ty = shClamp(sample.y, 0, H);
+    if(!g){
+      g = shCoop.ghost = { x: tx, y: ty, tx: tx, ty: ty, d: 1, b: -1, alive: false,
+                           bitAngle: 0, bitPulse: 0, sampleT: 0, recvAt: 0 };
+    }
+    /* 復活・再開などの大きな跳びは補間せずその場へ出す */
+    if(Math.abs(tx - g.x) > 200 || Math.abs(ty - g.y) > 200){ g.x = tx; g.y = ty; }
+    g.tx = tx; g.ty = ty;
+    g.d = shClamp(Math.floor(sample.d || 1), 1, SH_OPTIONS_ABS);
+    g.b = (typeof sample.b === "number") ? shClamp(Math.floor(sample.b), -1, SH_BIT_MAX) : -1;
+    g.alive = !!sample.a;
+    g.sampleT = sample.t || 0;
+    g.recvAt = Date.now();
+    return true;
+  }
+  function shCoopGhostVisible(now){
+    if(!shCoop.active) return false;
+    var g = shCoop.ghost;
+    if(!g || !g.alive) return false;
+    if((now || Date.now()) - g.recvAt > SH_COOP_GHOST_STALE_MS) return false;
+    /* 集計同期で相方がゲームオーバー／終了と分かっている間は隠す。
+       ただし位置サンプルの方が新しければ（復活直後など）そちらを優先する
+       （partner.ts と sample.t はどちらも相方端末の時刻で比べられる） */
+    var p = shCoop.partner;
+    if(p && (p.over || p.finished) && (p.ts || 0) >= (g.sampleT || 0)) return false;
+    return true;
+  }
+  /* ゴーストの補間とビット回転を進める。描画とは分けてあり、
+     当たり判定・ダメージには一切関与しない（見るだけの姿） */
+  function shCoopUpdateGhost(dt){
+    var g = shCoop.ghost;
+    if(!g) return;
+    var k = 1 - Math.exp(-dt * 9);
+    g.x += (g.tx - g.x) * k;
+    g.y += (g.ty - g.y) * k;
+    if(g.b >= 0){
+      g.bitAngle += shBitSpec(g.b).rot * dt;
+      if(g.b >= 5) g.bitPulse += dt * 2.4; else g.bitPulse = 0;
+    }
   }
   function shCoopAddBossDamage(d){
     if(!shCoop.active) return;
@@ -14850,6 +14953,7 @@ var shApi = (function(){
     shCoop.role = role; shCoop.code = code; shCoop.playerId = pid; shCoop.name = name;
     shCoop.partnerId = ""; shCoop.partner = null; shCoop.partnerPlayer = null;
     shCoop.processedGifts = {};
+    shCoopResetGhost();
     shCoopOnRunStart();
     shCoopShowRoomPanel();
     shCoopStartLoops();
@@ -14857,11 +14961,15 @@ var shApi = (function(){
   function shCoopStartLoops(){
     shCoopStopLoops();
     shCoop.pollTimer = setInterval(function(){ shCoopPoll(); }, 1200);
+    shCoop.posTimer = setInterval(function(){ shCoopPosTick(); }, SH_COOP_POS_MS);
     shCoopPoll();
+    shCoopPosTick();
   }
   function shCoopStopLoops(){
     if(shCoop.pollTimer) clearInterval(shCoop.pollTimer);
     shCoop.pollTimer = null;
+    if(shCoop.posTimer) clearInterval(shCoop.posTimer);
+    shCoop.posTimer = null;
   }
   function shCoopCreate(){
     var name = shCoopReadName();
@@ -14872,7 +14980,7 @@ var shApi = (function(){
       return fbGet("rooms/" + code).then(function(ex){
         if(ex){ if(n < 8) return attempt(n + 1); shCoopMsg("部屋が 作れなかったよ。もう一度 試してね"); return false; }
         var pid = mpNewId();
-        var room = { createdAt: Date.now(), status: "playing", hostId: pid, game: "shooter", coop: true, players: {}, status: {}, boss: {}, gifts: {} };
+        var room = { createdAt: Date.now(), status: "playing", hostId: pid, game: "shooter", coop: true, players: {}, status: {}, boss: {}, gifts: {}, pos: {} };
         room.players[pid] = { name: name, seat: 0, host: true, hb: Date.now() };
         return fbPut("rooms/" + code, room).then(function(){
           shCoopBegin("host", code, pid, name);
@@ -14911,14 +15019,19 @@ var shApi = (function(){
     return Promise.all([
       fbDel(path + "/players/" + pid).catch(function(){}),
       fbDel(path + "/status/" + pid).catch(function(){}),
-      fbDel(path + "/boss/" + pid).catch(function(){})
+      fbDel(path + "/boss/" + pid).catch(function(){}),
+      fbDel(path + "/pos/" + pid).catch(function(){})
     ]).then(function(){});
   }
   function shCoopDetach(note){
     var was = shCoop.active;
+    /* 自分の位置データは残さない（部屋が消えていても DELETE は無害） */
+    if(was && shCoop.code && shCoop.playerId)
+      fbDel("rooms/" + shCoop.code + "/pos/" + shCoop.playerId).catch(function(){});
     shCoopStopLoops();
     shCoop.active = false;
     shCoop.partnerId = ""; shCoop.partner = null; shCoop.partnerPlayer = null;
+    shCoopResetGhost();
     shCoopShowHomePanel();
     if(note){
       shCoopMsg(note);
@@ -17115,6 +17228,9 @@ var shApi = (function(){
 
   function shUpdate(dt){
     if(state.mode !== "playing") return;
+    /* 相方ゴーストの補間は台詞・演出で本編が止まっている間も進める
+       （相方は向こうで動き続けているため） */
+    if(shCoop.active) shCoopUpdateGhost(dt);
     /* 力を吸い取られる演出中は、粒の流れだけを進めて他は全て止める */
     if(state.drainFx){ shUpdateDrainFx(dt); return; }
     /* セリフ／デバフパネル表示中はゲームを完全に止める（タップで進む）。
@@ -17466,6 +17582,60 @@ var shApi = (function(){
       ctx.restore();
     }
     if(draining) ctx.restore();
+  }
+  /* 相方機体のゴースト表示（協力プレイのみ）。半透明で子機編隊と
+     ビット軌道も再現するが、弾は出さず、当たり判定もない見るだけの姿。
+     自機より先に描くので、重なっても自機が手前に見える */
+  function shDrawGhost(){
+    if(state.mode !== "playing" && state.mode !== "paused" && state.mode !== "choice") return;
+    if(!shCoopGhostVisible()) return;
+    var g = shCoop.ghost;
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    for(var d = 0; d < g.d; d++){ var off = shDroneOffset(d); shDrawShip(g.x + off[0], g.y + off[1], 0.58, true); }
+    var flame = 11 + Math.sin(state.time * 34 + 2) * 4;
+    ctx.save();
+    ctx.translate(g.x, g.y + 18);
+    ctx.fillStyle = "rgba(56,189,248,.8)";
+    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(0, flame + 9); ctx.lineTo(6, 0); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    shDrawShip(g.x, g.y, 1, false);
+    if(g.b >= 0){
+      var spec = shBitSpec(g.b);
+      var orbitR = spec.orbitR + (spec.pulseAmp ? Math.sin(g.bitPulse || 0) * spec.pulseAmp : 0);
+      ctx.save();
+      ctx.globalAlpha = 0.16;
+      ctx.strokeStyle = "#67e8f9"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(g.x, g.y, orbitR, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 0.4;
+      for(var bd = 0; bd < spec.count; bd++){
+        var a = (g.bitAngle || 0) + bd * Math.PI * 2 / spec.count;
+        var bx = g.x + Math.cos(a) * orbitR, by = g.y + Math.sin(a) * orbitR;
+        ctx.fillStyle = g.b >= 6 ? "#c084fc" : "#22d3ee";
+        ctx.strokeStyle = "#ecfeff"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(bx, by, spec.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(bx, by, spec.r * 0.38, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    /* 名前ラベル（画面端では寄せて切れないようにする） */
+    var nm = "👻 " + ((shCoop.partnerPlayer && shCoop.partnerPlayer.name) || "相方");
+    ctx.save();
+    ctx.globalAlpha = 0.85;
+    ctx.font = "900 11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    var tw = ctx.measureText(nm).width + 14;
+    var lx = shClamp(g.x, tw / 2 + 4, W - tw / 2 - 4);
+    var ly = Math.max(12, g.y - 36);
+    ctx.fillStyle = "rgba(3,10,28,.5)";
+    if(typeof ctx.roundRect === "function"){ ctx.beginPath(); ctx.roundRect(lx - tw / 2, ly - 9, tw, 18, 9); ctx.fill(); }
+    else ctx.fillRect(lx - tw / 2, ly - 9, tw, 18);
+    ctx.fillStyle = "#bae6fd";
+    ctx.fillText(nm, lx, ly + 1);
+    ctx.restore();
+    ctx.restore();
   }
   function shDrawEnemy(e){
     /* かりそめの撃破中はボスがフェードアウトして消えていく。
@@ -17879,6 +18049,7 @@ var shApi = (function(){
       ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2); ctx.fillStyle = "#ff4d6d"; ctx.fill();
       ctx.beginPath(); ctx.arc(eb.x, eb.y, 2, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
     }
+    shDrawGhost(); /* 相方ゴースト（協力プレイのみ・干渉なし） */
     if(!state.overFx) shDrawPlayer(); /* 爆発した自機は描かない */
     for(i = 0; i < state.particles.length; i++){
       var pt = state.particles[i];
@@ -18544,7 +18715,16 @@ var shApi = (function(){
         snapshot: shCoopSnapshot,
         applyPartnerBossDamage: shCoopApplyPartnerBossDamage,
         bossMaxHp: shBossMaxHp,
-        renderPanel: shCoopRenderPanel
+        renderPanel: shCoopRenderPanel,
+        posPayload: shCoopPosPayload,
+        sendPos: shCoopSendPos,
+        fetchPos: shCoopFetchPos,
+        posTick: shCoopPosTick,
+        applyPosSample: shCoopApplyPosSample,
+        ghost: function(){ return shCoop.ghost; },
+        ghostVisible: shCoopGhostVisible,
+        updateGhost: shCoopUpdateGhost,
+        drawGhost: shDrawGhost
       },
       fire: shFireWeapons,
       step: shUpdate,
