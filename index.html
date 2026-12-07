@@ -1951,8 +1951,8 @@
         <h4>✨ アイテムと強化</h4>
         <ul>
           <li>敵を 倒すと、たまに アイテムを 落とすよ。取ると、弾の数・連射・威力が 上がったり、シールドや ハートが 増えたりするよ。</li>
-          <li>弾・連射・威力は まず Lv10まで、磁石は Lv5まで、最大ハートは 8まで アイテムで 強くなるよ。レベルが 高いほど 上がりにくくなるよ。子機は 最初から 1機・威力1で 一緒に 撃ってくれるよ。</li>
-          <li>磁石アイテムでは、近くの アイテムが 引き寄せられるよ。子機は アイテムでは 増えず、特殊強化で 増えるよ。🛰️ ビットと 🚀 誘導ミサイルは 序盤に 1つずつ アイテムで 出るよ。取ると Lv0（特殊強化0/9のまま）で 使えるようになって、もう持っていたら 出ないよ。その後は 特殊強化で Lv1から Lv9まで 強くできるよ。</li>
+          <li>弾・連射・威力は まず Lv10まで、磁石は Lv5まで、最大ハートは 8まで アイテムで 強くなるよ。レベルが 高いほど 上がりにくくなるよ。最初は 自機だけだよ。WAVE 2で 子機、WAVE 3で 誘導ミサイル、WAVE 4で ビットが 自動で 仲間になるよ。</li>
+          <li>磁石アイテムでは、近くの アイテムが 引き寄せられるよ。子機・🚀 誘導ミサイル・🛰️ ビットは アイテムでは 出ず、WAVE 2・3・4で 自動で 付くよ（特殊強化0/9のまま）。その後は 特殊強化で 強くできるよ。子機は 選ぶたびに 機数と 威力が 増え、誘導ミサイルと ビットは Lv1から Lv9まで 上がるよ。</li>
           <li>🎁 WAVE 5から、ボスを たおすたびに 特殊強化が えらべるよ。WAVE 30からは 2つ、WAVE 50からは 3つ、WAVE 80からは 4つ えらべて、同じ系統を 重ねて えらんでも OKだよ。系統は5つで、どれも 9回まで 強くできるよ（カードの「3/9」は 今の進み具合だよ）。限界突破（弾・連射・威力の上限+5、最大Lv55）、誘導ミサイル（選ぶたびに Lvが上がるよ）、防御強化（シールド自動回復・最大ハートの上限アップ）、子機（選ぶたびに 機数と威力が 1ずつ増えて、9回で 10機・威力10になるよ）、ビット（自機の周りを 回って 敵と 敵の弾を 消してくれるよ。Lv5からは 軌道が 伸び縮みするよ）。上限が 伸びたら アイテムで また 育て直せるよ。9回まで 強くした系統は 灰色に なって えらべなくなるよ。全部 最大になったら「✨ ぜんぶ さいきょう！」だよ。</li>
           <li>弾の レベルが 上がると、弾の 色や 太さも 少しずつ 派手になるよ。いちばん上（Lv55）まで 上がると 虹色に なるよ。敵は こちらの 強さに 合わせて 強く・多くなるよ。序盤は サクサク、後半は 歯ごたえが あるよ。</li>
           <li>🛡️ 銀色の 六角形「アーマー」（WAVE10ごろ〜）には 弾も ミサイルも ビットも 効かないよ。でも 自機で 直接 ぶつかれば たおせて、こちらは ダメージを 受けないよ。思いきって 体当たりだ！</li>
@@ -12784,14 +12784,14 @@ $("go-mines").addEventListener("click", function(){
    強敵（五角形の shooter・丸い砲台の tank）には色違いの上位ティアがある：
    ティア1＝黄色系 → 2＝オレンジ → 3＝赤 → 4＝紫・黒系。ウェーブが進むと
    順に解禁され、上位ほど HP・弾・スコア・ドロップが強くなる。
-   強化上限は初期値で 弾・連射・威力 Lv10／磁石 Lv5／最大ハート8。子機は初期状態で1機・威力1。
+   強化上限は初期値で 弾・連射・威力 Lv10／磁石 Lv5／最大ハート8。子機・誘導・ビットは開始時なしで、WAVE2・3・4で自動付与。
    レベルが高いほどアイテム抽選の重みが下がり、後半ほど上がりにくい。
    特殊強化の選択モーダルは、WAVE20未満では基本強化が「その時点の上限」
    まで育ち切った状態でボスを倒した時だけ出る。WAVE20以降（20・25・30…）
    は基本強化が上限に達していなくても、ボス撃破ごとに無条件で出る。
    選べる数はWAVE50未満が1つ、WAVE50以降が2つ、WAVE70以降が3つで、
    同じ系統の重複選択もできる（各選択後に上限到達系統を再判定する）：
-   限界突破（弾・連射・威力の上限+5）／誘導ミサイル（序盤アイテムで
+   限界突破（弾・連射・威力の上限+5）／誘導ミサイル（WAVE3で
    Lv0、選択でLv1〜9）／防御（自動回復・最大ハートの上限+5）／子機
    （選ぶたびに機数と威力が1ずつ増え、9回で10機・威力10）。
    上限が伸びたら、またアイテムで
@@ -12907,13 +12907,13 @@ var shApi = (function(){
      大きめに取る。通常プレイでは上限に届くことはまずない */
   var MAX_PLAYER_BULLETS = 230, MAX_ENEMY_BULLETS = 90, MAX_ENEMIES = 24, MAX_PARTICLES = 800;
   /* 強化上限の初期値。弾・連射・威力は Lv10、磁石は Lv5、最大ハートは8。
-     子機は特殊強化の選択回数だけで決まり、初期状態（選択0回）は
-     1機・威力1、選択1回ごとに機数と威力が1ずつ増えて、9回で
+     子機は開始時なしでWAVE2到達時に1機・威力1（選択0回）が付き、
+     選択1回ごとに機数と威力が1ずつ増えて、9回で
      10機・威力10になる（アイテムでは増えない）。上限値は
      プレイヤー状態（pl.caps 等）に持つ。ここにあるのは初期値と
      暴走防止の絶対上限。ゴールは WAVE30 の最終ボス撃破＝クリアで、
      その後は100階モードで続けられる。 */
-  var SH_POWER_MAX = 10, SH_RAPID_MAX = 10, SH_DAMAGE_MAX = 10, SH_MAGNET_MAX = 5, SH_OPTIONS_MAX = 1, SH_HP_ITEM_MAX = 8;
+  var SH_POWER_MAX = 10, SH_RAPID_MAX = 10, SH_DAMAGE_MAX = 10, SH_MAGNET_MAX = 5, SH_OPTIONS_MAX = 0, SH_HP_ITEM_MAX = 8;
   /* 特殊強化は5系統（限界突破・誘導ミサイル・防御・子機・ビット）で、
      どの系統も9回まで強化できる（SH_PICK_MAX）で統一している。
      限界突破は9回で弾・連射・威力の上限が Lv10→Lv55（SH_MAIN_CAP_ABS）に
@@ -13274,24 +13274,26 @@ var shApi = (function(){
       x: W / 2, y: H - 88, tx: W / 2, ty: H - 88,
       hp: 5, maxHp: 5, shield: 0, shieldMax: 3,
       invuln: 0, fireTimer: 0, droneTimer: 0, shotSfxTimer: 0, missileTimer: 0, shieldRegenTimer: 0,
-      power: 1, rapid: 1, damage: 1, options: 1, magnet: 0,
+      power: 1, rapid: 1, damage: 1, options: 0, magnet: 0,
       /* 現在の上限（特殊強化で伸びる）。hpCap はハートアイテムで増やせる最大HPの上限 */
       caps: { power: SH_POWER_MAX, rapid: SH_RAPID_MAX, damage: SH_DAMAGE_MAX, magnet: SH_MAGNET_MAX, options: SH_OPTIONS_MAX },
       hpCap: SH_HP_ITEM_MAX,
-      /* 誘導ミサイル：序盤のアイテム1つでLv0（強化0/9のまま）の
-         弱いミサイルが撃てるようになり、その後は特殊強化で
+      /* 誘導ミサイル：開始時はなし。WAVE3到達でLv0（強化0/9のまま）の
+         弱いミサイルが自動で付く。その後は特殊強化で
          1回選ぶごとにLv1→2→…→9と上がる（Lv9は旧上限45相当）。
-         アイテム前に特殊強化で選んだ場合はLv1から始まり、
-         アイテムは出なくなる。missileOwned はLv0所持と未所持の区別 */
+         付く前に特殊強化／プレゼントで+1された場合はLv1から始まる。
+         missileOwned はLv0所持と未所持の区別 */
       missile: 0, missileOwned: false,
       shieldRegen: 0, shieldRegenCap: 0,
-      /* 子機の威力。機数（options）と同じく 1 + picks.drone で、
-         選択0回では1機・威力1、9回で10機・威力10 */
-      dronePower: 1,
-      /* ビット：自機の周りを衛星のように回る玉。序盤のアイテム1つで
-         Lv0（強化0/9のまま）の基礎形が回り始め、その後は特殊強化で
-         1回選ぶごとにLv1→2→…→9と上がる。アイテム前に特殊強化で
-         選んだ場合はLv1から始まり、アイテムは出なくなる。
+      /* 子機：開始時はなし（0機・威力0）。WAVE2到達で1機・威力1
+         （選択0回）が自動で付き、機数（options）と威力は
+         1 + picks.drone で、9回で10機・威力10。
+         droneOwned は未入手と入手済みの区別（旧状態では options>0 で判定） */
+      dronePower: 0, droneOwned: false,
+      /* ビット：自機の周りを衛星のように回る玉。開始時はなしで、
+         WAVE4到達でLv0（強化0/9のまま）の基礎形が自動で付いて回り始める。
+         その後は特殊強化で1回選ぶごとにLv1→2→…→9と上がる。
+         付く前に特殊強化／プレゼントで+1された場合はLv1から始まる。
          bitOwned は「Lv0でも所持している」ことを未所持と区別する。
          bitAngle は回転角、bitPulse はLv5以降の軌道伸縮の位相 */
       bit: 0, bitOwned: false, bitAngle: 0, bitPulse: 0,
@@ -13310,7 +13312,7 @@ var shApi = (function(){
     pl.caps.power = SH_MAIN_CAP_ABS; pl.caps.rapid = SH_MAIN_CAP_ABS; pl.caps.damage = SH_MAIN_CAP_ABS;
     pl.power = SH_MAIN_CAP_ABS; pl.rapid = SH_MAIN_CAP_ABS; pl.damage = SH_MAIN_CAP_ABS;
     pl.magnet = pl.caps.magnet;
-    pl.caps.options = SH_OPTIONS_ABS; pl.options = SH_OPTIONS_ABS;
+    pl.caps.options = SH_OPTIONS_ABS; pl.options = SH_OPTIONS_ABS; pl.droneOwned = true;
     pl.missile = SH_PICK_MAX; pl.missileOwned = true;
     pl.shieldRegenCap = SH_CAP_ABS; pl.shieldRegen = SH_CAP_ABS;
     pl.dronePower = SH_DRONE_POWER_MAX;
@@ -13348,7 +13350,7 @@ var shApi = (function(){
     pl.magnet = Math.round(SH_MAGNET_MAX * visit / SH_ALLY_VISITS);
     /* 子機は選択回数 n に対して (1+n) 機・威力(1+n) */
     pl.caps.options = 1 + n;
-    pl.options = pl.caps.options;
+    pl.options = pl.caps.options; pl.droneOwned = true;
     pl.missile = n; pl.missileOwned = true;
     pl.shieldRegenCap = Math.min(SH_CAP_ABS, 5 * n); pl.shieldRegen = pl.shieldRegenCap;
     pl.dronePower = 1 + n;
@@ -13367,8 +13369,48 @@ var shApi = (function(){
       Math.min(SH_ALLY_VISITS, (state.allyVisits || 0) + 1);
     return shStagedBuild(visit);
   }
+  function shDroneOwned(pl){
+    pl = pl || state.player;
+    return !!(pl.droneOwned || (pl.options || 0) > 0 ||
+              (pl.picks && (pl.picks.drone || 0) > 0));
+  }
   function shDroneCount(){
-    return shClamp(Math.floor(state.player.options || 1), 1, SH_OPTIONS_ABS);
+    if(!shDroneOwned(state.player)) return 0;
+    return shClamp(Math.floor(state.player.options || 0), 0, SH_OPTIONS_ABS);
+  }
+  /* 序盤の自動付与：開始時は子機・誘導・ビットなしで、
+     WAVE2で子機（1機・威力1）、WAVE3で誘導Lv0、WAVE4でビットLv0が付く。
+     付く瞬間に戦闘を止めない吹き出しを出す（子機／ビットは本人の吹き出し、
+     誘導は自機の吹き出し）。プレゼント等で先に付いている場合は何もしない。
+     ウェーブ番号が一致した時だけ付けるので、真ボス戦のデバフ後に
+     WAVE100を再開しても再付与されない */
+  function shGrantEarlySupport(n){
+    var pl = state.player;
+    if(!pl) return false;
+    if(n === 2 && !shDroneOwned(pl)){
+      var v = 1 + Math.min(SH_PICK_MAX, (pl.picks && pl.picks.drone) || 0);
+      pl.droneOwned = true;
+      pl.options = v; pl.caps.options = v; pl.dronePower = v;
+      pl.droneTimer = 0;
+      state.supportSpeech = { kind: "drone", text: "いっしょにたたかおう", timer: 2.8 };
+      shAddParticles(pl.x - 36, pl.y + 10, "#64dfdf", 16, 120);
+      if(typeof gsSfx === "function") gsSfx("powerup");
+      return true;
+    }
+    if(n === 3 && !shMissileOwned(pl)){
+      pl.missile = 0; pl.missileOwned = true; pl.missileTimer = 0;
+      state.playerSpeech = { text: "ミサイルをつかえるようになった", timer: 2.8 };
+      if(typeof gsSfx === "function") gsSfx("powerup");
+      return true;
+    }
+    if(n === 4 && !shBitOwned(pl)){
+      pl.bit = 0; pl.bitOwned = true;
+      state.supportSpeech = { kind: "bit", text: "まわるまわる〜", timer: 2.8 };
+      shAddParticles(pl.x, pl.y, "#67e8f9", 16, 120);
+      if(typeof gsSfx === "function") gsSfx("powerup");
+      return true;
+    }
+    return false;
   }
   /* 子機の発射性能。威力1〜10を旧仕様の実効火力（effDp 0〜20）へ
      換算し、威力10では旧仕様の最高（10機・火力Lv7）とまったく同じ
@@ -13407,7 +13449,7 @@ var shApi = (function(){
   function shBulletDamage(){
     return Math.max(1, Math.round(shEffLv(state.player.damage)));
   }
-  /* ビットの性能（Lv0〜9）。Lv0はアイテム入手直後の基礎形で、
+  /* ビットの性能（Lv0〜9）。Lv0はWAVE4で付いた直後の基礎形で、
      従来のLv1より弱め（1個・小さめ・遅め・低ダメージ）。
      Lv1〜9は従来どおりで、Lv9は6個が大きく速く回る明確な最強形。
      Lv5からは軌道半径が滑らかに伸び縮みし、伸縮の全幅は
@@ -13447,7 +13489,7 @@ var shApi = (function(){
     }
     return out;
   }
-  /* 誘導ミサイルの性能（Lv0〜9）。Lv0はアイテム入手直後の弱い基礎形。
+  /* 誘導ミサイルの性能（Lv0〜9）。Lv0はWAVE3で付いた直後の弱い基礎形。
      Lv1〜9は旧レベル（上限45）へ eff = Lv×5 で換算し、発射数・
      1発ダメージ・発射間隔は旧式のまま使う。Lv9（eff45）は
      3発・1発93ダメージ・間隔0.45秒で旧最大とまったく同じ */
@@ -13465,7 +13507,7 @@ var shApi = (function(){
     return !!(pl.missileOwned || (pl.missile || 0) > 0);
   }
   /* プレイヤーの強さ（強化の進み具合）。敵の HP・出現数のスケーリングに使う。
-     弾系は実効レベルで数える。子機は初期状態（1機・威力1）を0とし、
+     弾系は実効レベルで数える。子機は未入手／1機・威力1を0とし、
      機数と威力の増加分を合わせて、最大（10機・威力10）で旧仕様の
      子機分（10機×2＋火力Lv7×5＝55）と同じ重みになるよう配分する。
      これにより序盤は敵スケーリングを上げず、最大時の総量も変わらない */
@@ -13583,6 +13625,9 @@ var shApi = (function(){
          「ちからが ぬけていく…」、絶望の間の心の声、「ありがとう」用）。
          timer が残っている間だけ自機の上に描く */
       playerSpeech: null,
+      /* WAVE2で付く子機／WAVE4で付くビットの、戦闘を止めない吹き出し。
+         kind で話者（子機の位置／ビットの位置）を決める */
+      supportSpeech: null,
       /* さくやの退場後に少し置いて出す自機の「ありがとう」までの
          待ち時間（節目のフローターと重ならないよう遅らせる） */
       thankTimer: 0,
@@ -13715,6 +13760,9 @@ var shApi = (function(){
   }
   function shSetMessage(text, sec){ state.message = text; state.messageTimer = sec || 2.4; }
   function shStartWave(n){
+    /* WAVE2・3・4到達時の自動付与はスナップショット前に行い、
+       「つづきから」で入手済み状態がそのまま復元されるようにする */
+    shGrantEarlySupport(n);
     var p = shWaveParams(n);
     state.wave = n;
     state.wavePhase = "fight";
@@ -13892,8 +13940,8 @@ var shApi = (function(){
      レベル系は「今のレベルが高いほど重みが下がる」ので、後半ほど上がりにくい。
      上限は pl.caps 等の現在値で見る（特殊強化で伸びた分もドロップ対象になる）。
      自動回復のアイテムは、上限拡張が済んでいてまだ上限まで
-     育っていないときだけ抽選に入る。ビット／誘導ミサイルは
-     序盤に1つずつ入手するアイテムで、レベル上げは特殊強化のみ。
+     育っていないときだけ抽選に入る。子機／ビット／誘導ミサイルは
+     アイテムでは出ず、WAVE2・4・3で自動付与される。
      全部上限＆満タンのときは空オブジェクト（＝ドロップなし）を返す。 */
   function shDropWeights(){
     var pl = state.player;
@@ -13908,13 +13956,6 @@ var shApi = (function(){
     lw("damage", pl.damage, pl.caps.damage, 2.5);
     lw("magnet", pl.magnet, pl.caps.magnet, 2.5);
     lw("regen", pl.shieldRegen, pl.shieldRegenCap, 2);
-    /* ビット／誘導ミサイルは序盤に1つずつアイテムで入手できる。
-       未所持の間はWAVE10まで高めの重みで出し（取り逃しても再び出る）、
-       WAVE5・10のボス確定ドロップにも含めるのでほぼ確実に手に入る。
-       すでに持っている状態（Lv0含む）では一切出ない。
-       誘導ミサイルのレベルアップアイテムは存在しない */
-    if(!shBitOwned(pl) && state.wave <= 10) w.bit = 4;
-    if(!shMissileOwned(pl) && state.wave <= 10) w.missile = 4;
     if(pl.shield < pl.shieldMax) w.shield = 3;
     if(pl.maxHp < pl.hpCap || pl.hp < pl.maxHp) w.life = 2;
     return w;
@@ -14079,9 +14120,9 @@ var shApi = (function(){
         } else { info.from = pl.hp; info.to = pl.hp; capBonus(); }
         break;
       case "bit":
-        /* ビットアイテムは1つだけ。取るとLv0（強化0/9のまま）の
-           基礎形が回り始める。すでに持っている状態で拾った場合
-           （落下中の2個目など）はLvを上げずスコア変換 */
+        /* ビットアイテムは通常ドロップしない（WAVE4で自動付与）。
+           旧経路で拾った場合だけLv0で付く。すでに持っている場合は
+           Lvを上げずスコア変換 */
         info.from = pl.bit || 0;
         if(!shBitOwned(pl)){
           pl.bit = 0;
@@ -14101,9 +14142,9 @@ var shApi = (function(){
         if(!info.capped){ info.banner = "⬆️ 磁石 Lv" + info.from + " → Lv" + info.to; info.short = "磁石 Lv" + info.to; }
         break;
       case "missile":
-        /* 誘導ミサイルアイテムは1つだけ。取るとLv0（強化0/9のまま）の
-           弱いミサイルが撃てるようになる。すでに持っている状態で
-           拾った場合（落下中の2個目など）はLvを上げずスコア変換 */
+        /* 誘導ミサイルアイテムは通常ドロップしない（WAVE3で自動付与）。
+           旧経路で拾った場合だけLv0で付く。すでに持っている場合は
+           Lvを上げずスコア変換 */
         info.from = pl.missile || 0;
         if(!shMissileOwned(pl)){
           pl.missile = 0;
@@ -14138,18 +14179,18 @@ var shApi = (function(){
      5系統すべて9回まで強化できる（タイトルに「n/9」の進捗を表示）。
        限界突破：弾・連射・威力の上限 +5（9回で Lv55。強さは shEffLv で
          旧Lv45相当に緩めてある）
-       誘導ミサイル：序盤アイテム1つでLv0（0/9）の弱いミサイルが
-         撃てるようになり、選ぶたびにLv1→2→…→9と上がる
-         （Lv9は旧上限45相当）。アイテム前に選ぶとLv1から始まる
+       誘導ミサイル：WAVE3でLv0（0/9）の弱いミサイルが自動で付き、
+         選ぶたびにLv1→2→…→9と上がる
+         （Lv9は旧上限45相当）。付く前に選ぶとLv1から始まる
        防御強化：シールド自動回復の上限 +5 ＆ 最大ハートの上限が段階的に
          40まで伸びる（9回で両方とも上限到達。初回は自動回復Lv1も付く）
-       子機：初期状態は1機・威力1。選ぶたびに機数と威力が
+       子機：開始時はなしでWAVE2で1機・威力1が付き、選ぶたびに機数と威力が
          1ずつ増え、9回で10機・威力10になる（選択した瞬間に増える。
          10機・威力10で旧仕様の10機＋火力Lv7と同程度の総火力）
-       ビット：自機の周りを回る衛星。序盤アイテム1つでLv0（0/9）の
-         基礎形が回り始め、選ぶたびにLv1→2→…→9と上がって個数・
-         大きさ・回転・ダメージが伸びる。アイテム前に選ぶとLv1から
-         始まりアイテムは出なくなる。Lv5からは軌道が伸び縮みする
+       ビット：自機の周りを回る衛星。WAVE4でLv0（0/9）の
+         基礎形が自動で付いて回り始め、選ぶたびにLv1→2→…→9と上がって個数・
+         大きさ・回転・ダメージが伸びる。付く前に選ぶとLv1から
+         始まる。Lv5からは軌道が伸び縮みする
      9回まで強化し切った系統は項目を消さずグレーアウトして選べなくする。
      5系統すべて上限の場合は shOpenChoice がモーダルを出さずに
      「✨ ぜんぶ さいきょう！」のバナーで済ませる（複数選択の途中で
@@ -14210,11 +14251,13 @@ var shApi = (function(){
       id: "drone", maxed: pl.picks.drone >= SH_PICK_MAX,
       title: title("子機", pl.picks.drone),
       desc: pl.picks.drone >= SH_PICK_MAX ? maxDesc
-        : "子機が1機増えて、威力も上がる（" + droneNow + "機・威力" + droneNow +
-          " → " + droneNext + "機・威力" + droneNext + "）",
+        : (!shDroneOwned(pl) ? "子機が付いて、" + droneNext + "機・威力" + droneNext + "になるよ"
+          : "子機が1機増えて、威力も上がる（" + droneNow + "機・威力" + droneNow +
+            " → " + droneNext + "機・威力" + droneNext + "）"),
       apply: function(){
         pl.picks.drone = Math.min(SH_PICK_MAX, pl.picks.drone + 1);
         var v = 1 + pl.picks.drone;
+        pl.droneOwned = true;
         pl.options = v;
         pl.caps.options = v;
         pl.dronePower = v;
@@ -14747,7 +14790,7 @@ var shApi = (function(){
       revives: shCoop.revivesReceived, ts: Date.now() };
   }
   /* 自機位置の送信データ（小さく保つ：座標・子機数・ビットLv・生存・時刻）。
-     ビット未所持は b=-1、所持していれば Lv0〜9 */
+     子機未入手は d=0、ビット未所持は b=-1、所持していれば Lv0〜9 */
   function shCoopPosPayload(){
     var pl = state.player;
     var alive = (state.mode === "playing" || state.mode === "paused" || state.mode === "choice" || state.mode === "clear")
@@ -14801,13 +14844,13 @@ var shApi = (function(){
     if(g && sample.t && g.sampleT === sample.t) return false;
     var tx = shClamp(sample.x, 0, W), ty = shClamp(sample.y, 0, H);
     if(!g){
-      g = shCoop.ghost = { x: tx, y: ty, tx: tx, ty: ty, d: 1, b: -1, alive: false,
+      g = shCoop.ghost = { x: tx, y: ty, tx: tx, ty: ty, d: 0, b: -1, alive: false,
                            bitAngle: 0, bitPulse: 0, sampleT: 0, recvAt: 0 };
     }
     /* 復活・再開などの大きな跳びは補間せずその場へ出す */
     if(Math.abs(tx - g.x) > 200 || Math.abs(ty - g.y) > 200){ g.x = tx; g.y = ty; }
     g.tx = tx; g.ty = ty;
-    g.d = shClamp(Math.floor(sample.d || 1), 1, SH_OPTIONS_ABS);
+    g.d = shClamp(Math.floor(sample.d || 0), 0, SH_OPTIONS_ABS);
     g.b = (typeof sample.b === "number") ? shClamp(Math.floor(sample.b), -1, SH_BIT_MAX) : -1;
     g.alive = !!sample.a;
     g.sampleT = sample.t || 0;
@@ -15641,8 +15684,11 @@ var shApi = (function(){
     lv("≫ 連射", before.rapid, before.caps.rapid, after.rapid, after.caps.rapid);
     lv("🔥 威力", before.damage, before.caps.damage, after.damage, after.caps.damage);
     lv("🧲 磁石", before.magnet, before.caps.magnet, after.magnet, after.caps.magnet);
-    if(before.options !== after.options || before.dronePower !== after.dronePower){
-      rows.push({ label: "🛩️ 子機", before: before.options + "機・威力" + before.dronePower, after: after.options + "機・威力" + after.dronePower });
+    if(before.options !== after.options || before.dronePower !== after.dronePower ||
+       shDroneOwned(before) !== shDroneOwned(after)){
+      rows.push({ label: "🛩️ 子機",
+        before: shDroneOwned(before) ? before.options + "機・威力" + before.dronePower : "なし",
+        after: shDroneOwned(after) ? after.options + "機・威力" + after.dronePower : "なし" });
     }
     if((before.missile || 0) !== (after.missile || 0) || shMissileOwned(before) !== shMissileOwned(after)){
       rows.push({ label: "🚀 誘導ミサイル",
@@ -15765,15 +15811,15 @@ var shApi = (function(){
     for(var i = 0; i < pl.shield; i++) ph1.push({ kind: "shield" });
     if(pl.shieldRegen > 0) ph1.push({ kind: "regen" });
     phase(ph1, 0.45, 1.65);
-    /* 2. 子機が1機ずつ消えていき（最後の1機・威力1は残る）、
-       ビットも1レベルずつ消える */
+    /* 2. 子機が1機ずつ消えていき（最後の1機も消えて「なし」に戻る）、
+       ビットも1レベルずつ消える（Lv0の最後の1個も消える） */
     var ph2 = [];
-    for(var j = 1; j < pl.options; j++) ph2.push({ kind: "option" });
-    for(var jb = 0; jb < (pl.bit || 0); jb++) ph2.push({ kind: "bit" });
+    for(var j = 0; j < (pl.options || 0); j++) ph2.push({ kind: "option" });
+    for(var jb = 0; jb < (pl.bit || 0) + (shBitOwned(pl) ? 1 : 0); jb++) ph2.push({ kind: "bit" });
     phase(ph2, 1.5, 3.9);
     /* 3. 弾・連射・威力・磁石・誘導のレベルが急速に下がっていく
        （種類を混ぜながら少しずつ削る） */
-    var lvKinds = [["power", pl.power - def.power], ["rapid", pl.rapid - def.rapid], ["damage", pl.damage - def.damage], ["magnet", pl.magnet - def.magnet], ["missile", pl.missile - def.missile]];
+    var lvKinds = [["power", pl.power - def.power], ["rapid", pl.rapid - def.rapid], ["damage", pl.damage - def.damage], ["magnet", pl.magnet - def.magnet], ["missile", (pl.missile || 0) + (shMissileOwned(pl) ? 1 : 0)]];
     var lvMins = { power: def.power, rapid: def.rapid, damage: def.damage, magnet: def.magnet, missile: def.missile };
     var ph3 = [], remain = true;
     while(remain){
@@ -15827,24 +15873,30 @@ var shApi = (function(){
     } else if(st.kind === "regen"){
       pl.shieldRegen = 0;
     } else if(st.kind === "option"){
-      if(pl.options > 1){
+      if(pl.options > 0){
         var off = shDroneOffset(pl.options - 1);
         shAddParticles(pl.x + off[0], pl.y + off[1], "#64dfdf", 14, 140);
         pl.options--;
         pl.caps.options = pl.options;
-        pl.dronePower = Math.max(1, pl.dronePower - 1);
+        pl.dronePower = pl.options;
+        if(pl.options <= 0) pl.droneOwned = false;
       }
     } else if(st.kind === "bit"){
-      if(pl.bit > 0){
+      if(shBitOwned(pl)){
         var bitPosX = shBitPositions();
         if(bitPosX.length) shAddParticles(bitPosX[0].x, bitPosX[0].y, "#67e8f9", 14, 140);
-        pl.bit--;
-        if(pl.bit <= 0) pl.bitOwned = false;
+        if(pl.bit > 0) pl.bit--;
+        else pl.bitOwned = false;
       }
     } else if(st.kind === "lv"){
-      if(pl[st.stat] > st.min){
+      if(st.stat === "missile"){
+        if(shMissileOwned(pl)){
+          if(pl.missile > 0) pl.missile--;
+          else pl.missileOwned = false;
+          shAddParticles(pl.x, pl.y - 6, "#c77dff", 3, 90);
+        }
+      } else if(pl[st.stat] > st.min){
         pl[st.stat]--;
-        if(st.stat === "missile" && pl.missile <= 0) pl.missileOwned = false;
         shAddParticles(pl.x, pl.y - 6, "#c77dff", 3, 90);
       }
     } else if(st.kind === "heart"){
@@ -16207,11 +16259,11 @@ var shApi = (function(){
       { cur: pl.bit || 0, goal: tgt.bit || 0,
         up: function(){ pl.bit = (pl.bit || 0) + 1; pl.bitOwned = true; } },
       /* 子機は機数・上限・威力を常に同じ値で戻す（1回で3つとも+1） */
-      { cur: Math.min(pl.options || 1, pl.caps.options || 1, pl.dronePower || 1),
+      { cur: Math.min(pl.options || 0, pl.caps.options || 0, pl.dronePower || 0),
         goal: tgt.options,
         up: function(){
-          var v = Math.min(pl.options || 1, pl.caps.options || 1, pl.dronePower || 1) + 1;
-          pl.options = v; pl.caps.options = v; pl.dronePower = v;
+          var v = Math.min(pl.options || 0, pl.caps.options || 0, pl.dronePower || 0) + 1;
+          pl.options = v; pl.caps.options = v; pl.dronePower = v; pl.droneOwned = true;
         } },
       { cur: pl.missile || 0, goal: tgt.missile || 0,
         up: function(){ pl.missile = (pl.missile || 0) + 1; pl.missileOwned = true; } },
@@ -16774,18 +16826,10 @@ var shApi = (function(){
     if(e.type === "boss"){
       state.bossGone = true;
       state.shake = Math.max(state.shake, e.trueBoss ? 16 : 10);
-      /* WAVE5・10のボスでは、ビット／誘導ミサイルが未所持なら
-         確定ドロップに含める（序盤でほぼ確実に入手できるように。
-         両方未所持なら確定ドロップ2つがその2つになる） */
-      var guaranteed = [];
-      if(!e.trueBoss && state.wave <= 10){
-        if(!shBitOwned(state.player)) guaranteed.push("bit");
-        if(!shMissileOwned(state.player)) guaranteed.push("missile");
-      }
-      if(guaranteed.length > 0) shSpawnItem(guaranteed[0], e.x - 22, e.y);
-      else shMaybeDrop(e.x - 22, e.y, 1);
-      if(guaranteed.length > 1) shSpawnItem(guaranteed[1], e.x + 22, e.y);
-      else shMaybeDrop(e.x + 22, e.y, 1);
+      /* ボス撃破の確定ドロップ2つ（子機・誘導・ビットは
+         WAVE2・3・4で自動付与されるのでドロップには含まれない） */
+      shMaybeDrop(e.x - 22, e.y, 1);
+      shMaybeDrop(e.x + 22, e.y, 1);
       if(typeof gsSfx === "function") gsSfx("boom");
       if(e.trueBoss){
         /* 真なるボスの最終形態撃破は冒頭で余韻演出（shStartTrueEndFx）へ
@@ -16842,7 +16886,7 @@ var shApi = (function(){
     state.overAt = 0;
     state.pendingChoice = false; state.pendingChoiceCount = 0; state.currentChoices = null;
     state.finalBossKilled = false; state.trueBossKilled = false; state.finishedRun = false;
-    state.trueScript = null; state.speech = null; state.playerSpeech = null; state.thankTimer = 0; state.ally = null;
+    state.trueScript = null; state.speech = null; state.playerSpeech = null; state.supportSpeech = null; state.thankTimer = 0; state.ally = null;
     state.bossSpeech = null; state.nandatoStage = 0; state.nandatoTimer = 0;
     state.dialog = null;
     state.drainFx = null; state.drainEndFx = null; state.trueEndFx = null; state.overFx = null; state.clearEndFx = null;
@@ -16886,7 +16930,7 @@ var shApi = (function(){
     state.overAt = 0;
     state.pendingChoice = false; state.pendingChoiceCount = 0; state.currentChoices = null;
     state.finalBossKilled = false; state.trueBossKilled = false; state.finishedRun = false;
-    state.trueScript = null; state.speech = null; state.playerSpeech = null; state.thankTimer = 0; state.ally = null;
+    state.trueScript = null; state.speech = null; state.playerSpeech = null; state.supportSpeech = null; state.thankTimer = 0; state.ally = null;
     state.bossSpeech = null; state.nandatoStage = 0; state.nandatoTimer = 0;
     state.dialog = null;
     state.drainFx = null; state.drainEndFx = null; state.trueEndFx = null; state.overFx = null; state.clearEndFx = null;
@@ -17383,6 +17427,10 @@ var shApi = (function(){
       state.playerSpeech.timer -= dt;
       if(state.playerSpeech.timer <= 0) state.playerSpeech = null;
     }
+    if(state.supportSpeech){
+      state.supportSpeech.timer -= dt;
+      if(state.supportSpeech.timer <= 0) state.supportSpeech = null;
+    }
     /* さくやの退場後の「ありがとう」（少し置いてから流れる吹き出しで） */
     if(state.thankTimer > 0){
       state.thankTimer -= dt;
@@ -17589,8 +17637,14 @@ var shApi = (function(){
     var regenShow = pl.shieldRegen > 0 || (!!state.drainFx && !!state.preDebuff && state.preDebuff.shieldRegen > 0);
     shieldEl.innerHTML = "🛡️ × " + shStatSpan("shield", "" + pl.shield) + " / " + pl.shieldMax + (regenShow ? " ・ " + shStatSpan("shieldRegen", "🔄自動回復 Lv" + pl.shieldRegen + "/" + pl.shieldRegenCap) : "");
     powerEl.innerHTML = shStatSpan("power", "弾 Lv" + pl.power + "/" + pl.caps.power) + "・" + shStatSpan("rapid", "連射 Lv" + pl.rapid + "/" + pl.caps.rapid) + "・" + shStatSpan("damage", "威力 Lv" + pl.damage + "/" + pl.caps.damage);
-    supportEl.innerHTML = "子機 " + shStatSpan("options", shDroneCount() + "機") + "・" +
-      shStatSpan("dronePower", "威力" + Math.max(1, pl.dronePower || 1)) + "・" +
+    /* 子機はWAVE2で付くまでは「なし」。ドレインで消える瞬間が見えるよう、
+       演出中だけデバフ前の所持を 0機・威力0 表示で残す */
+    var droneShow = shDroneOwned(pl) ||
+      (!!state.drainFx && !!state.preDebuff && shDroneOwned(state.preDebuff));
+    supportEl.innerHTML = (droneShow
+      ? "子機 " + shStatSpan("options", shDroneCount() + "機") + "・" +
+        shStatSpan("dronePower", "威力" + (pl.dronePower || 0))
+      : "子機 なし") + "・" +
       shStatSpan("magnet", "磁石 Lv" + pl.magnet + "/" + pl.caps.magnet);
     if(specialEl){
       var parts = [];
@@ -18327,6 +18381,19 @@ var shApi = (function(){
     if(state.playerSpeech && state.playerSpeech.timer > 0 && !state.dialog){
       shDrawBubble(state.player.x, state.player.y - 32, state.playerSpeech.text, false, 20);
     }
+    /* WAVE2・4で付いた子機／ビットの吹き出し（話者の位置に付ける）。
+       ビットは回っている玉の位置に追従する */
+    if(state.supportSpeech && state.supportSpeech.timer > 0 && !state.dialog){
+      if(state.supportSpeech.kind === "drone" && shDroneCount() > 0){
+        var spOff = shDroneOffset(0);
+        shDrawBubble(state.player.x + spOff[0], state.player.y + spOff[1] - 18,
+                     state.supportSpeech.text, false, 16);
+      } else if(state.supportSpeech.kind === "bit"){
+        var spBit = shBitPositions();
+        if(spBit.length) shDrawBubble(spBit[0].x, spBit[0].y - spBit[0].r - 6,
+                                       state.supportSpeech.text, false, 16);
+      }
+    }
     /* 戦闘を止めないボスの吹き出し（絶望の間の挑発・完全復帰後の
        「なんだと…」）。ボス画像の下に出す。ダイアログ・余韻・
        ゲームオーバー演出中はそちらを優先して出さない */
@@ -18456,7 +18523,7 @@ var shApi = (function(){
     var maxB = shAbsoluteMaxBuild();
     ["power", "rapid", "damage", "options", "magnet", "caps", "hpCap",
      "missile", "missileOwned", "shieldRegen", "shieldRegenCap",
-     "dronePower", "bit", "bitOwned", "picks", "maxHp", "hp", "shield"].forEach(function(k){ pl[k] = maxB[k]; });
+     "dronePower", "droneOwned", "bit", "bitOwned", "picks", "maxHp", "hp", "shield"].forEach(function(k){ pl[k] = maxB[k]; });
     shStartWave(TRUE_WAVE);
     shSetBanner(kind === "boss" ? "👑 ボス挑戦モード！" : "🧪 テスト：真なるボス戦！", 2.6);
     shRenderHud(true);
@@ -18884,6 +18951,10 @@ var shApi = (function(){
       phaseLabel: shTruePhaseLabel,
       startFakeDown: shStartFakeDown,
       playerSpeech: function(){ return state.playerSpeech; },
+      supportSpeech: function(){ return state.supportSpeech; },
+      droneOwned: shDroneOwned,
+      droneCount: shDroneCount,
+      grantEarlySupport: shGrantEarlySupport,
       bossSpeech: function(){ return state.bossSpeech; },
       allyEntrance: SH_ALLY_ENTRANCE.slice(),
       drainEndFx: function(){ return state.drainEndFx; },
