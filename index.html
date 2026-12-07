@@ -576,9 +576,8 @@
      目で追えるようにするための表示で、変化していない項目には付かない */
   .sh-chip .sh-dn{color:#d90429; font-weight:900;}
   @keyframes shChipFlash{
-    0%{transform:scale(1);}
-    25%{transform:scale(1.14); background:#fff3bf; box-shadow:0 0 0 6px rgba(255,183,3,.55);}
-    100%{transform:scale(1);}
+    0%{background:#fff3bf; box-shadow:0 0 0 6px rgba(255,183,3,.55);}
+    100%{box-shadow:0 0 0 0 rgba(255,183,3,0);}
   }
   .sh-upbanner{
     position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:4;
@@ -592,11 +591,10 @@
     animation:shUpPop 1.5s ease forwards;
   }
   @keyframes shUpPop{
-    0%{opacity:0; transform:translateX(-50%) translateY(-14px) scale(.8);}
-    12%{opacity:1; transform:translateX(-50%) translateY(0) scale(1.06);}
-    20%{transform:translateX(-50%) translateY(0) scale(1);}
+    0%{opacity:0; transform:translateX(-50%) translateY(-10px);}
+    12%{opacity:1; transform:translateX(-50%) translateY(0);}
     82%{opacity:1;}
-    100%{opacity:0; transform:translateX(-50%) translateY(-6px) scale(1);}
+    100%{opacity:0; transform:translateX(-50%) translateY(-6px);}
   }
   .sh-choice-btn{
     display:block; width:100%; margin-top:10px; padding:13px 12px; border-radius:14px;
@@ -627,6 +625,11 @@
      ビューポート全体への固定表示にする（.modal-bg と同じ流儀）。
      パネルは max-height＋縦スクロールで、低い画面でも全選択肢に届くようにする。 */
   .sh-overlay.sh-overlay-fixed{position:fixed; inset:0; z-index:60; padding:12px;}
+  /* 特殊強化モーダルは拡大・縮小させず、フェードだけで出す
+     （画面全体が縮むような動きで気持ち悪くならないように） */
+  #sh-choice-overlay{animation:shChoiceFade .18s ease both;}
+  #sh-choice-overlay .sh-panel-choice{animation:none; transform:none;}
+  @keyframes shChoiceFade{from{opacity:0;}to{opacity:1;}}
   .sh-panel-choice{
     max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px);
     overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 14px;
@@ -1953,9 +1956,10 @@
           <li>敵を 倒すと、たまに アイテムを 落とすよ。取ると、弾の数・連射・威力が 上がったり、シールドや ハートが 増えたりするよ。</li>
           <li>弾・連射・威力は まず Lv10まで、磁石は Lv5まで、最大ハートは 8まで アイテムで 強くなるよ。レベルが 高いほど 上がりにくくなるよ。最初は 自機だけだよ。WAVE 2で 子機、WAVE 3で 誘導ミサイル、WAVE 4で ビットが 自動で 仲間になるよ。</li>
           <li>磁石アイテムでは、近くの アイテムが 引き寄せられるよ。子機・🚀 誘導ミサイル・🛰️ ビットは アイテムでは 出ず、WAVE 2・3・4で 自動で 付くよ（特殊強化0/9のまま）。その後は 特殊強化で 強くできるよ。子機は 選ぶたびに 機数と 威力が 増え、誘導ミサイルと ビットは Lv1から Lv9まで 上がるよ。</li>
-          <li>🎁 WAVE 5から、ボスを たおすたびに 特殊強化が えらべるよ。WAVE 30からは 2つ、WAVE 50からは 3つ、WAVE 80からは 4つ えらべて、同じ系統を 重ねて えらんでも OKだよ。系統は5つで、どれも 9回まで 強くできるよ（カードの「3/9」は 今の進み具合だよ）。限界突破（弾・連射・威力の上限+5、最大Lv55）、誘導ミサイル（選ぶたびに Lvが上がるよ）、防御強化（シールド自動回復・最大ハートの上限アップ）、子機（選ぶたびに 機数と威力が 1ずつ増えて、9回で 10機・威力10になるよ）、ビット（自機の周りを 回って 敵と 敵の弾を 消してくれるよ。Lv5からは 軌道が 伸び縮みするよ）。上限が 伸びたら アイテムで また 育て直せるよ。9回まで 強くした系統は 灰色に なって えらべなくなるよ。全部 最大になったら「✨ ぜんぶ さいきょう！」だよ。</li>
+          <li>🎁 WAVE 5から、ボスを たおすたびに 特殊強化が えらべるよ。WAVE 30からは 2つ、WAVE 50からは 3つ、WAVE 80からは 4つ えらべて、同じ系統を 重ねて えらんでも OKだよ。系統は5つで、どれも 9回まで 強くできるよ（カードの「3/9」は 今の進み具合だよ）。限界突破（弾・連射・威力の上限+5、最大Lv55）、誘導ミサイル（選ぶたびに Lvが上がるよ）、防御強化（シールド自動回復・最大ハートの上限アップ）、子機（選ぶたびに 機数と威力が 1ずつ増えて、9回で 10機・威力10になるよ）、ビット（自機の周りを 回って 敵と 敵の弾を 消してくれるよ。直接 当てると 大ダメージだよ。Lv5からは 軌道が 伸び縮みして、Lv9では 伸縮が 一番 大きくなるよ）。上限が 伸びたら アイテムで また 育て直せるよ。9回まで 強くした系統は 灰色に なって えらべなくなるよ。全部 最大になったら「✨ ぜんぶ さいきょう！」だよ。</li>
           <li>弾の レベルが 上がると、弾の 色や 太さも 少しずつ 派手になるよ。いちばん上（Lv55）まで 上がると 虹色に なるよ。敵は こちらの 強さに 合わせて 強く・多くなるよ。序盤は サクサク、後半は 歯ごたえが あるよ。</li>
-          <li>🛡️ 銀色の 六角形「アーマー」（WAVE10ごろ〜）には 弾も ミサイルも ビットも 効かないよ。でも 自機で 直接 ぶつかれば たおせて、こちらは ダメージを 受けないよ。思いきって 体当たりだ！</li>
+          <li>🛡️ 銀色の 六角形「アーマー」には 弾も ミサイルも ビットも 効かないよ。でも 自機で 直接 ぶつかれば たおせて、こちらは ダメージを 受けないよ。思いきって 体当たりだ！WAVE40ごろからは、大きくて 色の違う 硬いアーマー（体当たり2〜3回）も たまに 出るよ。</li>
+          <li>🧩 WAVE6ごろからは、敵が 陣形を 組んで 出てくるウェーブも あるよ。アーマーの壁、大群、リング、文字の形など いろいろ。陣形は ゆっくり 降りてくるから、倒しきれなくても 画面の下へ 抜けていくよ。</li>
           <li>⚡ ボスは 登場して 定位置に 着くまで バリアで 無敵だよ。たまに 光って ワープしたり（WAVE10ごろ〜）、点滅しながら チャージして 太いビームを 撃ってくるよ。ビームは 赤い予告ラインが 出ている間に ラインの外へ 逃げれば 当たらないよ。ビットでも 消せないから 気をつけてね。</li>
           <li>🟡 黄色い強敵（丸い砲台と 五角形）には 色違いの 上位種が いるよ。オレンジ（WAVE10ごろ〜）→ 赤（WAVE20ごろ〜）→ 紫・黒（WAVE30〜）の順に 強くなって、少しずつ 出てくるよ。色が 濃いほど 硬くて 弾も 強いけど、倒すと スコアも アイテムも 多めだよ。</li>
         </ul>
@@ -1968,7 +1972,7 @@
         </ul>
         <h4>❤️ ダメージ</h4>
         <ul>
-          <li>自機の 当たり判定は 中心の 小さな核だけ。敵弾や 敵に 当たると ハートが 1つ 減るけど、約2秒間は 無敵になるよ。</li>
+          <li>自機の 当たり判定は 中心の 小さな核だけ。敵弾や 敵に 当たると ハートが 1つ 減るけど、約2秒間は 無敵になるよ。敵に 体当たりしても 与えられるダメージは 1だけだから、硬い敵や ボスは 撃って倒そう（アーマーだけは 体当たりが 正解だよ）。</li>
           <li>シールドが あるときは、先に シールドが 身代わりに なってくれるよ。</li>
           <li>効果音の オン／オフは、ホーム画面の「🔊 効果音」で 切り替えてね。</li>
         </ul>
@@ -13453,7 +13457,9 @@ var shApi = (function(){
      従来のLv1より弱め（1個・小さめ・遅め・低ダメージ）。
      Lv1〜9は従来どおりで、Lv9は6個が大きく速く回る明確な最強形。
      Lv5からは軌道半径が滑らかに伸び縮みし、伸縮の全幅は
-     ビット直径の約0.5個分（pulseAmp はその半分）。
+     Lv5でビット直径の0.5個分、Lv9で1個分まで大きくなる
+     （pulseAmp は全幅の半分）。直接当たった時のダメージは
+     近づくリスクへの報酬として強め（Lv0で20、Lv9で223）。
      ダメージは敵ごとに短いクールダウン（shUpdateCollisions 側）で入る */
   function shBitSpec(lv){
     lv = shClamp(Math.floor(lv || 0), 0, SH_BIT_MAX);
@@ -13463,10 +13469,10 @@ var shApi = (function(){
       lv: lv,
       count: counts[lv],
       orbitR: lv <= 0 ? 46 : 50 + lv * 3.5,
-      pulseAmp: lv >= 5 ? r * 0.5 : 0,
+      pulseAmp: lv >= 5 ? r * (0.5 + (lv - 5) * 0.125) : 0,
       r: r,
       rot: lv <= 0 ? 2.05 : 2.3 + lv * 0.24,
-      damage: lv <= 0 ? 8 : 8 + lv * 9
+      damage: Math.round(20 + lv * 22.5)
     };
   }
   function shBitOwned(pl){
@@ -13611,6 +13617,7 @@ var shApi = (function(){
       time: 0, score: 0, kills: 0, shotsFired: 0, hits: 0, itemsTaken: 0, damageTaken: 0,
       wave: 1, wavePhase: "fight", spawnLeft: 0, spawnTimer: 0, interWaveTimer: 0,
       bossSpawned: false, bossGone: false, bossAddTimer: 0, waveTime: 0,
+      formationPlan: null, formationSpawned: false,
       banner: "", bannerTimer: 0, message: "", messageTimer: 0,
       shake: 0, flash: 0, hudTimer: 0,
       pendingChoice: false, pendingChoiceCount: 0, currentChoices: null, choiceBusy: false, finalBossKilled: false, cleared: false, endless: false, finishedRun: false,
@@ -13766,7 +13773,13 @@ var shApi = (function(){
     var p = shWaveParams(n);
     state.wave = n;
     state.wavePhase = "fight";
-    state.spawnLeft = p.count;
+    /* 意図的な陣形ウェーブ：WAVE6以降の非ボスウェーブに約25%で混ざる。
+       陣形はそのウェーブの主役としてまとめて出現し、残りの通常出現は
+       ない（spawnLeft は出現時に0にする）。倒しきれなくても全員
+       ゆっくり降下して画面下へ抜けるので詰まない */
+    state.formationPlan = shChooseFormation(n);
+    state.formationSpawned = false;
+    state.spawnLeft = state.formationPlan ? MAX_ENEMIES : p.count;
     state.spawnTimer = n === 1 ? 0.7 : 0.45;
     state.waveTime = 0;
     state.bossSpawned = false;
@@ -13793,8 +13806,9 @@ var shApi = (function(){
       case "tank": return { r: 28, hp: 16, vy: 25, score: 400, fireKind: "spread" };
       /* アーマー：遠距離攻撃（弾・ミサイル・子機弾・ビット）が一切効かない
          装甲の敵。自機本体でぶつかると倒せて、自機はダメージを受けない。
-         HPは実質無限（接触でのみ倒れる） */
-      case "armor": return { r: 21, hp: 99999, vy: 34, score: 300, fireKind: "none" };
+         基本HPは1（体当たり一撃）。WAVE40以降のレア個体だけHP2・3で、
+         大きさと色で区別する（shRollArmorHp / 描画側） */
+      case "armor": return { r: 21, hp: 1, vy: 34, score: 300, fireKind: "none" };
       case "boss": return { r: 50, hp: 300, vy: 34, score: 5000, fireKind: "boss" };
       default: return { r: 16, hp: 2, vy: 55, score: 100, fireKind: "basic" };
     }
@@ -13847,6 +13861,7 @@ var shApi = (function(){
     var b = shEnemyBase(type);
     var hp = b.hp * p.hpMul;
     if(type === "boss") hp = shBossMaxHp(state.wave);
+    if(type === "armor") hp = Math.max(1, Math.floor(opts.armorHp || 1));
     var e = {
       type: type, x: (typeof x === "number") ? x : W / 2, y: (typeof y === "number") ? y : -40,
       baseX: (typeof x === "number") ? x : W / 2, r: b.r, hp: hp, maxHp: hp,
@@ -13871,8 +13886,15 @@ var shApi = (function(){
       /* 通常ボスも真なるボスと同じく、定位置（targetY）へ降りきるまでは
          entering：無敵・無発射で、戦闘は登場完了後から始まる */
       e.entering = true;
-      e.beamCd = 5.5 + Math.random() * 2.5;
-      e.warpCd = 6.5 + Math.random() * 3.5;
+      /* 通常ボス（WAVE10以降）はワープ／ビームの初回を早め、戦闘開始後
+         数秒でどちらかが見られるようにする。真なるボスは従来どおり */
+      if(state.wave >= 10 && state.wave < TRUE_WAVE){
+        e.beamCd = 1.8 + Math.random() * 1.6;
+        e.warpCd = 2.0 + Math.random() * 2.0;
+      } else {
+        e.beamCd = 5.5 + Math.random() * 2.5;
+        e.warpCd = 6.5 + Math.random() * 3.5;
+      }
       if(state.wave >= TRUE_WAVE){
         /* WAVE100 では通常ボスの代わりに「真なるボス」になる。第1形態は
            わざと弱く・小さく始まり、倒されるたびに復活して大きく・強くなる。
@@ -13894,8 +13916,240 @@ var shApi = (function(){
         e.imgIdx = shTrueImgPick();
       }
     }
+    /* 陣形・特殊個体向けの上書き（HP・大きさ・スコア・移動方式など） */
+    if(typeof opts.r === "number") e.r = opts.r;
+    if(typeof opts.rScale === "number") e.r = Math.round(e.r * opts.rScale);
+    if(typeof opts.score === "number") e.score = opts.score;
+    if(typeof opts.hp === "number"){ e.hp = opts.hp; e.maxHp = opts.hp; }
+    if(type === "armor"){
+      e.armorHp = Math.max(1, Math.floor(opts.armorHp || 1));
+      e.hp = e.maxHp = e.armorHp;
+      if(e.armorHp >= 3 && typeof opts.r !== "number") e.r = Math.max(e.r, 27);
+      else if(e.armorHp === 2 && typeof opts.r !== "number") e.r = Math.max(e.r, 24);
+      if(typeof opts.score !== "number") e.score = 300 + (e.armorHp - 1) * 250;
+    }
+    e.form = opts.form || null;
+    e.formDx = 0; e.formDy = 0;
+    e.noFire = !!opts.noFire;
+    if(typeof opts.fireDelay === "number") e.fireTimer = opts.fireDelay;
     if(state.enemies.length < MAX_ENEMIES) state.enemies.push(e);
     return e;
+  }
+
+  /* ===== 意図的な陣形ウェーブ =====
+     型のランダム配置とは別に、配置そのものに意味のある陣形を
+     WAVE6以降の非ボスウェーブへ約25%で混ぜる。陣形の敵は
+     e.form（中心・相対座標・降下速度・回転・揺れ・挟撃）で
+     まとまってゆっくり降下し、倒しきれなくても画面下へ抜けて
+     消える（詰み防止）。敵数は上限24以内に収める。 */
+  var SH_FORMATION_CHANCE = 0.25;
+  var SH_FORMATION_DEFS = [
+    { id: "armorWall", label: "🛡️ アーマーの壁！", minWave: 8, weight: 12 },
+    { id: "swarm", label: "🐜 ザコの大群！", minWave: 6, weight: 12 },
+    { id: "letter", label: "🔤 文字の陣形！", minWave: 12, weight: 1 },
+    { id: "ring", label: "⭕ リング陣形！", minWave: 7, weight: 10 },
+    { id: "v", label: "✈️ V字編隊！", minWave: 6, weight: 10 },
+    { id: "pincer", label: "🦀 左右挟撃！", minWave: 8, weight: 10 },
+    { id: "spiral", label: "🌀 渦巻き陣形！", minWave: 8, weight: 10 },
+    { id: "diamond", label: "💎 ダイヤモンド陣形！", minWave: 7, weight: 10 },
+    { id: "waveRow", label: "🌊 うねる波列！", minWave: 6, weight: 10 },
+    { id: "shieldSniper", label: "🎯 盾と砲台！", minWave: 9, weight: 10 },
+    { id: "heart", label: "💖 ハート陣形！", minWave: 9, weight: 10 },
+    { id: "star", label: "⭐ 星形陣形！", minWave: 9, weight: 10 },
+    { id: "tunnel", label: "🚇 アーマーのトンネル！", minWave: 10, weight: 10 }
+  ];
+  /* 文字陣形の点配置（1文字は横3・縦4の範囲に点を置く点描）。
+     アーマー同士が重なりすぎないよう小さめ（r15）で並べる */
+  var SH_LETTER_POINTS = {
+    "ハ": [[1,0],[0,1.5],[0,4],[2,0],[3,1.5],[3,4]],
+    "ツ": [[0,0],[1,1],[3,0],[2.2,1],[1.6,2.2],[0.8,3.4],[0,4]],
+    "メ": [[0,0],[1,1.3],[2,2.6],[3,4],[3,0],[2,1.3],[1,2.6],[0,4]],
+    "フ": [[0,0],[1.5,0],[3,0],[2.6,1.4],[1.8,2.8],[0.8,4]],
+    "ミ": [[0,0],[3,0],[0.4,2],[2.6,2],[0,4],[3,4]],
+    "ノ": [[3,0],[2.4,1.1],[1.6,2.4],[0.7,3.5],[0,4]],
+    "イ": [[2.2,0],[1.4,1],[0,1.8],[1.5,1.8],[3,1.8],[2.2,3],[2.2,4]],
+    "オ": [[0,0],[1.5,0],[3,0],[1.5,1],[0,2],[1.5,2],[3,2],[0,4],[3,4]],
+    "リ": [[0,0],[0,2],[0,4],[3,0],[3,2],[2.6,3.4]],
+    "サ": [[0,0],[3,0],[1.5,1],[0,2],[1.5,2],[3,2],[1.5,4]],
+    "ク": [[0.8,0],[3,0],[0,1.2],[0,2.6],[0,4],[1.8,2.2],[3,3.2]],
+    "ヤ": [[0,0],[3,0],[0,1.4],[1.5,1.4],[3,1.4],[1.5,2.6],[0,4],[3,4]]
+  };
+  var SH_LETTER_WORDS = ["ハツメ", "フミノ", "イオリ", "サクヤ"];
+  function shFormationDef(id){
+    for(var i = 0; i < SH_FORMATION_DEFS.length; i++)
+      if(SH_FORMATION_DEFS[i].id === id) return SH_FORMATION_DEFS[i];
+    return null;
+  }
+  /* 陣形ウェーブの抽選。r1 が出現判定（25%）、r2 が種類の抽選に使う
+     （テストでは数値を渡して決定的に確認できる） */
+  function shChooseFormation(wave, r1, r2){
+    wave = Math.max(1, wave || state.wave || 1);
+    if(wave < 6 || wave % 5 === 0) return null;
+    var a = (typeof r1 === "number") ? r1 : Math.random();
+    if(a >= SH_FORMATION_CHANCE) return null;
+    var cand = SH_FORMATION_DEFS.filter(function(d){ return wave >= d.minWave; });
+    if(!cand.length) return null;
+    var total = 0, i;
+    for(i = 0; i < cand.length; i++) total += cand[i].weight;
+    var b = ((typeof r2 === "number") ? r2 : Math.random()) * total;
+    for(i = 0; i < cand.length; i++){
+      b -= cand[i].weight;
+      if(b < 0) return { id: cand[i].id, label: cand[i].label };
+    }
+    var last = cand[cand.length - 1];
+    return { id: last.id, label: last.label };
+  }
+  function shFormationBuild(id, wave, word){
+    var items = [];
+    function form(x, y, o){
+      o = o || {};
+      return { cx: (typeof o.cx === "number" ? o.cx : W / 2),
+               cy: (typeof o.cy === "number" ? o.cy : 0),
+               relX: x - (typeof o.cx === "number" ? o.cx : W / 2),
+               relY: y - (typeof o.cy === "number" ? o.cy : 0),
+               vy: o.vy || 20, rot: o.rot || 0,
+               swayAmp: o.swayAmp || 0, swayFreq: o.swayFreq || 1,
+               phase: o.phase || 0, converge: o.converge || 0 };
+    }
+    function add(type, x, y, o, opts){
+      opts = opts || {};
+      opts.form = form(x, y, o);
+      items.push({ type: type, x: x, y: y, opts: opts });
+    }
+    var i, j, x, y, a;
+    if(id === "armorWall"){
+      /* 前列アーマーの壁が、後ろの射撃敵を守る。壁を体当たりで
+         どかすか、隙間から撃つか、抜けるのを待つか */
+      for(i = 0; i < 7; i++) add("armor", 54 + i * 52, 152, { vy: 24 }, { armorHp: 1 });
+      for(i = 0; i < 5; i++) add("shooter", 80 + i * 65, 98, { vy: 24 }, { tier: shRollTier(wave), fireDelay: 1.4 + i * 0.25 });
+      for(i = 0; i < 6; i++) add(i % 2 ? "weaver" : "basic", 55 + i * 62, 48, { vy: 24 }, { fireDelay: 2 + i * 0.2 });
+    } else if(id === "swarm"){
+      /* 一撃で倒せる弱い敵の大群（撃ってこない代わりに数が多い） */
+      for(j = 0; j < 4; j++) for(i = 0; i < 6; i++)
+        add((i + j) % 3 === 0 ? "weaver" : "basic", 55 + i * 62, 42 + j * 42,
+            { vy: 36, swayAmp: 8, swayFreq: 2, phase: i * 0.7 },
+            { hp: 1, score: 50, noFire: true });
+    } else if(id === "letter"){
+      var w = (word && SH_LETTER_WORDS.indexOf(word) >= 0) ? word :
+              SH_LETTER_WORDS[Math.floor(Math.random() * SH_LETTER_WORDS.length)];
+      var sx = 30, sy = 36, x0 = (W - 12.2 * sx) / 2, y0 = 54;
+      for(j = 0; j < w.length; j++){
+        var pts = SH_LETTER_POINTS[w.charAt(j)] || [];
+        for(i = 0; i < pts.length; i++)
+          add("armor", x0 + (j * 4.6 + pts[i][0]) * sx, y0 + pts[i][1] * sy,
+              { vy: 24 }, { armorHp: 1, r: 14, score: 150 });
+      }
+      return { id: id, label: "🔤 「" + w + "」の陣形！", word: w, items: items };
+    } else if(id === "ring"){
+      add("tank", W / 2, 150, { cy: 150, vy: 22, rot: 0.35 }, { tier: shRollTier(wave), fireDelay: 1.8 });
+      for(i = 0; i < 12; i++){
+        a = i / 12 * Math.PI * 2;
+        add(i % 4 === 0 ? "shooter" : (i % 2 ? "weaver" : "basic"),
+            W / 2 + Math.cos(a) * 104, 150 + Math.sin(a) * 104,
+            { cy: 150, vy: 22, rot: 0.35 }, { tier: shRollTier(wave), fireDelay: 1.6 + i * 0.15 });
+      }
+    } else if(id === "v"){
+      add("shooter", W / 2, 172, { vy: 28 }, { tier: shRollTier(wave), fireDelay: 1.4 });
+      for(i = 1; i <= 5; i++){
+        add(i % 2 ? "weaver" : "basic", W / 2 - i * 36, 172 - i * 30, { vy: 24 }, { fireDelay: 1.8 + i * 0.2 });
+        add(i % 2 ? "basic" : "weaver", W / 2 + i * 36, 172 - i * 30, { vy: 24 }, { fireDelay: 1.9 + i * 0.2 });
+      }
+    } else if(id === "pincer"){
+      for(i = 0; i < 6; i++){
+        var tp = (i === 1 || i === 4) ? "shooter" : (i % 2 ? "weaver" : "basic");
+        add(tp, 42, 42 + i * 38, { vy: 26, converge: 1 }, { tier: shRollTier(wave), fireDelay: 1.6 + i * 0.2 });
+        add(tp, W - 42, 42 + i * 38, { vy: 26, converge: -1 }, { tier: shRollTier(wave), fireDelay: 1.7 + i * 0.2 });
+      }
+    } else if(id === "spiral"){
+      for(i = 0; i < 16; i++){
+        a = i * 0.85;
+        var rr = 18 + i * 6.2;
+        add(i % 5 === 4 ? "shooter" : (i % 2 ? "weaver" : "basic"),
+            W / 2 + Math.cos(a) * rr, 145 + Math.sin(a) * rr,
+            { cy: 145, vy: 21, rot: 0.55 }, { tier: shRollTier(wave), fireDelay: 1.8 + i * 0.12 });
+      }
+    } else if(id === "diamond"){
+      var verts = [[0,-84],[122,0],[0,84],[-122,0]];
+      for(i = 0; i < 12; i++){
+        var seg = Math.floor(i / 3), f = (i % 3) / 3;
+        var v1 = verts[seg], v2 = verts[(seg + 1) % 4];
+        add(i % 3 === 0 ? "shooter" : (i % 2 ? "weaver" : "basic"),
+            W / 2 + v1[0] + (v2[0] - v1[0]) * f, 150 + v1[1] + (v2[1] - v1[1]) * f,
+            { cy: 150, vy: 23, rot: 0.18 }, { tier: shRollTier(wave), fireDelay: 1.7 + i * 0.15 });
+      }
+      add("shooter", W / 2, 150, { cy: 150, vy: 23, rot: 0.18 }, { tier: shRollTier(wave), fireDelay: 1.5 });
+    } else if(id === "waveRow"){
+      for(j = 0; j < 2; j++) for(i = 0; i < 7; i++)
+        add("weaver", 48 + i * 54, 82 + j * 48,
+            { vy: 28, swayAmp: 24, swayFreq: 2.2, phase: i * 0.7 + j * 1.4 },
+            { fireDelay: 2.2 + i * 0.18 });
+    } else if(id === "shieldSniper"){
+      for(i = 0; i < 3; i++) add("armor", 158 + i * 52, 152, { vy: 23 }, { armorHp: 1 });
+      add("tank", W / 2, 84, { vy: 23 }, { tier: shRollTier(wave), fireDelay: 1.7 });
+      add("shooter", 118, 80, { vy: 23 }, { tier: shRollTier(wave), fireDelay: 1.4 });
+      add("shooter", W - 118, 80, { vy: 23 }, { tier: shRollTier(wave), fireDelay: 1.5 });
+      add("basic", 58, 122, { vy: 23 }, { fireDelay: 2 });
+      add("basic", W - 58, 122, { vy: 23 }, { fireDelay: 2.1 });
+      add("weaver", 92, 42, { vy: 23 }, { fireDelay: 2.3 });
+      add("weaver", W - 92, 42, { vy: 23 }, { fireDelay: 2.4 });
+    } else if(id === "heart"){
+      for(i = 0; i < 16; i++){
+        var t = i / 16 * Math.PI * 2;
+        var hx = 16 * Math.pow(Math.sin(t), 3);
+        var hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+        add(i % 4 === 0 ? "shooter" : (i % 2 ? "weaver" : "basic"),
+            W / 2 + hx * 8.2, 142 - hy * 8.2,
+            { cy: 142, vy: 22, swayAmp: 5, swayFreq: 1.6 },
+            { tier: shRollTier(wave), fireDelay: 1.9 + i * 0.12 });
+      }
+      add("shooter", W / 2, 148, { cy: 142, vy: 18 }, { tier: shRollTier(wave), fireDelay: 1.6 });
+    } else if(id === "star"){
+      for(i = 0; i < 15; i++){
+        a = -Math.PI / 2 + i / 15 * Math.PI * 2;
+        var rad = (i % 3 === 0) ? 108 : 58;
+        add(i % 5 === 0 ? "shooter" : (i % 2 ? "weaver" : "basic"),
+            W / 2 + Math.cos(a) * rad, 150 + Math.sin(a) * rad,
+            { cy: 150, vy: 21, rot: 0.22 }, { tier: shRollTier(wave), fireDelay: 1.9 + i * 0.12 });
+      }
+      add("tank", W / 2, 150, { cy: 150, vy: 21, rot: 0.22 }, { tier: shRollTier(wave), fireDelay: 1.8 });
+    } else if(id === "tunnel"){
+      for(i = 0; i < 5; i++){
+        add("armor", 62, 48 + i * 42, { vy: 24 }, { armorHp: 1 });
+        add("armor", W - 62, 48 + i * 42, { vy: 24 }, { armorHp: 1 });
+      }
+      add("tank", W / 2, 44, { vy: 24 }, { tier: shRollTier(wave), fireDelay: 1.8 });
+      add("shooter", 158, 96, { vy: 24 }, { tier: shRollTier(wave), fireDelay: 1.5 });
+      add("shooter", W - 158, 96, { vy: 24 }, { tier: shRollTier(wave), fireDelay: 1.6 });
+      add("basic", 158, 150, { vy: 24 }, { fireDelay: 2 });
+      add("weaver", W / 2, 150, { vy: 24 }, { fireDelay: 2.1 });
+      add("basic", W - 158, 150, { vy: 24 }, { fireDelay: 2.2 });
+    }
+    var def = shFormationDef(id);
+    return { id: id, label: def ? def.label : "陣形！", items: items };
+  }
+  function shSpawnFormation(plan){
+    var built = shFormationBuild(plan.id, state.wave, plan.word);
+    var made = 0;
+    built.items.forEach(function(it){
+      if(state.enemies.length >= MAX_ENEMIES) return;
+      shSpawnEnemy(it.type, it.x, it.y, it.opts);
+      made++;
+    });
+    state.formationSpawned = true;
+    state.formationPlan = { id: built.id, label: built.label, word: built.word || plan.word };
+    shSetBanner(built.label, 1.9);
+    if(typeof gsSfx === "function") gsSfx("foul");
+    return made;
+  }
+  /* 硬いアーマーの抽選：WAVE40以降の通常出現アーマーだけ、レア枠で
+     HP2（約22%）・HP3（約8%）が混ざる。陣形のアーマーは常にHP1 */
+  function shRollArmorHp(wave, r){
+    wave = Math.max(1, wave || state.wave || 1);
+    if(wave < 40) return 1;
+    var a = (typeof r === "number") ? r : Math.random();
+    if(a < 0.08) return 3;
+    if(a < 0.30) return 2;
+    return 1;
   }
   function shSpawnGroup(){
     var p = shWaveParams(state.wave);
@@ -13907,14 +14161,22 @@ var shApi = (function(){
       }
       return;
     }
+    if(state.formationPlan && !state.formationSpawned){
+      shSpawnFormation(state.formationPlan);
+      state.spawnLeft = 0;
+      state.spawnTimer = 1;
+      return;
+    }
     var remain = state.spawnLeft;
     if(remain <= 0) return;
     var wave = state.wave;
     var roll = Math.random();
     var made = 0;
     if(wave >= 10 && roll < 0.08 && remain >= 1){
-      /* アーマーはWAVE10前後から控えめに混ざる */
-      shSpawnEnemy("armor", 60 + Math.random() * (W - 120), -45);
+      /* アーマーはWAVE10前後から控えめに混ざる。WAVE40以降は
+         HP2・3の硬い個体がレア枠で混ざる */
+      shSpawnEnemy("armor", 60 + Math.random() * (W - 120), -45,
+                   { armorHp: shRollArmorHp(wave) });
       made = 1;
     } else if(wave >= 3 && roll < 0.20 && remain >= 1){
       shSpawnEnemy("tank", 70 + Math.random() * (W - 140), -55, { elite: Math.random() < 0.10, tier: shRollTier(wave) });
@@ -14744,24 +15006,29 @@ var shApi = (function(){
     });
   }
   var SH_COOP_REVIVE_WINDOW_MS = 30000, SH_COOP_REVIVE_MAX = 2, SH_COOP_DC_MS = 45000;
-  /* 通常ボスHPの追加倍率。特殊強化がWAVE50以降2つ・WAVE70以降3つ
-     選べるようになり成長が早くなる分、ボスも段階的に硬くする。
-     WAVE30の最終ボスはクリアの関門なので+15%にとどめ、複数選択の
-     恩恵が積み上がるWAVE50以降は5ウェーブごとに倍率を上げていく。
+  /* 通常ボスHPの追加倍率。想定ビルド（そのウェーブまでに集めた
+     アイテム＋特殊強化）で撃破時間がおおむね12〜20秒になり、
+     ワープと溜めビームを何度か見られる硬さに調整した。
+     WAVE5は低ビルドでも長引く実測があるため従来どおり控えめにし、
+     WAVE10以降を中心に厚くする。後半は自機火力の伸びが鈍る
+     （弾数・連射の上限）ため倍率の伸びは緩める。
      ウェーブのみで決まる定数表なので、協力プレイの共有ボスHPも
      両端末で一致する。WAVE100の真なるボスには適用しない（下記） */
+  var SH_BOSS_HP_MUL_POINTS = [
+    [5, 1.15], [10, 5.5], [15, 8.5], [20, 9], [25, 10.5], [30, 10],
+    [35, 10.2], [40, 9.8], [45, 9.4], [50, 9], [55, 9], [60, 8.5],
+    [65, 8], [70, 7.5], [75, 7], [80, 6.5], [85, 6.2], [90, 6], [95, 5.8]
+  ];
   function shBossHpMul(wave){
-    if(wave >= 95) return 3.7;
-    if(wave >= 90) return 3.4;
-    if(wave >= 85) return 3.1;
-    if(wave >= 80) return 2.8;
-    if(wave >= 75) return 2.5;
-    if(wave >= 70) return 2.2;
-    if(wave >= 65) return 1.95;
-    if(wave >= 60) return 1.75;
-    if(wave >= 55) return 1.55;
-    if(wave >= 50) return 1.35;
-    return 1.15;
+    var pts = SH_BOSS_HP_MUL_POINTS;
+    if(wave <= pts[0][0]) return pts[0][1];
+    for(var i = 1; i < pts.length; i++){
+      if(wave <= pts[i][0]){
+        var a = pts[i - 1], b = pts[i];
+        return a[1] + (b[1] - a[1]) * (wave - a[0]) / (b[0] - a[0]);
+      }
+    }
+    return pts[pts.length - 1][1];
   }
   function shBossMaxHp(wave){
     /* ボスHPはウェーブのみで決まる式（協力プレイで両端末が同じ値を出すため、
@@ -15362,7 +15629,7 @@ var shApi = (function(){
     var charge = tb ? [1.7, 1.5, 1.35][ph - 1] - esc * 0.05 : 1.6;
     var halfW = tb ? [24, 30, 36][ph - 1] + esc * 2 : 24;
     var fire = (tb && ph >= 3) ? 0.9 : 0.75;
-    var interval = tb ? [10, 8.5, 7][ph - 1] - esc * 0.5 : 8.5;
+    var interval = tb ? [10, 8.5, 7][ph - 1] - esc * 0.5 : 7;
     if(calm){
       charge = charge / Math.max(0.5, pressure.cnt);
       halfW = halfW * pressure.cnt;
@@ -15406,7 +15673,7 @@ var shApi = (function(){
         e.drawAlpha = wk;
         if(wk >= 1){
           e.warp = null; e.drawAlpha = 1;
-          e.warpCd = 9 + Math.random() * 5;
+          e.warpCd = 7 + Math.random() * 3;
         }
       }
       return;
@@ -15442,7 +15709,7 @@ var shApi = (function(){
         }
         if(bm.t >= bm.fire){
           e.beam = null;
-          e.beamCd = bm.interval + Math.random() * 3;
+          e.beamCd = bm.interval + Math.random() * (e.trueBoss ? 3 : 2);
         }
       }
       return;
@@ -17063,7 +17330,26 @@ var shApi = (function(){
     for(var i = 0; i < state.enemies.length; i++){
       var e = state.enemies[i];
       e.age += dt;
-      if(e.type === "basic"){
+      if(e.form){
+        /* 陣形の敵：中心＋相対座標でまとまってゆっくり降下する。
+           回転・揺れ・挟撃もここで決まる。射撃敵も止まらず降りるので、
+           倒しきれなくても画面下へ抜けて消える */
+        var fo = e.form, frx = fo.relX, fry = fo.relY;
+        if(fo.rot){
+          var fca = Math.cos(fo.rot * e.age), fsa = Math.sin(fo.rot * e.age);
+          var ftx = frx * fca - fry * fsa;
+          fry = frx * fsa + fry * fca;
+          frx = ftx;
+        }
+        e.x = fo.cx + frx +
+          (fo.swayAmp ? Math.sin(e.age * fo.swayFreq + fo.phase) * fo.swayAmp : 0) +
+          (fo.converge ? fo.converge * Math.min(92, e.age * 17) : 0) +
+          (e.formDx || 0);
+        e.y = fo.cy + fo.vy * e.age + fry + (e.formDy || 0);
+        e.baseX = e.x;
+        if(e.formDx) e.formDx *= Math.max(0, 1 - dt * 5);
+        if(e.formDy) e.formDy *= Math.max(0, 1 - dt * 5);
+      } else if(e.type === "basic"){
         e.y += e.vy * dt;
         e.x = e.baseX + Math.sin(e.age * 2.1 + e.phase) * 20;
       } else if(e.type === "weaver"){
@@ -17226,7 +17512,7 @@ var shApi = (function(){
       }
       e.x = shClamp(e.x, e.r - 6, W - e.r + 6);
       if(e.y > H + 70) e.dead = true;
-      if(!e.dead && e.y > -15 && e.y < H * 0.72){
+      if(!e.dead && !e.noFire && e.y > -15 && e.y < H * 0.72){
         e.fireTimer -= dt;
         if(e.fireTimer <= 0){
           if(e.type === "shooter"){
@@ -17316,15 +17602,29 @@ var shApi = (function(){
     }
     if(state.mode === "playing"){
       /* アーマーは自機本体でぶつかると倒せる（自機はダメージを受けない。
-         無敵時間中でも倒せる） */
+         無敵時間中でも倒せる）。基本HP1で一撃、WAVE40以降の硬い
+         個体（HP2・3）はぶつかるたびに1ずつ減る。連続接触で一瞬に
+         溶けないよう個体ごとに短いクールダウンを置く */
       for(ei = 0; ei < state.enemies.length; ei++){
         var ae = state.enemies[ei];
         if(ae.type !== "armor" || ae.dead) continue;
+        if((ae.armorHitCd || 0) > state.time) continue;
         var armorR = 22 + ae.r * 0.7;
         if(shDist2(ae.x, ae.y, pl.x, pl.y) < armorR * armorR){
-          shAddFloater(ae.x, ae.y - 26, "ドカン！", "#fde68a");
-          state.shake = Math.max(state.shake, 5);
-          shKillEnemy(ae, true);
+          ae.armorHitCd = state.time + 0.32;
+          ae.hp -= 1;
+          shAddParticles(ae.x, ae.y, "#e2e8f0", 10, 140);
+          if(ae.hp <= 0){
+            shAddFloater(ae.x, ae.y - 26, "ドカン！", "#fde68a");
+            state.shake = Math.max(state.shake, 5);
+            shKillEnemy(ae, true);
+          } else {
+            shAddFloater(ae.x, ae.y - 26, "バキッ！ あと" + Math.ceil(ae.hp), "#fde68a");
+            state.shake = Math.max(state.shake, 3);
+            if(ae.form) ae.formDy = (ae.formDy || 0) - 14;
+            else ae.y -= 12;
+            if(typeof gsSfx === "function") gsSfx("place");
+          }
         }
       }
       state.enemies = state.enemies.filter(function(e){ return !e.dead; });
@@ -17336,7 +17636,12 @@ var shApi = (function(){
         if(en.entering || en.fakeDown || en.reviveTimer > 0 || (en.holdTimer || 0) > 0) continue; /* 登場演出中のボス等は接触も無効 */
         var contactR = 7 + en.r * 0.62;
         if(shDist2(en.x, en.y, pl.x, pl.y) < contactR * contactR){
-          if(en.type !== "boss") shKillEnemy(en, false);
+          /* 体当たり（自滅アタック）の威力は1だけ。硬い敵やボスを
+             一撃で倒すことはできない。自機の被ダメージは従来どおり */
+          en.hp -= 1;
+          if(en.type === "boss") shCoopAddBossDamage(1);
+          shAddParticles(en.x, en.y, "#fda4af", 8, 130);
+          if(en.hp <= 0 && !shBossPhaseDown(en)) shKillEnemy(en, en.type === "boss");
           shDamagePlayer(1);
           break;
         }
@@ -17859,9 +18164,14 @@ var shApi = (function(){
       ctx.fillStyle = "#212529"; ctx.fillRect(-4, 10, 8, 19);
     } else if(e.type === "armor"){
       /* アーマー：銀色の六角形の装甲板＋盾の紋章。通常の敵と一目で
-         区別できるよう、金属質の灰色と太い輪郭で描く */
-      ctx.fillStyle = "#94a3b8";
-      ctx.strokeStyle = "#334155"; ctx.lineWidth = 3.5;
+         区別できるよう、金属質の灰色と太い輪郭で描く。硬い個体は
+         HP2＝銅色で少し大きく、HP3＝暗い赤紫でさらに大きく描き、
+         下の点（残りHP）でも区別できるようにする */
+      var armorHpNow = Math.max(1, Math.ceil(e.hp));
+      var armorMax = Math.max(1, e.armorHp || e.maxHp || 1);
+      ctx.fillStyle = armorMax >= 3 ? "#7f1d3d" : (armorMax === 2 ? "#b45309" : "#94a3b8");
+      ctx.strokeStyle = armorMax >= 3 ? "#2a0a18" : (armorMax === 2 ? "#451a03" : "#334155");
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
       for(var ai = 0; ai < 6; ai++){
         var aa2 = Math.PI / 6 + ai * Math.PI / 3;
@@ -17869,7 +18179,7 @@ var shApi = (function(){
         if(ai === 0) ctx.moveTo(ax, ay); else ctx.lineTo(ax, ay);
       }
       ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#cbd5e1";
+      ctx.fillStyle = armorMax >= 3 ? "#be3455" : (armorMax === 2 ? "#f59e0b" : "#cbd5e1");
       ctx.beginPath();
       for(var aj = 0; aj < 6; aj++){
         var aa3 = Math.PI / 6 + aj * Math.PI / 3;
@@ -17891,6 +18201,15 @@ var shApi = (function(){
       for(var ak = 0; ak < 6; ak++){
         var aa4 = Math.PI / 6 + ak * Math.PI / 3;
         ctx.beginPath(); ctx.arc(Math.cos(aa4) * e.r * 0.86, Math.sin(aa4) * e.r * 0.86, 2, 0, Math.PI * 2); ctx.fill();
+      }
+      /* 残りHPの点（硬い個体だけ。基本HP1では出さない） */
+      if(armorMax > 1){
+        for(var ap = 0; ap < armorMax; ap++){
+          ctx.fillStyle = ap < armorHpNow ? "#fff7ed" : "rgba(0,0,0,.45)";
+          ctx.beginPath();
+          ctx.arc((ap - (armorMax - 1) / 2) * 10, e.r - 2, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     } else if(e.type === "boss" && e.trueBoss){
       shDrawTrueBoss(e);
@@ -18873,6 +19192,15 @@ var shApi = (function(){
       allBasicMaxed: shAllBasicMaxed,
       specialChoiceCount: shSpecialChoiceCount,
       bossHpMul: shBossHpMul,
+      bossMaxHp: shBossMaxHp,
+      formationDefs: SH_FORMATION_DEFS,
+      formationChance: SH_FORMATION_CHANCE,
+      chooseFormation: shChooseFormation,
+      buildFormation: shFormationBuild,
+      spawnFormation: shSpawnFormation,
+      letterPoints: SH_LETTER_POINTS,
+      letterWords: SH_LETTER_WORDS.slice(),
+      rollArmorHp: shRollArmorHp,
       buildChoices: shBuildChoices,
       openChoice: shOpenChoice,
       applyChoice: shApplyChoice,
