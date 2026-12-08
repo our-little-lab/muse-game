@@ -1969,7 +1969,7 @@
           <li>敵を 倒すと、たまに アイテムを 落とすよ。取ると、弾の数・連射・威力が 上がったり、シールドや ハートが 増えたりするよ。</li>
           <li>弾・連射・威力は まず Lv10まで、磁石は Lv5まで アイテムで 強くなるよ。最大ハートは 5のままで、ハートアイテムでは 回復するよ。レベルが 高いほど 上がりにくくなるよ。最初は 自機だけだよ。WAVE 2で 子機、WAVE 3で 誘導ミサイル、WAVE 4で ビットが 自動で 仲間になるよ。</li>
           <li>磁石アイテムでは、近くの アイテムが 引き寄せられるよ。子機・🚀 誘導ミサイル・🛰️ ビットは アイテムでは 出ず、WAVE 2・3・4で 自動で 付くよ（特殊強化0/9のまま）。その後は 特殊強化で 強くできるよ。子機は 選ぶたびに 機数と 威力が 増え、誘導ミサイルと ビットは Lv1から Lv9まで 上がるよ。</li>
-          <li>🎁 WAVE 5から、ボスを たおすたびに 特殊強化が えらべるよ。WAVE 30からは 2つ、WAVE 50からは 3つ、WAVE 80からは 4つ えらべて、同じ系統を 重ねて えらんでも OKだよ。系統は5つで、どれも 9回まで 強くできるよ（カードの「3/9」は 今の進み具合だよ）。限界突破（弾・連射・威力の上限+5、最大Lv55）、誘導ミサイル（選ぶたびに Lvが上がるよ）、貫通弾（自機と子機の弾が敵を貫通して少し大きくなるよ。アーマーでは止まるよ）、子機（選ぶたびに 機数と威力が 1ずつ増えて、9回で 10機・威力10になるよ）、ビット（自機の周りを 回って 敵と 敵の弾を 消してくれるよ。直接 当てると 大ダメージだよ。Lv5からは 軌道が 伸び縮みして、Lv9では 伸縮が 一番 大きくなるよ）。上限が 伸びたら アイテムで また 育て直せるよ。9回まで 強くした系統は 灰色に なって えらべなくなるよ。全部 最大になったら「✨ ぜんぶ さいきょう！」だよ。</li>
+          <li>🎁 WAVE 5から、ボスを たおすたびに 特殊強化が えらべるよ。WAVE 30からは 2つ、WAVE 50からは 3つ えらべて、同じ系統を 重ねて えらんでも OKだよ。系統は5つで、どれも 9回まで 強くできるよ（カードの「3/9」は 今の進み具合だよ）。限界突破（弾・連射・威力の上限+5、最大Lv55）、誘導ミサイル（選ぶたびに Lvが上がるよ）、貫通弾（自機と子機の弾が敵を貫通して少し大きくなるよ。アーマーでは止まるよ）、子機（選ぶたびに 機数と威力が 1ずつ増えて、9回で 10機・威力10になるよ）、ビット（自機の周りを 回って 敵と 敵の弾を 消してくれるよ。直接 当てると 大ダメージだよ。Lv5からは 軌道が 伸び縮みして、Lv9では 伸縮が 一番 大きくなるよ）。上限が 伸びたら アイテムで また 育て直せるよ。9回まで 強くした系統は 灰色に なって えらべなくなるよ。全部 最大になったら「✨ ぜんぶ さいきょう！」だよ。</li>
           <li>画面の 上の アイコンは 今の 強さだよ（✦弾・≫連射・🔥威力・🧲磁石と、特殊強化5系統）。アイコンを 長押しすると 説明が 出るよ。ハートと シールドは ゲーム画面の 左下に 出ているよ。</li>
           <li>弾の レベルが 上がると、弾の 色や 太さも 少しずつ 派手になるよ。いちばん上（Lv55）まで 上がると 虹色に なるよ。敵は こちらの 強さに 合わせて 強く・多くなるよ。序盤は サクサク、後半は 歯ごたえが あるよ。</li>
           <li>🛡️ 銀色の 六角形「アーマー」には 弾も ミサイルも ビットも 効かず、貫通弾も ここで 止まるよ。でも 自機で 直接 ぶつかれば たおせて、こちらは ダメージを 受けないよ。思いきって 体当たりだ！WAVE40ごろからは、大きくて 色の違う 硬いアーマー（体当たり2〜3回）も たまに 出るよ。</li>
@@ -13015,11 +13015,10 @@ var shApi = (function(){
   var SH_BIT_MAX = 9, SH_PICK_MAX = 9;
   var FINAL_WAVE = 30;
   /* 特殊強化はWAVE5のボス撃破から毎回必ず選べる。選べる数は
-     WAVE30以降2つ、WAVE50以降3つ、WAVE80以降4つで、同じ系統を
-     重ねて選ぶこともできる */
+     WAVE30以降2つ、WAVE50以降3つで固定（WAVE80以降も3つ）。
+     同じ系統を重ねて選ぶこともできる */
   var SH_SPECIAL_CHOICE_DOUBLE_WAVE = 30;
   var SH_SPECIAL_CHOICE_TRIPLE_WAVE = 50;
-  var SH_SPECIAL_CHOICE_QUAD_WAVE = 80;
   /* 100階モードの上限ウェーブ。ここでは通常ボスの代わりに真なるボスが出て、
      倒すと真クリアで強制終了する（ウェーブはこれ以上進まない）。 */
   var TRUE_WAVE = 100;
@@ -14520,7 +14519,6 @@ var shApi = (function(){
      WAVE80以降4つ。同じ系統を重複して選ぶこともできる */
   function shSpecialChoiceCount(wave){
     wave = Math.max(1, wave || state.wave || 1);
-    if(wave >= SH_SPECIAL_CHOICE_QUAD_WAVE) return 4;
     if(wave >= SH_SPECIAL_CHOICE_TRIPLE_WAVE) return 3;
     if(wave >= SH_SPECIAL_CHOICE_DOUBLE_WAVE) return 2;
     return 1;
@@ -18514,6 +18512,172 @@ var shApi = (function(){
     ctx.restore();
     ctx.restore();
   }
+  /* 通常ボスの見た目バリエーション：ボスごとにシルエットと色を
+     巡回させる（当たり判定・大きさ・攻撃は不変。真ボスは対象外） */
+  var SH_BOSS_STYLES = [
+    { shape: "ellipse", body: "#5a189a", dark: "#3c096c", accent: "#e0aaff", wing: "#9d4edd", core: "#ff006e", cannon: "#ffd93d" },
+    { shape: "hex",     body: "#0e7490", dark: "#164e63", accent: "#67e8f9", wing: "#155e75", core: "#facc15", cannon: "#a5f3fc" },
+    { shape: "star",    body: "#9f1239", dark: "#4c0519", accent: "#fda4af", wing: "#881337", core: "#ffffff", cannon: "#fde68a" },
+    { shape: "diamond", body: "#b45309", dark: "#451a03", accent: "#fde68a", wing: "#92400e", core: "#ef4444", cannon: "#fff7ed" },
+    { shape: "gear",    body: "#166534", dark: "#052e16", accent: "#86efac", wing: "#14532d", core: "#facc15", cannon: "#bbf7d0" },
+    { shape: "ring",    body: "#3730a3", dark: "#1e1b4b", accent: "#a5b4fc", wing: "#312e81", core: "#22d3ee", cannon: "#e0e7ff" }
+  ];
+  function shBossStyle(wave){
+    var idx = Math.max(0, Math.floor(Math.max(1, wave || state.wave || 5) / 5) - 1);
+    return SH_BOSS_STYLES[idx % SH_BOSS_STYLES.length];
+  }
+  function shBossPath(shape, rx, ry){
+    var i, a, rr;
+    ctx.beginPath();
+    if(shape === "ellipse" || shape === "ring"){
+      ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    } else if(shape === "hex"){
+      for(i = 0; i < 6; i++){
+        a = i * Math.PI / 3;
+        if(i === 0) ctx.moveTo(Math.cos(a) * rx, Math.sin(a) * ry);
+        else ctx.lineTo(Math.cos(a) * rx, Math.sin(a) * ry);
+      }
+      ctx.closePath();
+    } else if(shape === "diamond"){
+      ctx.moveTo(rx, 0); ctx.lineTo(rx * 0.45, -ry); ctx.lineTo(-rx * 0.45, -ry);
+      ctx.lineTo(-rx, 0); ctx.lineTo(-rx * 0.45, ry); ctx.lineTo(rx * 0.45, ry);
+      ctx.closePath();
+    } else if(shape === "star"){
+      for(i = 0; i < 16; i++){
+        a = i * Math.PI / 8 - Math.PI / 2;
+        rr = (i % 2 === 0) ? 1 : 0.62;
+        if(i === 0) ctx.moveTo(Math.cos(a) * rx * rr, Math.sin(a) * ry * rr);
+        else ctx.lineTo(Math.cos(a) * rx * rr, Math.sin(a) * ry * rr);
+      }
+      ctx.closePath();
+    } else { /* gear */
+      for(i = 0; i < 24; i++){
+        a = i * Math.PI / 12;
+        rr = (Math.floor(i / 2) % 2 === 0) ? 1 : 0.8;
+        if(i === 0) ctx.moveTo(Math.cos(a) * rx * rr, Math.sin(a) * ry * rr);
+        else ctx.lineTo(Math.cos(a) * rx * rr, Math.sin(a) * ry * rr);
+      }
+      ctx.closePath();
+    }
+  }
+  /* アーマーの見た目（残りHPで決まる）：HPが減るほど格下の見た目に
+     変わり、攻略法が合っていると確信できるようにする */
+  function shArmorStyle(hpNow){
+    hpNow = Math.max(1, Math.min(3, Math.ceil(hpNow || 1)));
+    if(hpNow >= 3) return { hp: 3, r: 27, body: "#7f1d3d", stroke: "#2a0a18", inner: "#be3455" };
+    if(hpNow === 2) return { hp: 2, r: 24, body: "#b45309", stroke: "#451a03", inner: "#f59e0b" };
+    return { hp: 1, r: 21, body: "#94a3b8", stroke: "#334155", inner: "#cbd5e1" };
+  }
+  /* ステージ背景：進行で地上→空→夕空→宇宙→星雲→深宇宙→謎の空間と
+     変わる。敵・弾・アイテムが見づらくならないよう、背景は暗め・
+     低コントラスト・彩度控えめにし、模様はゆっくりスクロールする */
+  var SH_BG_STAGES = [
+    { id: "ground",  maxWave: 9,   top: "#0b2027", mid: "#102e2a", bottom: "#16382c", star: 0.12 },
+    { id: "sky",     maxWave: 19,  top: "#0a1e3c", mid: "#123058", bottom: "#1b4066", star: 0.25 },
+    { id: "sunset",  maxWave: 29,  top: "#1b1436", mid: "#33204a", bottom: "#4a2c46", star: 0.45 },
+    { id: "space",   maxWave: 44,  top: "#03071e", mid: "#071936", bottom: "#102a4c", star: 1 },
+    { id: "nebula",  maxWave: 59,  top: "#120826", mid: "#1e0f3d", bottom: "#2a1450", star: 0.9 },
+    { id: "deep",    maxWave: 79,  top: "#02040f", mid: "#050a1c", bottom: "#0a1226", star: 1 },
+    { id: "mystery", maxWave: 999, top: "#0d0524", mid: "#170a38", bottom: "#22104a", star: 0.7 }
+  ];
+  function shBgStage(wave){
+    wave = Math.max(1, wave || state.wave || 1);
+    for(var i = 0; i < SH_BG_STAGES.length; i++){
+      if(wave <= SH_BG_STAGES[i].maxWave) return SH_BG_STAGES[i];
+    }
+    return SH_BG_STAGES[SH_BG_STAGES.length - 1];
+  }
+  function shBgScatter(i, seed, speed, span){
+    /* 決定的な疑似配置（状態を持たずにゆっくり下へ流れる） */
+    var x = ((i * 137.51 + seed * 61.7) % W + W) % W;
+    var y = ((i * 89.37 + seed * 43.1 + state.time * speed) % span + span) % span - 60;
+    return [x, y];
+  }
+  function shDrawBackground(){
+    var bg = shBgStage(state.wave);
+    var g = ctx.createLinearGradient ? ctx.createLinearGradient(0, 0, 0, H) : null;
+    if(g){
+      g.addColorStop(0, bg.top); g.addColorStop(0.55, bg.mid); g.addColorStop(1, bg.bottom);
+      ctx.fillStyle = g;
+    } else ctx.fillStyle = bg.mid;
+    ctx.fillRect(0, 0, W, H);
+    var i, p;
+    if(bg.id === "ground"){
+      /* 丘と街並みのシルエット（暗く沈めて主張させない） */
+      ctx.fillStyle = "rgba(10,32,26,.55)";
+      for(i = 0; i < 7; i++){
+        p = shBgScatter(i, 3, 16, H + 240);
+        ctx.beginPath(); ctx.ellipse(p[0], p[1], 130, 34, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(6,22,24,.6)";
+      for(i = 0; i < 14; i++){
+        p = shBgScatter(i, 7, 26, H + 160);
+        var bw = 26 + (i % 4) * 12, bh = 40 + (i % 5) * 22;
+        ctx.fillRect(p[0] - bw / 2, p[1] - bh / 2, bw, bh);
+      }
+      ctx.fillStyle = "rgba(253,224,171,.28)";
+      for(i = 0; i < 26; i++){
+        p = shBgScatter(i, 11, 26, H + 160);
+        ctx.fillRect(p[0], p[1], 2.4, 3.2);
+      }
+    } else if(bg.id === "sky" || bg.id === "sunset"){
+      ctx.fillStyle = bg.id === "sky" ? "rgba(191,219,254,.10)" : "rgba(253,186,116,.10)";
+      for(i = 0; i < 12; i++){
+        p = shBgScatter(i, 5, 22, H + 200);
+        ctx.beginPath();
+        ctx.ellipse(p[0], p[1], 58 + (i % 3) * 22, 15 + (i % 3) * 5, 0, 0, Math.PI * 2);
+        ctx.ellipse(p[0] + 34, p[1] + 6, 42, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if(bg.id === "sunset"){
+        ctx.fillStyle = "rgba(249,115,22,.12)";
+        ctx.beginPath(); ctx.arc(W * 0.78, H * 0.3, 74, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if(bg.id === "nebula" || bg.id === "mystery"){
+      var blobs = bg.id === "nebula"
+        ? ["rgba(131,56,236,.13)", "rgba(236,72,153,.09)", "rgba(56,189,248,.09)"]
+        : ["rgba(124,58,237,.14)", "rgba(34,211,238,.08)", "rgba(217,70,239,.08)"];
+      for(i = 0; i < 6; i++){
+        p = shBgScatter(i, 13, 9, H + 320);
+        ctx.fillStyle = blobs[i % blobs.length];
+        ctx.beginPath(); ctx.ellipse(p[0], p[1], 105, 62, i * 0.7, 0, Math.PI * 2); ctx.fill();
+      }
+      if(bg.id === "mystery"){
+        ctx.strokeStyle = "rgba(167,139,250,.16)"; ctx.lineWidth = 2;
+        for(i = 0; i < 4; i++){
+          p = shBgScatter(i, 17, 12, H + 280);
+          ctx.beginPath(); ctx.arc(p[0], p[1], 34 + i * 13, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+    } else if(bg.id === "deep"){
+      ctx.fillStyle = "rgba(100,116,139,.35)";
+      ctx.strokeStyle = "rgba(148,163,184,.25)"; ctx.lineWidth = 1.5;
+      for(i = 0; i < 11; i++){
+        p = shBgScatter(i, 19, 30, H + 180);
+        var ar = 9 + (i % 4) * 6;
+        ctx.beginPath();
+        for(var k = 0; k < 7; k++){
+          var aa = k * Math.PI * 2 / 7 + i;
+          var rad = ar * (0.72 + ((i + k) % 3) * 0.18);
+          if(k === 0) ctx.moveTo(p[0] + Math.cos(aa) * rad, p[1] + Math.sin(aa) * rad);
+          else ctx.lineTo(p[0] + Math.cos(aa) * rad, p[1] + Math.sin(aa) * rad);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    } else { /* space：従来の淡い光の玉 */
+      ctx.fillStyle = "rgba(56,189,248,.10)";
+      ctx.beginPath(); ctx.arc(66, 120 + Math.sin(state.time * 0.12) * 8, 95, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(131,56,236,.10)";
+      ctx.beginPath(); ctx.arc(365, 390, 120, 0, Math.PI * 2); ctx.fill();
+    }
+    for(i = 0; i < stars.length; i++){
+      var st = stars[i];
+      ctx.globalAlpha = (0.35 + (st.s / 2.4) * 0.55) * bg.star;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(st.x, st.y, st.s, st.s * 2.2);
+    }
+    ctx.globalAlpha = 1;
+  }
   function shDrawEnemy(e){
     /* かりそめの撃破中はボスがフェードアウトして消えていく。
        消え切ったら静かな時間の間は姿を描かない */
@@ -18564,12 +18728,18 @@ var shApi = (function(){
     } else if(e.type === "armor"){
       /* アーマー：銀色の六角形の装甲板＋盾の紋章。通常の敵と一目で
          区別できるよう、金属質の灰色と太い輪郭で描く。硬い個体は
-         HP2＝銅色で少し大きく、HP3＝暗い赤紫でさらに大きく描き、
-         下の点（残りHP）でも区別できるようにする */
+         残りHP2＝銅色で少し大きく、残りHP3＝暗い赤紫でさらに大きく
+         描き、体当たりでHPが減ると格下の見た目に変わる（下の点は
+         最大HPぶん並び、残りHPぶんだけ光る） */
       var armorHpNow = Math.max(1, Math.ceil(e.hp));
       var armorMax = Math.max(1, e.armorHp || e.maxHp || 1);
-      ctx.fillStyle = armorMax >= 3 ? "#7f1d3d" : (armorMax === 2 ? "#b45309" : "#94a3b8");
-      ctx.strokeStyle = armorMax >= 3 ? "#2a0a18" : (armorMax === 2 ? "#451a03" : "#334155");
+      /* 見た目は「最大HP」ではなく「残りHP」で決める：HP3→2→1と
+         減るにつれて格下の見た目（色・大きさ）に変わっていく */
+      var armorSty = shArmorStyle(armorHpNow);
+      var armorDrawScale = armorSty.r / shArmorStyle(armorMax).r;
+      if(armorDrawScale !== 1) ctx.scale(armorDrawScale, armorDrawScale);
+      ctx.fillStyle = armorSty.body;
+      ctx.strokeStyle = armorSty.stroke;
       ctx.lineWidth = 3.5;
       ctx.beginPath();
       for(var ai = 0; ai < 6; ai++){
@@ -18578,7 +18748,7 @@ var shApi = (function(){
         if(ai === 0) ctx.moveTo(ax, ay); else ctx.lineTo(ax, ay);
       }
       ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = armorMax >= 3 ? "#be3455" : (armorMax === 2 ? "#f59e0b" : "#cbd5e1");
+      ctx.fillStyle = armorSty.inner;
       ctx.beginPath();
       for(var aj = 0; aj < 6; aj++){
         var aa3 = Math.PI / 6 + aj * Math.PI / 3;
@@ -18613,22 +18783,35 @@ var shApi = (function(){
     } else if(e.type === "boss" && e.trueBoss){
       shDrawTrueBoss(e);
     } else if(e.type === "boss"){
-      ctx.fillStyle = "#5a189a";
-      ctx.strokeStyle = "#e0aaff"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(0, 0, 58, 34, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = "#3c096c"; ctx.beginPath(); ctx.ellipse(0, -10, 30, 19, 0, 0, Math.PI * 2); ctx.fill();
+      /* ボスごとにシルエットと色が変わる（shBossStyle）。外形の
+         広がりは従来の楕円（58×34）と同程度にそろえ、当たり判定は不変 */
+      var bst = shBossStyle(state.wave);
+      ctx.fillStyle = bst.wing;
+      ctx.fillRect(-72, -8, 22, 14); ctx.fillRect(50, -8, 22, 14);
+      ctx.fillStyle = bst.body;
+      ctx.strokeStyle = bst.accent; ctx.lineWidth = 3;
+      if(bst.shape === "gear"){
+        ctx.save(); ctx.rotate(Math.sin(state.time * 0.6) * 0.12);
+        shBossPath(bst.shape, 58, 36); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      } else {
+        shBossPath(bst.shape, 58, 36); ctx.fill(); ctx.stroke();
+      }
+      if(bst.shape === "ring"){
+        ctx.strokeStyle = bst.accent; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 0, 44, 26, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = bst.dark; ctx.beginPath(); ctx.ellipse(0, -10, 30, 19, 0, 0, Math.PI * 2); ctx.fill();
       if(e.beam && e.beam.stage === "charge"){
         /* 波動砲チャージ：核の点滅が次第に速くなり、少しずつ大きくなる */
         var bp = Math.min(1, e.beam.t / e.beam.charge);
         var bPeriod = 0.45 + (0.07 - 0.45) * bp;
-        ctx.fillStyle = (e.beam.t % bPeriod) < bPeriod * 0.55 ? "#ffffff" : "#ff006e";
+        ctx.fillStyle = (e.beam.t % bPeriod) < bPeriod * 0.55 ? "#ffffff" : bst.core;
         ctx.beginPath(); ctx.arc(0, -8, 9 + 5 * bp, 0, Math.PI * 2); ctx.fill();
       } else {
-        ctx.fillStyle = "#ff006e"; ctx.beginPath(); ctx.arc(0, -8, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = bst.core; ctx.beginPath(); ctx.arc(0, -8, 9, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillStyle = "#9d4edd";
-      ctx.fillRect(-72, -8, 22, 14); ctx.fillRect(50, -8, 22, 14);
-      ctx.fillStyle = "#ffd93d"; ctx.fillRect(-8, 18, 16, 10);
+      ctx.fillStyle = bst.cannon; ctx.fillRect(-8, 18, 16, 10);
     }
     if(e.type === "boss" && e.entering && !e.trueBoss){
       /* 登場中のバリア：脈打つ水色の二重リング（破線が回る） */
@@ -18899,21 +19082,8 @@ var shApi = (function(){
     if(!ctx) return;
     ctx.save();
     ctx.clearRect(0, 0, W, H);
-    var g = ctx.createLinearGradient ? ctx.createLinearGradient(0, 0, 0, H) : null;
-    if(g){ g.addColorStop(0, "#03071e"); g.addColorStop(0.55, "#071936"); g.addColorStop(1, "#102a4c"); ctx.fillStyle = g; }
-    else ctx.fillStyle = "#071936";
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "rgba(56,189,248,.10)";
-    ctx.beginPath(); ctx.arc(66, 120 + Math.sin(state.time * 0.12) * 8, 95, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "rgba(131,56,236,.10)";
-    ctx.beginPath(); ctx.arc(365, 390, 120, 0, Math.PI * 2); ctx.fill();
-    for(var i = 0; i < stars.length; i++){
-      var st = stars[i];
-      ctx.globalAlpha = 0.35 + (st.s / 2.4) * 0.55;
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(st.x, st.y, st.s, st.s * 2.2);
-    }
-    ctx.globalAlpha = 1;
+    shDrawBackground();
+    var i;
     /* ダイアログ表示中はシェイクを適用しない（セリフを静止画面で読めるように） */
     if(state.shake > 0 && !state.dialog) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
     for(i = 0; i < state.items.length; i++){
@@ -19677,6 +19847,10 @@ var shApi = (function(){
       letterPoints: SH_LETTER_POINTS,
       letterWords: SH_LETTER_WORDS.slice(),
       rollArmorHp: shRollArmorHp,
+      armorStyle: shArmorStyle,
+      bossStyle: shBossStyle,
+      bossStyles: SH_BOSS_STYLES,
+      bgStage: shBgStage,
       buildChoices: shBuildChoices,
       openChoice: shOpenChoice,
       applyChoice: shApplyChoice,
@@ -19839,7 +20013,6 @@ var shApi = (function(){
       FINAL_WAVE: FINAL_WAVE,
       SH_SPECIAL_CHOICE_DOUBLE_WAVE: SH_SPECIAL_CHOICE_DOUBLE_WAVE,
       SH_SPECIAL_CHOICE_TRIPLE_WAVE: SH_SPECIAL_CHOICE_TRIPLE_WAVE,
-      SH_SPECIAL_CHOICE_QUAD_WAVE: SH_SPECIAL_CHOICE_QUAD_WAVE,
       effLv: shEffLv,
       bulletDamage: shBulletDamage,
       bitSpec: shBitSpec,
