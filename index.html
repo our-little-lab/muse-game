@@ -13805,7 +13805,7 @@ var shApi = (function(){
          ビルド（stolenBuild）と、さくやの援軍で弱まっていく段階
          （stolenStage：0=そのまま、1=約2/3、2=約1/3、3=装備なし）。
          returnParts は弱体化時にボスから自機へ戻る光の粒 */
-      stolenBuild: null, stolenStage: 0, returnParts: [],
+      stolenBuild: null, stolenStage: 0, returnParts: [], stealParts: [],
       /* 背景帯のクロスフェード：帯が変わるウェーブで旧背景から
          新背景へ数秒かけて徐々に切り替える */
       bgStageId: null, bgFadeFrom: null, bgFadeT: 0,
@@ -15585,7 +15585,7 @@ var shApi = (function(){
     shCoop.appliedPartner["w" + state.wave] = 0;
     state.overAt = 0;
     state.overFx = null; state.trueEndFx = null; state.drainEndFx = null; state.clearEndFx = null;
-    state.absorbParts = []; state.trueCelebShown = false; state.clearCelebShown = false; state.clearBonusPaid = false;
+    state.absorbParts = []; state.stealParts = []; state.trueCelebShown = false; state.clearCelebShown = false; state.clearBonusPaid = false;
     shHideCelebration();
     state.bossSpeech = null; state.nandatoStage = 0; state.nandatoTimer = 0;
     state.shake = 0; state.flash = 0;
@@ -15946,7 +15946,12 @@ var shApi = (function(){
         ? Math.max(2.4, 3.6 - missileLv * 0.15) * (2 - f) * pressure.fire : 0,
       missileShots: missileLv >= 0
         ? Math.min(missileLv >= 7 ? 3 : (missileLv >= 3 ? 2 : 1),
-                   stage === 0 ? 3 : (stage === 1 ? 2 : 1)) : 0
+                   stage === 0 ? 3 : (stage === 1 ? 2 : 1)) : 0,
+      /* 最高レベルで奪われた装備はボス側もレインボー（自機と同じく
+         最大レベルの間だけ。援軍で弱まってレベルが下がれば通常表示に
+         戻る）。扇弾と子機弾は見づらくなるのでレインボーにしない */
+      missileRainbow: missileLv >= SH_PICK_MAX,
+      bitRainbow: bitLv >= SH_BIT_MAX
     };
   }
   function shStolenGearActive(){
@@ -15959,12 +15964,43 @@ var shApi = (function(){
     var rank = Math.floor(i / 2);
     return [side * (98 + rank * 30), 6 + rank * 12];
   }
-  /* ボスのビット位置（絶対座標）。軌道はボスの大きさの外側 */
-  function shBossBitPositions(e){
+  /* ボスの子機の絶対座標。ボスが横に揺れると外側の子機が画面外へ
+     出てしまうため、画面内に収まるよう x を寄せる（描画と射撃で共通） */
+  function shBossDronePos(e, i){
+    var off = shBossDroneOffset(i);
+    var rank = Math.floor(i / 2);
+    return { x: shClamp(e.x + off[0], 26 + rank * 5, W - 26 - rank * 5),
+             y: e.y + off[1] };
+  }
+  /* ドレイン演出中にボスへ装着されていく装備の進み具合。
+     自機の子機・ビットが減った分だけボス側に増えていく対応にする
+     （子機は減った機数ぶん、ビットは減ったレベルぶん装着される）。
+     演出中でなければ null */
+  function shDrainGear(e){
+    if(!e || !e.trueBoss || !state.stolenBuild) return null;
+    if(!state.drainFx && !state.drainEndFx) return null;
+    var b = state.stolenBuild, pl = state.player;
+    var drones = b.droneOwned
+      ? Math.max(0, Math.min(b.options || 0, (b.options || 0) - (pl.options || 0))) : 0;
+    var bitLv = -1;
+    if(b.bitOwned){
+      var totalSteps = (b.bit || 0) + 1; /* Lv分＋最後の1個が消える分 */
+      var remainSteps = shBitOwned(pl) ? (pl.bit || 0) + 1 : 0;
+      var doneSteps = Math.max(0, Math.min(totalSteps, totalSteps - remainSteps));
+      if(doneSteps > 0) bitLv = Math.min(SH_BIT_MAX, doneSteps - 1);
+    }
+    return { drones: drones, bitLv: bitLv,
+             bitRainbow: bitLv >= SH_BIT_MAX };
+  }
+  /* ボスのビット位置（絶対座標）。軌道はボスの大きさの外側。
+     bitLvOverride を渡すとそのレベルで計算する（ドレイン演出用） */
+  function shBossBitPositions(e, bitLvOverride){
     var spec = shStolenSpec();
-    if(!e || !spec || spec.bitLv < 0) return [];
-    var bs = shBitSpec(spec.bitLv);
-    var orbitR = e.r + 34 + spec.bitLv * 2 +
+    var bitLv = (typeof bitLvOverride === "number") ? bitLvOverride
+      : (spec ? spec.bitLv : -1);
+    if(!e || bitLv < 0) return [];
+    var bs = shBitSpec(bitLv);
+    var orbitR = e.r + 34 + bitLv * 2 +
       (bs.pulseAmp ? Math.sin((e.stolen && e.stolen.bitPulse) || 0) * bs.pulseAmp * 0.6 : 0);
     var out = [];
     for(var i = 0; i < bs.count; i++){
@@ -16041,13 +16077,15 @@ var shApi = (function(){
     if(!canFire) return;
     var pl = state.player;
     var p = shWaveParams(state.wave);
+    var down = Math.PI / 2; /* 真下。扇と子機の両方で使う（扇の
+       ブロック内だけで定義すると、子機だけ撃つフレームで未定義に
+       なって弾の座標が NaN になる不具合があった） */
     if(!e.beam){
       g.fanT -= dt;
       if(g.fanT <= 0){
         g.fanT = spec.fanInterval;
         /* 下向きの扇（中心は自機方向だが真下から±0.5rad以内） */
         var base = Math.atan2(pl.y - e.y, pl.x - e.x);
-        var down = Math.PI / 2;
         var diff = base - down;
         while(diff > Math.PI) diff -= Math.PI * 2;
         while(diff < -Math.PI) diff += Math.PI * 2;
@@ -16069,8 +16107,8 @@ var shApi = (function(){
           var dspd = p.bulletSpeed * 0.72;
           for(var d = 0; d < spec.droneCount; d++){
             if(state.enemyBullets.length >= MAX_ENEMY_BULLETS - 6) break;
-            var off = shBossDroneOffset(d);
-            var dx2 = e.x + off[0], dy2 = e.y + off[1];
+            var dpos = shBossDronePos(e, d);
+            var dx2 = dpos.x, dy2 = dpos.y;
             var da = Math.atan2(pl.y - dy2, pl.x - dx2);
             var ddiff = da - down;
             while(ddiff > Math.PI) ddiff -= Math.PI * 2;
@@ -16708,9 +16746,15 @@ var shApi = (function(){
     phase(ph1, 0.45, 1.65);
     /* 2. 子機が1機ずつ消えていき（最後の1機も消えて「なし」に戻る）、
        ビットも1レベルずつ消える（Lv0の最後の1個も消える） */
+    /* 子機とビットは交互に削る（ボス側でも両方が並行して
+       装着されていくように） */
     var ph2 = [];
-    for(var j = 0; j < (pl.options || 0); j++) ph2.push({ kind: "option" });
-    for(var jb = 0; jb < (pl.bit || 0) + (shBitOwned(pl) ? 1 : 0); jb++) ph2.push({ kind: "bit" });
+    var optSteps = pl.options || 0;
+    var bitSteps = (pl.bit || 0) + (shBitOwned(pl) ? 1 : 0);
+    for(var j = 0; j < Math.max(optSteps, bitSteps); j++){
+      if(j < optSteps) ph2.push({ kind: "option" });
+      if(j < bitSteps) ph2.push({ kind: "bit" });
+    }
     phase(ph2, 1.5, 3.9);
     /* 3. 弾・連射・威力・磁石・誘導のレベルが急速に下がっていく
        （種類を混ぜながら少しずつ削る） */
@@ -16760,6 +16804,8 @@ var shApi = (function(){
       if(pl.options > 0){
         var off = shDroneOffset(pl.options - 1);
         shAddParticles(pl.x + off[0], pl.y + off[1], "#64dfdf", 14, 140);
+        /* 消えた子機がボスの方へ飛んでいって装着される演出 */
+        shSpawnStealPart("drone", pl.x + off[0], pl.y + off[1]);
         pl.options--;
         pl.caps.options = pl.options;
         pl.dronePower = pl.options;
@@ -16769,6 +16815,10 @@ var shApi = (function(){
       if(shBitOwned(pl)){
         var bitPosX = shBitPositions();
         if(bitPosX.length) shAddParticles(bitPosX[0].x, bitPosX[0].y, "#67e8f9", 14, 140);
+        /* 消えたビットもボスの方へ飛んでいって装着される演出 */
+        shSpawnStealPart("bit",
+          bitPosX.length ? bitPosX[0].x : pl.x,
+          bitPosX.length ? bitPosX[0].y : pl.y);
         if(pl.bit > 0) pl.bit--;
         else pl.bitOwned = false;
       }
@@ -16824,6 +16874,34 @@ var shApi = (function(){
       }
     }
   }
+  /* 奪われた子機・ビットが自機からボスへ飛んでいく演出の粒。
+     ボス側の装備はステップ適用と同時に増える（shDrainGear）ので、
+     この粒は「移っていく」流れを見せるためのもの */
+  function shSpawnStealPart(kind, x, y){
+    if(!state.stealParts) state.stealParts = [];
+    if(state.stealParts.length >= 40) return;
+    state.stealParts.push({ kind: kind, x: x, y: y, vx: 0, vy: -60,
+      age: 0, life: 1.6, hue: Math.floor(Math.random() * 360) });
+  }
+  function shUpdateStealParts(dt){
+    if(!state.stealParts || !state.stealParts.length) return;
+    var boss = shFindTrueBoss();
+    for(var i = state.stealParts.length - 1; i >= 0; i--){
+      var pt = state.stealParts[i];
+      pt.age += dt;
+      if(boss){
+        var dx = boss.x - pt.x, dy = boss.y - pt.y;
+        var d = Math.sqrt(dx * dx + dy * dy) || 1;
+        pt.vx += dx / d * 1500 * dt;
+        pt.vy += dy / d * 1500 * dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        if(d < boss.r * 0.9 || pt.age >= pt.life) state.stealParts.splice(i, 1);
+      } else if(pt.age >= pt.life){
+        state.stealParts.splice(i, 1);
+      }
+    }
+  }
   function shUpdateDrainFx(dt){
     var fx = state.drainFx;
     if(!fx) return;
@@ -16834,6 +16912,10 @@ var shApi = (function(){
        吸い込まれる様子。発光の強まりは shDrawTrueBoss 側 */
     if(fx.boss){
       if(fx.boss.hpBarFx) fx.boss.hpBarFx.t += dt;
+      /* 装着されていくビットが回って見えるよう回転も進める */
+      if(!fx.boss.stolen) fx.boss.stolen = { fanT: 1.2, droneT: 1.8, missileT: 2.6, bitAngle: 0, bitPulse: 0 };
+      fx.boss.stolen.bitAngle += dt * 2.6;
+      fx.boss.stolen.bitPulse += dt * 2.4;
       var dK = Math.min(1, fx.t / fx.dur);
       var dEase = 1 - Math.pow(1 - dK, 3);
       fx.boss.drawScale = fx.bossScaleFrom + (fx.bossScaleTo - fx.bossScaleFrom) * dEase;
@@ -16846,6 +16928,7 @@ var shApi = (function(){
       }
     }
     shUpdateAbsorbParts(dt);
+    shUpdateStealParts(dt);
     /* 開始時のシェイク＆フラッシュと、ステップごとの小さな揺れを
        減衰させる（本編の更新が止まっているためここで進める）。
        デバフパネルが出る頃には収まっている */
@@ -16929,6 +17012,7 @@ var shApi = (function(){
        残っている分だけボスへ吸い切る */
     if(fx.boss && fx.boss.hpBarFx) fx.boss.hpBarFx.t += dt;
     shUpdateAbsorbParts(dt);
+    shUpdateStealParts(dt);
     if(state.shake > 0) state.shake = Math.max(0, state.shake - dt * 24);
     if(state.flash > 0) state.flash = Math.max(0, state.flash - dt);
     if(state.darkTimer > 0) state.darkTimer = Math.max(0, state.darkTimer - dt);
@@ -17782,7 +17866,7 @@ var shApi = (function(){
     state.shake = 0; state.flash = 0;
     shHideDebuffPanel();
     state.preDebuff = null; state.recoverTarget = null; state.recovering = false; state.recoverTimer = 0; state.recoverItemsLeft = 0;
-    state.stolenBuild = null; state.stolenStage = 0; state.returnParts = [];
+    state.stolenBuild = null; state.stolenStage = 0; state.returnParts = []; state.stealParts = [];
     state.despairTimer = 0; state.allyVisits = 0; state.allyNextTimer = 0;
     state.despairSnapshot = null; state.despairResume = false;
     state.recoverVisitStepsLeft = 0; state.recoverTotalSteps = 0; state.recoverAutoT = 0;
@@ -17833,7 +17917,7 @@ var shApi = (function(){
     state.stolenBuild = snap.stolenBuild
       ? JSON.parse(JSON.stringify(snap.stolenBuild))
       : shCaptureStolenBuild(state.preDebuff);
-    state.stolenStage = 0; state.returnParts = [];
+    state.stolenStage = 0; state.returnParts = []; state.stealParts = [];
     state.recoverTarget = snap.recoverTarget ? shNormalizePlayer(JSON.parse(JSON.stringify(snap.recoverTarget))) : null;
     state.recovering = true;
     state.recoverTimer = 0;
@@ -18163,7 +18247,7 @@ var shApi = (function(){
             state.player.x = kept.x; state.player.y = kept.y; state.player.tx = kept.tx; state.player.ty = kept.ty;
             state.recovering = false;
             state.recoverStageVisit = 0;
-            state.stolenBuild = null; state.stolenStage = 0; state.returnParts = [];
+            state.stolenBuild = null; state.stolenStage = 0; state.returnParts = []; state.stealParts = [];
             state.preDebuff = null;
             state.recoverTarget = null;
             state.ally = null;
@@ -19327,37 +19411,52 @@ var shApi = (function(){
       if(typeof ctx.setLineDash === "function") ctx.setLineDash([]);
       ctx.restore();
     }
-    /* 奪った装備の見た目（最終形態のみ）：両脇の子機（下向き）と、
-       周りを回るビット。援軍で弱まるにつれて機数・個数が減っていく */
-    if((e.phase || 1) >= SH_TRUE_PHASES){
-      var gearSpec = shStolenSpec();
-      if(gearSpec){
-        for(var gd = 0; gd < gearSpec.droneCount; gd++){
-          var goff = shBossDroneOffset(gd);
-          shDrawShip(goff[0], goff[1], 0.58, true, true);
-        }
-        if(gearSpec.bitLv >= 0){
-          var gbPos = shBossBitPositions(e);
-          if(gbPos.length){
+    /* 奪った装備の見た目：両脇の子機（下向き）と周りを回るビット。
+       最終形態では装備一式、ドレイン演出中は自機から減った分だけ
+       装着されていく途中経過を見せる。援軍で弱まるにつれて
+       機数・個数が減っていく。最高レベルで奪われたビットは
+       自機のLv9ビットと同じくレインボーに光る */
+    var drainGear = shDrainGear(e);
+    var gearSpec = (e.phase || 1) >= SH_TRUE_PHASES ? shStolenSpec() : null;
+    var gearDrones = drainGear ? drainGear.drones
+      : (gearSpec ? gearSpec.droneCount : 0);
+    var gearBitLv = drainGear ? drainGear.bitLv
+      : (gearSpec ? gearSpec.bitLv : -1);
+    var gearBitRainbow = drainGear ? drainGear.bitRainbow
+      : !!(gearSpec && gearSpec.bitRainbow);
+    if(gearDrones > 0 || gearBitLv >= 0){
+      for(var gd = 0; gd < gearDrones; gd++){
+        var gpos = shBossDronePos(e, gd);
+        shDrawShip(gpos.x - e.x, gpos.y - e.y, 0.58, true, true);
+      }
+      if(gearBitLv >= 0){
+        var gbPos = shBossBitPositions(e, gearBitLv);
+        if(gbPos.length){
+          var gNow = (typeof performance !== "undefined" && performance.now)
+            ? performance.now() / 1000 : state.time;
+          ctx.save();
+          ctx.globalAlpha = baseA * 0.20;
+          ctx.strokeStyle = gearBitRainbow
+            ? "hsl(" + Math.floor((gNow * 220) % 360) + ",95%,70%)" : "#f0abfc";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(0, 0, gbPos[0].orbitR, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+          for(var gb = 0; gb < gbPos.length; gb++){
+            var gbp = gbPos[gb];
+            var gbCol = gearBitRainbow
+              ? "hsl(" + Math.floor((gNow * 220 + gb * 60) % 360) + ",95%,65%)"
+              : (gearBitLv >= 6 ? "#c084fc" : "#e879f9");
             ctx.save();
-            ctx.globalAlpha = baseA * 0.20;
-            ctx.strokeStyle = "#f0abfc"; ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.arc(0, 0, gbPos[0].orbitR, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = baseA * 0.32;
+            ctx.fillStyle = gbCol;
+            ctx.beginPath(); ctx.arc(gbp.x - e.x, gbp.y - e.y, gbp.r * 1.55, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = baseA;
+            ctx.fillStyle = gbCol;
+            ctx.strokeStyle = "#fae8ff"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(gbp.x - e.x, gbp.y - e.y, gbp.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath(); ctx.arc(gbp.x - e.x, gbp.y - e.y, gbp.r * 0.38, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
-            for(var gb = 0; gb < gbPos.length; gb++){
-              var gbp = gbPos[gb];
-              ctx.save();
-              ctx.globalAlpha = baseA * 0.32;
-              ctx.fillStyle = "#e879f9";
-              ctx.beginPath(); ctx.arc(gbp.x - e.x, gbp.y - e.y, gbp.r * 1.55, 0, Math.PI * 2); ctx.fill();
-              ctx.globalAlpha = baseA;
-              ctx.fillStyle = gearSpec.bitLv >= 6 ? "#c084fc" : "#e879f9";
-              ctx.strokeStyle = "#fae8ff"; ctx.lineWidth = 2;
-              ctx.beginPath(); ctx.arc(gbp.x - e.x, gbp.y - e.y, gbp.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-              ctx.fillStyle = "#ffffff";
-              ctx.beginPath(); ctx.arc(gbp.x - e.x, gbp.y - e.y, gbp.r * 0.38, 0, Math.PI * 2); ctx.fill();
-              ctx.restore();
-            }
           }
         }
       }
@@ -19503,10 +19602,22 @@ var shApi = (function(){
     for(i = 0; i < state.enemyBullets.length; i++){
       var eb = state.enemyBullets[i];
       if(eb.kind === "bossMissile"){
-        /* ボスの誘導ミサイルは大きめの紫色で、通常の敵弾と見分ける */
+        /* ボスの誘導ミサイルは大きめの紫色で、通常の敵弾と見分ける。
+           最高レベル（Lv9）で奪われた場合は自機のLv9ミサイルと
+           同じくレインボーに光る（扇弾・子機弾は通常表示のまま） */
         ctx.save(); ctx.translate(eb.x, eb.y);
         ctx.rotate(Math.atan2(eb.vy, eb.vx) + Math.PI / 2);
-        ctx.fillStyle = "#a855f7"; ctx.fillRect(-4.5, -11, 9, 18);
+        if((eb.mlv || 0) >= SH_PICK_MAX){
+          var mHue = Math.floor((state.time * 260 + eb.y * 1.5) % 360);
+          ctx.globalAlpha = 0.35;
+          ctx.fillStyle = "hsl(" + mHue + ",95%,70%)";
+          ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = "hsl(" + mHue + ",92%,62%)";
+        } else {
+          ctx.fillStyle = "#a855f7";
+        }
+        ctx.fillRect(-4.5, -11, 9, 18);
         ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(5, -9); ctx.lineTo(-5, -9); ctx.closePath(); ctx.fill();
         ctx.fillStyle = "#f43f5e"; ctx.fillRect(-6.5, 4, 4.5, 6); ctx.fillRect(2, 4, 4.5, 6);
         ctx.fillStyle = "#fde68a"; ctx.fillRect(-2, 7, 4, 6);
@@ -19562,6 +19673,28 @@ var shApi = (function(){
         ctx.beginPath(); ctx.arc(abp2.x, abp2.y, abp2.r + 4 * abFade, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 0.95 * abFade;
         ctx.beginPath(); ctx.arc(abp2.x, abp2.y, abp2.r, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+    /* 奪われた子機・ビットがボスへ飛んでいく粒（ドレイン演出中） */
+    if(state.stealParts && state.stealParts.length){
+      for(i = 0; i < state.stealParts.length; i++){
+        var spp = state.stealParts[i];
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = "hsl(" + spp.hue + ",100%,70%)";
+        ctx.beginPath(); ctx.arc(spp.x, spp.y, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.95;
+        if(spp.kind === "drone"){
+          shDrawShip(spp.x, spp.y, 0.5, true, true);
+        } else {
+          ctx.fillStyle = "#67e8f9";
+          ctx.strokeStyle = "#ecfeff"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(spp.x, spp.y, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(spp.x, spp.y, 3, 0, Math.PI * 2); ctx.fill();
+        }
         ctx.restore();
       }
       ctx.globalAlpha = 1;
@@ -20231,6 +20364,9 @@ var shApi = (function(){
       stolenSpec: shStolenSpec,
       captureStolenBuild: shCaptureStolenBuild,
       bossBitPositions: shBossBitPositions,
+      bossDronePos: shBossDronePos,
+      drainGear: shDrainGear,
+      stealParts: function(){ return state.stealParts; },
       updateStolenGear: shUpdateStolenGear,
       weakenStolenGear: shWeakenStolenGear,
       damagePlayer: shDamagePlayer,
