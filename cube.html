@@ -203,6 +203,24 @@ body.cam-mode #camArrow{display:block;}
 #camArrow svg{width:100%; height:100%; display:block; filter:drop-shadow(0 1px 2px rgba(0,0,0,.45));}
 #camArrow .arr-label{font-size:15px; font-weight:800; fill:var(--accent); paint-order:stroke; stroke:#fff; stroke-width:4;}
 #camArrow .face-label{font-size:14px; font-weight:800; fill:#fff;}
+/* ---------- patterns ---------- */
+.pattern-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:8px;}
+@media (min-width:520px){ .pattern-grid{grid-template-columns:repeat(3,1fr);} }
+.pattern-card{
+  border:1px solid var(--line); border-radius:12px; background:var(--btn);
+  padding:10px 8px; cursor:pointer; text-align:center; color:var(--btn-ink);
+  font-family:inherit; touch-action:manipulation; width:100%;
+}
+.pattern-card:active{transform:translateY(1px);}
+.pattern-card .pname{font-weight:800; font-size:15px; margin-top:6px;}
+.pattern-card .pdesc{color:var(--sub); font-size:11.5px; line-height:1.4;}
+.pattern-net{
+  display:grid; grid-template-columns:repeat(4,auto); gap:3px;
+  justify-content:center; width:max-content; margin:0 auto;
+}
+.pattern-net .pface{display:grid; grid-template-columns:repeat(3,9px); grid-template-rows:repeat(3,9px); gap:1px;}
+.pattern-net .pface div{border-radius:2px; border:1px solid rgba(0,0,0,.35);}
+.pattern-net .pempty{width:29px; height:29px;}
 /* ---------- foldable sections ---------- */
 details.card > summary{
   font-size:16px; font-weight:700; cursor:pointer; list-style:none;
@@ -239,14 +257,19 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
 
   <div class="actions" style="margin-bottom:10px;">
     <button class="btn" id="btnReset" type="button">リセット</button>
-    <button class="btn" id="btnScramble" type="button">スクランブル</button>
     <button class="btn primary" id="btnSolve" type="button">解きます</button>
   </div>
 
+  <details class="card" id="patternCard" aria-label="模様を作る">
+    <summary>🎨 模様を作る</summary>
+    <p class="hint" style="margin:0 0 8px;">模様を選ぶと、今の状態からその模様にする手順を表示します（揃っていないときは、まず揃えてから模様を作る手順になります）。プレビューの色は一例です。</p>
+    <div class="pattern-grid" id="patternGrid"></div>
+  </details>
+
   <div id="status" role="alert"></div>
 
-  <section class="card" id="solPanel" aria-label="解法の再生">
-    <h2>解法</h2>
+  <section class="card" id="solPanel" aria-label="手順の再生">
+    <h2 id="solTitle">解法</h2>
     <div id="solProgress"></div>
     <div id="solCurrent"></div>
     <div id="solDesc"></div>
@@ -308,11 +331,11 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
       <li><b>実物の状態を入力する</b>：色パレットで色を選び、3Dキューブのステッカーをタップして塗ります。センター（真ん中）の色がその面の基準になります。配色が違うキューブでも、センターに合わせて塗ればOKです。</li>
       <li><b>写真でも入力できます</b>：カメラで6面を連続撮影します（下の「写真の撮り方」参照）。</li>
       <li><b>「解きます」を押す</b>：解法が表示されます。「次へ／戻る」で1手ずつ、「自動再生」で連続して確認できます。実物のキューブを同じ向きに持ち、手順どおりに回してください。</li>
-      <li><b>遊びたいとき</b>：「スクランブル」でランダムに崩してから解かせたり、回転ボタンで自由に回したりできます。「リセット」で完成状態に戻ります。</li>
+      <li><b>模様を作りたいとき</b>：「🎨 模様を作る」から模様を選ぶと、今の状態からその模様にする手順が表示されます。回転ボタンで自由に回すこともできます。「リセット」で完成状態に戻ります。</li>
     </ol>
     <h2>写真の撮り方</h2>
     <ul>
-      <li><b>連続撮影</b>：「カメラで6面を連続撮影」を押すと、黄色い3×3の枠が最初から表示されます。撮影するたびに上のキューブ表示自体が回転して、実物をどう回せば次の面が正面に来るかを示すので、その動きのとおりにキューブを回しながら枠に面を合わせて撮影していくだけで6面分が終わります。回転アニメーション中にシャッターボタンを押すとアニメーションを飛ばせます。撮った面はその都度キューブ表示に反映されます（まだ撮っていない面は薄く表示されます）。枠の上には「⬆ 上は○○側」と表示されます。カメラの許可を求められたら「許可」を押してください（映像は端末内だけで処理されます）。</li>
+      <li><b>連続撮影</b>：「カメラで6面を連続撮影」を押すと、黄色い3×3の枠が最初から表示されます。撮影するたびに上のキューブ表示自体が回転して、実物をどう回せば次の面が正面に来るかを示すので、その動きのとおりにキューブを回しながら枠に面を合わせて撮影していくだけで6面分が終わります。回転アニメーション中にシャッターボタンを押すとアニメーションを飛ばせます。撮った面はその都度キューブ表示に反映されます（まだ撮っていない面は薄く表示されます）。枠の上には「⬆ 上は○○側」と表示されます。6面撮り終わると自動で元の画面に戻ります。カメラの許可を求められたら「許可」を押してください（映像は端末内だけで処理されます）。</li>
       <li>枠の大きさはスライダーで変えられます。撮り直したいときは「1つ前の面を撮り直す」を押してください。</li>
       <li><b>側面（前・右・後・左）</b>：キューブの上面が写真の上になる向きで撮ってください。</li>
       <li><b>上面</b>：背面（後ろの面）側が写真の上になる向きで撮ってください。</li>
@@ -852,6 +875,68 @@ function cameraGuideRect(videoW, videoH, fraction){
   return { x:(videoW - size) / 2, y:(videoH - size) / 2, w:size, h:size };
 }
 
+// ---------- 模様（パターン） ----------
+// 各模様は完成状態からの手順（アルゴリズム）で定義する。全模様シミュレーション検証済み。
+var PATTERNS = [
+  { id:'checker',    name:'チェッカーボード', desc:'全ての面が市松模様',            alg:"R2 L2 U2 D2 F2 B2" },
+  { id:'donut',      name:'ドーナツ',         desc:'各面、真ん中だけ色が違う輪',    alg:"U D' R L' F B' U D'" },
+  { id:'sixh',       name:'6H',               desc:'全ての面にHの字',               alg:"L2 D U' L2 R2 D U' R2" },
+  { id:'cross',      name:'十字',             desc:'各面に十字',                    alg:"R2 L' D F2 R' D' R' L U' D R D B2 R' U D2" },
+  { id:'fourdonut',  name:'4面ドーナツ',      desc:'横の4面だけドーナツ',           alg:"F2 B2 U D' R2 L2 U D'" },
+  { id:'cubeincube', name:'キューブの中のキューブ', desc:'小さいキューブが浮かぶ',  alg:"F L F U' R U F2 L2 U' L' B D' B' L2 U" },
+  { id:'cube3',      name:'キューブの中のキューブの中のキューブ', desc:'3重のキューブ', alg:"U' L' U' F' R2 B' R F U B2 U B' L U' F U R F'" },
+  { id:'anaconda',   name:'アナコンダ',       desc:'蛇がとぐろを巻く',              alg:"L U B' U' R L' B R' F B' D R D' F'" },
+  { id:'python',     name:'パイソン',         desc:'蛇が巻きつく',                  alg:"F2 R' B' U R' L F' L F' B D' R B L2" },
+  { id:'blackmamba', name:'ブラックマンバ',   desc:'蛇がうねる',                    alg:"R D L F' R L' D R' U D' B U' R' D'" },
+  { id:'greenmamba', name:'グリーンマンバ',   desc:'蛇がうねる（緑）',              alg:"R D R F R' F' B D R' U' B' U D2" },
+  { id:'tablecloth', name:'テーブルクロス',   desc:'上下面はそのまま、横が格子',    alg:"R L B F R L B F R L B F" }
+];
+function parseAlg(alg){
+  return String(alg).trim().split(/\s+/).filter(Boolean);
+}
+function applyAlgToFacelets(state, alg){
+  var out = state.slice();
+  parseAlg(alg).forEach(function(mv){ out = applyMoveToFacelets(out, mv); });
+  return out;
+}
+function patternFacelets(pattern){
+  return applyAlgToFacelets(solvedFacelets(), pattern.alg);
+}
+function mergeMoves(moves){
+  var stack = [];
+  moves.forEach(function(mv){
+    var p = parseNotation(mv);
+    if (!p) return;
+    var last = stack[stack.length - 1];
+    if (last && last.face === p.face){
+      last.power = (last.power + p.power) % 4;
+      if (last.power === 0) stack.pop();
+    } else stack.push({ face:p.face, power:p.power });
+  });
+  return stack.map(function(s){
+    return s.face + (s.power === 2 ? '2' : (s.power === 3 ? "'" : ''));
+  });
+}
+// 現在状態から模様への手順。まず解いてから模様の手順を回す（つなぎ目で同面の手をまとめる）。
+function solveToPattern(input, pattern){
+  var res = solveFacelets(input);
+  if (!res.ok) return res;
+  // 入力キューブのセンター色に合わせた完成状態へ模様を適用したものが目標
+  var centers = [4, 13, 22, 31, 40, 49];
+  var solvedWithCenters = [];
+  centers.forEach(function(idx){ for (var i=0; i<9; i++) solvedWithCenters.push(input[idx]); });
+  var target = applyAlgToFacelets(solvedWithCenters, pattern.alg);
+  var already = input.length === 54 && input.every(function(c, i){ return c === target[i]; });
+  if (already) return { ok:true, moves:[], already:true, solveCount:0, target:target };
+  return {
+    ok:true,
+    moves: mergeMoves(res.moves.concat(parseAlg(pattern.alg))),
+    already:false,
+    solveCount: res.moves.length,
+    target: target
+  };
+}
+
 // ---------- 公開API ----------
 var rootObj = (typeof window !== 'undefined') ? window : (typeof globalThis !== 'undefined' ? globalThis : this);
 rootObj.CubeApp = {
@@ -861,6 +946,9 @@ rootObj.CubeApp = {
   classifyColor: classifyColor,
   sampleGridColors: sampleGridColors,
   cameraGuideRect: cameraGuideRect,
+  PATTERNS: PATTERNS,
+  patternFacelets: patternFacelets,
+  solveToPattern: solveToPattern,
   CAM_SEQUENCE: CAM_SEQUENCE,
   CAM_ROT_STEPS: CAM_ROT_STEPS,
   _buildTables: buildTables,
@@ -1087,7 +1175,7 @@ function setStatus(msg, kind){
 }
 function hideStatus(){ statusEl.className = ''; statusEl.textContent = ''; }
 
-// ---------- リセット／スクランブル ----------
+// ---------- リセット ----------
 document.getElementById('btnReset').addEventListener('click', function(){
   if (animating) return;
   stopPlay();
@@ -1097,23 +1185,6 @@ document.getElementById('btnReset').addEventListener('click', function(){
   render();
   setStatus('完成状態にリセットしました。', 'good');
 });
-document.getElementById('btnScramble').addEventListener('click', function(){
-  if (animating) return;
-  stopPlay();
-  clearSolution();
-  var moves = [], lastFace = -1, i, f, pw;
-  for (i=0; i<25; i++){
-    do { f = (Math.random()*6)|0; } while (f === lastFace);
-    lastFace = f; pw = 1 + ((Math.random()*3)|0);
-    moves.push(FACES[f] + (pw === 2 ? '2' : (pw === 3 ? "'" : '')));
-  }
-  state = solvedFacelets();
-  moves.forEach(function(mv){ state = applyMoveToFacelets(state, mv); });
-  hideStatus();
-  render();
-  setStatus('スクランブルしました：\n' + moves.join(' '), '');
-});
-
 // ---------- 解法＆再生 ----------
 var solution = null; // { base:[...], moves:[...], step:int }
 var playTimer = null;
@@ -1128,6 +1199,7 @@ function clearSolution(){
   stopPlay();
   solution = null;
   solPanel.classList.remove('show');
+  document.getElementById('solTitle').textContent = '解法';
 }
 function stopPlay(){
   if (playTimer){ clearInterval(playTimer); playTimer = null; }
@@ -1147,7 +1219,7 @@ function updateSolPanel(){
     descEl.style.fontWeight = isHalf ? '800' : '';
     descEl.style.color = isHalf ? 'var(--accent)' : '';
   } else if (total > 0){
-    curEl.textContent = '完成！';
+    curEl.textContent = solution.doneText || '完成！';
     descEl.textContent = 'おつかれさまでした。';
     descEl.style.fontWeight = ''; descEl.style.color = '';
   } else {
@@ -1241,6 +1313,89 @@ document.getElementById('btnSolve').addEventListener('click', function(){
   } else doSolve();
 });
 
+// ---------- 模様を作る ----------
+(function buildPatternGrid(){
+  var grid = document.getElementById('patternGrid');
+  // 展開図プレビュー：上段=上面、中段=左・前・右・後、下段=下面
+  var layout = [null,'U',null,null, 'L','F','R','B', null,'D',null,null];
+  PATTERNS.forEach(function(pat){
+    var facelets = patternFacelets(pat);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pattern-card';
+    var net = document.createElement('div');
+    net.className = 'pattern-net';
+    layout.forEach(function(face){
+      if (!face){
+        var empty = document.createElement('div');
+        empty.className = 'pempty';
+        net.appendChild(empty);
+        return;
+      }
+      var fEl = document.createElement('div');
+      fEl.className = 'pface';
+      var base = FACE_IDX[face] * 9;
+      for (var i=0; i<9; i++){
+        var sq = document.createElement('div');
+        sq.style.background = COLOR_HEX[facelets[base + i]];
+        fEl.appendChild(sq);
+      }
+      net.appendChild(fEl);
+    });
+    btn.appendChild(net);
+    var name = document.createElement('div');
+    name.className = 'pname';
+    name.textContent = pat.name;
+    btn.appendChild(name);
+    var desc = document.createElement('div');
+    desc.className = 'pdesc';
+    desc.textContent = pat.desc + '（完成状態から' + parseAlg(pat.alg).length + '手）';
+    btn.appendChild(desc);
+    btn.addEventListener('click', function(){ startPattern(pat); });
+    grid.appendChild(btn);
+  });
+})();
+function startPattern(pat){
+  if (animating) return;
+  stopPlay();
+  var doPattern = function(){
+    var res = solveToPattern(state, pat);
+    if (!res.ok){
+      clearSolution();
+      setStatus('この状態からは模様を作れません。\n' + res.error, 'error');
+      render();
+      return;
+    }
+    if (res.already){
+      clearSolution();
+      setStatus('すでに「' + pat.name + '」の模様になっています！', 'good');
+      render();
+      return;
+    }
+    solution = {
+      base: state.slice(),
+      moves: res.moves,
+      step: 0,
+      title: '模様「' + pat.name + '」の作り方',
+      doneText: '模様の完成！'
+    };
+    document.getElementById('solTitle').textContent = solution.title;
+    solPanel.classList.add('show');
+    setStatus(res.solveCount > 0
+      ? 'まず揃えてから「' + pat.name + '」を作る手順です（全' + res.moves.length + '手）。実物を画面と同じ向きに持ち、「次へ」で1手ずつ進めてください。'
+      : '完成状態から「' + pat.name + '」を作る手順です（全' + res.moves.length + '手）。「次へ」で1手ずつ進めてください。', 'good');
+    updateSolPanel();
+    solPanel.scrollIntoView({ behavior:'smooth', block:'start' });
+  };
+  if (!tablesReady){
+    setStatus('ソルバーを準備中です…（初回のみ少し時間がかかります）', '');
+    setTimeout(function(){
+      buildTables();
+      doPattern();
+    }, 60);
+  } else doPattern();
+}
+
 // ---------- カメラ連続撮影 ----------
 var camPanel = document.getElementById('camPanel');
 var camVideo = document.getElementById('camVideo');
@@ -1249,6 +1404,10 @@ var camStream = null;
 var camStep = 0;          // 0〜5: 次に撮る面、6: 完了
 var camResults = {};      // face -> [色キー9個]
 var camGuideFrac = 0.8;
+var camAutoCloseTimer = null; // 6面完了後に自動で前の画面へ戻るタイマー
+function cancelCamAutoClose(){
+  if (camAutoCloseTimer){ clearTimeout(camAutoCloseTimer); camAutoCloseTimer = null; }
+}
 
 function layoutCamGuide(){
   var pct = (camGuideFrac * 100) + '%';
@@ -1437,6 +1596,7 @@ function stopCamStream(){
   camVideo.srcObject = null;
 }
 function closeCamera(){
+  cancelCamAutoClose();
   cancelCamAnim();
   stopCamStream();
   camPanel.classList.remove('show');
@@ -1498,6 +1658,7 @@ document.getElementById('camSize').addEventListener('input', function(){
 });
 document.getElementById('btnCamRetake').addEventListener('click', function(){
   if (camStep <= 0) return;
+  cancelCamAutoClose(); // 完了直後の撮り直しでは自動復帰しない
   finishCamAnim();
   var fromStep = camStep;
   camStep--;
@@ -1547,8 +1708,16 @@ document.getElementById('btnCamShutter').addEventListener('click', function(){
   render();
   if (camStep < CAM_SEQUENCE.length)
     animateCamToStep(camStep, fromStep); // 実物の回し方をキューブ表示の回転で示す
-  if (camStep >= CAM_SEQUENCE.length)
+  if (camStep >= CAM_SEQUENCE.length){
     setStatus('6面すべて読み取って反映しました。\n間違いがあれば、3D表示のステッカーをタップして直してから「解きます」を押してください。', 'good');
+    // 完了が分かる表示（✓完了）を少し見せてから、自動で前の画面に戻る
+    cancelCamAutoClose();
+    camAutoCloseTimer = setTimeout(function(){
+      camAutoCloseTimer = null;
+      closeCamera();
+      document.getElementById('cubeCard').scrollIntoView({ behavior:'smooth', block:'start' });
+    }, 1400);
+  }
 });
 layoutCamGuide();
 
