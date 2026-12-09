@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>ルービックキューブ ソルバー</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#e9edf2; --card:#ffffff; --ink:#1c2430; --sub:#5b6a7d;
+  --line:#d3dae3; --accent:#2563eb; --accent-ink:#ffffff;
+  --btn:#f2f5f9; --btn-ink:#1c2430; --danger:#c92a2a; --ok:#1e7d46;
+  --scene-bg:#dde5ee; --chip:#eef2f7;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#11151a; --card:#1d232c; --ink:#e8edf3; --sub:#9fb0c3;
+    --line:#333e4d; --accent:#4f83e3; --btn:#262f3b; --btn-ink:#e8edf3;
+    --danger:#ff8585; --ok:#5cc98a; --scene-bg:#171d25; --chip:#262f3b;
+  }
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0;}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+  line-height:1.55;
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+}
+main{max-width:600px; margin:0 auto; padding:12px 12px 20px;}
+h1{font-size:20px; margin:4px 2px 10px;}
+h2{font-size:16px; margin:0 0 8px;}
+.card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:12px;}
+.hint{color:var(--sub); font-size:13px; margin:6px 2px 0;}
+/* ---------- 3D scene ---------- */
+#scene{
+  position:relative; height:min(80vw,330px); border-radius:12px;
+  background:radial-gradient(circle at 50% 38%, var(--card) 0%, var(--scene-bg) 78%);
+  overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none;
+  perspective:820px;
+}
+#cube{position:absolute; left:50%; top:50%; width:0; height:0; transform-style:preserve-3d;}
+.cubie{position:absolute; left:0; top:0; transform-style:preserve-3d;}
+.cubie .cf{
+  position:absolute; left:1.5px; top:1.5px; right:1.5px; bottom:1.5px;
+  border-radius:7px; background:#23272e;
+  box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.55), inset 0 2px 3px rgba(255,255,255,.18);
+}
+.layerGroup{position:absolute; left:0; top:0; width:0; height:0; transform-style:preserve-3d;}
+/* ---------- palette ---------- */
+.palette{display:grid; grid-template-columns:repeat(6,1fr); gap:8px;}
+.pal-btn{
+  min-width:0; width:100%; height:48px; border-radius:12px; cursor:pointer;
+  border:2px solid rgba(0,0,0,.35); position:relative; padding:0;
+}
+.pal-btn.sel{outline:3px solid var(--accent); outline-offset:2px;}
+.pal-btn span{
+  position:absolute; left:0; right:0; bottom:-19px; font-size:11px; color:var(--sub); text-align:center;
+}
+.palette-wrap{padding-bottom:20px;}
+#colorName{font-weight:700;}
+#counts{font-size:13px; color:var(--sub); margin-top:8px;}
+#counts b.bad{color:var(--danger);}
+/* ---------- buttons ---------- */
+button{font-family:inherit;}
+.btn{
+  min-height:44px; padding:8px 12px; border-radius:12px; border:1px solid var(--line);
+  background:var(--btn); color:var(--btn-ink); font-size:15px; font-weight:600; cursor:pointer;
+}
+.btn:active{transform:translateY(1px);}
+.btn:disabled{opacity:.45; cursor:default; transform:none;}
+.btn.primary{background:var(--accent); color:var(--accent-ink); border-color:transparent; font-size:17px;}
+.move-grid{display:grid; grid-template-columns:repeat(6,1fr); gap:8px;}
+.move-grid .btn{font-size:17px; font-weight:700; padding:8px 0;}
+.actions{display:flex; gap:8px;}
+.actions .btn{flex:1;}
+.actions .btn.primary{flex:1.4;}
+/* ---------- status / solution ---------- */
+#status{
+  border-radius:12px; padding:10px 12px; font-size:14px; margin-bottom:12px;
+  background:var(--chip); display:none; white-space:pre-wrap;
+}
+#status.show{display:block;}
+#status.error{background:rgba(201,42,42,.12); color:var(--danger); font-weight:600;}
+#status.good{background:rgba(30,125,70,.13); color:var(--ok); font-weight:600;}
+#solPanel{display:none;}
+#solPanel.show{display:block;}
+#solProgress{color:var(--sub); font-size:13px;}
+#solCurrent{font-size:26px; font-weight:800; margin:4px 0 0;}
+#solDesc{font-size:16px; margin:2px 0 10px;}
+.sol-controls{display:flex; gap:8px; margin-bottom:10px;}
+.sol-controls .btn{flex:1;}
+#solMoves{display:flex; flex-wrap:wrap; gap:5px;}
+#solMoves .chip{
+  min-width:34px; text-align:center; padding:4px 6px; border-radius:8px;
+  background:var(--chip); font-weight:700; font-size:13px; cursor:pointer; border:1px solid transparent;
+}
+#solMoves .chip.cur{background:var(--accent); color:var(--accent-ink);}
+#solMoves .chip.done{opacity:.45;}
+/* ---------- photo ---------- */
+.face-select{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;}
+.face-chip{
+  flex:1 1 15%; min-width:50px; min-height:44px; border-radius:10px; border:1px solid var(--line);
+  background:var(--btn); color:var(--btn-ink); font-weight:700; font-size:14px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:5px; padding:4px;
+}
+.face-chip.sel{outline:3px solid var(--accent); outline-offset:1px;}
+.face-chip .dot{width:16px; height:16px; border-radius:4px; border:1px solid rgba(0,0,0,.4); display:inline-block;}
+.file-label{
+  display:flex; align-items:center; justify-content:center; min-height:48px; border-radius:12px;
+  background:var(--accent); color:var(--accent-ink); font-weight:700; font-size:16px; cursor:pointer; margin:8px 0;
+}
+#photoStage{position:relative; margin-top:10px; display:none; border-radius:10px; overflow:hidden; background:#000;}
+#photoStage.show{display:block;}
+#photoImg{display:block; width:100%; height:auto; pointer-events:none;}
+#gridOverlay{
+  position:absolute; border:3px solid #ffd60a; box-shadow:0 0 0 4000px rgba(0,0,0,.28);
+  touch-action:none; cursor:move; z-index:2;
+}
+#gridOverlay .gl{position:absolute; background:#ffd60a; opacity:.85;}
+#gridOverlay .gl.v{top:0; bottom:0; width:2px;}
+#gridOverlay .gl.h{left:0; right:0; height:2px;}
+#gridHandle{
+  position:absolute; right:-4px; bottom:-4px; width:38px; height:38px; z-index:3;
+  background:#ffd60a; border-radius:10px 0 0 0; cursor:nwse-resize; touch-action:none;
+  display:flex; align-items:center; justify-content:center; font-size:18px; color:#333;
+}
+#faceGuide{font-size:13px; color:var(--sub); background:var(--chip); border-radius:10px; padding:8px 10px;}
+/* ---------- howto ---------- */
+.howto ol, .howto ul{margin:6px 0 10px; padding-left:22px;}
+.howto li{margin-bottom:5px; font-size:14px;}
+.howto p{font-size:14px; margin:6px 0;}
+.notation{font-size:13px; color:var(--sub);}
+code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;}
+</style>
+</head>
+<body>
+<main>
+  <h1>ルービックキューブ ソルバー</h1>
+
+  <section class="card" aria-label="キューブ">
+    <div id="scene"><div id="cube"></div></div>
+    <p class="hint">ドラッグで視点を回転／ステッカーをタップすると選んだ色で塗れます。隠れた面は視点を回して塗ってください。</p>
+  </section>
+
+  <section class="card" aria-label="色パレット">
+    <h2>色を選んで塗る</h2>
+    <div class="palette-wrap"><div class="palette" id="palette"></div></div>
+    <div>選択中：<span id="colorName"></span></div>
+    <div id="counts"></div>
+  </section>
+
+  <section class="card" aria-label="回転ボタン">
+    <h2>面を回す</h2>
+    <div class="move-grid" id="moveGrid"></div>
+    <p class="hint">記号は、その面を正面から見て時計回り。<code>'</code> は反時計回りです。</p>
+  </section>
+
+  <div class="actions" style="margin-bottom:12px;">
+    <button class="btn" id="btnReset" type="button">リセット</button>
+    <button class="btn" id="btnScramble" type="button">スクランブル</button>
+    <button class="btn primary" id="btnSolve" type="button">解きます</button>
+  </div>
+
+  <div id="status" role="alert"></div>
+
+  <section class="card" id="solPanel" aria-label="解法の再生">
+    <h2>解法</h2>
+    <div id="solProgress"></div>
+    <div id="solCurrent"></div>
+    <div id="solDesc"></div>
+    <div class="sol-controls">
+      <button class="btn" id="btnPrev" type="button">◀ 戻る</button>
+      <button class="btn" id="btnPlay" type="button">▶ 自動再生</button>
+      <button class="btn" id="btnNext" type="button">次へ ▶</button>
+    </div>
+    <div id="solMoves"></div>
+  </section>
+
+  <section class="card" aria-label="写真から入力">
+    <h2>写真から読み取る</h2>
+    <p class="hint" style="margin:0 0 8px;">面を1つ選んで、その面を正面から撮った写真を使うと、9マスの色を読み取って反映します。</p>
+    <div class="face-select" id="faceSelect"></div>
+    <div id="faceGuide"></div>
+    <label class="file-label" for="photoInput">📷 写真を撮る／選ぶ</label>
+    <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none;">
+    <div id="photoStage">
+      <img id="photoImg" alt="読み取り用の写真">
+      <div id="gridOverlay">
+        <div class="gl v" style="left:33.333%;"></div>
+        <div class="gl v" style="left:66.666%;"></div>
+        <div class="gl h" style="top:33.333%;"></div>
+        <div class="gl h" style="top:66.666%;"></div>
+        <div id="gridHandle">⤡</div>
+      </div>
+    </div>
+    <div class="actions" style="margin-top:10px;">
+      <button class="btn primary" id="btnReadPhoto" type="button" disabled>この面を読み取る</button>
+    </div>
+    <p class="hint">黄色い枠をキューブの面に合わせてください（ドラッグで移動、右下の角で大きさ変更）。読み取り後は、3D表示をタップして色を直せます。</p>
+  </section>
+
+  <section class="card howto" aria-label="使い方">
+    <h2>使い方</h2>
+    <ol>
+      <li><b>実物の状態を入力する</b>：色パレットで色を選び、3Dキューブのステッカーをタップして塗ります。センター（真ん中）の色がその面の基準になります。配色が違うキューブでも、センターに合わせて塗ればOKです。</li>
+      <li><b>写真でも入力できます</b>：面ごとに写真を1枚ずつ使います（下の「写真の撮り方」参照）。</li>
+      <li><b>「解きます」を押す</b>：解法が表示されます。「次へ／戻る」で1手ずつ、「自動再生」で連続して確認できます。実物のキューブを同じ向きに持ち、手順どおりに回してください。</li>
+      <li><b>遊びたいとき</b>：「スクランブル」でランダムに崩してから解かせたり、回転ボタンで自由に回したりできます。「リセット」で完成状態に戻ります。</li>
+    </ol>
+    <h2>写真の撮り方</h2>
+    <ul>
+      <li>面を選ぶ →「写真を撮る／選ぶ」→ その面が正面いっぱいに写るように撮ります。</li>
+      <li>黄色い3×3の枠をキューブの面にぴったり合わせ、「この面を読み取る」を押します。</li>
+      <li><b>側面（前・右・後・左）</b>：キューブの上面が写真の上になる向きで撮ってください。</li>
+      <li><b>上面</b>：背面（後ろの面）側が写真の上になる向きで撮ってください。</li>
+      <li><b>下面</b>：前面（前の面）側が写真の上になる向きで撮ってください。</li>
+      <li>明るい場所で、影や反射が入らないようにすると読み取りやすくなります。色がずれたらタップで直してください。</li>
+    </ul>
+    <h2>回転記号について</h2>
+    <p class="notation">U＝上面、R＝右面、F＝前面、D＝下面、L＝左面、B＝背面。その面を正面から見て時計回りが無印、反時計回りが <code>'</code>、180°回転が <code>2</code> です。解法の再生では日本語の説明も一緒に表示されます。</p>
+    <p>色は各色9個ずつ、センターは6色すべて異なる必要があります。ねじれたコーナーが1つだけある等、実物では起こらない状態は解けないため、理由を表示します。</p>
+  </section>
+</main>
+<script>
+(function(){
+'use strict';
+/* ================================================================
+   ルービックキューブ ソルバー
+   - 3D座標モデル (x=右, y=上, z=前) から回転の置換・向き変化を幾何学的に導出
+   - ソルバーは Kociemba 二相法（自前実装、外部ライブラリなし）
+   - 純粋関数は window.CubeApp に公開（Node でも読み込み可能）
+   ================================================================ */
+
+// ---------- 基本定義 ----------
+var FACES = ['U','R','F','D','L','B'];
+var FACE_IDX = {U:0, R:1, F:2, D:3, L:4, B:5};
+var NORMALS = {U:[0,1,0], R:[1,0,0], F:[0,0,1], D:[0,-1,0], L:[-1,0,0], B:[0,0,-1]};
+// 完成状態で各面に付く色キー
+var FACE_COLOR = {U:'W', R:'R', F:'G', D:'Y', L:'O', B:'B'};
+var COLOR_KEYS = ['W','Y','G','R','B','O'];
+
+// 面レイアウト: idx = face*9 + row*3 + col（その面を外側から見た行列）
+function faceletPos(idx){
+  var f = (idx/9)|0, m = idx%9, r = (m/3)|0, c = m%3, x, y, z;
+  switch(f){
+    case 0: x=c-1;  y=1;   z=r-1;  break; // U: row0=背面
+    case 1: x=1;    y=1-r; z=1-c;  break; // R: col0=前面
+    case 2: x=c-1;  y=1-r; z=1;    break; // F
+    case 3: x=c-1;  y=-1;  z=1-r;  break; // D: row0=前面
+    case 4: x=-1;   y=1-r; z=c-1;  break; // L: col0=背面
+    case 5: x=1-c;  y=1-r; z=-1;   break; // B: col0=右
+  }
+  return [x,y,z];
+}
+function faceletIndexFromPosNormal(pos, n){
+  var x=pos[0], y=pos[1], z=pos[2], f, r, c;
+  if (n[1]===1){ f=0; r=z+1; c=x+1; }
+  else if (n[0]===1){ f=1; r=1-y; c=1-z; }
+  else if (n[2]===1){ f=2; r=1-y; c=x+1; }
+  else if (n[1]===-1){ f=3; r=1-z; c=x+1; }
+  else if (n[0]===-1){ f=4; r=1-y; c=z+1; }
+  else { f=5; r=1-y; c=1-x; }
+  return f*9 + r*3 + c;
+}
+
+// コーナー/エッジのスロット定義（Kociemba の順序）。dirs[0] が主方向（コーナーはU/D、エッジはU/D、スライス辺はF/B）
+var CORNERS = [
+  {pos:[ 1, 1, 1], dirs:['U','R','F']}, // 0 URF
+  {pos:[-1, 1, 1], dirs:['U','F','L']}, // 1 UFL
+  {pos:[-1, 1,-1], dirs:['U','L','B']}, // 2 ULB
+  {pos:[ 1, 1,-1], dirs:['U','B','R']}, // 3 UBR
+  {pos:[ 1,-1, 1], dirs:['D','F','R']}, // 4 DFR
+  {pos:[-1,-1, 1], dirs:['D','L','F']}, // 5 DLF
+  {pos:[-1,-1,-1], dirs:['D','B','L']}, // 6 DBL
+  {pos:[ 1,-1,-1], dirs:['D','R','B']}  // 7 DRB
+];
+var EDGES = [
+  {pos:[ 1, 1, 0], dirs:['U','R']}, // 0 UR
+  {pos:[ 0, 1, 1], dirs:['U','F']}, // 1 UF
+  {pos:[-1, 1, 0], dirs:['U','L']}, // 2 UL
+  {pos:[ 0, 1,-1], dirs:['U','B']}, // 3 UB
+  {pos:[ 1,-1, 0], dirs:['D','R']}, // 4 DR
+  {pos:[ 0,-1, 1], dirs:['D','F']}, // 5 DF
+  {pos:[-1,-1, 0], dirs:['D','L']}, // 6 DL
+  {pos:[ 0,-1,-1], dirs:['D','B']}, // 7 DB
+  {pos:[ 1, 0, 1], dirs:['F','R']}, // 8 FR
+  {pos:[-1, 0, 1], dirs:['F','L']}, // 9 FL
+  {pos:[-1, 0,-1], dirs:['B','L']}, // 10 BL
+  {pos:[ 1, 0,-1], dirs:['B','R']}  // 11 BR
+];
+CORNERS.forEach(function(s){ s.facelets = s.dirs.map(function(d){ return faceletIndexFromPosNormal(s.pos, NORMALS[d]); }); });
+EDGES.forEach(function(s){ s.facelets = s.dirs.map(function(d){ return faceletIndexFromPosNormal(s.pos, NORMALS[d]); }); });
+var CORNER_BY_SET = {}, EDGE_BY_SET = {};
+CORNERS.forEach(function(s, i){ CORNER_BY_SET[s.dirs.slice().sort().join('')] = i; });
+EDGES.forEach(function(s, i){ EDGE_BY_SET[s.dirs.slice().sort().join('')] = i; });
+
+// ---------- 幾何回転（その面を外側から見て時計回り90°） ----------
+var MOVE_DEF = {
+  U:{axis:1, layer: 1, rot:function(p){ return [-p[2],  p[1],  p[0]]; }},
+  D:{axis:1, layer:-1, rot:function(p){ return [ p[2],  p[1], -p[0]]; }},
+  R:{axis:0, layer: 1, rot:function(p){ return [ p[0],  p[2], -p[1]]; }},
+  L:{axis:0, layer:-1, rot:function(p){ return [ p[0], -p[2],  p[1]]; }},
+  F:{axis:2, layer: 1, rot:function(p){ return [ p[1], -p[0],  p[2]]; }},
+  B:{axis:2, layer:-1, rot:function(p){ return [-p[1],  p[0],  p[2]]; }}
+};
+function buildFaceletPerm(face){
+  var def = MOVE_DEF[face], perm = new Array(54), i, pos, n, np, nn;
+  for (i=0; i<54; i++){
+    pos = faceletPos(i);
+    if (pos[def.axis] === def.layer){
+      n = NORMALS[FACES[(i/9)|0]];
+      np = def.rot(pos); nn = def.rot(n);
+      perm[i] = faceletIndexFromPosNormal(np, nn);
+    } else perm[i] = i;
+  }
+  return perm;
+}
+var PERM_CW = {};
+FACES.forEach(function(f){ PERM_CW[f] = buildFaceletPerm(f); });
+function applyPerm(state, perm){
+  var out = new Array(54), i;
+  for (i=0; i<54; i++) out[perm[i]] = state[i];
+  return out;
+}
+function parseNotation(notation){
+  var m = /^([URFDLB])(['2]?)$/.exec(notation);
+  if (!m) return null;
+  return { face:m[1], power: m[2]==='2' ? 2 : (m[2]==="'" ? 3 : 1) };
+}
+function applyMoveToFacelets(state, notation){
+  var p = parseNotation(notation);
+  if (!p) throw new Error('不正な回転記号です: ' + notation);
+  var out = state.slice(), k;
+  for (k=0; k<p.power; k++) out = applyPerm(out, PERM_CW[p.face]);
+  return out;
+}
+function solvedFacelets(){
+  var out = [];
+  FACES.forEach(function(f){ for (var i=0; i<9; i++) out.push(FACE_COLOR[f]); });
+  return out;
+}
+function solvedFaceLetters(){
+  var out = [];
+  FACES.forEach(function(f){ for (var i=0; i<9; i++) out.push(f); });
+  return out;
+}
+
+// ---------- facelet（面名表記）→ キュービー状態 ----------
+function faceletsToCubie(fl){
+  var cp=[], co=[], ep=[], eo=[], usedC={}, usedE={}, s, vals, key, cub, primary;
+  for (s=0; s<8; s++){
+    vals = CORNERS[s].facelets.map(function(i){ return fl[i]; });
+    key = vals.slice().sort().join('');
+    cub = CORNER_BY_SET[key];
+    if (cub === undefined) return { error:'cornerPiece', vals:vals };
+    if (usedC[cub]) return { error:'cornerDup', vals:vals };
+    usedC[cub] = 1; cp[s] = cub;
+    primary = CORNERS[cub].dirs[0];
+    co[s] = vals.indexOf(primary);
+  }
+  for (s=0; s<12; s++){
+    vals = EDGES[s].facelets.map(function(i){ return fl[i]; });
+    key = vals.slice().sort().join('');
+    cub = EDGE_BY_SET[key];
+    if (cub === undefined) return { error:'edgePiece', vals:vals };
+    if (usedE[cub]) return { error:'edgeDup', vals:vals };
+    usedE[cub] = 1; ep[s] = cub;
+    primary = EDGES[cub].dirs[0];
+    eo[s] = (vals[0] === primary) ? 0 : 1;
+  }
+  return { cp:cp, co:co, ep:ep, eo:eo };
+}
+
+// ---------- 回転の効果（スロット置換＋向き変化）を幾何シミュレーションから導出 ----------
+function deriveEffectCW(face){
+  var after = applyPerm(solvedFaceLetters(), PERM_CW[face]);
+  var cub = faceletsToCubie(after);
+  var cs=[], dc=[], es=[], de=[], j;
+  for (j=0; j<8; j++){ cs[cub.cp[j]] = j; dc[cub.cp[j]] = cub.co[j]; }
+  for (j=0; j<12; j++){ es[cub.ep[j]] = j; de[cub.ep[j]] = cub.eo[j]; }
+  return { cs:cs, dc:dc, es:es, de:de };
+}
+var EFFECT_CW = {};
+FACES.forEach(function(f){ EFFECT_CW[f] = deriveEffectCW(f); });
+function composeEffect(e1, e2){ // e1 の後に e2
+  var cs=[], dc=[], es=[], de=[], i;
+  for (i=0; i<8; i++){ cs[i] = e2.cs[e1.cs[i]]; dc[i] = (e1.dc[i] + e2.dc[e1.cs[i]]) % 3; }
+  for (i=0; i<12; i++){ es[i] = e2.es[e1.es[i]]; de[i] = (e1.de[i] + e2.de[e1.es[i]]) % 2; }
+  return { cs:cs, dc:dc, es:es, de:de };
+}
+var EFFECT_ID = { cs:[0,1,2,3,4,5,6,7], dc:[0,0,0,0,0,0,0,0], es:[0,1,2,3,4,5,6,7,8,9,10,11], de:[0,0,0,0,0,0,0,0,0,0,0,0] };
+// MOVES[m]: m = faceIdx*3 + (power-1), power 1=CW,2=180,3=CCW
+var MOVES = [];
+FACES.forEach(function(f){
+  var e1 = EFFECT_CW[f], e2 = composeEffect(e1, e1), e3 = composeEffect(e2, e1);
+  MOVES.push({face:f, power:1, eff:e1}, {face:f, power:2, eff:e2}, {face:f, power:3, eff:e3});
+});
+function applyEffect(st, eff){
+  var cp=[], co=[], ep=[], eo=[], i;
+  for (i=0; i<8; i++){ cp[eff.cs[i]] = st.cp[i]; co[eff.cs[i]] = (st.co[i] + eff.dc[i]) % 3; }
+  for (i=0; i<12; i++){ ep[eff.es[i]] = st.ep[i]; eo[eff.es[i]] = (st.eo[i] + eff.de[i]) % 2; }
+  return { cp:cp, co:co, ep:ep, eo:eo };
+}
+function moveNotation(m){
+  var mv = MOVES[m];
+  return mv.face + (mv.power === 2 ? '2' : (mv.power === 3 ? "'" : ''));
+}
+
+// ---------- 座標 ----------
+var BINOM = [];
+(function(){ var n, k; for (n=0; n<=12; n++){ BINOM.push([]); for (k=0; k<=12; k++){ BINOM[n].push(k===0||k===n ? 1 : (k>n ? 0 : BINOM[n-1][k-1]+BINOM[n-1][k])); } } })();
+function Cnk(n, k){ return (k<0 || k>n) ? 0 : BINOM[n][k]; }
+var FACT = [1,1,2,6,24,120,720,5040,40320];
+function twistEncode(co){ var v=0, i; for (i=0; i<7; i++) v = v*3 + co[i]; return v; }
+function twistDecode(v){
+  var co = new Array(8), sum=0, i;
+  for (i=6; i>=0; i--){ co[i] = v % 3; v = (v/3)|0; sum += co[i]; }
+  co[7] = (3 - (sum % 3)) % 3;
+  return co;
+}
+function flipEncode(eo){ var v=0, i; for (i=0; i<11; i++) v = (v<<1) | eo[i]; return v; }
+function flipDecode(v){
+  var eo = new Array(12), sum=0, i;
+  for (i=10; i>=0; i--){ eo[i] = v & 1; v >>= 1; sum += eo[i]; }
+  eo[11] = sum % 2;
+  return eo;
+}
+function sliceEncodeFromSlots(slots){ // slots: 昇順の4要素
+  return Cnk(slots[0],1) + Cnk(slots[1],2) + Cnk(slots[2],3) + Cnk(slots[3],4);
+}
+function sliceSlotsFromEp(ep){
+  var slots = [], s;
+  for (s=0; s<12; s++) if (ep[s] >= 8) slots.push(s);
+  return slots;
+}
+function sliceCoordFromEp(ep){ return sliceEncodeFromSlots(sliceSlotsFromEp(ep)); }
+function sliceDecode(coord){
+  var slots = new Array(4), rem = coord, cap = 12, k, s;
+  for (k=3; k>=0; k--){
+    s = cap - 1;
+    while (Cnk(s, k+1) > rem) s--;
+    slots[k] = s; rem -= Cnk(s, k+1); cap = s;
+  }
+  return slots;
+}
+function rankPerm(a){
+  var n = a.length, r = 0, i, j, cnt;
+  for (i=0; i<n; i++){ cnt = 0; for (j=i+1; j<n; j++) if (a[j] < a[i]) cnt++; r = r*(n-i) + cnt; }
+  return r;
+}
+function unrankPerm(rank, n){
+  var a = [], used = [], i, k, f, idx;
+  for (i=0; i<n; i++) used.push(i);
+  for (i=0; i<n; i++){
+    f = FACT[n-1-i]; idx = (rank / f)|0; rank -= idx * f;
+    a.push(used.splice(idx, 1)[0]);
+  }
+  return a;
+}
+function permParity(p){
+  var inv = 0, i, j;
+  for (i=0; i<p.length; i++) for (j=i+1; j<p.length; j++) if (p[i] > p[j]) inv++;
+  return inv & 1;
+}
+
+// ---------- 移動表・枝刈り表（初回解法時に遅延生成） ----------
+var tablesReady = false;
+var twistMove, flipMove, sliceMoveT, cpMove, epMove, spMove;
+var pruneTS, pruneFS, pruneCS, pruneES;
+var P2MOVES = [0,1,2, 9,10,11, 4, 7, 13, 16]; // U,U2,U', D,D2,D', R2, F2, L2, B2
+
+function buildTables(){
+  if (tablesReady) return;
+  var m, i, j;
+  // twist / flip / slice 移動表（全18手）
+  twistMove = new Uint16Array(2187*18);
+  for (i=0; i<2187; i++){
+    var co = twistDecode(i);
+    for (m=0; m<18; m++){
+      var eff = MOVES[m].eff, nc = new Array(8);
+      for (j=0; j<8; j++) nc[eff.cs[j]] = (co[j] + eff.dc[j]) % 3;
+      twistMove[i*18+m] = twistEncode(nc);
+    }
+  }
+  flipMove = new Uint16Array(2048*18);
+  for (i=0; i<2048; i++){
+    var eo = flipDecode(i);
+    for (m=0; m<18; m++){
+      var eff2 = MOVES[m].eff, ne = new Array(12);
+      for (j=0; j<12; j++) ne[eff2.es[j]] = (eo[j] + eff2.de[j]) % 2;
+      flipMove[i*18+m] = flipEncode(ne);
+    }
+  }
+  sliceMoveT = new Uint16Array(495*18);
+  for (i=0; i<495; i++){
+    var slots = sliceDecode(i);
+    for (m=0; m<18; m++){
+      var eff3 = MOVES[m].eff, ns = slots.map(function(s){ return eff3.es[s]; }).sort(function(a,b){ return a-b; });
+      sliceMoveT[i*18+m] = sliceEncodeFromSlots(ns);
+    }
+  }
+  // 第2相用: コーナー置換 / UD辺置換 / スライス置換（10手）
+  cpMove = new Uint16Array(40320*10);
+  for (i=0; i<40320; i++){
+    var cp = unrankPerm(i, 8);
+    for (j=0; j<10; j++){
+      var eff4 = MOVES[P2MOVES[j]].eff, ncp = new Array(8);
+      for (var a=0; a<8; a++) ncp[eff4.cs[a]] = cp[a];
+      cpMove[i*10+j] = rankPerm(ncp);
+    }
+  }
+  epMove = new Uint16Array(40320*10);
+  for (i=0; i<40320; i++){
+    var ep8 = unrankPerm(i, 8);
+    for (j=0; j<10; j++){
+      var eff5 = MOVES[P2MOVES[j]].eff, nep = new Array(8);
+      for (var b=0; b<8; b++) nep[eff5.es[b]] = ep8[b];
+      epMove[i*10+j] = rankPerm(nep);
+    }
+  }
+  spMove = new Uint8Array(24*10);
+  for (i=0; i<24; i++){
+    var sp = unrankPerm(i, 4);
+    for (j=0; j<10; j++){
+      var eff6 = MOVES[P2MOVES[j]].eff, nsp = new Array(4);
+      for (var c=0; c<4; c++) nsp[eff6.es[8+c]-8] = sp[c];
+      spMove[i*10+j] = rankPerm(nsp);
+    }
+  }
+  // 枝刈り表 BFS
+  pruneTS = bfsPrune(2187*495, 0*495+494, 495, function(idx, mm, cur){
+    var t = (idx/495)|0, s = idx%495;
+    return twistMove[t*18+mm]*495 + sliceMoveT[s*18+mm];
+  }, 18);
+  pruneFS = bfsPrune(2048*495, 0*495+494, 495, function(idx, mm){
+    var f = (idx/495)|0, s = idx%495;
+    return flipMove[f*18+mm]*495 + sliceMoveT[s*18+mm];
+  }, 18);
+  pruneCS = bfsPrune(40320*24, 0, 24, function(idx, k){
+    var cp2 = (idx/24)|0, sp2 = idx%24;
+    return cpMove[cp2*10+k]*24 + spMove[sp2*10+k];
+  }, 10);
+  pruneES = bfsPrune(40320*24, 0, 24, function(idx, k){
+    var ep2 = (idx/24)|0, sp2 = idx%24;
+    return epMove[ep2*10+k]*24 + spMove[sp2*10+k];
+  }, 10);
+  tablesReady = true;
+}
+function bfsPrune(size, start, dummy, nextFn, nMoves){
+  var dist = new Int8Array(size).fill(-1);
+  var queue = new Int32Array(size), head = 0, tail = 0;
+  dist[start] = 0; queue[tail++] = start;
+  while (head < tail){
+    var cur = queue[head++], d = dist[cur];
+    for (var mm=0; mm<nMoves; mm++){
+      var nx = nextFn(cur, mm);
+      if (dist[nx] === -1){ dist[nx] = d + 1; queue[tail++] = nx; }
+    }
+  }
+  return dist;
+}
+
+// ---------- IDA* 探索 ----------
+function dfsPhase1(tw, fl, sl, g, bound, lastFace, path){
+  var h = Math.max(pruneTS[tw*495+sl], pruneFS[fl*495+sl]);
+  if (h === 0) return -1;
+  var f = g + h;
+  if (f > bound) return f;
+  var minNext = Infinity, m;
+  for (m=0; m<18; m++){
+    var face = (m/3)|0;
+    if (face === lastFace) continue;
+    if (lastFace >= 0 && face < lastFace && (face % 3) === (lastFace % 3)) continue; // 反対面の重複排除
+    path.push(m);
+    var r = dfsPhase1(twistMove[tw*18+m], flipMove[fl*18+m], sliceMoveT[sl*18+m], g+1, bound, face, path);
+    if (r === -1) return -1;
+    if (r < minNext) minNext = r;
+    path.pop();
+  }
+  return minNext;
+}
+function searchPhase1(tw, fl, sl){
+  var path = [], bound = Math.max(pruneTS[tw*495+sl], pruneFS[fl*495+sl]);
+  while (true){
+    var r = dfsPhase1(tw, fl, sl, 0, bound, -1, path);
+    if (r === -1) return path;
+    bound = r;
+  }
+}
+function dfsPhase2(cp, ep, sp, g, bound, lastFace, path){
+  var h = Math.max(pruneCS[cp*24+sp], pruneES[ep*24+sp]);
+  if (h === 0) return -1;
+  var f = g + h;
+  if (f > bound) return f;
+  var minNext = Infinity, k;
+  for (k=0; k<10; k++){
+    var m = P2MOVES[k], face = (m/3)|0;
+    if (face === lastFace) continue;
+    if (lastFace >= 0 && face < lastFace && (face % 3) === (lastFace % 3)) continue;
+    path.push(m);
+    var r = dfsPhase2(cpMove[cp*10+k], epMove[ep*10+k], spMove[sp*10+k], g+1, bound, face, path);
+    if (r === -1) return -1;
+    if (r < minNext) minNext = r;
+    path.pop();
+  }
+  return minNext;
+}
+function searchPhase2(cp, ep, sp){
+  var path = [], bound = Math.max(pruneCS[cp*24+sp], pruneES[ep*24+sp]);
+  while (true){
+    var r = dfsPhase2(cp, ep, sp, 0, bound, -1, path);
+    if (r === -1) return path;
+    bound = r;
+  }
+}
+
+// ---------- 入力検証＋解法 ----------
+var COLOR_JP = {W:'白', Y:'黄', G:'緑', R:'赤', B:'青', O:'橙'};
+function solveFacelets(input){
+  var i, j;
+  if (!input || input.length !== 54) return { ok:false, error:'ステッカーの数が54枚ではありません。' };
+  var counts = {};
+  COLOR_KEYS.forEach(function(k){ counts[k] = 0; });
+  for (i=0; i<54; i++){
+    if (COLOR_KEYS.indexOf(input[i]) === -1) return { ok:false, error:'不明な色が含まれています：' + input[i] };
+    counts[input[i]]++;
+  }
+  var badCounts = COLOR_KEYS.filter(function(k){ return counts[k] !== 9; });
+  if (badCounts.length){
+    return { ok:false, error:'色の数が合いません。' + badCounts.map(function(k){ return COLOR_JP[k] + 'が' + counts[k] + '個（9個のはず）'; }).join('、') + '。塗り間違いがないか確認してください。' };
+  }
+  // センター → 色から面への対応
+  var centers = [4, 13, 22, 31, 40, 49], centerColors = centers.map(function(idx){ return input[idx]; });
+  if (new Set(centerColors).size !== 6){
+    return { ok:false, error:'センターの色が重なっています。6つの面のセンターは、すべて違う色にしてください。' };
+  }
+  var faceOfColor = {}, colorOfFace = {};
+  centers.forEach(function(idx, fi){ faceOfColor[input[idx]] = FACES[fi]; colorOfFace[FACES[fi]] = input[idx]; });
+  var fl = input.map(function(col){ return faceOfColor[col]; });
+  var cub = faceletsToCubie(fl);
+  if (cub.error === 'cornerPiece' || cub.error === 'cornerDup'){
+    return { ok:false, error:'ありえないコーナーの組み合わせがあります（' + cub.vals.map(function(v){ return COLOR_JP[colorOfFace[v]]; }).join('・') + ' のピースは実在しません）。色の塗り間違いがないか確認してください。' };
+  }
+  if (cub.error){
+    return { ok:false, error:'ありえないエッジの組み合わせがあります（' + cub.vals.map(function(v){ return COLOR_JP[colorOfFace[v]]; }).join('・') + ' のピースは実在しません）。色の塗り間違いがないか確認してください。' };
+  }
+  var twistSum = cub.co.reduce(function(a,b){ return a+b; }, 0);
+  if (twistSum % 3 !== 0){
+    return { ok:false, error:'コーナーのねじれが合いません。コーナーが1つだけねじれている状態は実物では起こりません。色の塗り間違いがないか確認してください。' };
+  }
+  var flipSum = cub.eo.reduce(function(a,b){ return a+b; }, 0);
+  if (flipSum % 2 !== 0){
+    return { ok:false, error:'エッジの反転が合いません。エッジが1つだけ反転している状態は実物では起こりません。色の塗り間違いがないか確認してください。' };
+  }
+  if (permParity(cub.cp) !== permParity(cub.ep)){
+    return { ok:false, error:'ピースの入れ替わり方が合いません（パリティエラー）。ピースを組み替えたような状態になっています。色の塗り間違いがないか確認してください。' };
+  }
+  buildTables();
+  var tw = twistEncode(cub.co), flc = flipEncode(cub.eo), sl = sliceCoordFromEp(cub.ep);
+  var phase1 = searchPhase1(tw, flc, sl);
+  var st = { cp:cub.cp.slice(), co:cub.co.slice(), ep:cub.ep.slice(), eo:cub.eo.slice() };
+  phase1.forEach(function(mv){ st = applyEffect(st, MOVES[mv].eff); });
+  var cpC = rankPerm(st.cp), epC = rankPerm(st.ep.slice(0,8)), spC = rankPerm(st.ep.slice(8,12).map(function(v){ return v-8; }));
+  var phase2 = searchPhase2(cpC, epC, spC);
+  // 隣り合う同面の手をまとめる
+  var seq = phase1.concat(phase2).map(function(mv){ return { face:MOVES[mv].face, power:MOVES[mv].power }; });
+  var merged = [];
+  seq.forEach(function(s){
+    var last = merged[merged.length-1];
+    if (last && last.face === s.face){
+      last.power = (last.power + s.power) % 4;
+      if (last.power === 0) merged.pop();
+    } else merged.push({ face:s.face, power:s.power });
+  });
+  var moves = merged.map(function(s){ return s.face + (s.power === 2 ? '2' : (s.power === 3 ? "'" : '')); });
+  return { ok:true, moves:moves };
+}
+
+// ---------- 色分類（HSV） ----------
+function classifyColor(r, g, b){
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  var s = mx === 0 ? 0 : d / mx;
+  if (s < 0.32) return 'W'; // 彩度が低い＝白（暖色照明で色づいても白とみなす。有彩色は彩度が高い）
+  var h;
+  if (d === 0) h = 0;
+  else if (mx === r) h = (60 * ((g - b) / d) + 360) % 360;
+  else if (mx === g) h = 60 * ((b - r) / d) + 120;
+  else h = 60 * ((r - g) / d) + 240;
+  if (h < 11 || h >= 338) return 'R';
+  if (h < 44) return 'O';
+  if (h < 78) return 'Y';
+  if (h < 168) return 'G';
+  if (h < 282) return 'B';
+  return 'R';
+}
+// ---------- 写真の3×3グリッドから各マス中心付近の平均色を取る ----------
+function sampleGridColors(img, rect){
+  var out = [], r, c, i, j;
+  var cw = (rect.w || rect.width) / 3, ch = (rect.h || rect.height) / 3;
+  for (r=0; r<3; r++){
+    for (c=0; c<3; c++){
+      var cx = rect.x + cw * (c + 0.5), cy = rect.y + ch * (r + 0.5);
+      var rad = Math.min(cw, ch) * 0.26;
+      var x0 = Math.max(0, Math.floor(cx - rad)), x1 = Math.min(img.width - 1, Math.ceil(cx + rad));
+      var y0 = Math.max(0, Math.floor(cy - rad)), y1 = Math.min(img.height - 1, Math.ceil(cy + rad));
+      var sr=0, sg=0, sb=0, n=0;
+      for (j=y0; j<=y1; j++){
+        for (i=x0; i<=x1; i++){
+          var o = (j * img.width + i) * 4;
+          sr += img.data[o]; sg += img.data[o+1]; sb += img.data[o+2]; n++;
+        }
+      }
+      out.push([Math.round(sr/n), Math.round(sg/n), Math.round(sb/n)]);
+    }
+  }
+  return out;
+}
+
+// ---------- 公開API ----------
+var rootObj = (typeof window !== 'undefined') ? window : (typeof globalThis !== 'undefined' ? globalThis : this);
+rootObj.CubeApp = {
+  solveFacelets: solveFacelets,
+  applyMoveToFacelets: applyMoveToFacelets,
+  solvedFacelets: solvedFacelets,
+  classifyColor: classifyColor,
+  sampleGridColors: sampleGridColors,
+  _buildTables: buildTables,
+  _tablesReady: function(){ return tablesReady; }
+};
+
+// ================================================================
+// UI（要素が存在する場合のみ初期化。Node では何もしない）
+// ================================================================
+if (typeof document !== 'undefined' && document.getElementById('scene')){
+
+var COLOR_HEX = { W:'#f7f7f5', Y:'#ffd60a', G:'#12b76a', R:'#e8323a', B:'#1565d8', O:'#ff8a00' };
+var FACE_JP = { U:'上面', R:'右面', F:'前面', D:'下面', L:'左面', B:'背面' };
+var COLOR_NAME_JP = { W:'白', O:'橙', G:'緑', R:'赤', B:'青', Y:'黄' };
+
+var state = solvedFacelets();
+var selectedColor = 'R';
+var animating = false;
+
+// ---------- 3D 描画 ----------
+var scene = document.getElementById('scene');
+var cubeEl = document.getElementById('cube');
+var CUBIE = 56, STEP = 58, HALF = CUBIE/2;
+var FACE_TRANSFORM = {
+  '0,1,0':'rotateX(90deg)', '0,-1,0':'rotateX(-90deg)',
+  '1,0,0':'rotateY(90deg)', '-1,0,0':'rotateY(-90deg)',
+  '0,0,1':'rotateY(0deg)', '0,0,-1':'rotateY(180deg)'
+};
+var DIR_LIST = [[0,1,0],[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]];
+var cubieEls = [];
+(function buildCubies(){
+  for (var x=-1; x<=1; x++) for (var y=-1; y<=1; y++) for (var z=-1; z<=1; z++){
+    if (x===0 && y===0 && z===0) continue;
+    var el = document.createElement('div');
+    el.className = 'cubie';
+    el.style.width = CUBIE+'px'; el.style.height = CUBIE+'px';
+    el.style.marginLeft = (-HALF)+'px'; el.style.marginTop = (-HALF)+'px';
+    el._pos = [x,y,z];
+    el._faces = {};
+    DIR_LIST.forEach(function(d){
+      var f = document.createElement('div');
+      f.className = 'cf';
+      f.style.transform = FACE_TRANSFORM[d.join(',')] + ' translateZ(' + HALF + 'px)';
+      f._dir = d;
+      el._faces[d.join(',')] = f;
+      el.appendChild(f);
+    });
+    cubeEl.appendChild(el);
+    cubieEls.push(el);
+  }
+})();
+var rotX = -24, rotY = -32;
+function applyView(){
+  cubeEl.style.transform = 'rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg)';
+}
+function render(){
+  applyView();
+  cubieEls.forEach(function(el){
+    var p = el._pos;
+    el.style.transform = 'translate3d(' + (p[0]*STEP) + 'px,' + (-p[1]*STEP) + 'px,' + (p[2]*STEP) + 'px)';
+    DIR_LIST.forEach(function(d){
+      var fEl = el._faces[d.join(',')];
+      var onFace = (d[0] !== 0 && p[0] === d[0]) || (d[1] !== 0 && p[1] === d[1]) || (d[2] !== 0 && p[2] === d[2]);
+      if (onFace){
+        var fi = faceletIndexFromPosNormal(p, d);
+        fEl.style.background = COLOR_HEX[state[fi]];
+        fEl._fidx = fi;
+      } else {
+        fEl.style.background = '#23272e';
+        fEl._fidx = -1;
+      }
+    });
+  });
+  updateCounts();
+  refreshFaceChips();
+}
+function updateCounts(){
+  var counts = {};
+  COLOR_KEYS.forEach(function(k){ counts[k] = 0; });
+  state.forEach(function(col){ counts[col]++; });
+  document.getElementById('counts').innerHTML =
+    '各色の数（9個ずつが正解）：' + COLOR_KEYS.map(function(k){
+      return COLOR_NAME_JP[k] + ' ' + (counts[k] === 9 ? counts[k] : '<b class="bad">' + counts[k] + '</b>');
+    }).join(' / ');
+}
+
+// ---------- 視点ドラッグ＆タップで塗る ----------
+var dragInfo = null;
+scene.addEventListener('pointerdown', function(e){
+  dragInfo = { x:e.clientX, y:e.clientY, moved:0, target:e.target };
+  scene.setPointerCapture(e.pointerId);
+});
+scene.addEventListener('pointermove', function(e){
+  if (!dragInfo) return;
+  var dx = e.clientX - dragInfo.x, dy = e.clientY - dragInfo.y;
+  dragInfo.moved += Math.abs(dx) + Math.abs(dy);
+  if (dragInfo.moved > 6){
+    rotY += dx * 0.45;
+    rotX -= dy * 0.45;
+    rotX = Math.max(-85, Math.min(85, rotX));
+    applyView();
+  }
+  dragInfo.x = e.clientX; dragInfo.y = e.clientY;
+});
+scene.addEventListener('pointerup', function(e){
+  if (dragInfo && dragInfo.moved <= 6 && !animating){
+    var t = dragInfo.target;
+    if (t && t._fidx !== undefined && t._fidx >= 0){
+      state[t._fidx] = selectedColor;
+      clearSolution();
+      hideStatus();
+      render();
+    }
+  }
+  dragInfo = null;
+});
+scene.addEventListener('pointercancel', function(){ dragInfo = null; });
+
+// ---------- パレット ----------
+var paletteEl = document.getElementById('palette');
+['W','O','G','R','B','Y'].forEach(function(k){
+  var b = document.createElement('button');
+  b.type = 'button'; b.className = 'pal-btn' + (k === selectedColor ? ' sel' : '');
+  b.style.background = COLOR_HEX[k];
+  b.setAttribute('aria-label', COLOR_NAME_JP[k]);
+  b.innerHTML = '<span>' + COLOR_NAME_JP[k] + '</span>';
+  b.addEventListener('click', function(){
+    selectedColor = k;
+    paletteEl.querySelectorAll('.pal-btn').forEach(function(x){ x.classList.remove('sel'); });
+    b.classList.add('sel');
+    document.getElementById('colorName').textContent = COLOR_NAME_JP[k];
+  });
+  paletteEl.appendChild(b);
+});
+document.getElementById('colorName').textContent = COLOR_NAME_JP[selectedColor];
+
+// ---------- 回転ボタン ----------
+var moveGrid = document.getElementById('moveGrid');
+['F','R','U','B','L','D'].forEach(function(f){
+  var b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn'; b.textContent = f;
+  b.addEventListener('click', function(){ userMove(f); });
+  moveGrid.appendChild(b);
+});
+['F','R','U','B','L','D'].forEach(function(f){
+  var b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn'; b.textContent = f + "'";
+  b.addEventListener('click', function(){ userMove(f + "'"); });
+  moveGrid.appendChild(b);
+});
+function userMove(notation){
+  if (animating) return;
+  clearSolution();
+  hideStatus();
+  animateMove(notation, null);
+}
+
+// ---------- アニメーション付き回転 ----------
+function animateMove(notation, done){
+  var p = parseNotation(notation);
+  if (!p){ if (done) done(); return; }
+  animating = true;
+  var def = MOVE_DEF[p.face];
+  var q = p.power === 3 ? -1 : p.power; // CW:+1, 180:2, CCW:-1
+  var group = document.createElement('div');
+  group.className = 'layerGroup';
+  cubeEl.appendChild(group);
+  var layerEls = cubieEls.filter(function(el){ return el._pos[def.axis] === def.layer; });
+  layerEls.forEach(function(el){ group.appendChild(el); });
+  var n = NORMALS[p.face];
+  var axisCss = n[0] + ',' + (-n[1]) + ',' + n[2];
+  group.style.transform = 'rotate3d(' + axisCss + ',0deg)';
+  // 次フレームで回転開始（トランジションを効かせる）
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      group.style.transition = 'transform 300ms ease-in-out';
+      group.style.transform = 'rotate3d(' + axisCss + ',' + (90 * q) + 'deg)';
+    });
+  });
+  setTimeout(function(){
+    state = applyMoveToFacelets(state, notation);
+    layerEls.forEach(function(el){ cubeEl.appendChild(el); });
+    group.remove();
+    animating = false;
+    render();
+    if (done) done();
+  }, 330);
+}
+
+// ---------- ステータス ----------
+var statusEl = document.getElementById('status');
+function setStatus(msg, kind){
+  statusEl.textContent = msg;
+  statusEl.className = 'show' + (kind ? ' ' + kind : '');
+}
+function hideStatus(){ statusEl.className = ''; statusEl.textContent = ''; }
+
+// ---------- リセット／スクランブル ----------
+document.getElementById('btnReset').addEventListener('click', function(){
+  if (animating) return;
+  stopPlay();
+  clearSolution();
+  state = solvedFacelets();
+  hideStatus();
+  render();
+  setStatus('完成状態にリセットしました。', 'good');
+});
+document.getElementById('btnScramble').addEventListener('click', function(){
+  if (animating) return;
+  stopPlay();
+  clearSolution();
+  var moves = [], lastFace = -1, i, f, pw;
+  for (i=0; i<25; i++){
+    do { f = (Math.random()*6)|0; } while (f === lastFace);
+    lastFace = f; pw = 1 + ((Math.random()*3)|0);
+    moves.push(FACES[f] + (pw === 2 ? '2' : (pw === 3 ? "'" : '')));
+  }
+  state = solvedFacelets();
+  moves.forEach(function(mv){ state = applyMoveToFacelets(state, mv); });
+  hideStatus();
+  render();
+  setStatus('スクランブルしました：\n' + moves.join(' '), '');
+});
+
+// ---------- 解法＆再生 ----------
+var solution = null; // { base:[...], moves:[...], step:int }
+var playTimer = null;
+var solPanel = document.getElementById('solPanel');
+function describeMove(notation){
+  var p = parseNotation(notation);
+  if (!p) return '';
+  if (p.power === 2) return FACE_JP[p.face] + 'を180°回転';
+  return FACE_JP[p.face] + (p.power === 3 ? 'を反時計回り' : 'を時計回り');
+}
+function clearSolution(){
+  stopPlay();
+  solution = null;
+  solPanel.classList.remove('show');
+}
+function stopPlay(){
+  if (playTimer){ clearInterval(playTimer); playTimer = null; }
+  var bp = document.getElementById('btnPlay');
+  if (bp) bp.textContent = '▶ 自動再生';
+}
+function updateSolPanel(){
+  if (!solution) return;
+  var total = solution.moves.length, step = solution.step;
+  document.getElementById('solProgress').textContent =
+    total === 0 ? 'すでに完成しています' : ('全' + total + '手 ／ ' + step + '手まで実行済み');
+  var curEl = document.getElementById('solCurrent'), descEl = document.getElementById('solDesc');
+  if (step < total){
+    curEl.textContent = '次の手： ' + solution.moves[step];
+    descEl.textContent = describeMove(solution.moves[step]);
+  } else if (total > 0){
+    curEl.textContent = '完成！';
+    descEl.textContent = 'おつかれさまでした。';
+  } else {
+    curEl.textContent = '';
+    descEl.textContent = '';
+  }
+  document.getElementById('btnPrev').disabled = step <= 0 || animating;
+  document.getElementById('btnNext').disabled = step >= total || animating;
+  var wrap = document.getElementById('solMoves');
+  wrap.innerHTML = '';
+  solution.moves.forEach(function(mv, idx){
+    var chip = document.createElement('span');
+    chip.className = 'chip' + (idx === step ? ' cur' : (idx < step ? ' done' : ''));
+    chip.textContent = mv;
+    chip.addEventListener('click', function(){ jumpToStep(idx); });
+    wrap.appendChild(chip);
+  });
+}
+function jumpToStep(target){
+  if (!solution || animating) return;
+  stopPlay();
+  var s = solution.base;
+  for (var i=0; i<target; i++) s = applyMoveToFacelets(s, solution.moves[i]);
+  state = s;
+  solution.step = target;
+  render();
+  updateSolPanel();
+}
+function stepNext(){
+  if (!solution || animating || solution.step >= solution.moves.length){ stopPlay(); return; }
+  var mv = solution.moves[solution.step];
+  animateMove(mv, function(){
+    solution.step++;
+    updateSolPanel();
+    if (solution.step >= solution.moves.length) stopPlay();
+  });
+  updateSolPanel();
+}
+function stepPrev(){
+  if (!solution || animating || solution.step <= 0) return;
+  var p = parseNotation(solution.moves[solution.step - 1]);
+  var inv = p.face + (p.power === 2 ? '2' : (p.power === 3 ? '' : "'"));
+  animateMove(inv, function(){
+    solution.step--;
+    updateSolPanel();
+  });
+  updateSolPanel();
+}
+document.getElementById('btnNext').addEventListener('click', stepNext);
+document.getElementById('btnPrev').addEventListener('click', stepPrev);
+document.getElementById('btnPlay').addEventListener('click', function(){
+  if (!solution) return;
+  if (playTimer){ stopPlay(); return; }
+  if (solution.step >= solution.moves.length) jumpToStep(0);
+  this.textContent = '⏸ 停止';
+  playTimer = setInterval(function(){
+    if (!solution || solution.step >= solution.moves.length){ stopPlay(); return; }
+    if (!animating) stepNext();
+  }, 420);
+});
+document.getElementById('btnSolve').addEventListener('click', function(){
+  if (animating) return;
+  stopPlay();
+  var btn = this;
+  var doSolve = function(){
+    var res = solveFacelets(state);
+    if (!res.ok){
+      clearSolution();
+      setStatus('この状態は解けません。\n' + res.error, 'error');
+      render();
+      return;
+    }
+    solution = { base: state.slice(), moves: res.moves, step: 0 };
+    solPanel.classList.add('show');
+    if (res.moves.length === 0){
+      setStatus('すでに完成しています！', 'good');
+    } else {
+      setStatus('解法が見つかりました（' + res.moves.length + '手）。実物のキューブを画面と同じ向きに持ち、「次へ」で1手ずつ進めてください。', 'good');
+    }
+    updateSolPanel();
+    solPanel.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  };
+  if (!tablesReady){
+    setStatus('ソルバーを準備中です…（初回のみ少し時間がかかります）', '');
+    btn.disabled = true;
+    setTimeout(function(){
+      buildTables();
+      btn.disabled = false;
+      doSolve();
+    }, 60);
+  } else doSolve();
+});
+
+// ---------- 写真読み取り ----------
+var photoFace = 'F';
+var faceSelectEl = document.getElementById('faceSelect');
+var GUIDE = {
+  F:'前面を読み取ります。キューブの上面が写真の上になる向きで撮ってください。',
+  R:'右面を読み取ります。キューブの上面が写真の上になる向きで撮ってください。',
+  B:'背面を読み取ります。キューブの上面が写真の上になる向きで撮ってください。',
+  L:'左面を読み取ります。キューブの上面が写真の上になる向きで撮ってください。',
+  U:'上面を読み取ります。背面（後ろの面）側が写真の上になる向きで撮ってください。',
+  D:'下面を読み取ります。前面（前の面）側が写真の上になる向きで撮ってください。'
+};
+FACES.forEach(function(f){
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'face-chip' + (f === photoFace ? ' sel' : '');
+  b.dataset.face = f;
+  b.innerHTML = '<span class="dot"></span>' + FACE_JP[f];
+  b.addEventListener('click', function(){
+    photoFace = f;
+    faceSelectEl.querySelectorAll('.face-chip').forEach(function(x){ x.classList.toggle('sel', x.dataset.face === f); });
+    document.getElementById('faceGuide').textContent = GUIDE[f];
+  });
+  faceSelectEl.appendChild(b);
+});
+document.getElementById('faceGuide').textContent = GUIDE[photoFace];
+function refreshFaceChips(){
+  faceSelectEl.querySelectorAll('.face-chip').forEach(function(chip){
+    var f = chip.dataset.face;
+    chip.querySelector('.dot').style.background = COLOR_HEX[state[FACE_IDX[f]*9 + 4]];
+  });
+}
+var photoImg = document.getElementById('photoImg');
+var photoStage = document.getElementById('photoStage');
+var overlay = document.getElementById('gridOverlay');
+var gridPos = { x:0, y:0, size:100 };
+function layoutOverlay(){
+  overlay.style.left = gridPos.x + 'px';
+  overlay.style.top = gridPos.y + 'px';
+  overlay.style.width = gridPos.size + 'px';
+  overlay.style.height = gridPos.size + 'px';
+}
+document.getElementById('photoInput').addEventListener('change', function(){
+  var file = this.files && this.files[0];
+  if (!file) return;
+  var url = URL.createObjectURL(file);
+  photoImg.onload = function(){
+    photoStage.classList.add('show');
+    var w = photoStage.clientWidth, h = photoImg.clientHeight;
+    var size = Math.min(w, h) * 0.78;
+    gridPos = { x:(w - size)/2, y:(h - size)/2, size:size };
+    layoutOverlay();
+    document.getElementById('btnReadPhoto').disabled = false;
+  };
+  photoImg.src = url;
+});
+// 枠のドラッグ移動／リサイズ
+var gridDrag = null;
+overlay.addEventListener('pointerdown', function(e){
+  var isHandle = e.target.id === 'gridHandle';
+  gridDrag = { mode: isHandle ? 'resize' : 'move', x:e.clientX, y:e.clientY,
+               start:{ x:gridPos.x, y:gridPos.y, size:gridPos.size } };
+  overlay.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+overlay.addEventListener('pointermove', function(e){
+  if (!gridDrag) return;
+  var dx = e.clientX - gridDrag.x, dy = e.clientY - gridDrag.y;
+  var w = photoStage.clientWidth, h = photoImg.clientHeight;
+  if (gridDrag.mode === 'move'){
+    gridPos.x = Math.max(0, Math.min(w - gridPos.size, gridDrag.start.x + dx));
+    gridPos.y = Math.max(0, Math.min(h - gridPos.size, gridDrag.start.y + dy));
+  } else {
+    var ns = Math.max(80, gridDrag.start.size + Math.max(dx, dy));
+    ns = Math.min(ns, w - gridPos.x, h - gridPos.y);
+    gridPos.size = ns;
+  }
+  layoutOverlay();
+});
+overlay.addEventListener('pointerup', function(){ gridDrag = null; });
+overlay.addEventListener('pointercancel', function(){ gridDrag = null; });
+document.getElementById('btnReadPhoto').addEventListener('click', function(){
+  if (!photoImg.src) return;
+  var MAXD = 1600;
+  var scale = Math.min(1, MAXD / Math.max(photoImg.naturalWidth, photoImg.naturalHeight));
+  var cw = Math.round(photoImg.naturalWidth * scale), ch = Math.round(photoImg.naturalHeight * scale);
+  var canvas = document.createElement('canvas');
+  canvas.width = cw; canvas.height = ch;
+  var ctx = canvas.getContext('2d');
+  ctx.drawImage(photoImg, 0, 0, cw, ch);
+  var dispW = photoStage.clientWidth;
+  var k = cw / dispW; // 表示px → 画像px
+  var rect = { x: Math.round(gridPos.x * k), y: Math.round(gridPos.y * k),
+               w: Math.round(gridPos.size * k), h: Math.round(gridPos.size * k) };
+  rect.x = Math.max(0, Math.min(cw - 4, rect.x));
+  rect.y = Math.max(0, Math.min(ch - 4, rect.y));
+  rect.w = Math.min(rect.w, cw - rect.x);
+  rect.h = Math.min(rect.h, ch - rect.y);
+  var imgData;
+  try {
+    imgData = ctx.getImageData(0, 0, cw, ch);
+  } catch (err){
+    setStatus('写真を読み込めませんでした。別の写真で試してください。', 'error');
+    return;
+  }
+  var rgbs = sampleGridColors({ data: imgData.data, width: cw, height: ch }, rect);
+  var base = FACE_IDX[photoFace] * 9;
+  var names = [];
+  rgbs.forEach(function(rgb, i){
+    var col = classifyColor(rgb[0], rgb[1], rgb[2]);
+    state[base + i] = col;
+    names.push(COLOR_NAME_JP[col]);
+  });
+  clearSolution();
+  render();
+  setStatus(FACE_JP[photoFace] + 'を読み取りました：' + names.join(' ') + '\n間違いがあれば、3D表示のステッカーをタップして直してください。', 'good');
+});
+
+render();
+}
+})();
+</script>
+</body>
+</html>
