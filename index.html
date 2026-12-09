@@ -1804,7 +1804,7 @@
             <p>🏁 WAVE 30の 最終ボスを たおすと クリア！そのまま 100階モードも あるよ。</p>
             <p>👑 100階モードは WAVE 100が 最後。真なるボスを たおせば「真クリア」だよ！</p>
             <button class="sh-big-btn" id="sh-start-btn" type="button">▶️ スタート</button>
-            <button class="sh-sub-btn" id="sh-bosschallenge-btn" type="button" style="display:none;">👑 ボス挑戦モード</button>
+            <button class="sh-sub-btn" id="sh-bosschallenge-btn" type="button" style="display:none;">👑 真ボス挑戦モード</button>
             <p id="sh-bosschallenge-note" style="display:none;margin:2px 0 0;font-size:11px;color:#94a3b8;">真クリア3回の ごほうび。最大強化で WAVE 100から はじめるよ。記録は 残らないよ</p>
             <button class="sh-sub-btn" id="sh-testboss-btn" type="button">🧪 テスト：真ボスに挑戦</button>
             <p id="sh-testboss-note" style="margin:2px 0 0;font-size:11px;color:#94a3b8;">最大強化で WAVE 100から はじめる テスト用。記録は 残らないよ</p>
@@ -13037,8 +13037,8 @@ var shApi = (function(){
      両方の入口が復活する（テストモードのロジックも画像調整の反映も
      そのまま残っている）。 */
   var SH_SHOW_DEV_TOOLS = false;
-  /* ボス挑戦モードの解禁条件：真クリアがこの回数以上で開始パネルに
-     「👑 ボス挑戦モード」が現れる。開発用入口（SH_SHOW_DEV_TOOLS）とは
+  /* 真ボス挑戦モードの解禁条件：真クリアがこの回数以上で開始パネルに
+     「👑 真ボス挑戦モード」が現れる。開発用入口（SH_SHOW_DEV_TOOLS）とは
      別物で、あちらの表示・非表示には影響されない */
   var SH_BOSS_CHALLENGE_CLEARS = 3;
   /* 真なるボスは3形態制：第1形態は「あっさり倒せた」と思わせるための
@@ -13140,7 +13140,7 @@ var shApi = (function(){
   function shRecordTrueClear(){
     if(!save.shooter) save.shooter = { best: 0 };
     var s = save.shooter;
-    if(state.testMode || state.bossMode) return { count: shTrueClears(), firstAt: s.trueFirstAt || 0, lastAt: s.trueLastAt || 0 }; /* テストプレイ／ボス挑戦モードでは記録しない */
+    if(state.testMode || state.bossMode) return { count: shTrueClears(), firstAt: s.trueFirstAt || 0, lastAt: s.trueLastAt || 0 }; /* テストプレイ／真ボス挑戦モードでは記録しない */
     s.trueClears = shTrueClears() + 1;
     var now = Date.now();
     if(typeof s.trueFirstAt !== "number" || !(s.trueFirstAt > 0)) s.trueFirstAt = now;
@@ -13819,7 +13819,7 @@ var shApi = (function(){
       despairSnapshot: null, despairResume: false,
       /* テストプレイ（真ボス挑戦ボタン）：記録を保存しない */
       testMode: false,
-      /* ボス挑戦モード（真クリア3回で解禁）：テストモードと同じく
+      /* 真ボス挑戦モード（真クリア3回で解禁）：テストモードと同じく
          WAVE100・最大強化から開始し、記録を保存しない */
       bossMode: false,
       lastUpgrade: null, overAt: 0,
@@ -14865,7 +14865,7 @@ var shApi = (function(){
   }
   /* ===== クリア（WAVE30 最終ボス撃破）と100階モード ===== */
   function shSaveBest(){
-    if(state.testMode || state.bossMode) return false; /* テストプレイ／ボス挑戦モードでは記録を汚さない */
+    if(state.testMode || state.bossMode) return false; /* テストプレイ／真ボス挑戦モードでは記録を汚さない */
     var best = shBest();
     if(state.score > best){
       save.shooter.best = Math.floor(state.score);
@@ -17609,6 +17609,23 @@ var shApi = (function(){
       }
     }
   }
+  /* 真なるボスの形態を倒した直後に自機を初期位置（画面下部中央）へ
+     戻す。ビットアタック等で自機が上の方にいると、続くセリフや
+     文字と重なってしまうため（実機フィードバック）。
+     instant でなければ目標位置（tx/ty）だけを初期位置にし、通常の
+     移動速度で滑って戻る（最上部からでも約0.5秒で、セリフが始まる
+     0.9秒後より前に着く）。最終形態撃破は直後にセリフが始まるので
+     instant で即座に配置する。戻る最中にドラッグで目標位置を
+     上書きされないよう、進行中のポインタ操作は打ち切る */
+  function shReturnPlayerHome(instant){
+    var pl = state.player;
+    if(!pl) return;
+    pl.tx = W / 2;
+    pl.ty = H - 88;
+    if(instant){ pl.x = pl.tx; pl.y = pl.ty; }
+    pointer.active = false;
+    pointer.id = null;
+  }
   function shStartFakeDown(e){
     e.fakeDown = true;
     e.fakeDownTimer = SH_TRUE_FAKE_DOWN_SEC;
@@ -17628,6 +17645,8 @@ var shApi = (function(){
     state.enemyBullets = [];
     shClearMissiles();
     shClearBossAdds();
+    /* セリフと重ならないよう、自機を初期位置へ戻しておく */
+    shReturnPlayerHome(false);
     /* 自機の「やったか？」は、爆発の余韻が少し落ち着いた頃に
        タップ進行のダイアログで出す（shUpdateEnemies 側） */
     state.score += 5000;
@@ -17664,6 +17683,9 @@ var shApi = (function(){
       state.enemyBullets = [];
       shClearMissiles();
       shClearBossAdds();
+      /* 台詞・ドレイン演出と重ならないよう、自機を初期位置へ
+         戻しておく（揺れの0.9秒の間に滑って戻る） */
+      shReturnPlayerHome(false);
       e.holdTimer = 9999; /* 揺れ〜台詞〜デバフの間ずっと無敵・無発射 */
       e.downFxTimer = 0.9;
       state.shake = Math.max(state.shake, 18);
@@ -17695,6 +17717,8 @@ var shApi = (function(){
     e.hp = 0;
     e.holdTimer = 9999; /* 余韻の間は無敵・無発射（相方ダメージも保留される） */
     state.trueBossKilled = true;
+    /* 直後にセリフが始まるので、自機は即座に初期位置へ配置する */
+    shReturnPlayerHome(true);
     state.trueEndFx = { stage: "line", t: 0, dur: 0, boss: e, bursts: 0 };
     shSetMessage("👑 真なるボスを たおした！", 3.5);
     shRenderHud(true);
@@ -18705,7 +18729,7 @@ var shApi = (function(){
   function shRenderHud(force){
     scoreEl.textContent = "スコア " + fmtFull(state.score);
     bestEl.textContent = "ベスト " + fmtFull(Math.max(shBest(), state.score));
-    waveEl.textContent = (state.endless ? "WAVE " + state.wave + " / " + TRUE_WAVE : "WAVE " + state.wave + " / " + FINAL_WAVE) + (state.bossMode ? " 👑ボス挑戦中" : (state.testMode ? " 🧪テスト中" : ""));
+    waveEl.textContent = (state.endless ? "WAVE " + state.wave + " / " + TRUE_WAVE : "WAVE " + state.wave + " / " + FINAL_WAVE) + (state.bossMode ? " 👑真ボス挑戦中" : (state.testMode ? " 🧪テスト中" : ""));
     var pl = state.player;
     /* アイコンチップの数値を更新する。特殊強化4系統は「進み具合/9」。
        ドレイン演出中は picks ではなく実際の状態から導いた値にし、
@@ -19972,13 +19996,13 @@ var shApi = (function(){
     shStartLoop();
   }
   /* ===== 真ボス直接挑戦：絶対上限まで最大強化で WAVE100 真なるボス戦から開始 =====
-     テストプレイ（開発用入口）とボス挑戦モード（真クリア3回で解禁）で
+     テストプレイ（開発用入口）と真ボス挑戦モード（真クリア3回で解禁）で
      共通の導線。ベストスコア・真クリア記録は保存しない
      （shSaveBest / shRecordTrueClear 側で testMode / bossMode を見て止めている）。
      協力プレイ中は相方の戦況と混ざるので使えない。 */
   function shStartBossRun(kind){
     if(shCoop.active){
-      shSetMessage(kind === "boss" ? "協力プレイ中は ボス挑戦できないよ" : "協力プレイ中は テストできないよ", 2.5);
+      shSetMessage(kind === "boss" ? "協力プレイ中は 真ボス挑戦できないよ" : "協力プレイ中は テストできないよ", 2.5);
       return false;
     }
     shStartGame();
@@ -19996,13 +20020,13 @@ var shApi = (function(){
      "missile", "missileOwned",
      "dronePower", "droneOwned", "bit", "bitOwned", "picks", "maxHp", "hp", "shield"].forEach(function(k){ pl[k] = maxB[k]; });
     shStartWave(TRUE_WAVE);
-    shSetBanner(kind === "boss" ? "👑 ボス挑戦モード！" : "🧪 テスト：真なるボス戦！", 2.6);
+    shSetBanner(kind === "boss" ? "👑 真ボス挑戦モード！" : "🧪 テスト：真なるボス戦！", 2.6);
     shRenderHud(true);
     shDraw();
     return true;
   }
   function shStartTestBoss(){ return shStartBossRun("test"); }
-  /* ボス挑戦モード：真クリア SH_BOSS_CHALLENGE_CLEARS 回以上で解禁。
+  /* 真ボス挑戦モード：真クリア SH_BOSS_CHALLENGE_CLEARS 回以上で解禁。
      未解禁の間は入口自体を伏せる（ボタンも説明文も出さない） */
   function shBossChallengeUnlocked(){ return shTrueClears() >= SH_BOSS_CHALLENGE_CLEARS; }
   function shRefreshBossChallengeBtn(){
@@ -20269,7 +20293,7 @@ var shApi = (function(){
     });
   }
   $("sh-testboss-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartTestBoss(); });
-  /* ボス挑戦モードの入口は SH_SHOW_DEV_TOOLS の影響を受けない。
+  /* 真ボス挑戦モードの入口は SH_SHOW_DEV_TOOLS の影響を受けない。
      表示・非表示は真クリア回数だけで決まる（shRefreshBossChallengeBtn） */
   $("sh-bosschallenge-btn").addEventListener("click", function(){ if(typeof gsEnsureCtx === "function") gsEnsureCtx(); shStartBossChallenge(); });
   /* 画像調整パネルの入口と操作 */
