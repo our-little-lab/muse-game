@@ -141,6 +141,51 @@ button{font-family:inherit; touch-action:manipulation;}
   display:flex; align-items:center; justify-content:center; font-size:18px; color:#333;
 }
 #faceGuide{font-size:13px; color:var(--sub); background:var(--chip); border-radius:10px; padding:8px 10px;}
+/* ---------- camera continuous capture ---------- */
+#camPanel{display:none; margin-bottom:12px;}
+#camPanel.show{display:block;}
+#camProgress{font-weight:800; font-size:15px;}
+#camFaces{display:flex; gap:5px; flex-wrap:wrap; margin:6px 0;}
+#camFaces .cam-face{
+  padding:3px 9px; border-radius:999px; background:var(--chip); color:var(--sub);
+  font-size:12.5px; font-weight:700; border:1px solid transparent;
+}
+#camFaces .cam-face.cur{background:var(--accent); color:var(--accent-ink);}
+#camFaces .cam-face.done{color:var(--ok); border-color:var(--ok);}
+#camGuideText{
+  font-size:15px; font-weight:700; background:var(--chip); border-radius:10px;
+  padding:8px 10px; margin-bottom:8px;
+}
+#camStage{
+  position:relative; width:100%; aspect-ratio:1/1; max-height:72vh;
+  border-radius:12px; overflow:hidden; background:#000;
+}
+#camVideo{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;}
+#camGuide{
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  border:3px solid #ffd60a; box-shadow:0 0 0 4000px rgba(0,0,0,.28);
+  pointer-events:none; z-index:2;
+}
+#camGuide .gl{position:absolute; background:#ffd60a; opacity:.85;}
+#camGuide .gl.v{top:0; bottom:0; width:2px;}
+#camGuide .gl.h{left:0; right:0; height:2px;}
+#camError{
+  display:none; border-radius:10px; padding:8px 10px; font-size:13.5px;
+  background:rgba(201,42,42,.12); color:var(--danger); font-weight:600; margin-bottom:8px;
+}
+#camError.show{display:block;}
+#camResult{display:none; align-items:center; gap:10px; margin:8px 0; font-size:13px;}
+#camResult.show{display:flex;}
+#camResultGrid{
+  display:grid; grid-template-columns:repeat(3,18px); grid-template-rows:repeat(3,18px);
+  gap:2px; flex:none;
+}
+#camResultGrid div{border-radius:3px; border:1px solid rgba(0,0,0,.4);}
+#btnCamShutter{width:100%; min-height:56px; font-size:19px; margin-top:8px;}
+.cam-sub{display:flex; gap:8px; margin-top:8px;}
+.cam-sub .btn{flex:1;}
+#camSizeRow{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--sub); margin-top:8px;}
+#camSize{flex:1; min-height:32px;}
 /* ---------- foldable sections ---------- */
 details.card > summary{
   font-size:16px; font-weight:700; cursor:pointer; list-style:none;
@@ -204,7 +249,33 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
 
   <details class="card" id="photoCard" aria-label="写真から入力">
     <summary>📷 写真から読み取る</summary>
-    <p class="hint" style="margin:0 0 8px;">面を1つ選んで、その面を正面から撮った写真を使うと、9マスの色を読み取って反映します。</p>
+    <p class="hint" style="margin:0 0 8px;">カメラで6面を連続撮影する方法（おすすめ）と、面ごとに写真を選ぶ方法があります。</p>
+    <button class="btn primary" id="btnCamStart" type="button" style="width:100%; min-height:52px;">📷 カメラで6面を連続撮影</button>
+    <p class="hint">カメラの許可を求められたら「許可」を押してください。映像はこの端末の中だけで処理され、どこにも送信されません。</p>
+    <div id="camPanel">
+      <div id="camProgress"></div>
+      <div id="camFaces"></div>
+      <div id="camGuideText"></div>
+      <div id="camError" role="alert"></div>
+      <div id="camStage">
+        <video id="camVideo" autoplay playsinline muted></video>
+        <div id="camGuide">
+          <div class="gl v" style="left:33.333%;"></div>
+          <div class="gl v" style="left:66.666%;"></div>
+          <div class="gl h" style="top:33.333%;"></div>
+          <div class="gl h" style="top:66.666%;"></div>
+        </div>
+      </div>
+      <div id="camSizeRow"><label for="camSize">枠の大きさ</label><input type="range" id="camSize" min="55" max="95" value="80"></div>
+      <div id="camResult"><div id="camResultGrid"></div><div id="camResultText"></div></div>
+      <button class="btn primary" id="btnCamShutter" type="button">📸 撮影する</button>
+      <div class="cam-sub">
+        <button class="btn" id="btnCamRetake" type="button">↩ 1つ前の面を撮り直す</button>
+        <button class="btn" id="btnCamClose" type="button">やめる</button>
+      </div>
+      <p class="hint">黄色い枠にキューブの面をぴったり合わせて撮影してください。撮ると自動で次の面に進みます。</p>
+    </div>
+    <h2 style="margin-top:14px;">面ごとに写真を選ぶ</h2>
     <div class="face-select" id="faceSelect"></div>
     <div id="faceGuide"></div>
     <label class="file-label" for="photoInput">📷 写真を撮る／選ぶ</label>
@@ -229,13 +300,15 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
     <summary>使い方</summary>
     <ol>
       <li><b>実物の状態を入力する</b>：色パレットで色を選び、3Dキューブのステッカーをタップして塗ります。センター（真ん中）の色がその面の基準になります。配色が違うキューブでも、センターに合わせて塗ればOKです。</li>
-      <li><b>写真でも入力できます</b>：面ごとに写真を1枚ずつ使います（下の「写真の撮り方」参照）。</li>
+      <li><b>写真でも入力できます</b>：カメラで6面を連続撮影するか、面ごとに写真を1枚ずつ使います（下の「写真の撮り方」参照）。</li>
       <li><b>「解きます」を押す</b>：解法が表示されます。「次へ／戻る」で1手ずつ、「自動再生」で連続して確認できます。実物のキューブを同じ向きに持ち、手順どおりに回してください。</li>
       <li><b>遊びたいとき</b>：「スクランブル」でランダムに崩してから解かせたり、回転ボタンで自由に回したりできます。「リセット」で完成状態に戻ります。</li>
     </ol>
     <h2>写真の撮り方</h2>
     <ul>
-      <li>面を選ぶ →「写真を撮る／選ぶ」→ その面が正面いっぱいに写るように撮ります。</li>
+      <li><b>連続撮影（おすすめ）</b>：「カメラで6面を連続撮影」を押すと、黄色い3×3の枠が最初から表示されます。案内どおりにキューブを回しながら、枠に面を合わせて撮影していくだけで6面分が終わります。カメラの許可を求められたら「許可」を押してください（映像は端末内だけで処理されます）。</li>
+      <li>枠の大きさはスライダーで変えられます。撮り直したいときは「1つ前の面を撮り直す」を押してください。</li>
+      <li><b>面ごとに選ぶ方法</b>：面を選ぶ →「写真を撮る／選ぶ」→ その面が正面いっぱいに写るように撮ります。</li>
       <li>黄色い3×3の枠をキューブの面にぴったり合わせ、「この面を読み取る」を押します。</li>
       <li><b>側面（前・右・後・左）</b>：キューブの上面が写真の上になる向きで撮ってください。</li>
       <li><b>上面</b>：背面（後ろの面）側が写真の上になる向きで撮ってください。</li>
@@ -742,6 +815,25 @@ function sampleGridColors(img, rect){
   return out;
 }
 
+// ---------- カメラ連続撮影：撮影順とガイド枠の対応 ----------
+// 方向ベースの順序（センター色は実物から読み取る前提）。
+// 側面は上面が写真の上、上面は背面側が上、下面は前面側が上、という既存の面レイアウト規約に合わせる。
+var CAM_SEQUENCE = [
+  { face:'F', guide:'まず正面です。好きな面を正面に向けて、上面が上になるように持ってください。' },
+  { face:'R', guide:'上から見て時計回りに90°回して、右面を正面に向けてください。' },
+  { face:'B', guide:'さらに時計回りに90°回して、背面を正面に向けてください。' },
+  { face:'L', guide:'さらに時計回りに90°回して、左面を正面に向けてください。' },
+  { face:'U', guide:'もう90°回して正面に戻し、上面が正面を向くように手前に倒してください（背面側が上になります）。' },
+  { face:'D', guide:'一度起こして、下面が正面を向くように向こう側に倒してください（正面側が上になります）。' }
+];
+// 正方形プレビュー（object-fit:cover）に表示されるのは映像中央の正方形部分。
+// ガイド枠がプレビュー一辺の fraction 倍なら、映像座標では中央の正方形が読み取り範囲。
+function cameraGuideRect(videoW, videoH, fraction){
+  var crop = Math.min(videoW, videoH);
+  var size = crop * fraction;
+  return { x:(videoW - size) / 2, y:(videoH - size) / 2, w:size, h:size };
+}
+
 // ---------- 公開API ----------
 var rootObj = (typeof window !== 'undefined') ? window : (typeof globalThis !== 'undefined' ? globalThis : this);
 rootObj.CubeApp = {
@@ -750,6 +842,8 @@ rootObj.CubeApp = {
   solvedFacelets: solvedFacelets,
   classifyColor: classifyColor,
   sampleGridColors: sampleGridColors,
+  cameraGuideRect: cameraGuideRect,
+  CAM_SEQUENCE: CAM_SEQUENCE,
   _buildTables: buildTables,
   _tablesReady: function(){ return tablesReady; }
 };
@@ -1220,6 +1314,145 @@ document.getElementById('btnReadPhoto').addEventListener('click', function(){
   render();
   setStatus(FACE_JP[photoFace] + 'を読み取りました：' + names.join(' ') + '\n間違いがあれば、3D表示のステッカーをタップして直してください。', 'good');
 });
+
+// ---------- カメラ連続撮影 ----------
+var camPanel = document.getElementById('camPanel');
+var camVideo = document.getElementById('camVideo');
+var camGuideEl = document.getElementById('camGuide');
+var camStream = null;
+var camStep = 0;          // 0〜5: 次に撮る面、6: 完了
+var camResults = {};      // face -> [色キー9個]
+var camGuideFrac = 0.8;
+
+function layoutCamGuide(){
+  var pct = (camGuideFrac * 100) + '%';
+  camGuideEl.style.width = pct;
+  camGuideEl.style.height = pct;
+}
+function updateCamUI(){
+  var done = camStep >= CAM_SEQUENCE.length;
+  document.getElementById('camProgress').textContent =
+    done ? '6/6面 完了！' : ((camStep + 1) + '/6面');
+  document.getElementById('camFaces').innerHTML = CAM_SEQUENCE.map(function(s, i){
+    var cls = 'cam-face' + (i < camStep ? ' done' : (i === camStep ? ' cur' : ''));
+    return '<span class="' + cls + '">' + (i < camStep ? '✓ ' : '') + FACE_JP[s.face] + '</span>';
+  }).join('');
+  document.getElementById('camGuideText').textContent = done
+    ? '6面すべて読み取りました。キューブに反映済みです。色がずれたマスは3D表示をタップして直してください。'
+    : ('【' + FACE_JP[CAM_SEQUENCE[camStep].face] + '】' + CAM_SEQUENCE[camStep].guide);
+  document.getElementById('btnCamShutter').disabled = !camStream || done;
+  document.getElementById('btnCamRetake').disabled = camStep <= 0;
+  document.getElementById('btnCamClose').textContent = done ? '閉じる' : 'やめる';
+}
+function showCamResult(face, colors){
+  var grid = document.getElementById('camResultGrid');
+  grid.innerHTML = '';
+  colors.forEach(function(col){
+    var d = document.createElement('div');
+    d.style.background = COLOR_HEX[col];
+    grid.appendChild(d);
+  });
+  document.getElementById('camResultText').textContent =
+    FACE_JP[face] + 'を読み取りました：' + colors.map(function(c){ return COLOR_NAME_JP[c]; }).join(' ');
+  document.getElementById('camResult').classList.add('show');
+}
+function camError(msg){
+  var el = document.getElementById('camError');
+  el.textContent = msg;
+  el.classList.add('show');
+  updateCamUI();
+}
+function stopCamStream(){
+  if (camStream){
+    camStream.getTracks().forEach(function(t){ t.stop(); });
+    camStream = null;
+  }
+  camVideo.srcObject = null;
+}
+function closeCamera(){
+  stopCamStream();
+  camPanel.classList.remove('show');
+}
+document.getElementById('btnCamStart').addEventListener('click', function(){
+  camPanel.classList.add('show');
+  document.getElementById('camError').classList.remove('show');
+  document.getElementById('camResult').classList.remove('show');
+  camStep = 0;
+  camResults = {};
+  layoutCamGuide();
+  updateCamUI();
+  camPanel.scrollIntoView({ behavior:'smooth', block:'start' });
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    camError('このブラウザではページ内カメラを使えません。下の「写真を撮る／選ぶ」から1面ずつ読み取ってください。');
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({
+    video: { facingMode: { ideal:'environment' }, width:{ ideal:1280 }, height:{ ideal:1280 } },
+    audio: false
+  }).then(function(stream){
+    camStream = stream;
+    camVideo.srcObject = stream;
+    var p = camVideo.play();
+    if (p && p.catch) p.catch(function(){});
+    updateCamUI();
+  }).catch(function(err){
+    var why = (err && err.name === 'NotAllowedError')
+      ? 'カメラの許可がされませんでした。ブラウザの設定でカメラを許可するか、'
+      : 'カメラを起動できませんでした。';
+    camError(why + '下の「写真を撮る／選ぶ」から1面ずつ読み取ってください。');
+  });
+});
+document.getElementById('camSize').addEventListener('input', function(){
+  camGuideFrac = Math.max(0.55, Math.min(0.95, this.value / 100));
+  layoutCamGuide();
+});
+document.getElementById('btnCamRetake').addEventListener('click', function(){
+  if (camStep <= 0) return;
+  camStep--;
+  updateCamUI();
+});
+document.getElementById('btnCamClose').addEventListener('click', closeCamera);
+document.getElementById('photoCard').addEventListener('toggle', function(){
+  if (!this.open) closeCamera();
+});
+if (typeof window !== 'undefined' && window.addEventListener){
+  window.addEventListener('pagehide', stopCamStream);
+}
+document.getElementById('btnCamShutter').addEventListener('click', function(){
+  if (!camStream || camStep >= CAM_SEQUENCE.length) return;
+  var vw = camVideo.videoWidth || 1280, vh = camVideo.videoHeight || 1280;
+  var scale = Math.min(1, 1280 / Math.max(vw, vh));
+  var cw = Math.round(vw * scale), ch = Math.round(vh * scale);
+  var canvas = document.createElement('canvas');
+  canvas.width = cw; canvas.height = ch;
+  var ctx = canvas.getContext('2d');
+  ctx.drawImage(camVideo, 0, 0, cw, ch);
+  var imgData;
+  try {
+    imgData = ctx.getImageData(0, 0, cw, ch);
+  } catch (err){
+    camError('映像を読み取れませんでした。もう一度撮影してみてください。');
+    return;
+  }
+  var rect = cameraGuideRect(cw, ch, camGuideFrac);
+  var rgbs = sampleGridColors({ data: imgData.data, width: cw, height: ch }, rect);
+  var colors = rgbs.map(function(rgb){ return classifyColor(rgb[0], rgb[1], rgb[2]); });
+  var face = CAM_SEQUENCE[camStep].face;
+  camResults[face] = colors;
+  showCamResult(face, colors);
+  camStep++;
+  if (camStep >= CAM_SEQUENCE.length){
+    CAM_SEQUENCE.forEach(function(s){
+      var base = FACE_IDX[s.face] * 9;
+      camResults[s.face].forEach(function(col, i){ state[base + i] = col; });
+    });
+    clearSolution();
+    render();
+    setStatus('6面すべて読み取って反映しました。\n間違いがあれば、3D表示のステッカーをタップして直してから「解きます」を押してください。', 'good');
+  }
+  updateCamUI();
+});
+layoutCamGuide();
 
 render();
 }
