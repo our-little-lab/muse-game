@@ -879,17 +879,33 @@ function cameraGuideRect(videoW, videoH, fraction){
 // 各模様は完成状態からの手順（アルゴリズム）で定義する。全模様シミュレーション検証済み。
 var PATTERNS = [
   { id:'checker',    name:'チェッカーボード', desc:'全ての面が市松模様',            alg:"R2 L2 U2 D2 F2 B2" },
-  { id:'donut',      name:'ドーナツ',         desc:'各面、真ん中だけ色が違う輪',    alg:"U D' R L' F B' U D'" },
-  { id:'sixh',       name:'6H',               desc:'全ての面にHの字',               alg:"L2 D U' L2 R2 D U' R2" },
-  { id:'cross',      name:'十字',             desc:'各面に十字',                    alg:"R2 L' D F2 R' D' R' L U' D R D B2 R' U D2" },
+  { id:'donut',      name:'6面ドーナツ',      desc:'全6面、真ん中だけ色が違う輪',  alg:"U D' R L' F B' U D'" },
   { id:'fourdonut',  name:'4面ドーナツ',      desc:'横の4面だけドーナツ',           alg:"F2 B2 U D' R2 L2 U D'" },
+  { id:'sixh',       name:'6H',               desc:'全ての面にHの字',               alg:"L2 D U' L2 R2 D U' R2" },
+  { id:'sixt',       name:'6T',               desc:'全ての面にTの字',               alg:"F2 R2 U2 F' B D2 L2 F B" },
+  { id:'sixu',       name:'6U',               desc:'全ての面にUの字',               alg:"U B2 R2 F2 D2 F2 R2 F2 D' B2 U' L' B' U2 L' B' R D' F2 R'" },
+  { id:'ou',         name:'凹字模様',         desc:'各面、辺の1マスだけ色違いの凹', alg:"B2 U' L2 R2 D2 L2 R2 U' B2" },
+  { id:'totsu',      name:'凸字模様',         desc:'各面、角の2マスだけ色違いの凸', alg:"F2 U2 R2 U2 R2 F2 R2 U2 R2 U2" },
+  { id:'angelfish',  name:'エンゼルフィッシュ', desc:'全ての面に魚の形',            alg:"U F2 U B U' F B' D B U B' U' D' F U'" },
+  { id:'cross',      name:'十字',             desc:'各面に十字',                    alg:"R2 L' D F2 R' D' R' L U' D R D B2 R' U D2" },
+  { id:'fourcross',  name:'4面十字',          desc:'上下面はそのまま、横4面に十字', alg:"U2 R2 L2 F2 B2 D2 L2 R2 F2 B2" },
+  { id:'cornercross',name:'コーナークロス',   desc:'角に十字の色違いブロック',      alg:"F B' U F U F U L B L2 B' U F' L U L' B" },
+  { id:'giftbox',    name:'ギフトボックス',   desc:'リボンをかけた箱みたい',        alg:"U B2 R2 B2 L2 F2 R2 D' F2 L2 B F' L F2 D U' R2 F' L' R'" },
+  { id:'fakecube',   name:'フェイクキューブ', desc:'3面は揃って見えるけど裏は…',   alg:"U' D L2 U B2 D2 B2 D2 L F' U D' R U' F2 L F' B'" },
+  { id:'minicube',   name:'ミニキューブ',     desc:'角に小さいキューブが見える',    alg:"F2 U F2 U' B2 U F2 U' F2 U F U' B2 U F' U'" },
   { id:'cubeincube', name:'キューブの中のキューブ', desc:'小さいキューブが浮かぶ',  alg:"F L F U' R U F2 L2 U' L' B D' B' L2 U" },
   { id:'cube3',      name:'キューブの中のキューブの中のキューブ', desc:'3重のキューブ', alg:"U' L' U' F' R2 B' R F U B2 U B' L U' F U R F'" },
   { id:'anaconda',   name:'アナコンダ',       desc:'蛇がとぐろを巻く',              alg:"L U B' U' R L' B R' F B' D R D' F'" },
   { id:'python',     name:'パイソン',         desc:'蛇が巻きつく',                  alg:"F2 R' B' U R' L F' L F' B D' R B L2" },
   { id:'blackmamba', name:'ブラックマンバ',   desc:'蛇がうねる',                    alg:"R D L F' R L' D R' U D' B U' R' D'" },
   { id:'greenmamba', name:'グリーンマンバ',   desc:'蛇がうねる（緑）',              alg:"R D R F R' F' B D R' U' B' U D2" },
-  { id:'tablecloth', name:'テーブルクロス',   desc:'上下面はそのまま、横が格子',    alg:"R L B F R L B F R L B F" }
+  { id:'tablecloth', name:'テーブルクロス',   desc:'上下面はそのまま、横が格子',    alg:"R L B F R L B F R L B F" },
+  { id:'stripes',    name:'縦縞',             desc:'上下面はそのまま、横が縦縞',    alg:"F U F R L2 B D' R D2 L D' B R2 L F U F" },
+  { id:'zigzag',     name:'ジグザグ',         desc:'上下面はそのまま、横がジグザグ', alg:"R L F B R L F B R L F B" },
+  { id:'wire',       name:'ワイヤー',         desc:'横を線がぐるっと回る',          alg:"R L F B R L F B R L F B R2 B2 L2 R2 B2 L2" },
+  { id:'tetris',     name:'テトリス',         desc:'ブロックが組み合わさる',        alg:"L R F B U' D' L' R'" },
+  { id:'yinyang',    name:'陰陽',             desc:'陰と陽が入り交じる',            alg:"R L B F R L U' D' F' B' U D" },
+  { id:'superflip',  name:'スーパーフリップ', desc:'全てのエッジが反転（最難関）',  alg:"U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2" }
 ];
 function parseAlg(alg){
   return String(alg).trim().split(/\s+/).filter(Boolean);
