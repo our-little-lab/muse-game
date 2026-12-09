@@ -154,10 +154,27 @@ button{font-family:inherit; touch-action:manipulation;}
 #camFaces .cam-face.done{color:var(--ok); border-color:var(--ok);}
 #camGuideText{
   font-size:15px; font-weight:700; background:var(--chip); border-radius:10px;
-  padding:8px 10px; margin-bottom:8px;
+  padding:8px 10px;
+}
+/* 向きガイド図：撮る面と上下左右の隣の面、回し方を図で示す */
+#camOrientRow{display:flex; gap:10px; align-items:stretch; margin-bottom:8px;}
+#camOrient{
+  flex:none; width:118px; background:var(--chip); border-radius:10px;
+  display:flex; align-items:center; justify-content:center; padding:4px 2px;
+}
+#camOrient svg{display:block; width:112px; height:auto;}
+#camOrientText{flex:1; min-width:0; display:flex; flex-direction:column; gap:6px;}
+#camTopHint{
+  font-size:13.5px; font-weight:700; color:var(--accent);
+  background:var(--chip); border-radius:10px; padding:6px 10px;
+}
+#camGuideTop{
+  position:absolute; left:50%; top:3px; transform:translateX(-50%);
+  background:rgba(0,0,0,.62); color:#ffd60a; font-size:12.5px; font-weight:800;
+  border-radius:999px; padding:2px 10px; white-space:nowrap; z-index:3;
 }
 #camStage{
-  position:relative; width:100%; aspect-ratio:1/1; max-height:72vh;
+  position:relative; width:100%; aspect-ratio:1/1; max-height:60vh;
   border-radius:12px; overflow:hidden; background:#000;
 }
 #camVideo{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;}
@@ -255,11 +272,18 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
     <div id="camPanel">
       <div id="camProgress"></div>
       <div id="camFaces"></div>
-      <div id="camGuideText"></div>
+      <div id="camOrientRow">
+        <div id="camOrient" aria-label="向きガイド図"></div>
+        <div id="camOrientText">
+          <div id="camGuideText"></div>
+          <div id="camTopHint"></div>
+        </div>
+      </div>
       <div id="camError" role="alert"></div>
       <div id="camStage">
         <video id="camVideo" autoplay playsinline muted></video>
         <div id="camGuide">
+          <div id="camGuideTop"></div>
           <div class="gl v" style="left:33.333%;"></div>
           <div class="gl v" style="left:66.666%;"></div>
           <div class="gl h" style="top:33.333%;"></div>
@@ -306,7 +330,7 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
     </ol>
     <h2>写真の撮り方</h2>
     <ul>
-      <li><b>連続撮影（おすすめ）</b>：「カメラで6面を連続撮影」を押すと、黄色い3×3の枠が最初から表示されます。案内どおりにキューブを回しながら、枠に面を合わせて撮影していくだけで6面分が終わります。カメラの許可を求められたら「許可」を押してください（映像は端末内だけで処理されます）。</li>
+      <li><b>連続撮影（おすすめ）</b>：「カメラで6面を連続撮影」を押すと、黄色い3×3の枠が最初から表示されます。向きガイド図（撮る面と、その上下左右に来る面、回し方の矢印）と案内どおりにキューブを回しながら、枠に面を合わせて撮影していくだけで6面分が終わります。枠の上には「⬆ 上は○○側」と表示されます。カメラの許可を求められたら「許可」を押してください（映像は端末内だけで処理されます）。</li>
       <li>枠の大きさはスライダーで変えられます。撮り直したいときは「1つ前の面を撮り直す」を押してください。</li>
       <li><b>面ごとに選ぶ方法</b>：面を選ぶ →「写真を撮る／選ぶ」→ その面が正面いっぱいに写るように撮ります。</li>
       <li>黄色い3×3の枠をキューブの面にぴったり合わせ、「この面を読み取る」を押します。</li>
@@ -1329,6 +1353,94 @@ function layoutCamGuide(){
   camGuideEl.style.width = pct;
   camGuideEl.style.height = pct;
 }
+// 向きガイド図のデータ：撮る面の上下左右に来る隣の面と、前の面からの回し方。
+// 面レイアウト規約（側面は上面が上、上面は背面側が上、下面は前面側が上）から決まる。
+var CAM_ORIENT = {
+  F:{ top:'U', bottom:'D', left:'L', right:'R', rot:'none',
+      rotText:'そのまま正面を向けて' },
+  R:{ top:'U', bottom:'D', left:'F', right:'B', rot:'yaw',
+      rotText:'上から見て時計回りに90°' },
+  B:{ top:'U', bottom:'D', left:'R', right:'L', rot:'yaw',
+      rotText:'上から見て時計回りに90°' },
+  L:{ top:'U', bottom:'D', left:'B', right:'F', rot:'yaw',
+      rotText:'上から見て時計回りに90°' },
+  U:{ top:'B', bottom:'F', left:'L', right:'R', rot:'tipF',
+      rotText:'手前に倒す' },
+  D:{ top:'F', bottom:'B', left:'L', right:'R', rot:'tipB',
+      rotText:'向こう側に倒す' }
+};
+function camCenterColor(face){
+  var r = camResults[face];
+  return (r && r[4]) ? r[4] : null;
+}
+// 回し方を示す矢印（SVGパス）。yaw=上から見て時計回り、tipF=手前に倒す、tipB=向こうに倒す。
+function camRotArrow(rot){
+  var st = 'fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round';
+  if (rot === 'yaw')
+    return '<path d="M100 30 A13 13 0 1 1 87 17" style="' + st + '"/>' +
+           '<path d="M80 12 L88 16 L82 23" style="' + st + '"/>';
+  if (rot === 'tipF')
+    return '<path d="M94 14 Q108 30 94 44" style="' + st + '"/>' +
+           '<path d="M86 38 L94 46 L101 37" style="' + st + '"/>';
+  if (rot === 'tipB')
+    return '<path d="M94 44 Q108 28 94 14" style="' + st + '"/>' +
+           '<path d="M86 20 L94 12 L101 21" style="' + st + '"/>';
+  return '';
+}
+function renderCamOrient(){
+  var box = document.getElementById('camOrient');
+  var topHint = document.getElementById('camTopHint');
+  var guideTop = document.getElementById('camGuideTop');
+  if (camStep >= CAM_SEQUENCE.length){
+    box.innerHTML = '<svg viewBox="0 0 120 104" role="img" aria-label="完了">' +
+      '<text x="60" y="58" text-anchor="middle" font-size="34" fill="var(--ok)" font-weight="800">✓</text>' +
+      '<text x="60" y="82" text-anchor="middle" font-size="13" fill="var(--ink)" font-weight="700">6面 完了</text></svg>';
+    topHint.textContent = '';
+    topHint.style.display = 'none';
+    guideTop.textContent = '';
+    guideTop.style.display = 'none';
+    return;
+  }
+  topHint.style.display = '';
+  guideTop.style.display = '';
+  var face = CAM_SEQUENCE[camStep].face;
+  var o = CAM_ORIENT[face];
+  var centerCol = camCenterColor(face);
+  function dot(f, cx, cy){
+    var c = camCenterColor(f);
+    return c ? '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="' + COLOR_HEX[c] +
+               '" stroke="rgba(0,0,0,.45)" stroke-width="1"/>' : '';
+  }
+  function edgeText(f, x, y, anchor, strong){
+    return '<text x="' + x + '" y="' + y + '" text-anchor="' + anchor + '" font-size="' +
+      (strong ? '12.5' : '11') + '" font-weight="' + (strong ? '800' : '600') +
+      '" fill="' + (strong ? 'var(--accent)' : 'var(--sub)') + '">' + FACE_JP[f] + '</text>';
+  }
+  var svg = '<svg viewBox="0 0 120 104" role="img" aria-label="' + FACE_JP[face] + 'の向き図">';
+  // 上の隣（強調）＋色ドット
+  svg += edgeText(o.top, 60, 13, 'middle', true) + dot(o.top, 88, 9);
+  svg += '<path d="M60 16 L60 20 M56 18 L60 21 L64 18" style="fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round"/>';
+  // 下・左・右の隣
+  svg += edgeText(o.bottom, 60, 100, 'middle', false) + dot(o.bottom, 88, 96);
+  svg += '<text x="14" y="55" text-anchor="middle" font-size="11" font-weight="600" fill="var(--sub)" transform="rotate(-90 14 55)">' + FACE_JP[o.left] + '</text>' + dot(o.left, 14, 30);
+  svg += '<text x="106" y="55" text-anchor="middle" font-size="11" font-weight="600" fill="var(--sub)" transform="rotate(90 106 55)">' + FACE_JP[o.right] + '</text>' + dot(o.right, 106, 80);
+  // 撮る面（3×3）
+  svg += '<rect x="30" y="22" width="60" height="60" rx="5" fill="var(--card)" stroke="var(--accent)" stroke-width="3"/>';
+  svg += '<path d="M50 22 V82 M70 22 V82 M30 42 H90 M30 62 H90" style="stroke:var(--line);stroke-width:1.5"/>';
+  if (centerCol)
+    svg += '<rect x="51.5" y="43.5" width="17" height="17" rx="3" fill="' + COLOR_HEX[centerCol] + '" stroke="rgba(0,0,0,.35)"/>';
+  svg += '<text x="60" y="78" text-anchor="middle" font-size="12" font-weight="800" fill="var(--ink)" ' +
+         'style="paint-order:stroke" stroke="var(--card)" stroke-width="3">' + FACE_JP[face] + 'を撮る</text>';
+  svg += camRotArrow(o.rot);
+  svg += '</svg>';
+  box.innerHTML = svg;
+  // 文字でも「画面の上側」を明示（読み取れたセンター色があれば手がかりに）
+  var topCol = camCenterColor(o.top);
+  topHint.textContent = '⬆ 画面の上側 ＝ ' + FACE_JP[o.top] + '側' +
+    (topCol ? '（' + COLOR_NAME_JP[topCol] + 'センターの面）' : '') +
+    '　／　回し方：' + o.rotText;
+  guideTop.textContent = '⬆ 上は' + FACE_JP[o.top] + '側';
+}
 function updateCamUI(){
   var done = camStep >= CAM_SEQUENCE.length;
   document.getElementById('camProgress').textContent =
@@ -1343,6 +1455,7 @@ function updateCamUI(){
   document.getElementById('btnCamShutter').disabled = !camStream || done;
   document.getElementById('btnCamRetake').disabled = camStep <= 0;
   document.getElementById('btnCamClose').textContent = done ? '閉じる' : 'やめる';
+  renderCamOrient();
 }
 function showCamResult(face, colors){
   var grid = document.getElementById('camResultGrid');
