@@ -28,14 +28,18 @@ body{
   line-height:1.55;
   padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
 }
-main{max-width:600px; margin:0 auto; padding:12px 12px 20px;}
-h1{font-size:20px; margin:4px 2px 10px;}
+main{max-width:600px; margin:0 auto; padding:10px 10px 16px;}
+h1{font-size:18px; margin:2px 2px 8px;}
 h2{font-size:16px; margin:0 0 8px;}
-.card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:12px;}
-.hint{color:var(--sub); font-size:13px; margin:6px 2px 0;}
+.card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px; margin-bottom:10px;}
+.hint{color:var(--sub); font-size:12px; margin:6px 2px 0;}
 /* ---------- 3D scene ---------- */
+#cubeCard{
+  position:sticky; top:8px; z-index:20;
+  box-shadow:0 6px 18px rgba(0,0,0,.18);
+}
 #scene{
-  position:relative; height:min(80vw,330px); border-radius:12px;
+  position:relative; height:min(60vw,240px); border-radius:12px;
   background:radial-gradient(circle at 50% 38%, var(--card) 0%, var(--scene-bg) 78%);
   overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none;
   perspective:820px;
@@ -51,21 +55,22 @@ h2{font-size:16px; margin:0 0 8px;}
 /* ---------- palette ---------- */
 .palette{display:grid; grid-template-columns:repeat(6,1fr); gap:8px;}
 .pal-btn{
-  min-width:0; width:100%; height:48px; border-radius:12px; cursor:pointer;
+  min-width:0; width:100%; height:42px; border-radius:12px; cursor:pointer;
   border:2px solid rgba(0,0,0,.35); position:relative; padding:0;
 }
 .pal-btn.sel{outline:3px solid var(--accent); outline-offset:2px;}
 .pal-btn span{
   position:absolute; left:0; right:0; bottom:-19px; font-size:11px; color:var(--sub); text-align:center;
 }
-.palette-wrap{padding-bottom:20px;}
+.palette-wrap{padding-bottom:18px;}
 #colorName{font-weight:700;}
-#counts{font-size:13px; color:var(--sub); margin-top:8px;}
+.pal-meta{display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline; font-size:13px;}
+#counts{font-size:12px; color:var(--sub);}
 #counts b.bad{color:var(--danger);}
 /* ---------- buttons ---------- */
 button{font-family:inherit;}
 .btn{
-  min-height:44px; padding:8px 12px; border-radius:12px; border:1px solid var(--line);
+  min-height:42px; padding:7px 12px; border-radius:12px; border:1px solid var(--line);
   background:var(--btn); color:var(--btn-ink); font-size:15px; font-weight:600; cursor:pointer;
 }
 .btn:active{transform:translateY(1px);}
@@ -78,23 +83,23 @@ button{font-family:inherit;}
 .actions .btn.primary{flex:1.4;}
 /* ---------- status / solution ---------- */
 #status{
-  border-radius:12px; padding:10px 12px; font-size:14px; margin-bottom:12px;
+  border-radius:12px; padding:8px 10px; font-size:13px; margin-bottom:10px;
   background:var(--chip); display:none; white-space:pre-wrap;
 }
 #status.show{display:block;}
 #status.error{background:rgba(201,42,42,.12); color:var(--danger); font-weight:600;}
 #status.good{background:rgba(30,125,70,.13); color:var(--ok); font-weight:600;}
-#solPanel{display:none;}
+#solPanel{display:none; scroll-margin-top:calc(min(60vw,240px) + 84px);}
 #solPanel.show{display:block;}
 #solProgress{color:var(--sub); font-size:13px;}
-#solCurrent{font-size:26px; font-weight:800; margin:4px 0 0;}
-#solDesc{font-size:16px; margin:2px 0 10px;}
-.sol-controls{display:flex; gap:8px; margin-bottom:10px;}
+#solCurrent{font-size:24px; font-weight:800; margin:2px 0 0; line-height:1.3;}
+#solDesc{font-size:15px; margin:0 0 8px;}
+.sol-controls{display:flex; gap:8px; margin-bottom:8px;}
 .sol-controls .btn{flex:1;}
 #solMoves{display:flex; flex-wrap:wrap; gap:5px;}
 #solMoves .chip{
-  min-width:34px; text-align:center; padding:4px 6px; border-radius:8px;
-  background:var(--chip); font-weight:700; font-size:13px; cursor:pointer; border:1px solid transparent;
+  min-width:32px; text-align:center; padding:3px 5px; border-radius:8px;
+  background:var(--chip); font-weight:700; font-size:12.5px; cursor:pointer; border:1px solid transparent;
 }
 #solMoves .chip.cur{background:var(--accent); color:var(--accent-ink);}
 #solMoves .chip.done{opacity:.45;}
@@ -127,6 +132,15 @@ button{font-family:inherit;}
   display:flex; align-items:center; justify-content:center; font-size:18px; color:#333;
 }
 #faceGuide{font-size:13px; color:var(--sub); background:var(--chip); border-radius:10px; padding:8px 10px;}
+/* ---------- foldable sections ---------- */
+details.card > summary{
+  font-size:16px; font-weight:700; cursor:pointer; list-style:none;
+  display:flex; align-items:center; gap:8px; min-height:28px;
+}
+details.card > summary::-webkit-details-marker{display:none;}
+details.card > summary::before{content:'▸'; color:var(--sub); font-size:14px;}
+details.card[open] > summary::before{content:'▾';}
+details.card > summary + *{margin-top:10px;}
 /* ---------- howto ---------- */
 .howto ol, .howto ul{margin:6px 0 10px; padding-left:22px;}
 .howto li{margin-bottom:5px; font-size:14px;}
@@ -139,25 +153,19 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
 <main>
   <h1>ルービックキューブ ソルバー</h1>
 
-  <section class="card" aria-label="キューブ">
+  <section class="card" id="cubeCard" aria-label="キューブ">
     <div id="scene"><div id="cube"></div></div>
-    <p class="hint">ドラッグで視点を回転／ステッカーをタップすると選んだ色で塗れます。隠れた面は視点を回して塗ってください。</p>
+    <p class="hint">ドラッグで視点回転／ステッカーをタップで塗る</p>
   </section>
 
   <section class="card" aria-label="色パレット">
     <h2>色を選んで塗る</h2>
     <div class="palette-wrap"><div class="palette" id="palette"></div></div>
-    <div>選択中：<span id="colorName"></span></div>
-    <div id="counts"></div>
+    <div class="pal-meta"><span>選択中：<span id="colorName"></span></span><span id="counts"></span></div>
   </section>
 
-  <section class="card" aria-label="回転ボタン">
-    <h2>面を回す</h2>
-    <div class="move-grid" id="moveGrid"></div>
-    <p class="hint">記号は、その面を正面から見て時計回り。<code>'</code> は反時計回りです。</p>
-  </section>
 
-  <div class="actions" style="margin-bottom:12px;">
+  <div class="actions" style="margin-bottom:10px;">
     <button class="btn" id="btnReset" type="button">リセット</button>
     <button class="btn" id="btnScramble" type="button">スクランブル</button>
     <button class="btn primary" id="btnSolve" type="button">解きます</button>
@@ -178,8 +186,14 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
     <div id="solMoves"></div>
   </section>
 
-  <section class="card" aria-label="写真から入力">
-    <h2>写真から読み取る</h2>
+  <section class="card" aria-label="回転ボタン">
+    <h2>面を回す</h2>
+    <div class="move-grid" id="moveGrid"></div>
+    <p class="hint">記号は、その面を正面から見て時計回り。<code>'</code> は反時計回りです。</p>
+  </section>
+
+  <details class="card" id="photoCard" aria-label="写真から入力">
+    <summary>📷 写真から読み取る</summary>
     <p class="hint" style="margin:0 0 8px;">面を1つ選んで、その面を正面から撮った写真を使うと、9マスの色を読み取って反映します。</p>
     <div class="face-select" id="faceSelect"></div>
     <div id="faceGuide"></div>
@@ -199,10 +213,10 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
       <button class="btn primary" id="btnReadPhoto" type="button" disabled>この面を読み取る</button>
     </div>
     <p class="hint">黄色い枠をキューブの面に合わせてください（ドラッグで移動、右下の角で大きさ変更）。読み取り後は、3D表示をタップして色を直せます。</p>
-  </section>
+  </details>
 
-  <section class="card howto" aria-label="使い方">
-    <h2>使い方</h2>
+  <details class="card howto" aria-label="使い方">
+    <summary>使い方</summary>
     <ol>
       <li><b>実物の状態を入力する</b>：色パレットで色を選び、3Dキューブのステッカーをタップして塗ります。センター（真ん中）の色がその面の基準になります。配色が違うキューブでも、センターに合わせて塗ればOKです。</li>
       <li><b>写真でも入力できます</b>：面ごとに写真を1枚ずつ使います（下の「写真の撮り方」参照）。</li>
@@ -221,7 +235,7 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
     <h2>回転記号について</h2>
     <p class="notation">U＝上面、R＝右面、F＝前面、D＝下面、L＝左面、B＝背面。その面を正面から見て時計回りが無印、反時計回りが <code>'</code>、180°回転が <code>2</code> です。解法の再生では日本語の説明も一緒に表示されます。</p>
     <p>色は各色9個ずつ、センターは6色すべて異なる必要があります。ねじれたコーナーが1つだけある等、実物では起こらない状態は解けないため、理由を表示します。</p>
-  </section>
+  </details>
 </main>
 <script>
 (function(){
@@ -1055,10 +1069,10 @@ document.getElementById('btnSolve').addEventListener('click', function(){
     if (res.moves.length === 0){
       setStatus('すでに完成しています！', 'good');
     } else {
-      setStatus('解法が見つかりました（' + res.moves.length + '手）。実物のキューブを画面と同じ向きに持ち、「次へ」で1手ずつ進めてください。', 'good');
+      setStatus('解法が見つかりました（' + res.moves.length + '手）。実物を画面と同じ向きに持ち、「次へ」で1手ずつ進めてください。', 'good');
     }
     updateSolPanel();
-    solPanel.scrollIntoView({ behavior:'smooth', block:'nearest' });
+    solPanel.scrollIntoView({ behavior:'smooth', block:'start' });
   };
   if (!tablesReady){
     setStatus('ソルバーを準備中です…（初回のみ少し時間がかかります）', '');
