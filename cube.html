@@ -77,7 +77,7 @@ h2{font-size:16px; margin:0 0 8px;}
 #counts b.bad{color:var(--danger);}
 /* ---------- buttons ---------- */
 button{font-family:inherit; touch-action:manipulation;}
-.chip, summary, .file-label, .face-chip{touch-action:manipulation;}
+.chip, summary{touch-action:manipulation;}
 .btn{
   min-height:42px; padding:7px 12px; border-radius:12px; border:1px solid var(--line);
   background:var(--btn); color:var(--btn-ink); font-size:15px; font-weight:600; cursor:pointer;
@@ -112,35 +112,6 @@ button{font-family:inherit; touch-action:manipulation;}
 }
 #solMoves .chip.cur{background:var(--accent); color:var(--accent-ink);}
 #solMoves .chip.done{opacity:.45;}
-/* ---------- photo ---------- */
-.face-select{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;}
-.face-chip{
-  flex:1 1 15%; min-width:50px; min-height:44px; border-radius:10px; border:1px solid var(--line);
-  background:var(--btn); color:var(--btn-ink); font-weight:700; font-size:14px; cursor:pointer;
-  display:flex; align-items:center; justify-content:center; gap:5px; padding:4px;
-}
-.face-chip.sel{outline:3px solid var(--accent); outline-offset:1px;}
-.face-chip .dot{width:16px; height:16px; border-radius:4px; border:1px solid rgba(0,0,0,.4); display:inline-block;}
-.file-label{
-  display:flex; align-items:center; justify-content:center; min-height:48px; border-radius:12px;
-  background:var(--accent); color:var(--accent-ink); font-weight:700; font-size:16px; cursor:pointer; margin:8px 0;
-}
-#photoStage{position:relative; margin-top:10px; display:none; border-radius:10px; overflow:hidden; background:#000;}
-#photoStage.show{display:block;}
-#photoImg{display:block; width:100%; height:auto; pointer-events:none;}
-#gridOverlay{
-  position:absolute; border:3px solid #ffd60a; box-shadow:0 0 0 4000px rgba(0,0,0,.28);
-  touch-action:none; cursor:move; z-index:2;
-}
-#gridOverlay .gl{position:absolute; background:#ffd60a; opacity:.85;}
-#gridOverlay .gl.v{top:0; bottom:0; width:2px;}
-#gridOverlay .gl.h{left:0; right:0; height:2px;}
-#gridHandle{
-  position:absolute; right:-4px; bottom:-4px; width:38px; height:38px; z-index:3;
-  background:#ffd60a; border-radius:10px 0 0 0; cursor:nwse-resize; touch-action:none;
-  display:flex; align-items:center; justify-content:center; font-size:18px; color:#333;
-}
-#faceGuide{font-size:13px; color:var(--sub); background:var(--chip); border-radius:10px; padding:8px 10px;}
 /* ---------- camera continuous capture ---------- */
 #camPanel{display:none; margin-bottom:12px;}
 #camPanel.show{display:block;}
@@ -156,14 +127,6 @@ button{font-family:inherit; touch-action:manipulation;}
   font-size:15px; font-weight:700; background:var(--chip); border-radius:10px;
   padding:8px 10px;
 }
-/* 向きガイド図：撮る面と上下左右の隣の面、回し方を図で示す */
-#camOrientRow{display:flex; gap:10px; align-items:stretch; margin-bottom:8px;}
-#camOrient{
-  flex:none; width:118px; background:var(--chip); border-radius:10px;
-  display:flex; align-items:center; justify-content:center; padding:4px 2px;
-}
-#camOrient svg{display:block; width:112px; height:auto;}
-#camOrientText{flex:1; min-width:0; display:flex; flex-direction:column; gap:6px;}
 #camTopHint{
   font-size:13.5px; font-weight:700; color:var(--accent);
   background:var(--chip); border-radius:10px; padding:6px 10px;
@@ -217,8 +180,6 @@ body.cam-mode #cubeCard{position:static; margin:0; padding:6px; box-shadow:none;
 body.cam-mode #scene{height:146px;}
 body.cam-mode #cubeCard .hint{display:none;}
 #camGuideCol{flex:1; min-width:0; display:flex; flex-direction:column; gap:5px;}
-body.cam-mode #camOrient{display:none;} /* 向きはキューブ上の矢印で示す */
-body.cam-mode #camOrientRow{display:none;}
 #camNeighborHint{font-size:12px; color:var(--sub); background:var(--chip); border-radius:10px; padding:5px 9px;}
 body.cam-mode #camGuideText{font-size:13.5px; padding:7px 9px;}
 body.cam-mode #camProgress{font-size:14px; line-height:1.3;}
@@ -236,16 +197,12 @@ body.cam-mode #camResultGrid{grid-template-columns:repeat(3,13px); grid-template
 body.cam-mode #btnCamShutter{margin-top:auto; min-height:58px;}
 body.cam-mode .cam-sub{margin-top:0;}
 body.cam-mode #camPanel > .hint{display:none;}
-/* キューブ表示に重ねる「次に撮る方向」の矢印 */
+/* キューブ表示に重ねる「次に撮る面」ラベル（回し方はキューブ自体の回転アニメーションで示す） */
 #camArrow{position:absolute; inset:0; z-index:5; pointer-events:none; display:none;}
 body.cam-mode #camArrow{display:block;}
 #camArrow svg{width:100%; height:100%; display:block; filter:drop-shadow(0 1px 2px rgba(0,0,0,.45));}
-#camArrow .arr{fill:none; stroke:var(--accent); stroke-width:6; stroke-linecap:round; stroke-linejoin:round;}
-#camArrow .arr-halo{fill:none; stroke:#fff; stroke-width:10; stroke-linecap:round; stroke-linejoin:round; opacity:.85;}
 #camArrow .arr-label{font-size:15px; font-weight:800; fill:var(--accent); paint-order:stroke; stroke:#fff; stroke-width:4;}
 #camArrow .face-label{font-size:14px; font-weight:800; fill:#fff;}
-@keyframes camArrowPulse{0%,100%{opacity:1;}50%{opacity:.55;}}
-#camArrow .pulse{animation:camArrowPulse 1.3s ease-in-out infinite;}
 /* ---------- foldable sections ---------- */
 details.card > summary{
   font-size:16px; font-weight:700; cursor:pointer; list-style:none;
@@ -309,7 +266,7 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
 
   <details class="card" id="photoCard" aria-label="写真から入力">
     <summary>📷 写真から読み取る</summary>
-    <p class="hint" style="margin:0 0 8px;">カメラで6面を連続撮影する方法（おすすめ）と、面ごとに写真を選ぶ方法があります。</p>
+    <p class="hint" style="margin:0 0 8px;">カメラで6面を連続撮影して読み取ります。撮影のたびにキューブ表示が回転して、次の面への回し方を示します。</p>
     <button class="btn primary" id="btnCamStart" type="button" style="width:100%; min-height:52px;">📷 カメラで6面を連続撮影</button>
     <p class="hint">カメラの許可を求められたら「許可」を押してください。映像はこの端末の中だけで処理され、どこにも送信されません。</p>
     <div id="camPanel">
@@ -322,9 +279,6 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
           <div id="camTopHint"></div>
           <div id="camNeighborHint"></div>
         </div>
-      </div>
-      <div id="camOrientRow">
-        <div id="camOrient" aria-label="向きガイド図"></div>
       </div>
       <div id="camError" role="alert"></div>
       <div id="camStage">
@@ -344,43 +298,22 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
         <button class="btn" id="btnCamRetake" type="button">↩ 1つ前の面を撮り直す</button>
         <button class="btn" id="btnCamClose" type="button">やめる</button>
       </div>
-      <p class="hint">黄色い枠にキューブの面をぴったり合わせて撮影してください。撮ると自動で次の面に進みます。</p>
+      <p class="hint">黄色い枠にキューブの面をぴったり合わせて撮影してください。撮るとキューブ表示が回転して、実物をどう回せばよいかを示します。</p>
     </div>
-    <h2 style="margin-top:14px;">面ごとに写真を選ぶ</h2>
-    <div class="face-select" id="faceSelect"></div>
-    <div id="faceGuide"></div>
-    <label class="file-label" for="photoInput">📷 写真を撮る／選ぶ</label>
-    <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none;">
-    <div id="photoStage">
-      <img id="photoImg" alt="読み取り用の写真">
-      <div id="gridOverlay">
-        <div class="gl v" style="left:33.333%;"></div>
-        <div class="gl v" style="left:66.666%;"></div>
-        <div class="gl h" style="top:33.333%;"></div>
-        <div class="gl h" style="top:66.666%;"></div>
-        <div id="gridHandle">⤡</div>
-      </div>
-    </div>
-    <div class="actions" style="margin-top:10px;">
-      <button class="btn primary" id="btnReadPhoto" type="button" disabled>この面を読み取る</button>
-    </div>
-    <p class="hint">黄色い枠をキューブの面に合わせてください（ドラッグで移動、右下の角で大きさ変更）。読み取り後は、3D表示をタップして色を直せます。</p>
   </details>
 
   <details class="card howto" aria-label="使い方">
     <summary>使い方</summary>
     <ol>
       <li><b>実物の状態を入力する</b>：色パレットで色を選び、3Dキューブのステッカーをタップして塗ります。センター（真ん中）の色がその面の基準になります。配色が違うキューブでも、センターに合わせて塗ればOKです。</li>
-      <li><b>写真でも入力できます</b>：カメラで6面を連続撮影するか、面ごとに写真を1枚ずつ使います（下の「写真の撮り方」参照）。</li>
+      <li><b>写真でも入力できます</b>：カメラで6面を連続撮影します（下の「写真の撮り方」参照）。</li>
       <li><b>「解きます」を押す</b>：解法が表示されます。「次へ／戻る」で1手ずつ、「自動再生」で連続して確認できます。実物のキューブを同じ向きに持ち、手順どおりに回してください。</li>
       <li><b>遊びたいとき</b>：「スクランブル」でランダムに崩してから解かせたり、回転ボタンで自由に回したりできます。「リセット」で完成状態に戻ります。</li>
     </ol>
     <h2>写真の撮り方</h2>
     <ul>
-      <li><b>連続撮影（おすすめ）</b>：「カメラで6面を連続撮影」を押すと、黄色い3×3の枠が最初から表示されます。上のキューブ表示に「次に撮る面」と回し方の矢印が出るので、そのとおりにキューブを回しながら、枠に面を合わせて撮影していくだけで6面分が終わります。撮った面はその都度キューブ表示に反映されます（まだ撮っていない面は薄く表示されます）。枠の上には「⬆ 上は○○側」と表示されます。カメラの許可を求められたら「許可」を押してください（映像は端末内だけで処理されます）。</li>
+      <li><b>連続撮影</b>：「カメラで6面を連続撮影」を押すと、黄色い3×3の枠が最初から表示されます。撮影するたびに上のキューブ表示自体が回転して、実物をどう回せば次の面が正面に来るかを示すので、その動きのとおりにキューブを回しながら枠に面を合わせて撮影していくだけで6面分が終わります。回転アニメーション中にシャッターボタンを押すとアニメーションを飛ばせます。撮った面はその都度キューブ表示に反映されます（まだ撮っていない面は薄く表示されます）。枠の上には「⬆ 上は○○側」と表示されます。カメラの許可を求められたら「許可」を押してください（映像は端末内だけで処理されます）。</li>
       <li>枠の大きさはスライダーで変えられます。撮り直したいときは「1つ前の面を撮り直す」を押してください。</li>
-      <li><b>面ごとに選ぶ方法</b>：面を選ぶ →「写真を撮る／選ぶ」→ その面が正面いっぱいに写るように撮ります。</li>
-      <li>黄色い3×3の枠をキューブの面にぴったり合わせ、「この面を読み取る」を押します。</li>
       <li><b>側面（前・右・後・左）</b>：キューブの上面が写真の上になる向きで撮ってください。</li>
       <li><b>上面</b>：背面（後ろの面）側が写真の上になる向きで撮ってください。</li>
       <li><b>下面</b>：前面（前の面）側が写真の上になる向きで撮ってください。</li>
@@ -899,6 +832,20 @@ var CAM_SEQUENCE = [
 ];
 // 正方形プレビュー（object-fit:cover）に表示されるのは映像中央の正方形部分。
 // ガイド枠がプレビュー一辺の fraction 倍なら、映像座標では中央の正方形が読み取り範囲。
+// 撮影ステップごとのキューブ表示の向き（CSS座標：x=右, y=下, z=手前）。
+// orient は rotateX(x) rotateY(y) で表し、撮る面が手前・上辺の隣が上になる。
+// phases は前の面から次の面へ、実物を回す動きそのもの（軸と角度の変化）。
+// 正面→右面→背面→左面は上から見て時計回りのヨー回転（CSS rotateY の負方向）、
+// 左面→上面は「正面に戻して手前に倒す」、上面→下面は「起こして向こうに倒す」（x軸を一続きに180°）。
+var CAM_ROT_STEPS = [
+  { face:'F', orient:{x:0,   y:0},    phases:[] },
+  { face:'R', orient:{x:0,   y:-90},  phases:[{axis:'y', from:0,    to:-90}] },
+  { face:'B', orient:{x:0,   y:-180}, phases:[{axis:'y', from:-90,  to:-180}] },
+  { face:'L', orient:{x:0,   y:-270}, phases:[{axis:'y', from:-180, to:-270}] },
+  { face:'U', orient:{x:-90, y:-360}, phases:[{axis:'y', from:-270, to:-360},
+                                               {axis:'x', from:0,    to:-90}] },
+  { face:'D', orient:{x:90,  y:-360}, phases:[{axis:'x', from:-90,  to:90}] }
+];
 function cameraGuideRect(videoW, videoH, fraction){
   var crop = Math.min(videoW, videoH);
   var size = crop * fraction;
@@ -915,6 +862,7 @@ rootObj.CubeApp = {
   sampleGridColors: sampleGridColors,
   cameraGuideRect: cameraGuideRect,
   CAM_SEQUENCE: CAM_SEQUENCE,
+  CAM_ROT_STEPS: CAM_ROT_STEPS,
   _buildTables: buildTables,
   _tablesReady: function(){ return tablesReady; }
 };
@@ -932,7 +880,9 @@ var state = solvedFacelets();
 var selectedColor = 'R';
 var animating = false;
 var viewScale = 1;        // 連続撮影中はキューブ表示を小さくする
-var camActive = false;    // 連続撮影モード中か（撮影ごとの反映・矢印表示に使う）
+var camActive = false;    // 連続撮影モード中か（撮影ごとの反映・回転アニメーションに使う）
+var camOrient = {x:0, y:0}; // 連続撮影中のキューブ表示の向き（実物の持ち方に対応）
+var camAnim = null;       // 回転アニメーション中なら {raf, phases, target}
 
 // ---------- 3D 描画 ----------
 var scene = document.getElementById('scene');
@@ -968,8 +918,12 @@ var cubieEls = [];
 })();
 var rotX = -24, rotY = -32;
 function applyView(){
-  cubeEl.style.transform = 'rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg)' +
-    (viewScale !== 1 ? ' scale3d(' + viewScale + ',' + viewScale + ',' + viewScale + ')' : '');
+  var t = 'rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg)';
+  if (camActive)
+    t += ' rotateX(' + camOrient.x + 'deg) rotateY(' + camOrient.y + 'deg)';
+  if (viewScale !== 1)
+    t += ' scale3d(' + viewScale + ',' + viewScale + ',' + viewScale + ')';
+  cubeEl.style.transform = t;
 }
 var DIR_FACE = {'0,1,0':'U','0,-1,0':'D','1,0,0':'R','-1,0,0':'L','0,0,1':'F','0,0,-1':'B'};
 function render(){
@@ -1006,7 +960,6 @@ function render(){
     });
   });
   updateCounts();
-  refreshFaceChips();
 }
 function updateCounts(){
   var counts = {};
@@ -1288,123 +1241,6 @@ document.getElementById('btnSolve').addEventListener('click', function(){
   } else doSolve();
 });
 
-// ---------- 写真読み取り ----------
-var photoFace = 'F';
-var faceSelectEl = document.getElementById('faceSelect');
-var GUIDE = {
-  F:'前面を読み取ります。キューブの上面が写真の上になる向きで撮ってください。',
-  R:'右面を読み取ります。キューブの上面が写真の上になる向きで撮ってください。',
-  B:'背面を読み取ります。キューブの上面が写真の上になる向きで撮ってください。',
-  L:'左面を読み取ります。キューブの上面が写真の上になる向きで撮ってください。',
-  U:'上面を読み取ります。背面（後ろの面）側が写真の上になる向きで撮ってください。',
-  D:'下面を読み取ります。前面（前の面）側が写真の上になる向きで撮ってください。'
-};
-FACES.forEach(function(f){
-  var b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'face-chip' + (f === photoFace ? ' sel' : '');
-  b.dataset.face = f;
-  b.innerHTML = '<span class="dot"></span>' + FACE_JP[f];
-  b.addEventListener('click', function(){
-    photoFace = f;
-    faceSelectEl.querySelectorAll('.face-chip').forEach(function(x){ x.classList.toggle('sel', x.dataset.face === f); });
-    document.getElementById('faceGuide').textContent = GUIDE[f];
-  });
-  faceSelectEl.appendChild(b);
-});
-document.getElementById('faceGuide').textContent = GUIDE[photoFace];
-function refreshFaceChips(){
-  faceSelectEl.querySelectorAll('.face-chip').forEach(function(chip){
-    var f = chip.dataset.face;
-    chip.querySelector('.dot').style.background = COLOR_HEX[state[FACE_IDX[f]*9 + 4]];
-  });
-}
-var photoImg = document.getElementById('photoImg');
-var photoStage = document.getElementById('photoStage');
-var overlay = document.getElementById('gridOverlay');
-var gridPos = { x:0, y:0, size:100 };
-function layoutOverlay(){
-  overlay.style.left = gridPos.x + 'px';
-  overlay.style.top = gridPos.y + 'px';
-  overlay.style.width = gridPos.size + 'px';
-  overlay.style.height = gridPos.size + 'px';
-}
-document.getElementById('photoInput').addEventListener('change', function(){
-  var file = this.files && this.files[0];
-  if (!file) return;
-  var url = URL.createObjectURL(file);
-  photoImg.onload = function(){
-    photoStage.classList.add('show');
-    var w = photoStage.clientWidth, h = photoImg.clientHeight;
-    var size = Math.min(w, h) * 0.78;
-    gridPos = { x:(w - size)/2, y:(h - size)/2, size:size };
-    layoutOverlay();
-    document.getElementById('btnReadPhoto').disabled = false;
-  };
-  photoImg.src = url;
-});
-// 枠のドラッグ移動／リサイズ
-var gridDrag = null;
-overlay.addEventListener('pointerdown', function(e){
-  var isHandle = e.target.id === 'gridHandle';
-  gridDrag = { mode: isHandle ? 'resize' : 'move', x:e.clientX, y:e.clientY,
-               start:{ x:gridPos.x, y:gridPos.y, size:gridPos.size } };
-  overlay.setPointerCapture(e.pointerId);
-  e.preventDefault();
-});
-overlay.addEventListener('pointermove', function(e){
-  if (!gridDrag) return;
-  var dx = e.clientX - gridDrag.x, dy = e.clientY - gridDrag.y;
-  var w = photoStage.clientWidth, h = photoImg.clientHeight;
-  if (gridDrag.mode === 'move'){
-    gridPos.x = Math.max(0, Math.min(w - gridPos.size, gridDrag.start.x + dx));
-    gridPos.y = Math.max(0, Math.min(h - gridPos.size, gridDrag.start.y + dy));
-  } else {
-    var ns = Math.max(80, gridDrag.start.size + Math.max(dx, dy));
-    ns = Math.min(ns, w - gridPos.x, h - gridPos.y);
-    gridPos.size = ns;
-  }
-  layoutOverlay();
-});
-overlay.addEventListener('pointerup', function(){ gridDrag = null; });
-overlay.addEventListener('pointercancel', function(){ gridDrag = null; });
-document.getElementById('btnReadPhoto').addEventListener('click', function(){
-  if (!photoImg.src) return;
-  var MAXD = 1600;
-  var scale = Math.min(1, MAXD / Math.max(photoImg.naturalWidth, photoImg.naturalHeight));
-  var cw = Math.round(photoImg.naturalWidth * scale), ch = Math.round(photoImg.naturalHeight * scale);
-  var canvas = document.createElement('canvas');
-  canvas.width = cw; canvas.height = ch;
-  var ctx = canvas.getContext('2d');
-  ctx.drawImage(photoImg, 0, 0, cw, ch);
-  var dispW = photoStage.clientWidth;
-  var k = cw / dispW; // 表示px → 画像px
-  var rect = { x: Math.round(gridPos.x * k), y: Math.round(gridPos.y * k),
-               w: Math.round(gridPos.size * k), h: Math.round(gridPos.size * k) };
-  rect.x = Math.max(0, Math.min(cw - 4, rect.x));
-  rect.y = Math.max(0, Math.min(ch - 4, rect.y));
-  rect.w = Math.min(rect.w, cw - rect.x);
-  rect.h = Math.min(rect.h, ch - rect.y);
-  var imgData;
-  try {
-    imgData = ctx.getImageData(0, 0, cw, ch);
-  } catch (err){
-    setStatus('写真を読み込めませんでした。別の写真で試してください。', 'error');
-    return;
-  }
-  var rgbs = sampleGridColors({ data: imgData.data, width: cw, height: ch }, rect);
-  var base = FACE_IDX[photoFace] * 9;
-  var names = [];
-  rgbs.forEach(function(rgb, i){
-    var col = classifyColor(rgb[0], rgb[1], rgb[2]);
-    state[base + i] = col;
-    names.push(COLOR_NAME_JP[col]);
-  });
-  clearSolution();
-  render();
-  setStatus(FACE_JP[photoFace] + 'を読み取りました：' + names.join(' ') + '\n間違いがあれば、3D表示のステッカーをタップして直してください。', 'good');
-});
-
 // ---------- カメラ連続撮影 ----------
 var camPanel = document.getElementById('camPanel');
 var camVideo = document.getElementById('camVideo');
@@ -1419,55 +1255,28 @@ function layoutCamGuide(){
   camGuideEl.style.width = pct;
   camGuideEl.style.height = pct;
 }
-// 向きガイド図のデータ：撮る面の上下左右に来る隣の面と、前の面からの回し方。
+// 撮る面の上下左右に来る隣の面と、前の面からの回し方（文字ヒント用）。
 // 面レイアウト規約（側面は上面が上、上面は背面側が上、下面は前面側が上）から決まる。
 var CAM_ORIENT = {
-  F:{ top:'U', bottom:'D', left:'L', right:'R', rot:'none',
-      rotText:'そのまま正面を向けて' },
-  R:{ top:'U', bottom:'D', left:'F', right:'B', rot:'yaw',
-      rotText:'上から見て時計回りに90°' },
-  B:{ top:'U', bottom:'D', left:'R', right:'L', rot:'yaw',
-      rotText:'上から見て時計回りに90°' },
-  L:{ top:'U', bottom:'D', left:'B', right:'F', rot:'yaw',
-      rotText:'上から見て時計回りに90°' },
-  U:{ top:'B', bottom:'F', left:'L', right:'R', rot:'tipF',
-      rotText:'手前に倒す' },
-  D:{ top:'F', bottom:'B', left:'L', right:'R', rot:'tipB',
-      rotText:'向こう側に倒す' }
+  F:{ top:'U', bottom:'D', left:'L', right:'R', rotText:'上面が上' },
+  R:{ top:'U', bottom:'D', left:'F', right:'B', rotText:'上から見て時計回りに90°' },
+  B:{ top:'U', bottom:'D', left:'R', right:'L', rotText:'上から見て時計回りに90°' },
+  L:{ top:'U', bottom:'D', left:'B', right:'F', rotText:'上から見て時計回りに90°' },
+  U:{ top:'B', bottom:'F', left:'L', right:'R', rotText:'正面に戻して手前に倒す' },
+  D:{ top:'F', bottom:'B', left:'L', right:'R', rotText:'起こして向こう側に倒す' }
 };
 function camCenterColor(face){
   var r = camResults[face];
   return (r && r[4]) ? r[4] : null;
 }
-// 回し方を示す矢印（SVGパス）。yaw=上から見て時計回り、tipF=手前に倒す、tipB=向こうに倒す。
-function camRotArrow(rot){
-  var st = 'fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round';
-  if (rot === 'yaw')
-    return '<path d="M100 30 A13 13 0 1 1 87 17" style="' + st + '"/>' +
-           '<path d="M80 12 L88 16 L82 23" style="' + st + '"/>';
-  if (rot === 'tipF')
-    return '<path d="M94 14 Q108 30 94 44" style="' + st + '"/>' +
-           '<path d="M86 38 L94 46 L101 37" style="' + st + '"/>';
-  if (rot === 'tipB')
-    return '<path d="M94 44 Q108 28 94 14" style="' + st + '"/>' +
-           '<path d="M86 20 L94 12 L101 21" style="' + st + '"/>';
-  return '';
-}
-function renderCamOrient(){
-  var box = document.getElementById('camOrient');
+function renderCamHints(){
   var topHint = document.getElementById('camTopHint');
   var guideTop = document.getElementById('camGuideTop');
   var neighborHint = document.getElementById('camNeighborHint');
   if (camStep >= CAM_SEQUENCE.length){
-    box.innerHTML = '<svg viewBox="0 0 120 104" role="img" aria-label="完了">' +
-      '<text x="60" y="58" text-anchor="middle" font-size="34" fill="var(--ok)" font-weight="800">✓</text>' +
-      '<text x="60" y="82" text-anchor="middle" font-size="13" fill="var(--ink)" font-weight="700">6面 完了</text></svg>';
-    topHint.textContent = '';
-    topHint.style.display = 'none';
-    guideTop.textContent = '';
-    guideTop.style.display = 'none';
-    neighborHint.textContent = '';
-    neighborHint.style.display = 'none';
+    topHint.textContent = ''; topHint.style.display = 'none';
+    guideTop.textContent = ''; guideTop.style.display = 'none';
+    neighborHint.textContent = ''; neighborHint.style.display = 'none';
     return;
   }
   topHint.style.display = '';
@@ -1475,36 +1284,6 @@ function renderCamOrient(){
   neighborHint.style.display = '';
   var face = CAM_SEQUENCE[camStep].face;
   var o = CAM_ORIENT[face];
-  var centerCol = camCenterColor(face);
-  function dot(f, cx, cy){
-    var c = camCenterColor(f);
-    return c ? '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="' + COLOR_HEX[c] +
-               '" stroke="rgba(0,0,0,.45)" stroke-width="1"/>' : '';
-  }
-  function edgeText(f, x, y, anchor, strong){
-    return '<text x="' + x + '" y="' + y + '" text-anchor="' + anchor + '" font-size="' +
-      (strong ? '12.5' : '11') + '" font-weight="' + (strong ? '800' : '600') +
-      '" fill="' + (strong ? 'var(--accent)' : 'var(--sub)') + '">' + FACE_JP[f] + '</text>';
-  }
-  var svg = '<svg viewBox="0 0 120 104" role="img" aria-label="' + FACE_JP[face] + 'の向き図">';
-  // 上の隣（強調）＋色ドット
-  svg += edgeText(o.top, 60, 13, 'middle', true) + dot(o.top, 88, 9);
-  svg += '<path d="M60 16 L60 20 M56 18 L60 21 L64 18" style="fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round"/>';
-  // 下・左・右の隣
-  svg += edgeText(o.bottom, 60, 100, 'middle', false) + dot(o.bottom, 88, 96);
-  svg += '<text x="14" y="55" text-anchor="middle" font-size="11" font-weight="600" fill="var(--sub)" transform="rotate(-90 14 55)">' + FACE_JP[o.left] + '</text>' + dot(o.left, 14, 30);
-  svg += '<text x="106" y="55" text-anchor="middle" font-size="11" font-weight="600" fill="var(--sub)" transform="rotate(90 106 55)">' + FACE_JP[o.right] + '</text>' + dot(o.right, 106, 80);
-  // 撮る面（3×3）
-  svg += '<rect x="30" y="22" width="60" height="60" rx="5" fill="var(--card)" stroke="var(--accent)" stroke-width="3"/>';
-  svg += '<path d="M50 22 V82 M70 22 V82 M30 42 H90 M30 62 H90" style="stroke:var(--line);stroke-width:1.5"/>';
-  if (centerCol)
-    svg += '<rect x="51.5" y="43.5" width="17" height="17" rx="3" fill="' + COLOR_HEX[centerCol] + '" stroke="rgba(0,0,0,.35)"/>';
-  svg += '<text x="60" y="78" text-anchor="middle" font-size="12" font-weight="800" fill="var(--ink)" ' +
-         'style="paint-order:stroke" stroke="var(--card)" stroke-width="3">' + FACE_JP[face] + 'を撮る</text>';
-  svg += camRotArrow(o.rot);
-  svg += '</svg>';
-  box.innerHTML = svg;
-  // 文字でも「画面の上側」を明示（読み取れたセンター色があれば手がかりに）
   var topCol = camCenterColor(o.top);
   topHint.textContent = '⬆ 画面の上側 ＝ ' + FACE_JP[o.top] + '側' +
     (topCol ? '（' + COLOR_NAME_JP[topCol] + 'センターの面）' : '') +
@@ -1512,14 +1291,9 @@ function renderCamOrient(){
   guideTop.textContent = '⬆ 上は' + FACE_JP[o.top] + '側';
   neighborHint.textContent = '左＝' + FACE_JP[o.left] + '側　右＝' + FACE_JP[o.right] +
     '側　下＝' + FACE_JP[o.bottom] + '側';
-  renderCamArrow(face, o.rot);
 }
-// キューブ表示の上に「次に撮る面」と回す方向の矢印を重ねる
-var CAM_VIEW = { // 撮る面が手前に見える視点
-  F:{ x:-22, y:-28 }, R:{ x:-22, y:-118 }, B:{ x:-22, y:152 },
-  L:{ x:-22, y:62 },  U:{ x:-56, y:-28 },  D:{ x:56, y:-28 }
-};
-function renderCamArrow(face, rot){
+// キューブ表示に重ねる「次に撮る面」ラベル（回し方自体はキューブの回転アニメーションで示す）
+function renderCamLabel(face){
   var el = document.getElementById('camArrow');
   if (!el) return;
   if (!face){
@@ -1527,38 +1301,92 @@ function renderCamArrow(face, rot){
       'font-size="34" font-weight="800" fill="var(--ok)" style="paint-order:stroke" stroke="#fff" stroke-width="5">✓ 完了</text></svg>';
     return;
   }
-  var arrow = '', label = '';
-  if (rot === 'yaw'){
-    // 上から見て時計回り：手前の面が左へ流れていく弧
-    arrow = '<path class="arr-halo" d="M158 52 Q100 2 42 52"/>' +
-            '<path class="arr" d="M158 52 Q100 2 42 52"/>' +
-            '<path class="arr-halo" d="M58 34 L40 54 L64 58"/>' +
-            '<path class="arr" d="M58 34 L40 54 L64 58"/>';
-    label = '時計回りに90°';
-  } else if (rot === 'tipF'){
-    arrow = '<path class="arr-halo" d="M162 34 Q190 80 152 128"/>' +
-            '<path class="arr" d="M162 34 Q190 80 152 128"/>' +
-            '<path class="arr-halo" d="M132 112 L150 130 L168 108"/>' +
-            '<path class="arr" d="M132 112 L150 130 L168 108"/>';
-    label = '手前に倒す';
-  } else if (rot === 'tipB'){
-    arrow = '<path class="arr-halo" d="M152 128 Q190 80 162 34"/>' +
-            '<path class="arr" d="M152 128 Q190 80 162 34"/>' +
-            '<path class="arr-halo" d="M142 52 L162 32 L176 56"/>' +
-            '<path class="arr" d="M142 52 L162 32 L176 56"/>';
-    label = '向こうに倒す';
-  } else {
-    arrow = '<path class="arr-halo" d="M100 44 L100 18"/>' +
-            '<path class="arr" d="M100 44 L100 18"/>' +
-            '<path class="arr-halo" d="M86 30 L100 14 L114 30"/>' +
-            '<path class="arr" d="M86 30 L100 14 L114 30"/>';
-    label = '上面が上';
-  }
-  el.innerHTML = '<svg viewBox="0 0 200 160" role="img" aria-label="次に撮る面と回す方向">' +
-    '<g class="pulse">' + arrow + '</g>' +
+  el.innerHTML = '<svg viewBox="0 0 200 160" role="img" aria-label="次に撮る面">' +
     '<rect x="6" y="6" width="86" height="26" rx="13" fill="var(--accent)"/>' +
     '<text class="face-label" x="49" y="24" text-anchor="middle">次：' + FACE_JP[face] + '</text>' +
-    '<text class="arr-label" x="100" y="154" text-anchor="middle">' + label + '</text></svg>';
+    '<text class="arr-label" x="100" y="154" text-anchor="middle">' + CAM_ORIENT[face].rotText + '</text></svg>';
+}
+// ---------- キューブ表示の回転アニメーション ----------
+// 撮影後にキューブ表示自体を、実物を回す動きそのままで回して次の面を正面に持ってくる。
+function camPhasesFor(fromStep, toStep){
+  if (toStep === fromStep + 1 && toStep < CAM_ROT_STEPS.length)
+    return CAM_ROT_STEPS[toStep].phases.map(function(ph){
+      return { axis:ph.axis, from:ph.from, to:ph.to };
+    });
+  if (toStep === fromStep - 1 && fromStep < CAM_ROT_STEPS.length)
+    return CAM_ROT_STEPS[fromStep].phases.slice().reverse().map(function(ph){
+      return { axis:ph.axis, from:ph.to, to:ph.from };
+    });
+  var target = CAM_ROT_STEPS[Math.max(0, Math.min(toStep, CAM_ROT_STEPS.length - 1))].orient;
+  var phases = [];
+  if (camOrient.y !== target.y) phases.push({ axis:'y', from:camOrient.y, to:target.y });
+  if (camOrient.x !== target.x) phases.push({ axis:'x', from:camOrient.x, to:target.x });
+  return phases;
+}
+function finishCamAnim(){
+  if (!camAnim) return;
+  if (camAnim.raf && typeof cancelAnimationFrame !== 'undefined')
+    cancelAnimationFrame(camAnim.raf);
+  camOrient = { x:camAnim.target.x, y:camAnim.target.y };
+  camAnim = null;
+  applyView();
+  updateCamUI();
+}
+function cancelCamAnim(){
+  if (!camAnim) return;
+  if (camAnim.raf && typeof cancelAnimationFrame !== 'undefined')
+    cancelAnimationFrame(camAnim.raf);
+  camAnim = null;
+}
+function animateCamToStep(toStep, fromStep){
+  finishCamAnim();
+  var target = CAM_ROT_STEPS[Math.max(0, Math.min(toStep, CAM_ROT_STEPS.length - 1))].orient;
+  var phases = camPhasesFor(fromStep, toStep);
+  if (!phases.length){
+    camOrient = { x:target.x, y:target.y };
+    applyView();
+    return;
+  }
+  var totalAngle = phases.reduce(function(a, ph){ return a + Math.abs(ph.to - ph.from); }, 0);
+  var dur = Math.round(650 + (totalAngle / 90) * 225); // 90°で約0.9秒、180°で約1.1秒
+  var startOrient = { x:camOrient.x, y:camOrient.y };
+  var segments = [], acc = 0;
+  phases.forEach(function(ph){
+    var segDur = dur * Math.abs(ph.to - ph.from) / totalAngle;
+    segments.push({ axis:ph.axis, from:ph.from, to:ph.to, start:acc, end:acc + segDur });
+    acc += segDur;
+  });
+  var anim = { raf:null, target:{ x:target.x, y:target.y } };
+  camAnim = anim;
+  document.getElementById('btnCamShutter').textContent = '⏩ 回転アニメーションを飛ばす';
+  document.getElementById('camGuideText').textContent =
+    'キューブ表示のように回して、' + FACE_JP[CAM_SEQUENCE[toStep].face] + 'を正面へ。';
+  var t0 = null;
+  function frame(now){
+    if (camAnim !== anim) return;
+    if (t0 === null) t0 = now;
+    var t = now - t0;
+    var o = { x:startOrient.x, y:startOrient.y };
+    segments.forEach(function(seg){
+      if (t >= seg.end) o[seg.axis] = seg.to;
+      else if (t > seg.start){
+        var k = (t - seg.start) / (seg.end - seg.start);
+        k = k < 0.5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2) / 2; // easeInOut
+        o[seg.axis] = seg.from + (seg.to - seg.from) * k;
+      }
+    });
+    camOrient = o;
+    applyView();
+    if (t < dur){
+      anim.raf = requestAnimationFrame(frame);
+    } else {
+      camOrient = { x:target.x, y:target.y };
+      camAnim = null;
+      applyView();
+      updateCamUI();
+    }
+  }
+  anim.raf = requestAnimationFrame(frame);
 }
 function updateCamUI(){
   var done = camStep >= CAM_SEQUENCE.length;
@@ -1575,16 +1403,13 @@ function updateCamUI(){
   document.getElementById('camGuideText').textContent = done
     ? '6面すべて反映済み。ずれたマスは閉じてからタップで直せます。'
     : ('【' + FACE_JP[CAM_SEQUENCE[camStep].face] + '】' + CAM_SHORT[CAM_SEQUENCE[camStep].face]);
-  document.getElementById('btnCamShutter').disabled = !camStream || done;
+  var shutter = document.getElementById('btnCamShutter');
+  shutter.disabled = !camStream || done; // 回転アニメーション中も押せる（飛ばすため）
+  shutter.textContent = camAnim ? '⏩ 回転アニメーションを飛ばす' : '📸 撮影する';
   document.getElementById('btnCamRetake').disabled = camStep <= 0;
   document.getElementById('btnCamClose').textContent = done ? '閉じる' : 'やめる';
-  renderCamOrient();
-  if (done) renderCamArrow(null, null);
-  else if (camActive){
-    var v = CAM_VIEW[CAM_SEQUENCE[camStep].face];
-    rotX = v.x; rotY = v.y; // 撮る面が手前に見える向きに視点を合わせる
-    applyView();
-  }
+  renderCamHints();
+  renderCamLabel(done ? null : CAM_SEQUENCE[camStep].face);
 }
 function showCamResult(face, colors){
   var grid = document.getElementById('camResultGrid');
@@ -1612,12 +1437,14 @@ function stopCamStream(){
   camVideo.srcObject = null;
 }
 function closeCamera(){
+  cancelCamAnim();
   stopCamStream();
   camPanel.classList.remove('show');
   if (!camActive) return;
   camActive = false;
   document.body.classList.remove('cam-mode');
   viewScale = 1;
+  camOrient = {x:0, y:0};
   rotX = -24; rotY = -32;
   // キューブ表示を元の場所（色パレットの前）に戻す
   var main = document.querySelector('main');
@@ -1625,25 +1452,28 @@ function closeCamera(){
   render();
   var shotCount = Object.keys(camResults).length;
   if (shotCount > 0 && camStep < CAM_SEQUENCE.length)
-    setStatus(shotCount + '面分をキューブに反映済みです。残りは写真／タップ塗りで入力するか、もう一度連続撮影してください。', 'good');
+    setStatus(shotCount + '面分をキューブに反映済みです。残りはタップ塗りで入力するか、もう一度連続撮影してください。', 'good');
 }
 document.getElementById('btnCamStart').addEventListener('click', function(){
   camPanel.classList.add('show');
   document.getElementById('camError').classList.remove('show');
   document.getElementById('camResult').classList.remove('show');
+  cancelCamAnim();
   camStep = 0;
   camResults = {};
+  camOrient = {x:0, y:0};
+  rotX = -22; rotY = -28; // 固定の斜め視点。向きはキューブ自体の回転で示す
   camActive = true;
   document.body.classList.add('cam-mode');
   viewScale = 0.6;
-  // キューブ表示を撮影画面の中へ移す（撮影ごとの反映と矢印を同じ画面で見るため）
+  // キューブ表示を撮影画面の中へ移す（撮影ごとの反映と回転アニメーションを同じ画面で見るため）
   document.getElementById('camCubeSlot').appendChild(document.getElementById('cubeCard'));
   clearSolution();
   layoutCamGuide();
   updateCamUI();
   render();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    camError('このブラウザではページ内カメラを使えません。「やめる」で閉じてから、下の「写真を撮る／選ぶ」で1面ずつ読み取ってください。');
+    camError('このブラウザではページ内カメラを使えません。カメラ対応のブラウザで開くか、「やめる」で閉じて色パレットからタップで塗って入力してください。');
     return;
   }
   navigator.mediaDevices.getUserMedia({
@@ -1657,9 +1487,9 @@ document.getElementById('btnCamStart').addEventListener('click', function(){
     updateCamUI();
   }).catch(function(err){
     var why = (err && err.name === 'NotAllowedError')
-      ? 'カメラの許可がされませんでした。ブラウザの設定でカメラを許可するか、'
-      : 'カメラを起動できませんでした。';
-    camError(why + '「やめる」で閉じてから、下の「写真を撮る／選ぶ」で1面ずつ読み取ってください。');
+      ? 'カメラの許可がされませんでした。ブラウザの設定でこのページのカメラを許可してから、もう一度お試しください。'
+      : 'カメラを起動できませんでした。他のアプリがカメラを使っていないか確認して、もう一度お試しください。';
+    camError(why + '「やめる」で閉じて、色パレットからタップで塗って入力することもできます。');
   });
 });
 document.getElementById('camSize').addEventListener('input', function(){
@@ -1668,11 +1498,14 @@ document.getElementById('camSize').addEventListener('input', function(){
 });
 document.getElementById('btnCamRetake').addEventListener('click', function(){
   if (camStep <= 0) return;
+  finishCamAnim();
+  var fromStep = camStep;
   camStep--;
   delete camResults[CAM_SEQUENCE[camStep].face]; // 撮り直す面は再び薄表示に
   document.getElementById('camResult').classList.remove('show');
   updateCamUI();
   render();
+  animateCamToStep(camStep, fromStep); // 逆向きに回して前の面を正面に戻す
 });
 document.getElementById('btnCamClose').addEventListener('click', closeCamera);
 document.getElementById('photoCard').addEventListener('toggle', function(){
@@ -1682,6 +1515,7 @@ if (typeof window !== 'undefined' && window.addEventListener){
   window.addEventListener('pagehide', stopCamStream);
 }
 document.getElementById('btnCamShutter').addEventListener('click', function(){
+  if (camAnim){ finishCamAnim(); return; } // アニメーション中は飛ばすだけ（撮影はしない）
   if (!camStream || camStep >= CAM_SEQUENCE.length) return;
   var vw = camVideo.videoWidth || 1280, vh = camVideo.videoHeight || 1280;
   var scale = Math.min(1, 1280 / Math.max(vw, vh));
@@ -1707,9 +1541,12 @@ document.getElementById('btnCamShutter').addEventListener('click', function(){
   colors.forEach(function(col, i){ state[base + i] = col; });
   clearSolution();
   showCamResult(face, colors);
+  var fromStep = camStep;
   camStep++;
   updateCamUI();
   render();
+  if (camStep < CAM_SEQUENCE.length)
+    animateCamToStep(camStep, fromStep); // 実物の回し方をキューブ表示の回転で示す
   if (camStep >= CAM_SEQUENCE.length)
     setStatus('6面すべて読み取って反映しました。\n間違いがあれば、3D表示のステッカーをタップして直してから「解きます」を押してください。', 'good');
 });
