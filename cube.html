@@ -26,6 +26,7 @@ body{
   background:var(--bg); color:var(--ink);
   font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
   line-height:1.55;
+  touch-action:manipulation; /* ダブルタップズーム防止（ピンチズーム・スクロールは可） */
   padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
 }
 main{max-width:600px; margin:0 auto; padding:10px 10px 16px;}
@@ -36,6 +37,7 @@ h2{font-size:16px; margin:0 0 8px;}
 /* ---------- 3D scene ---------- */
 #cubeCard{
   position:sticky; top:8px; z-index:20;
+  touch-action:none; /* カード上ドラッグ＝視点回転。ページスクロールさせない */
   box-shadow:0 6px 18px rgba(0,0,0,.18);
 }
 #scene{
@@ -68,7 +70,8 @@ h2{font-size:16px; margin:0 0 8px;}
 #counts{font-size:12px; color:var(--sub);}
 #counts b.bad{color:var(--danger);}
 /* ---------- buttons ---------- */
-button{font-family:inherit;}
+button{font-family:inherit; touch-action:manipulation;}
+.chip, summary, .file-label, .face-chip{touch-action:manipulation;}
 .btn{
   min-height:42px; padding:7px 12px; border-radius:12px; border:1px solid var(--line);
   background:var(--btn); color:var(--btn-ink); font-size:15px; font-weight:600; cursor:pointer;
@@ -855,6 +858,10 @@ scene.addEventListener('pointerup', function(e){
   dragInfo = null;
 });
 scene.addEventListener('pointercancel', function(){ dragInfo = null; });
+// Safari対策：touch-action:none だけではスクロールが割り込む場合があるため、
+// キューブ表示エリア上の touchmove は明示的に止める（ページ他部分は通常スクロール可）
+scene.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive:false });
+document.getElementById('cubeCard').addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive:false });
 
 // ---------- パレット ----------
 var paletteEl = document.getElementById('palette');
@@ -902,6 +909,7 @@ function animateMove(notation, done){
   animating = true;
   var def = MOVE_DEF[p.face];
   var q = p.power === 3 ? -1 : p.power; // CW:+1, 180:2, CCW:-1
+  var dur = (p.power === 2) ? 1100 : 550; // 角度に比例：90度=550ms、180度=1100ms（一続きで回し見分けやすく）
   var group = document.createElement('div');
   group.className = 'layerGroup';
   cubeEl.appendChild(group);
@@ -913,7 +921,7 @@ function animateMove(notation, done){
   // 次フレームで回転開始（トランジションを効かせる）
   requestAnimationFrame(function(){
     requestAnimationFrame(function(){
-      group.style.transition = 'transform 300ms ease-in-out';
+      group.style.transition = 'transform ' + dur + 'ms ease-in-out';
       group.style.transform = 'rotate3d(' + axisCss + ',' + (90 * q) + 'deg)';
     });
   });
@@ -924,7 +932,7 @@ function animateMove(notation, done){
     animating = false;
     render();
     if (done) done();
-  }, 330);
+  }, dur + 30);
 }
 
 // ---------- ステータス ----------
@@ -969,7 +977,7 @@ var solPanel = document.getElementById('solPanel');
 function describeMove(notation){
   var p = parseNotation(notation);
   if (!p) return '';
-  if (p.power === 2) return FACE_JP[p.face] + 'を180°回転';
+  if (p.power === 2) return FACE_JP[p.face] + 'を180°回転（半回転）';
   return FACE_JP[p.face] + (p.power === 3 ? 'を反時計回り' : 'を時計回り');
 }
 function clearSolution(){
@@ -991,9 +999,13 @@ function updateSolPanel(){
   if (step < total){
     curEl.textContent = '次の手： ' + solution.moves[step];
     descEl.textContent = describeMove(solution.moves[step]);
+    var isHalf = parseNotation(solution.moves[step]).power === 2;
+    descEl.style.fontWeight = isHalf ? '800' : '';
+    descEl.style.color = isHalf ? 'var(--accent)' : '';
   } else if (total > 0){
     curEl.textContent = '完成！';
     descEl.textContent = 'おつかれさまでした。';
+    descEl.style.fontWeight = ''; descEl.style.color = '';
   } else {
     curEl.textContent = '';
     descEl.textContent = '';
