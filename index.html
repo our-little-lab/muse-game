@@ -62,6 +62,9 @@
   }
   .game-card .gc-desc{font-size:15px; color:var(--sub); display:block; margin-top:4px;}
   .game-card .gc-status{font-size:14px; color:var(--accent); font-weight:700; display:block; margin-top:6px;}
+  /* 別ページ（cube.html）へのリンクカードもボタンカードと同じ見た目にする */
+  a.game-card{text-decoration:none; color:var(--ink); cursor:pointer; -webkit-touch-callout:none;}
+  a.game-card:active{transform:scale(.96);}
   .note-box{
     background:#fff8e6; border:2px dashed var(--gold); border-radius:16px;
     padding:12px 14px; font-size:14px; margin-top:20px;
@@ -1372,6 +1375,11 @@
       <span class="gc-desc">CPUと 対戦、または この端末で 2人対戦。動けるマスが 光るから、初めてでも 遊べるよ。</span>
       <span class="gc-status" id="home-shogi-status"></span>
     </button>
+
+    <a class="game-card" id="go-cube" href="cube.html">
+      <span class="gc-title">🧩 ルービックキューブ</span>
+      <span class="gc-desc">写真で 読み取って、解き方を 1手ずつ 教えてくれるよ。</span>
+    </a>
 
     <div class="toggle-row">
       <button class="toggle-btn on" id="set-sfx">🔊 効果音：オン</button>
