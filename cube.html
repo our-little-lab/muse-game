@@ -31,6 +31,12 @@ body{
 }
 main{max-width:600px; margin:0 auto; padding:10px 10px 16px;}
 h1{font-size:18px; margin:2px 2px 8px;}
+.back-link{
+  display:inline-block; margin:2px 2px 8px; padding:7px 14px; border-radius:12px;
+  border:1px solid var(--line); background:var(--btn); color:var(--btn-ink);
+  font-size:14px; font-weight:600; text-decoration:none; touch-action:manipulation;
+}
+.back-link:active{transform:translateY(1px);}
 h2{font-size:16px; margin:0 0 8px;}
 .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px; margin-bottom:10px;}
 .hint{color:var(--sub); font-size:12px; margin:6px 2px 0;}
@@ -154,6 +160,7 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
 </head>
 <body>
 <main>
+  <a class="back-link" href="index.html">← ゲームスペースにもどる</a>
   <h1>ルービックキューブ ソルバー</h1>
 
   <section class="card" id="cubeCard" aria-label="キューブ">
