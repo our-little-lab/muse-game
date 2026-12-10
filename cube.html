@@ -258,7 +258,7 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
   <div class="actions" style="margin-bottom:10px;">
     <button class="btn" id="btnReset" type="button">リセット</button>
     <button class="btn" id="btnScramble" type="button">スクランブル（検証用）</button>
-    <button class="btn primary" id="btnSolve" type="button">解きます</button>
+    <button class="btn primary" id="btnSolve" type="button">解く</button>
   </div>
 
   <details class="card" id="patternCard" aria-label="模様を作る">
@@ -331,7 +331,7 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
     <ol>
       <li><b>実物の状態を入力する</b>：色パレットで色を選び、3Dキューブのステッカーをタップして塗ります。センター（真ん中）の色がその面の基準になります。配色が違うキューブでも、センターに合わせて塗ればOKです。</li>
       <li><b>写真でも入力できます</b>：カメラで6面を連続撮影します（下の「写真の撮り方」参照）。</li>
-      <li><b>「解きます」を押す</b>：解法が表示されます。「次へ／戻る」で1手ずつ、「自動再生」で連続して確認できます。実物のキューブを同じ向きに持ち、手順どおりに回してください。</li>
+      <li><b>「解く」を押す</b>：解法が表示されます。「次へ／戻る」で1手ずつ、「自動再生」で連続して確認できます。実物のキューブを同じ向きに持ち、手順どおりに回してください。</li>
       <li><b>模様を作りたいとき</b>：「🎨 模様を作る」から模様を選ぶと、今の状態からその模様にする手順が表示されます。回転ボタンで自由に回すこともできます。「リセット」で完成状態に戻ります。</li>
     </ol>
     <h2>写真の撮り方</h2>
@@ -1755,7 +1755,7 @@ document.getElementById('btnCamShutter').addEventListener('click', function(){
   if (camStep < CAM_SEQUENCE.length)
     animateCamToStep(camStep, fromStep); // 実物の回し方をキューブ表示の回転で示す
   if (camStep >= CAM_SEQUENCE.length){
-    setStatus('6面すべて読み取って反映しました。\n間違いがあれば、3D表示のステッカーをタップして直してから「解きます」を押してください。', 'good');
+    setStatus('6面すべて読み取って反映しました。\n間違いがあれば、3D表示のステッカーをタップして直してから「解く」を押してください。', 'good');
     // 完了が分かる表示（✓完了）を少し見せてから、自動で前の画面に戻る
     cancelCamAutoClose();
     camAutoCloseTimer = setTimeout(function(){
