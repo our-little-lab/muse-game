@@ -186,17 +186,39 @@ body.cam-mode #camProgress{font-size:14px; line-height:1.3;}
 body.cam-mode #camFaces .cam-face{padding:2px 7px; font-size:11.5px;}
 body.cam-mode #camTopHint{font-size:12.5px; padding:5px 9px;}
 body.cam-mode #camFaces{margin:0;}
+/* プレビュー＋横のボタン列。残り高さに合わせてプレビューが縮むので、
+   小さい画面でもシャッターボタンが画面外に隠れない */
+#camStageWrap{display:flex; gap:8px; align-items:stretch; min-height:0;}
+body.cam-mode #camStageWrap{flex:1 1 auto; container-type:size;}
 body.cam-mode #camStage{
-  width:min(100%, calc(100vh - 422px)); width:min(100%, calc(100dvh - 422px));
-  min-width:180px; margin:0 auto; flex:none;
+  flex:none; margin:auto 0;
+  width:min(calc(100vw - 112px), 52dvh);
+  width:min(calc(100cqw - 92px), 100cqh);
+  min-width:150px; max-height:100%;
 }
+#camSideBtns{display:none;}
+body.cam-mode #camSideBtns{
+  display:flex; flex-direction:column; gap:8px; flex:none; width:84px;
+}
+body.cam-mode #camSideBtns .btn{width:100%; padding:8px 4px; line-height:1.35;}
+body.cam-mode #btnCamShutter{flex:1 1 auto; min-height:96px; font-size:18px; margin:0;}
+body.cam-mode #btnCamRetake, body.cam-mode #btnCamClose{flex:none; min-height:52px; font-size:13px;}
 body.cam-mode #camSizeRow{margin-top:0;}
 body.cam-mode #camSize{min-height:26px;}
 body.cam-mode #camResult{margin:0; font-size:12px;}
 body.cam-mode #camResultGrid{grid-template-columns:repeat(3,13px); grid-template-rows:repeat(3,13px);}
-body.cam-mode #btnCamShutter{margin-top:auto; min-height:58px;}
-body.cam-mode .cam-sub{margin-top:0;}
 body.cam-mode #camPanel > .hint{display:none;}
+/* 高さの小さい画面（子どものスマホ等）では上段を詰めて撮影ボタンを確保 */
+@media (max-height:720px){
+  body.cam-mode #scene{height:112px;}
+  body.cam-mode #camCubeSlot{width:40%; max-width:150px;}
+  body.cam-mode #camGuideText{font-size:12.5px; padding:6px 8px;}
+  body.cam-mode #camTopHint{font-size:12px; padding:5px 8px;}
+  body.cam-mode #camNeighborHint{display:none;}
+  body.cam-mode #camFaces .cam-face{padding:2px 6px; font-size:11px;}
+  body.cam-mode #camResult{font-size:11.5px;}
+}
+
 /* キューブ表示に重ねる「次に撮る面」ラベル（回し方はキューブ自体の回転アニメーションで示す） */
 #camArrow{position:absolute; inset:0; z-index:5; pointer-events:none; display:none;}
 body.cam-mode #camArrow{display:block;}
@@ -305,23 +327,25 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
         </div>
       </div>
       <div id="camError" role="alert"></div>
-      <div id="camStage">
-        <video id="camVideo" autoplay playsinline muted></video>
-        <div id="camGuide">
-          <div id="camGuideTop"></div>
-          <div class="gl v" style="left:33.333%;"></div>
-          <div class="gl v" style="left:66.666%;"></div>
-          <div class="gl h" style="top:33.333%;"></div>
-          <div class="gl h" style="top:66.666%;"></div>
+      <div id="camStageWrap">
+        <div id="camStage">
+          <video id="camVideo" autoplay playsinline muted></video>
+          <div id="camGuide">
+            <div id="camGuideTop"></div>
+            <div class="gl v" style="left:33.333%;"></div>
+            <div class="gl v" style="left:66.666%;"></div>
+            <div class="gl h" style="top:33.333%;"></div>
+            <div class="gl h" style="top:66.666%;"></div>
+          </div>
+        </div>
+        <div id="camSideBtns">
+          <button class="btn primary" id="btnCamShutter" type="button">📸 撮影する</button>
+          <button class="btn" id="btnCamRetake" type="button">↩ 1つ前の面を撮り直す</button>
+          <button class="btn" id="btnCamClose" type="button">やめる</button>
         </div>
       </div>
       <div id="camSizeRow"><label for="camSize">枠の大きさ</label><input type="range" id="camSize" min="55" max="95" value="80"></div>
       <div id="camResult"><div id="camResultGrid"></div><div id="camResultText"></div></div>
-      <button class="btn primary" id="btnCamShutter" type="button">📸 撮影する</button>
-      <div class="cam-sub">
-        <button class="btn" id="btnCamRetake" type="button">↩ 1つ前の面を撮り直す</button>
-        <button class="btn" id="btnCamClose" type="button">やめる</button>
-      </div>
       <p class="hint">黄色い枠にキューブの面をぴったり合わせて撮影してください。撮るとキューブ表示が回転して、実物をどう回せばよいかを示します。</p>
     </div>
   </details>
