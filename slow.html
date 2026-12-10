@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>スロー再生</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="スロー再生">
+<meta name="theme-color" content="#14161c">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: #14161c; color: #f2f3f7;
+    padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 16px);
+    -webkit-user-select: none; user-select: none;
+    touch-action: manipulation;
+  }
+  h1 { font-size: 18px; margin: 12px 2px 10px; font-weight: 700; }
+  h1 .sub { font-size: 12px; font-weight: 400; color: #9aa1b1; margin-left: 8px; }
+
+  #stage {
+    position: relative; background: #000; border-radius: 12px; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 180px;
+  }
+  #video {
+    display: block; width: 100%; max-height: 52vh; background: #000;
+  }
+  #video.mirror { transform: scaleX(-1); }
+  #placeholder {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px;
+    color: #c8cdd9; text-align: center; padding: 20px; font-size: 15px; line-height: 1.6;
+  }
+  #placeholder .big { font-size: 40px; }
+  #placeholder small { color: #8b92a3; font-size: 12px; }
+  body.has-video #placeholder { display: none; }
+
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .row .grow { flex: 1 1 auto; min-width: 0; }
+  .label { font-size: 12px; color: #9aa1b1; width: 100%; margin-bottom: -2px; }
+
+  button {
+    appearance: none; border: 1px solid #343947; background: #222633; color: #f2f3f7;
+    border-radius: 10px; padding: 12px 10px; font-size: 15px; font-weight: 600;
+    min-height: 48px; cursor: pointer; flex: 1 1 0; white-space: nowrap;
+  }
+  button:active { background: #2e3549; }
+  button.on { background: #3d6fe0; border-color: #3d6fe0; color: #fff; }
+  button:disabled { opacity: .35; }
+  button.primary { background: #3d6fe0; border-color: #3d6fe0; color: #fff; }
+  #playBtn { flex: 2 1 0; font-size: 17px; }
+
+  #seekWrap { position: relative; margin-top: 14px; padding-top: 2px; }
+  #seek { width: 100%; height: 36px; margin: 0; accent-color: #3d6fe0; }
+  .marker {
+    position: absolute; top: 0; width: 3px; height: 14px; border-radius: 2px;
+    transform: translateX(-50%); pointer-events: none; display: none;
+  }
+  #markerA { background: #ffb340; }
+  #markerB { background: #ff5f7a; }
+  #timeRow {
+    display: flex; justify-content: space-between; font-size: 13px; color: #c8cdd9;
+    font-variant-numeric: tabular-nums; margin-top: 2px;
+  }
+  #abInfo { color: #ffb340; }
+  #abInfo .b { color: #ff8fa3; }
+
+  input[type="range"].slider { width: 100%; height: 36px; margin: 0; accent-color: #3d6fe0; }
+  #speedVal { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 58px; text-align: right; }
+  #fileName { font-size: 12px; color: #8b92a3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #note { font-size: 12px; color: #8b92a3; line-height: 1.7; margin-top: 16px; }
+  .hidden-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+  @media (max-width: 420px) {
+    button { font-size: 14px; padding: 12px 4px; }
+    #playBtn { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<h1>スロー再生<span class="sub">ダンス振り付け確認用</span></h1>
+
+<div id="stage">
+  <video id="video" playsinline webkit-playsinline preload="metadata"></video>
+  <div id="placeholder">
+    <div class="big">🎬</div>
+    <div>下の「動画を選ぶ」から<br>写真アプリの動画を選んでね</div>
+    <small>動画はアップロードされず、この端末の中だけで再生されます</small>
+  </div>
+</div>
+
+<div class="row">
+  <button id="pickBtn" class="primary" type="button">📁 動画を選ぶ</button>
+  <input id="file" class="hidden-file" type="file" accept="video/*">
+</div>
+<div class="row" id="fileNameRow" style="display:none"><div id="fileName" class="grow"></div></div>
+
+<div id="seekWrap">
+  <div id="markerA" class="marker"></div>
+  <div id="markerB" class="marker"></div>
+  <input id="seek" type="range" min="0" max="0" step="0.01" value="0" aria-label="再生位置">
+  <div id="timeRow">
+    <span id="timeNow">0:00.0</span>
+    <span id="abInfo"></span>
+    <span id="timeDur">0:00.0</span>
+  </div>
+</div>
+
+<div class="row">
+  <button id="back1" type="button">⏪ 1秒</button>
+  <button id="frameBack" type="button">◀ コマ</button>
+  <button id="playBtn" type="button">▶ 再生</button>
+  <button id="frameFwd" type="button">コマ ▶</button>
+  <button id="fwd1" type="button">1秒 ⏩</button>
+</div>
+
+<div class="row"><span class="label">再生速度</span></div>
+<div class="row" id="speedBtns">
+  <button type="button" data-speed="0.25">0.25倍</button>
+  <button type="button" data-speed="0.5">0.5倍</button>
+  <button type="button" data-speed="0.75">0.75倍</button>
+  <button type="button" data-speed="1">1倍</button>
+</div>
+<div class="row">
+  <input id="speedSlider" class="slider grow" type="range" min="0.1" max="2" step="0.05" value="1" aria-label="再生速度スライダー">
+  <span id="speedVal">1.00倍</span>
+</div>
+
+<div class="row"><span class="label">区間ループ（振り付けのワンフレーズを繰り返し）</span></div>
+<div class="row">
+  <button id="setA" type="button">A を登録</button>
+  <button id="setB" type="button">B を登録</button>
+  <button id="loopToggle" type="button">ループ OFF</button>
+  <button id="clearAB" type="button">解除</button>
+</div>
+<div class="row">
+  <button id="jumpA" type="button">A へ戻る</button>
+  <button id="mirrorBtn" type="button">🪞 左右反転</button>
+  <button id="fsBtn" type="button">⛶ 全画面</button>
+</div>
+
+<p id="note">
+  ・コマ送りは1/30秒刻み（押すと一時停止します）<br>
+  ・AとBを両方登録すると、その区間を自動で繰り返します<br>
+  ・動画をタップしても再生／一時停止できます<br>
+  ・ホーム画面に追加すると、アプリのように開けます
+</p>
+
+<script>
+"use strict";
+/* ---- 純粋ロジック（Node検証用に分離） ---- */
+var FRAME = 1 / 30;
+function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+function clampSpeed(v) { return clamp(Math.round(v * 100) / 100, 0.1, 2); }
+function formatTime(sec) {
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  var m = Math.floor(sec / 60);
+  var s = sec - m * 60;
+  var sStr = (s < 10 ? "0" : "") + s.toFixed(1);
+  return m + ":" + sStr;
+}
+/* A/Bの前後関係を整える。B<Aなら入れ替え、A==Bなら無効(null) */
+function normalizeAB(a, b) {
+  if (a == null || b == null) return { a: a, b: b, valid: false };
+  if (a === b) return { a: a, b: b, valid: false };
+  if (b < a) return { a: b, b: a, valid: true };
+  return { a: a, b: b, valid: true };
+}
+function shouldLoopBack(t, a, b, enabled) {
+  return !!(enabled && a != null && b != null && b > a && t >= b);
+}
+function frameStepTime(t, dir, duration) {
+  var nt = t + dir * FRAME;
+  if (isFinite(duration) && duration > 0) nt = clamp(nt, 0, duration);
+  else nt = Math.max(0, nt);
+  return nt;
+}
+function skipTime(t, delta, duration) {
+  var nt = t + delta;
+  if (isFinite(duration) && duration > 0) nt = clamp(nt, 0, duration);
+  else nt = Math.max(0, nt);
+  return nt;
+}
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { FRAME: FRAME, clamp: clamp, clampSpeed: clampSpeed, formatTime: formatTime,
+    normalizeAB: normalizeAB, shouldLoopBack: shouldLoopBack, frameStepTime: frameStepTime, skipTime: skipTime };
+}
+
+/* ---- DOM初期化 ---- */
+if (typeof document !== "undefined") (function () {
+  var video = document.getElementById("video");
+  var fileInput = document.getElementById("file");
+  var pickBtn = document.getElementById("pickBtn");
+  var playBtn = document.getElementById("playBtn");
+  var seek = document.getElementById("seek");
+  var timeNow = document.getElementById("timeNow");
+  var timeDur = document.getElementById("timeDur");
+  var abInfo = document.getElementById("abInfo");
+  var markerA = document.getElementById("markerA");
+  var markerB = document.getElementById("markerB");
+  var speedSlider = document.getElementById("speedSlider");
+  var speedVal = document.getElementById("speedVal");
+  var speedBtns = Array.prototype.slice.call(document.querySelectorAll("#speedBtns button"));
+  var loopToggle = document.getElementById("loopToggle");
+  var mirrorBtn = document.getElementById("mirrorBtn");
+  var fileNameRow = document.getElementById("fileNameRow");
+  var fileName = document.getElementById("fileName");
+
+  var objectUrl = null;
+  var loopA = null, loopB = null, loopOn = false;
+  var seeking = false;
+
+  function hasVideo() { return !!objectUrl; }
+
+  pickBtn.addEventListener("click", function () { fileInput.click(); });
+  fileInput.addEventListener("change", function () {
+    var f = fileInput.files && fileInput.files[0];
+    if (!f) return;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(f);
+    video.src = objectUrl;
+    document.body.classList.add("has-video");
+    fileName.textContent = f.name;
+    fileNameRow.style.display = "";
+    loopA = null; loopB = null; loopOn = false;
+    updateAB();
+    video.playbackRate = clampSpeed(parseFloat(speedSlider.value));
+    var p = video.play();
+    if (p && p.catch) p.catch(function () { /* 自動再生不可なら手動で */ });
+  });
+
+  function updatePlayBtn() {
+    playBtn.textContent = video.paused ? "▶ 再生" : "⏸ 一時停止";
+  }
+  function togglePlay() {
+    if (!hasVideo()) { fileInput.click(); return; }
+    if (video.paused) { var p = video.play(); if (p && p.catch) p.catch(function(){}); }
+    else video.pause();
+  }
+  playBtn.addEventListener("click", togglePlay);
+  video.addEventListener("click", togglePlay);
+  video.addEventListener("play", updatePlayBtn);
+  video.addEventListener("pause", updatePlayBtn);
+  video.addEventListener("ended", updatePlayBtn);
+
+  video.addEventListener("loadedmetadata", function () {
+    seek.max = isFinite(video.duration) ? video.duration : 0;
+    timeDur.textContent = formatTime(video.duration);
+    updateMarkers();
+  });
+
+  function refreshTime() {
+    if (!seeking) seek.value = video.currentTime;
+    timeNow.textContent = formatTime(video.currentTime);
+  }
+  video.addEventListener("timeupdate", refreshTime);
+  video.addEventListener("seeked", refreshTime);
+
+  seek.addEventListener("input", function () {
+    seeking = true;
+    timeNow.textContent = formatTime(parseFloat(seek.value));
+  });
+  seek.addEventListener("change", function () {
+    if (hasVideo()) video.currentTime = parseFloat(seek.value);
+    seeking = false;
+  });
+
+  /* 区間ループ判定は rAF で細かく見る（timeupdateは粗いため） */
+  function loopWatch() {
+    if (hasVideo() && !video.paused && shouldLoopBack(video.currentTime, loopA, loopB, loopOn)) {
+      video.currentTime = loopA;
+    }
+    if (hasVideo() && !video.paused) refreshTime();
+    requestAnimationFrame(loopWatch);
+  }
+  requestAnimationFrame(loopWatch);
+
+  function setSpeed(v) {
+    v = clampSpeed(v);
+    video.playbackRate = v;
+    speedSlider.value = v;
+    speedVal.textContent = v.toFixed(2) + "倍";
+    speedBtns.forEach(function (b) {
+      b.classList.toggle("on", Math.abs(parseFloat(b.dataset.speed) - v) < 0.001);
+    });
+  }
+  speedBtns.forEach(function (b) {
+    b.addEventListener("click", function () { setSpeed(parseFloat(b.dataset.speed)); });
+  });
+  speedSlider.addEventListener("input", function () { setSpeed(parseFloat(speedSlider.value)); });
+  setSpeed(1);
+
+  function frameStep(dir) {
+    if (!hasVideo()) return;
+    video.pause();
+    video.currentTime = frameStepTime(video.currentTime, dir, video.duration);
+    refreshTime();
+  }
+  document.getElementById("frameBack").addEventListener("click", function () { frameStep(-1); });
+  document.getElementById("frameFwd").addEventListener("click", function () { frameStep(1); });
+  document.getElementById("back1").addEventListener("click", function () {
+    if (hasVideo()) video.currentTime = skipTime(video.currentTime, -1, video.duration);
+  });
+  document.getElementById("fwd1").addEventListener("click", function () {
+    if (hasVideo()) video.currentTime = skipTime(video.currentTime, 1, video.duration);
+  });
+
+  function updateMarkers() {
+    var d = video.duration;
+    function place(el, t) {
+      if (t == null || !isFinite(d) || d <= 0) { el.style.display = "none"; return; }
+      el.style.display = "block";
+      el.style.left = (clamp(t / d, 0, 1) * 100) + "%";
+    }
+    place(markerA, loopA);
+    place(markerB, loopB);
+  }
+  function updateAB() {
+    var parts = [];
+    if (loopA != null) parts.push("A " + formatTime(loopA));
+    if (loopB != null) parts.push('<span class="b">B ' + formatTime(loopB) + "</span>");
+    abInfo.innerHTML = parts.join(" 〜 ");
+    loopToggle.textContent = loopOn ? "ループ ON" : "ループ OFF";
+    loopToggle.classList.toggle("on", loopOn);
+    updateMarkers();
+  }
+  function afterSetAB() {
+    var n = normalizeAB(loopA, loopB);
+    loopA = n.a; loopB = n.b;
+    if (n.valid) loopOn = true;
+    updateAB();
+  }
+  document.getElementById("setA").addEventListener("click", function () {
+    if (!hasVideo()) return;
+    loopA = video.currentTime; afterSetAB();
+  });
+  document.getElementById("setB").addEventListener("click", function () {
+    if (!hasVideo()) return;
+    loopB = video.currentTime; afterSetAB();
+  });
+  loopToggle.addEventListener("click", function () {
+    var n = normalizeAB(loopA, loopB);
+    if (!n.valid) return;
+    loopOn = !loopOn; updateAB();
+  });
+  document.getElementById("clearAB").addEventListener("click", function () {
+    loopA = null; loopB = null; loopOn = false; updateAB();
+  });
+  document.getElementById("jumpA").addEventListener("click", function () {
+    if (hasVideo() && loopA != null) video.currentTime = loopA;
+  });
+  updateAB();
+
+  mirrorBtn.addEventListener("click", function () {
+    var on = video.classList.toggle("mirror");
+    mirrorBtn.classList.toggle("on", on);
+  });
+
+  document.getElementById("fsBtn").addEventListener("click", function () {
+    if (!hasVideo()) return;
+    var stage = document.getElementById("stage");
+    if (stage.requestFullscreen) {
+      var p = stage.requestFullscreen();
+      if (p && p.catch) p.catch(function () {
+        if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+      });
+    } else if (video.webkitEnterFullscreen) {
+      /* iOS Safari: 動画自体の全画面（この場合、左右反転は反映されません） */
+      video.webkitEnterFullscreen();
+    }
+  });
+
+  updatePlayBtn();
+})();
+</script>
+</body>
+</html>
