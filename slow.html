@@ -54,6 +54,13 @@
   button:disabled { opacity: .35; }
   button.primary { background: #3d6fe0; border-color: #3d6fe0; color: #fff; }
   #playBtn { flex: 2 1 0; font-size: 17px; }
+  /* 動画選択後は「動画を選ぶ」を黒く沈め、再生ボタンを青く目立たせる */
+  body.has-video #pickBtn { background: #0c0e12; border-color: #232733; color: #7d8496; }
+  body.has-video #pickBtn:active { background: #171a21; }
+  body.has-video #playBtn { background: #3d6fe0; border-color: #3d6fe0; color: #fff; }
+  body.has-video #playBtn:active { background: #2f5cc4; }
+  #zoomBtns button { min-height: 40px; padding: 8px 4px; font-size: 14px; }
+  #zoomInfo { font-size: 12px; color: #9aa1b1; font-variant-numeric: tabular-nums; }
 
   #seekWrap { position: relative; margin-top: 14px; padding-top: 2px; }
   #seek { width: 100%; height: 36px; margin: 0; accent-color: #3d6fe0; }
@@ -98,6 +105,15 @@
   <input id="file" class="hidden-file" type="file" accept="video/*">
 </div>
 <div class="row" id="fileNameRow" style="display:none"><div id="fileName" class="grow"></div></div>
+
+<div class="row"><span class="label">シーク範囲（細かい指定は範囲を狭めてね）</span></div>
+<div class="row" id="zoomBtns">
+  <button type="button" data-zoom="0" class="on">全体</button>
+  <button type="button" data-zoom="60">60秒</button>
+  <button type="button" data-zoom="30">30秒</button>
+  <button type="button" data-zoom="10">10秒</button>
+  <span id="zoomInfo"></span>
+</div>
 
 <div id="seekWrap">
   <div id="markerA" class="marker"></div>
@@ -146,6 +162,7 @@
 <p id="note">
   ・コマ送りは1/30秒刻み（押すと一時停止します）<br>
   ・AとBを両方登録すると、その区間を自動で繰り返します<br>
+  ・シーク範囲を10秒などに狭めると、バーで細かい位置を指定しやすくなります<br>
   ・動画をタップしても再生／一時停止できます<br>
   ・ホーム画面に追加すると、アプリのように開けます
 </p>
@@ -185,9 +202,29 @@ function skipTime(t, delta, duration) {
   else nt = Math.max(0, nt);
   return nt;
 }
+/* シークバーの表示範囲。span=0または動画長以下なら全体 */
+function computeViewWindow(center, span, duration) {
+  if (!isFinite(duration) || duration <= 0) return { start: 0, end: 0 };
+  if (!span || span <= 0 || span >= duration) return { start: 0, end: duration };
+  var start = clamp(center - span / 2, 0, duration - span);
+  return { start: start, end: start + span };
+}
+/* 再生位置が表示範囲外に出たら、現在位置中心に範囲を追従させる */
+function followViewWindow(win, t, span, duration) {
+  if (!span || span <= 0) return computeViewWindow(t, span, duration);
+  if (t >= win.start && t <= win.end) return win;
+  return computeViewWindow(t, span, duration);
+}
+/* 時刻→バー上の割合(0〜1)。範囲外はnull */
+function timeToFraction(t, win) {
+  if (t == null || !win || win.end <= win.start) return null;
+  if (t < win.start || t > win.end) return null;
+  return (t - win.start) / (win.end - win.start);
+}
 if (typeof module !== "undefined" && module.exports) {
   module.exports = { FRAME: FRAME, clamp: clamp, clampSpeed: clampSpeed, formatTime: formatTime,
-    normalizeAB: normalizeAB, shouldLoopBack: shouldLoopBack, frameStepTime: frameStepTime, skipTime: skipTime };
+    normalizeAB: normalizeAB, shouldLoopBack: shouldLoopBack, frameStepTime: frameStepTime, skipTime: skipTime,
+    computeViewWindow: computeViewWindow, followViewWindow: followViewWindow, timeToFraction: timeToFraction };
 }
 
 /* ---- DOM初期化 ---- */
@@ -209,10 +246,14 @@ if (typeof document !== "undefined") (function () {
   var mirrorBtn = document.getElementById("mirrorBtn");
   var fileNameRow = document.getElementById("fileNameRow");
   var fileName = document.getElementById("fileName");
+  var zoomBtns = Array.prototype.slice.call(document.querySelectorAll("#zoomBtns button"));
+  var zoomInfo = document.getElementById("zoomInfo");
 
   var objectUrl = null;
   var loopA = null, loopB = null, loopOn = false;
   var seeking = false;
+  var zoomSpan = 0; /* 0=全体 */
+  var viewWin = { start: 0, end: 0 };
 
   function hasVideo() { return !!objectUrl; }
 
@@ -247,14 +288,40 @@ if (typeof document !== "undefined") (function () {
   video.addEventListener("pause", updatePlayBtn);
   video.addEventListener("ended", updatePlayBtn);
 
-  video.addEventListener("loadedmetadata", function () {
-    seek.max = isFinite(video.duration) ? video.duration : 0;
-    timeDur.textContent = formatTime(video.duration);
+  function applyViewWindow(win) {
+    viewWin = win;
+    seek.min = win.start;
+    seek.max = win.end;
+    zoomInfo.textContent = zoomSpan > 0 && win.end > win.start
+      ? "表示 " + formatTime(win.start) + " 〜 " + formatTime(win.end)
+      : "";
     updateMarkers();
+  }
+  function recenterWindow() {
+    applyViewWindow(computeViewWindow(video.currentTime || 0, zoomSpan, video.duration));
+  }
+  zoomBtns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      zoomSpan = parseFloat(b.dataset.zoom) || 0;
+      zoomBtns.forEach(function (x) { x.classList.toggle("on", x === b); });
+      recenterWindow();
+      if (!seeking) seek.value = video.currentTime;
+    });
+  });
+
+  video.addEventListener("loadedmetadata", function () {
+    zoomSpan = 0;
+    zoomBtns.forEach(function (x) { x.classList.toggle("on", x.dataset.zoom === "0"); });
+    applyViewWindow(computeViewWindow(0, 0, video.duration));
+    timeDur.textContent = formatTime(video.duration);
   });
 
   function refreshTime() {
-    if (!seeking) seek.value = video.currentTime;
+    if (!seeking) {
+      var win = followViewWindow(viewWin, video.currentTime, zoomSpan, video.duration);
+      if (win !== viewWin) applyViewWindow(win);
+      seek.value = video.currentTime;
+    }
     timeNow.textContent = formatTime(video.currentTime);
   }
   video.addEventListener("timeupdate", refreshTime);
@@ -310,11 +377,11 @@ if (typeof document !== "undefined") (function () {
   });
 
   function updateMarkers() {
-    var d = video.duration;
     function place(el, t) {
-      if (t == null || !isFinite(d) || d <= 0) { el.style.display = "none"; return; }
+      var frac = timeToFraction(t, viewWin);
+      if (frac == null) { el.style.display = "none"; return; }
       el.style.display = "block";
-      el.style.left = (clamp(t / d, 0, 1) * 100) + "%";
+      el.style.left = (frac * 100) + "%";
     }
     place(markerA, loopA);
     place(markerB, loopB);
