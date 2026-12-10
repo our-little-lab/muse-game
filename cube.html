@@ -257,6 +257,7 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
 
   <div class="actions" style="margin-bottom:10px;">
     <button class="btn" id="btnReset" type="button">リセット</button>
+    <button class="btn" id="btnScramble" type="button">スクランブル（検証用）</button>
     <button class="btn primary" id="btnSolve" type="button">解きます</button>
   </div>
 
@@ -953,6 +954,23 @@ function solveToPattern(input, pattern){
   };
 }
 
+// ---------- スクランブル（検証用に一時復活） ----------
+// 完成状態からランダムな手順で崩す。同じ面の連続は避ける。
+function randomScrambleMoves(count){
+  var n = count || 25, moves = [], lastFace = null, i, face, power;
+  for (i = 0; i < n; i++){
+    do { face = FACES[(Math.random() * 6) | 0]; } while (face === lastFace);
+    lastFace = face;
+    power = 1 + ((Math.random() * 3) | 0);
+    moves.push(face + (power === 2 ? '2' : (power === 3 ? "'" : '')));
+  }
+  return moves;
+}
+function scrambleFacelets(count){
+  var moves = randomScrambleMoves(count);
+  return { moves: moves, facelets: applyAlgToFacelets(solvedFacelets(), moves.join(' ')) };
+}
+
 // ---------- 公開API ----------
 var rootObj = (typeof window !== 'undefined') ? window : (typeof globalThis !== 'undefined' ? globalThis : this);
 rootObj.CubeApp = {
@@ -965,6 +983,8 @@ rootObj.CubeApp = {
   PATTERNS: PATTERNS,
   patternFacelets: patternFacelets,
   solveToPattern: solveToPattern,
+  randomScrambleMoves: randomScrambleMoves,
+  scrambleFacelets: scrambleFacelets,
   CAM_SEQUENCE: CAM_SEQUENCE,
   CAM_ROT_STEPS: CAM_ROT_STEPS,
   _buildTables: buildTables,
@@ -1200,6 +1220,16 @@ document.getElementById('btnReset').addEventListener('click', function(){
   hideStatus();
   render();
   setStatus('完成状態にリセットしました。', 'good');
+});
+// ---------- スクランブル（検証用に一時復活） ----------
+document.getElementById('btnScramble').addEventListener('click', function(){
+  if (animating) return;
+  stopPlay();
+  clearSolution();
+  var sc = scrambleFacelets(25);
+  state = sc.facelets;
+  render();
+  setStatus('スクランブルしました（検証用）。\n手順：' + sc.moves.join(' '), 'good');
 });
 // ---------- 解法＆再生 ----------
 var solution = null; // { base:[...], moves:[...], step:int }
