@@ -186,23 +186,33 @@ body.cam-mode #camProgress{font-size:14px; line-height:1.3;}
 body.cam-mode #camFaces .cam-face{padding:2px 7px; font-size:11.5px;}
 body.cam-mode #camTopHint{font-size:12.5px; padding:5px 9px;}
 body.cam-mode #camFaces{margin:0;}
-/* プレビュー＋横のボタン列。残り高さに合わせてプレビューが縮むので、
-   小さい画面でもシャッターボタンが画面外に隠れない */
-#camStageWrap{display:flex; gap:8px; align-items:stretch; min-height:0;}
-body.cam-mode #camStageWrap{flex:1 1 auto; container-type:size;}
+/* プレビューは残り領域いっぱいの正方形（幅・高さの小さい方）。ボタンは
+   プレビューの上に重ねるので、小さい画面でも隠れず、余白も最小になる */
+#camStageWrap{display:flex; min-height:0;}
+body.cam-mode #camStageWrap{flex:1 1 auto; container-type:size; align-items:center; justify-content:center;}
 body.cam-mode #camStage{
-  flex:none; margin:auto 0;
-  width:min(calc(100vw - 112px), 52dvh);
-  width:min(calc(100cqw - 92px), 100cqh);
+  flex:none; margin:auto;
+  width:min(calc(100vw - 20px), 58dvh);
+  width:min(100cqw, 100cqh);
   min-width:150px; max-height:100%;
 }
 #camSideBtns{display:none;}
-body.cam-mode #camSideBtns{
-  display:flex; flex-direction:column; gap:8px; flex:none; width:84px;
+body.cam-mode #camSideBtns{display:block; position:absolute; inset:0; z-index:4; pointer-events:none;}
+body.cam-mode #camSideBtns .btn{
+  pointer-events:auto; position:absolute; margin:0;
+  box-shadow:0 2px 10px rgba(0,0,0,.45);
 }
-body.cam-mode #camSideBtns .btn{width:100%; padding:8px 4px; line-height:1.35;}
-body.cam-mode #btnCamShutter{flex:1 1 auto; min-height:96px; font-size:18px; margin:0;}
-body.cam-mode #btnCamRetake, body.cam-mode #btnCamClose{flex:none; min-height:52px; font-size:13px;}
+body.cam-mode #btnCamShutter{
+  right:12px; bottom:12px; width:66px; height:66px; min-height:66px;
+  border-radius:50%; font-size:30px; line-height:1; padding:0;
+  border:3px solid rgba(255,255,255,.9);
+}
+body.cam-mode #btnCamRetake, body.cam-mode #btnCamClose{
+  min-height:48px; padding:0 14px; border-radius:999px; font-size:13.5px;
+  background:rgba(0,0,0,.55); color:#fff; border:1px solid rgba(255,255,255,.55);
+}
+body.cam-mode #btnCamRetake{left:12px; bottom:12px;}
+body.cam-mode #btnCamClose{right:12px; top:12px;}
 body.cam-mode #camSizeRow{margin-top:0;}
 body.cam-mode #camSize{min-height:26px;}
 body.cam-mode #camResult{margin:0; font-size:12px;}
@@ -337,11 +347,11 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
             <div class="gl h" style="top:33.333%;"></div>
             <div class="gl h" style="top:66.666%;"></div>
           </div>
-        </div>
-        <div id="camSideBtns">
-          <button class="btn primary" id="btnCamShutter" type="button">📸 撮影する</button>
-          <button class="btn" id="btnCamRetake" type="button">↩ 1つ前の面を撮り直す</button>
-          <button class="btn" id="btnCamClose" type="button">やめる</button>
+          <div id="camSideBtns">
+            <button class="btn primary" id="btnCamShutter" type="button" aria-label="撮影する" title="撮影する">📸</button>
+            <button class="btn" id="btnCamRetake" type="button">↩ 撮り直す</button>
+            <button class="btn" id="btnCamClose" type="button">✕ やめる</button>
+          </div>
         </div>
       </div>
       <div id="camSizeRow"><label for="camSize">枠の大きさ</label><input type="range" id="camSize" min="55" max="95" value="80"></div>
@@ -361,7 +371,7 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
     <h2>写真の撮り方</h2>
     <ul>
       <li><b>連続撮影</b>：「カメラで6面を連続撮影」を押すと、黄色い3×3の枠が最初から表示されます。撮影するたびに上のキューブ表示自体が回転して、実物をどう回せば次の面が正面に来るかを示すので、その動きのとおりにキューブを回しながら枠に面を合わせて撮影していくだけで6面分が終わります。回転アニメーション中にシャッターボタンを押すとアニメーションを飛ばせます。撮った面はその都度キューブ表示に反映されます（まだ撮っていない面は薄く表示されます）。枠の上には「⬆ 上は○○側」と表示されます。6面撮り終わると自動で元の画面に戻ります。カメラの許可を求められたら「許可」を押してください（映像は端末内だけで処理されます）。</li>
-      <li>枠の大きさはスライダーで変えられます。撮り直したいときは「1つ前の面を撮り直す」を押してください。</li>
+      <li>枠の大きさはスライダーで変えられます。撮り直したいときは「↩ 撮り直す」を押してください。</li>
       <li><b>側面（前・右・後・左）</b>：キューブの上面が写真の上になる向きで撮ってください。</li>
       <li><b>上面</b>：背面（後ろの面）側が写真の上になる向きで撮ってください。</li>
       <li><b>下面</b>：前面（前の面）側が写真の上になる向きで撮ってください。</li>
@@ -1615,7 +1625,10 @@ function animateCamToStep(toStep, fromStep){
   });
   var anim = { raf:null, target:{ x:target.x, y:target.y } };
   camAnim = anim;
-  document.getElementById('btnCamShutter').textContent = '⏩ 回転アニメーションを飛ばす';
+  var _sh = document.getElementById('btnCamShutter');
+  _sh.textContent = '⏩';
+  _sh.setAttribute('aria-label', '回転アニメーションを飛ばす');
+  _sh.title = '回転アニメーションを飛ばす';
   document.getElementById('camGuideText').textContent =
     'キューブ表示のように回して、' + FACE_JP[CAM_SEQUENCE[toStep].face] + 'を正面へ。';
   var t0 = null;
@@ -1662,9 +1675,11 @@ function updateCamUI(){
     : ('【' + FACE_JP[CAM_SEQUENCE[camStep].face] + '】' + CAM_SHORT[CAM_SEQUENCE[camStep].face]);
   var shutter = document.getElementById('btnCamShutter');
   shutter.disabled = !camStream || done; // 回転アニメーション中も押せる（飛ばすため）
-  shutter.textContent = camAnim ? '⏩ 回転アニメーションを飛ばす' : '📸 撮影する';
+  shutter.textContent = camAnim ? '⏩' : '📸';
+  shutter.setAttribute('aria-label', camAnim ? '回転アニメーションを飛ばす' : '撮影する');
+  shutter.title = camAnim ? '回転アニメーションを飛ばす' : '撮影する';
   document.getElementById('btnCamRetake').disabled = camStep <= 0;
-  document.getElementById('btnCamClose').textContent = done ? '閉じる' : 'やめる';
+  document.getElementById('btnCamClose').textContent = done ? '✕ 閉じる' : '✕ やめる';
   renderCamHints();
   renderCamLabel(done ? null : CAM_SEQUENCE[camStep].face);
 }
@@ -1731,7 +1746,7 @@ document.getElementById('btnCamStart').addEventListener('click', function(){
   updateCamUI();
   render();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-    camError('このブラウザではページ内カメラを使えません。カメラ対応のブラウザで開くか、「やめる」で閉じて色パレットからタップで塗って入力してください。');
+    camError('このブラウザではページ内カメラを使えません。カメラ対応のブラウザで開くか、「✕ やめる」で閉じて色パレットからタップで塗って入力してください。');
     return;
   }
   navigator.mediaDevices.getUserMedia({
@@ -1747,7 +1762,7 @@ document.getElementById('btnCamStart').addEventListener('click', function(){
     var why = (err && err.name === 'NotAllowedError')
       ? 'カメラの許可がされませんでした。ブラウザの設定でこのページのカメラを許可してから、もう一度お試しください。'
       : 'カメラを起動できませんでした。他のアプリがカメラを使っていないか確認して、もう一度お試しください。';
-    camError(why + '「やめる」で閉じて、色パレットからタップで塗って入力することもできます。');
+    camError(why + '「✕ やめる」で閉じて、色パレットからタップで塗って入力することもできます。');
   });
 });
 document.getElementById('camSize').addEventListener('input', function(){
