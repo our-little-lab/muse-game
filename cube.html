@@ -263,7 +263,7 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
 
   <details class="card" id="patternCard" aria-label="模様を作る">
     <summary>🎨 模様を作る</summary>
-    <p class="hint" style="margin:0 0 8px;">模様を選ぶと、今の状態からその模様にする手順を表示します（揃っていないときは、まず揃えてから模様を作る手順になります）。プレビューの色は一例です。</p>
+    <p class="hint" style="margin:0 0 8px;">模様を選ぶと、今の状態から直接その模様にする手順を表示します。プレビューの色は一例です。</p>
     <div class="pattern-grid" id="patternGrid"></div>
   </details>
 
@@ -782,6 +782,10 @@ function solveFacelets(input){
   if (permParity(cub.cp) !== permParity(cub.ep)){
     return { ok:false, error:'ピースの入れ替わり方が合いません（パリティエラー）。ピースを組み替えたような状態になっています。色の塗り間違いがないか確認してください。' };
   }
+  return { ok:true, moves:solveCubieState(cub) };
+}
+// キュービー状態を解く手順（検証済みの状態、または模様への相対状態に使う）
+function solveCubieState(cub){
   buildTables();
   var tw = twistEncode(cub.co), flc = flipEncode(cub.eo), sl = sliceCoordFromEp(cub.ep);
   var phase1 = searchPhase1(tw, flc, sl);
@@ -799,8 +803,7 @@ function solveFacelets(input){
       if (last.power === 0) merged.pop();
     } else merged.push({ face:s.face, power:s.power });
   });
-  var moves = merged.map(function(s){ return s.face + (s.power === 2 ? '2' : (s.power === 3 ? "'" : '')); });
-  return { ok:true, moves:moves };
+  return merged.map(function(s){ return s.face + (s.power === 2 ? '2' : (s.power === 3 ? "'" : '')); });
 }
 
 // ---------- 色分類（HSV） ----------
@@ -934,7 +937,23 @@ function mergeMoves(moves){
     return s.face + (s.power === 2 ? '2' : (s.power === 3 ? "'" : ''));
   });
 }
-// 現在状態から模様への手順。まず解いてから模様の手順を回す（つなぎ目で同面の手をまとめる）。
+function inverseAlg(alg){
+  return parseAlg(alg).reverse().map(function(mv){
+    var p = parseNotation(mv), pw = (4 - p.power) % 4;
+    return p.face + (pw === 2 ? '2' : (pw === 3 ? "'" : ''));
+  }).join(' ');
+}
+// キュービー状態そのものを「その状態を作る手順の効果」として表す
+function effectOfCubie(cub){
+  var cs = [], dc = [], es = [], de = [], slot, piece;
+  for (slot=0; slot<8; slot++){ piece = cub.cp[slot]; cs[piece] = slot; dc[piece] = cub.co[slot]; }
+  for (slot=0; slot<12; slot++){ piece = cub.ep[slot]; es[piece] = slot; de[piece] = cub.eo[slot]; }
+  return { cs:cs, dc:dc, es:es, de:de };
+}
+// 現在状態から模様へ直接変換する手順。
+// 模様の逆手順の状態に現在状態の効果を合成した「相対状態」を解くと、
+// その解法が現在状態を完成状態を経由せず模様へ変換する。
+// 完成状態から等、従来方式（解いてから模様の手順）の方が短い場合はそちらを選ぶ。
 function solveToPattern(input, pattern){
   var res = solveFacelets(input);
   if (!res.ok) return res;
@@ -944,11 +963,20 @@ function solveToPattern(input, pattern){
   centers.forEach(function(idx){ for (var i=0; i<9; i++) solvedWithCenters.push(input[idx]); });
   var target = applyAlgToFacelets(solvedWithCenters, pattern.alg);
   var already = input.length === 54 && input.every(function(c, i){ return c === target[i]; });
-  if (already) return { ok:true, moves:[], already:true, solveCount:0, target:target };
+  if (already) return { ok:true, moves:[], already:true, direct:true, solveCount:0, target:target };
+  var viaSolved = mergeMoves(res.moves.concat(parseAlg(pattern.alg)));
+  // 直接変換：センター色→面の対応で現在状態をキュービー化し、相対状態を解く
+  var faceOfColor = {};
+  centers.forEach(function(idx, fi){ faceOfColor[input[idx]] = FACES[fi]; });
+  var cubCurrent = faceletsToCubie(input.map(function(col){ return faceOfColor[col]; }));
+  var cubPatternInv = faceletsToCubie(applyAlgToFacelets(solvedFaceLetters(), inverseAlg(pattern.alg)));
+  var direct = solveCubieState(applyEffect(cubPatternInv, effectOfCubie(cubCurrent)));
+  var useDirect = direct.length <= viaSolved.length;
   return {
     ok:true,
-    moves: mergeMoves(res.moves.concat(parseAlg(pattern.alg))),
+    moves: useDirect ? direct : viaSolved,
     already:false,
+    direct: useDirect,
     solveCount: res.moves.length,
     target: target
   };
@@ -1428,7 +1456,7 @@ function startPattern(pat){
     document.getElementById('solTitle').textContent = solution.title;
     solPanel.classList.add('show');
     setStatus(res.solveCount > 0
-      ? 'まず揃えてから「' + pat.name + '」を作る手順です（全' + res.moves.length + '手）。実物を画面と同じ向きに持ち、「次へ」で1手ずつ進めてください。'
+      ? '今の状態から直接「' + pat.name + '」にする手順です（全' + res.moves.length + '手）。実物を画面と同じ向きに持ち、「次へ」で1手ずつ進めてください。'
       : '完成状態から「' + pat.name + '」を作る手順です（全' + res.moves.length + '手）。「次へ」で1手ずつ進めてください。', 'good');
     updateSolPanel();
     solPanel.scrollIntoView({ behavior:'smooth', block:'start' });
