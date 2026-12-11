@@ -417,7 +417,7 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
       <button class="btn" id="btnVoiceRedo" type="button">↩ この面を言い直す</button>
       <button class="btn" id="btnVoiceClose" type="button">✕ やめる</button>
     </div>
-    <p class="hint">マイクの許可を求められたら「許可」を押してください。9色拾えると自動で次の面に進みます。間違えたらタップ塗りで直せます。</p>
+    <p class="hint">マイクの許可を求められたら「許可」を押してください。9色拾えると自動で次の面に進み、そのまま続けて言えます。聞き取りが途中で止まっても自動で再開します。間違えたらタップ塗りで直せます。</p>
   </details>
 
   <details class="card howto" aria-label="使い方">
@@ -1942,8 +1942,13 @@ var voiceListening = false;
 var voiceBaseText = '';   // 前の聞き取りセッションで確定した分（9色未満で終わったときの続き用）
 var voiceFinalText = '';
 var voiceInterimText = '';
-var voiceApplied = false; // 今のセッションで反映済みか（二重反映防止）
+var voiceApplied = false; // 今の面で反映済みか（二重反映防止）
 var voiceErrorShown = false;
+var voiceWantListening = false; // 利用者が聞き取り継続を希望しているか（iOSが勝手に終了しても自動再開する）
+var voiceRestartTimer = null;
+var voiceEmptyRestarts = 0; // 結果なしで連続終了した回数（無限再開防止）
+var voiceSession = null; // 現在のセッション情報 {fold: 終了時に確定分を保持するか, hadResult}
+var voiceNote = ''; // 反映完了など、聞き取り中表示に添える一言
 var voiceFacesEl = document.getElementById('voiceFaces');
 var voiceGridEl = document.getElementById('voiceGrid');
 var voiceMicBtn = document.getElementById('btnVoiceMic');
@@ -1989,21 +1994,62 @@ function updateVoiceUI(){
   var text = voiceCurrentText();
   if (text) tr.textContent = text;
   else tr.innerHTML = '<span class="placeholder">ここに聞き取った言葉が表示されます</span>';
-  voiceMicBtn.textContent = voiceListening ? '⏹ 聞き取りを止める' : '🎤 聞き取る';
-  voiceMicBtn.classList.toggle('listening', voiceListening);
+  voiceMicBtn.textContent = voiceWantListening ? '⏹ 聞き取りを止める' : '🎤 聞き取る';
+  voiceMicBtn.classList.toggle('listening', voiceWantListening);
   return colors;
+}
+function clearVoiceRestart(){
+  if (voiceRestartTimer){ clearTimeout(voiceRestartTimer); voiceRestartTimer = null; }
 }
 function stopVoiceRec(){
   if (voiceRec){
     try { voiceRec.stop(); } catch (e) {}
   }
 }
-function setVoiceFace(face){
+// 現在のセッションの確定分を保持分へ移す（再開後は続きから拾う。二重計上しない）
+function foldVoiceSessionText(){
+  voiceBaseText += voiceFinalText;
+  voiceFinalText = ''; voiceInterimText = '';
+}
+// 今のセッションの結果を捨てる（面の切替・言い直し・反映直後）
+function discardVoiceSession(){
+  if (voiceSession) voiceSession.fold = false;
+  voiceFinalText = ''; voiceInterimText = '';
+}
+function voiceListeningMsg(){
+  voiceMsg((voiceNote ? voiceNote + ' ' : '') +
+    '🎤 聞き取り中… ' + FACE_JP[voiceFace] + 'の9色を、左上から順に言ってください。',
+    voiceNote ? 'good' : '');
+}
+function voiceStoppedMsg(){
+  var colors = updateVoiceUI();
+  if (voiceErrorShown || voiceApplied) return;
+  if (colors.length > 0 && colors.length < 9)
+    voiceMsg('あと' + (9 - colors.length) + '色です。「🎤 聞き取る」を押して続きを言うか、「↩ この面を言い直す」で最初から言い直してください。', '');
+  else if (colors.length === 0)
+    voiceMsg('聞き取りを止めました。「🎤 聞き取る」を押すと再開します。', '');
+}
+// 利用者の意思で聞き取りを終える（停止ボタン・カードを閉じる等）
+function endVoiceListening(){
+  voiceWantListening = false;
+  clearVoiceRestart();
   stopVoiceRec();
+  if (!voiceRec){ foldVoiceSessionText(); voiceStoppedMsg(); }
+  else updateVoiceUI();
+}
+function setVoiceFace(face){
+  discardVoiceSession();
   voiceFace = face;
-  voiceBaseText = ''; voiceFinalText = ''; voiceInterimText = '';
-  voiceApplied = false; voiceErrorShown = false;
-  voiceMsg('');
+  voiceBaseText = '';
+  voiceApplied = false; voiceErrorShown = false; voiceNote = '';
+  voiceEmptyRestarts = 0;
+  if (voiceWantListening){
+    if (voiceRec) stopVoiceRec(); // onendで新しい面として自動再開
+    else { clearVoiceRestart(); beginVoiceSession(); }
+    voiceListeningMsg();
+  } else {
+    voiceMsg('');
+  }
   updateVoiceUI();
 }
 function applyVoiceFace(colors){
@@ -2022,27 +2068,57 @@ function applyVoiceFace(colors){
     if (!voiceDone[cand]){ next = cand; break; }
   }
   if (next){
-    setVoiceFace(next);
-    voiceMsg(FACE_JP[face] + 'を反映しました' + extra + '。次は' + FACE_JP[next] + 'です。「🎤 聞き取る」を押してください。', 'good');
+    discardVoiceSession(); // 反映した面の言葉を次の面に持ち越さない
+    voiceFace = next;
+    voiceBaseText = '';
+    voiceApplied = false; voiceErrorShown = false;
+    voiceEmptyRestarts = 0;
+    voiceNote = FACE_JP[face] + 'を反映しました' + extra + '。';
+    if (voiceWantListening){
+      // セッションを張り替えて聞き取りを続ける（onendで自動再開）
+      if (voiceRec) stopVoiceRec();
+      else { clearVoiceRestart(); beginVoiceSession(); }
+      voiceMsg(voiceNote + '次は' + FACE_JP[next] + 'です。🎤 聞き取りを続けています、そのまま言ってください。', 'good');
+    } else {
+      voiceMsg(voiceNote + '次は' + FACE_JP[next] + 'です。「🎤 聞き取る」を押してください。', 'good');
+      voiceNote = '';
+    }
+    updateVoiceUI();
   } else {
-    voiceBaseText = ''; voiceFinalText = ''; voiceInterimText = '';
+    voiceWantListening = false;
+    clearVoiceRestart();
+    discardVoiceSession();
+    stopVoiceRec();
+    voiceBaseText = ''; voiceNote = '';
     updateVoiceUI();
     voiceMsg('6面すべて反映しました' + extra + '。間違いがあればタップ塗りで直してから「解く」を押してください。', 'good');
     setStatus('音声で6面すべて入力しました。\n間違いがあれば、3D表示のステッカーをタップして直してから「解く」を押してください。', 'good');
   }
 }
-function startVoiceRec(){
-  if (!SpeechRecCtor) return;
-  voiceApplied = false;
-  voiceErrorShown = false;
-  voiceFinalText = ''; voiceInterimText = '';
+// iOS Safariは無音などで勝手に終了しやすいので、継続希望中は自動で再開する
+function scheduleVoiceRestart(){
+  if (!voiceWantListening || voiceRestartTimer) return;
+  var delay = Math.min(300 * Math.pow(2, Math.min(voiceEmptyRestarts, 3)), 2400);
+  voiceMsg('🎤 聞き取りを再開しています…', '');
+  voiceRestartTimer = setTimeout(function(){
+    voiceRestartTimer = null;
+    if (voiceWantListening) beginVoiceSession();
+  }, delay);
+}
+function beginVoiceSession(){
+  if (!SpeechRecCtor || !voiceWantListening) return;
   var rec = new SpeechRecCtor();
+  var session = { fold: true, hadResult: false };
   voiceRec = rec;
+  voiceSession = session;
   rec.lang = 'ja-JP';
   rec.continuous = true;
   rec.interimResults = true;
   rec.maxAlternatives = 1;
   rec.onresult = function(ev){
+    if (voiceSession !== session || !session.fold) return; // 張り替え前の古いセッションは無視
+    session.hadResult = true;
+    voiceEmptyRestarts = 0;
     var fin = '', inter = '';
     for (var i = 0; i < ev.results.length; i++){
       var r = ev.results[i];
@@ -2051,67 +2127,108 @@ function startVoiceRec(){
     }
     voiceFinalText = fin;
     voiceInterimText = inter;
+    if (voiceNote){ voiceNote = ''; voiceListeningMsg(); }
     var colors = updateVoiceUI();
     if (colors.length >= 9 && !voiceApplied){
       voiceApplied = true;
-      stopVoiceRec();
       applyVoiceFace(colors);
     }
   };
   rec.onerror = function(ev){
-    voiceErrorShown = true;
-    var msgs = {
-      'not-allowed': 'マイクの許可がされませんでした。ブラウザの設定でこのページのマイクを許可してから、もう一度お試しください。',
-      'service-not-allowed': 'マイクの許可がされませんでした。ブラウザの設定でこのページのマイクを許可してから、もう一度お試しください。',
-      'audio-capture': 'マイクが見つかりませんでした。他のアプリがマイクを使っていないか確認してください。',
-      'no-speech': '声が聞き取れませんでした。「🎤 聞き取る」を押して、もう一度言ってみてください。',
-      'network': '音声認識の通信でエラーになりました。電波の良い場所でもう一度お試しください。'
-    };
-    if (ev.error !== 'aborted')
-      voiceMsg(msgs[ev.error] || ('音声認識でエラーになりました（' + ev.error + '）。もう一度お試しください。'), 'error');
+    if (voiceSession !== session) return;
+    var fatal = (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ||
+                 ev.error === 'audio-capture');
+    if (fatal){
+      // 致命的なエラーは再開しない
+      voiceErrorShown = true;
+      voiceWantListening = false;
+      clearVoiceRestart();
+      var msgs = {
+        'not-allowed': 'マイクの許可がされませんでした。ブラウザの設定でこのページのマイクを許可してから、もう一度お試しください。',
+        'service-not-allowed': 'マイクの許可がされませんでした。ブラウザの設定でこのページのマイクを許可してから、もう一度お試しください。',
+        'audio-capture': 'マイクが見つかりませんでした。他のアプリがマイクを使っていないか確認してください。'
+      };
+      voiceMsg(msgs[ev.error], 'error');
+      updateVoiceUI();
+    } else if (ev.error === 'network'){
+      // 通信エラーは再開を試みる（連続失敗は再開上限で止まる）
+      voiceNote = '通信エラーで止まりました。';
+    }
+    // no-speech / aborted 等は onend 側で自動再開する
   };
   rec.onend = function(){
-    voiceListening = false;
+    if (voiceSession !== session && voiceSession !== null) return; // 新しいセッションに交代済み
     if (voiceRec === rec) voiceRec = null;
-    if (!voiceApplied){
-      // 9色未満で終わったら、確定分を残して続きから言えるようにする
-      voiceBaseText += voiceFinalText;
-      voiceFinalText = ''; voiceInterimText = '';
-      var colors = updateVoiceUI();
-      if (!voiceErrorShown && colors.length > 0 && colors.length < 9)
-        voiceMsg('あと' + (9 - colors.length) + '色です。「🎤 聞き取る」を押して続きを言うか、「↩ この面を言い直す」で最初から言い直してください。', '');
-    } else {
-      updateVoiceUI();
+    if (voiceSession === session) voiceSession = null;
+    voiceListening = false;
+    if (session.fold) foldVoiceSessionText();
+    else { voiceFinalText = ''; voiceInterimText = ''; }
+    if (!voiceWantListening){
+      voiceStoppedMsg();
+      return;
     }
+    if (!session.hadResult) voiceEmptyRestarts++;
+    if (voiceEmptyRestarts > 15){
+      voiceWantListening = false;
+      updateVoiceUI();
+      voiceMsg('聞き取りが何度も止まってしまったので終了しました。「🎤 聞き取る」を押してもう一度お試しください。', 'error');
+      return;
+    }
+    updateVoiceUI();
+    scheduleVoiceRestart();
   };
   try {
     rec.start();
     voiceListening = true;
-    voiceMsg('聞き取り中… ' + FACE_JP[voiceFace] + 'の9色を、左上から順に言ってください。', '');
+    voiceListeningMsg();
   } catch (e) {
     voiceListening = false;
-    voiceMsg('音声認識を開始できませんでした。少し待ってからもう一度お試しください。', 'error');
+    if (voiceRec === rec) voiceRec = null;
+    if (voiceSession === session) voiceSession = null;
+    voiceEmptyRestarts++;
+    if (voiceEmptyRestarts > 15){
+      voiceWantListening = false;
+      voiceMsg('音声認識を開始できませんでした。少し待ってからもう一度お試しください。', 'error');
+    } else {
+      scheduleVoiceRestart();
+    }
   }
   updateVoiceUI();
 }
 voiceMicBtn.addEventListener('click', function(){
-  if (voiceListening){ stopVoiceRec(); return; }
-  startVoiceRec();
+  if (voiceWantListening){
+    endVoiceListening();
+    if (!voiceRec) updateVoiceUI();
+    return;
+  }
+  voiceWantListening = true;
+  voiceApplied = false;
+  voiceErrorShown = false;
+  voiceEmptyRestarts = 0;
+  voiceNote = '';
+  beginVoiceSession();
 });
 document.getElementById('btnVoiceRedo').addEventListener('click', function(){
-  stopVoiceRec();
+  discardVoiceSession();
   delete voiceDone[voiceFace];
-  voiceBaseText = ''; voiceFinalText = ''; voiceInterimText = '';
-  voiceApplied = false; voiceErrorShown = false;
-  voiceMsg(FACE_JP[voiceFace] + 'を言い直せます。「🎤 聞き取る」を押してください。', '');
+  voiceBaseText = '';
+  voiceApplied = false; voiceErrorShown = false; voiceNote = '';
+  voiceEmptyRestarts = 0;
+  if (voiceWantListening){
+    if (voiceRec) stopVoiceRec(); // onendで自動再開
+    else { clearVoiceRestart(); beginVoiceSession(); }
+    voiceMsg(FACE_JP[voiceFace] + 'を言い直せます。🎤 聞き取り中… 左上から順に言ってください。', '');
+  } else {
+    voiceMsg(FACE_JP[voiceFace] + 'を言い直せます。「🎤 聞き取る」を押してください。', '');
+  }
   updateVoiceUI();
 });
 document.getElementById('btnVoiceClose').addEventListener('click', function(){
-  stopVoiceRec();
+  endVoiceListening();
   document.getElementById('voiceCard').open = false;
 });
 document.getElementById('voiceCard').addEventListener('toggle', function(){
-  if (!this.open) stopVoiceRec();
+  if (!this.open) endVoiceListening();
 });
 if (!SpeechRecCtor){
   voiceMicBtn.disabled = true;
