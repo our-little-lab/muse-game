@@ -61,6 +61,13 @@
   body.has-video #playBtn:active { background: #2f5cc4; }
   #zoomBtns button { min-height: 40px; padding: 8px 4px; font-size: 14px; }
   #zoomInfo { font-size: 12px; color: #9aa1b1; font-variant-numeric: tabular-nums; }
+  /* 表示方法の3択セグメント */
+  #modeBtns button {
+    min-height: 48px; padding: 8px 4px; font-size: 13px; line-height: 1.35;
+    white-space: normal;
+  }
+  #modeBtns button:disabled { opacity: .35; }
+  #modeHint { font-size: 12px; color: #9aa1b1; line-height: 1.6; margin-top: 6px; }
 
   #seekWrap { position: relative; margin-top: 14px; padding-top: 2px; }
   #seek { width: 100%; height: 36px; margin: 0; accent-color: #3d6fe0; }
@@ -87,11 +94,14 @@
     #playBtn { font-size: 16px; }
   }
 
-  /* ---- 全画面：映像と操作パネルを分けて、ボタンが映像に重ならないようにする ----
-     iPhone Safariは要素の全画面(requestFullscreen)非対応で、video自体の
-     ネイティブ全画面にするとiOS標準ボタン(10秒戻し等)が映像に重なってしまう。
-     そのため、コンテナ全画面が使える環境では#app全体を、使えない環境では
-     画面いっぱいに固定する疑似全画面(body.pseudo-fs)を使う。 */
+  /* ---- 表示方法は3パターン ----
+     1. 通常表示
+     2. 全画面（ボタン別）：映像と操作パネルを分けて、ボタンが映像に重ならない。
+        コンテナ全画面が使える環境では#app全体を、使えないiPhone Safariでは
+        画面いっぱいに固定する疑似全画面(body.pseudo-fs)を使う。
+     3. 全画面（映像いっぱい）：従来のvideo自体のネイティブ全画面。
+        iOS標準ボタン(10秒戻し等)が映像に重なるが、映像が画面いっぱいに広がる。
+     以下のCSSはパターン2用（body.fs-active）。 */
   #app:fullscreen { width: 100%; height: 100%; background: #14161c; }
   body.pseudo-fs { overflow: hidden; }
   body.pseudo-fs #app {
@@ -115,6 +125,7 @@
   body.fs-active .row { margin-top: 6px; }
   body.fs-active button { min-height: 44px; padding: 8px 4px; }
   body.fs-active #zoomBtns button { min-height: 36px; }
+  body.fs-active #modeHint { display: none; }
   body.fs-active #seekWrap { margin-top: 8px; }
   /* 横向き：映像を左、操作パネルを右に分ける */
   @media (orientation: landscape) {
@@ -196,8 +207,15 @@
 <div class="row">
   <button id="jumpA" type="button">A へ戻る</button>
   <button id="mirrorBtn" type="button">🪞 左右反転</button>
-  <button id="fsBtn" type="button">⛶ 全画面</button>
 </div>
+
+<div class="row"><span class="label">表示方法</span></div>
+<div class="row" id="modeBtns" role="group" aria-label="表示方法">
+  <button type="button" data-mode="normal" class="on">通常</button>
+  <button type="button" data-mode="split">⛶ 全画面<br>（ボタン別）</button>
+  <button type="button" data-mode="native">⛶ 全画面<br>（映像いっぱい）</button>
+</div>
+<div id="modeHint"></div>
 
 <p id="note">
   ・コマ送りは1/30秒刻み（押すと一時停止します）<br>
@@ -205,7 +223,10 @@
   ・シーク範囲を10秒などに狭めると、バーで細かい位置を指定しやすくなります<br>
   ・動画をタップしても再生／一時停止できます<br>
   ・ホーム画面に追加すると、アプリのように開けます<br>
-  ・全画面では、映像と操作ボタンが重ならないよう分かれて表示されます
+  ・表示方法は3つあります。「全画面（ボタン別）」は映像と操作ボタンが重ならず、
+    速度・コマ送り・区間ループ・左右反転がそのまま使えます。
+    「全画面（映像いっぱい）」は従来の全画面で、映像が画面いっぱいに広がりますが、
+    標準プレイヤーのボタンが映像に重なり、左右反転は効きません
 </p>
 </div><!-- /#controls -->
 </div><!-- /#app -->
@@ -470,57 +491,186 @@ if (typeof document !== "undefined") (function () {
     mirrorBtn.classList.toggle("on", on);
   });
 
-  /* 全画面：#app（映像＋操作パネル）全体を全画面にする。
-     video自体のネイティブ全画面(webkitEnterFullscreen)は使わない。
-     iOS標準の操作ボタン（10秒戻し等）が映像に重なり、左右反転も効かなくなるため。
-     要素の全画面が使えないiPhone Safariでは、画面いっぱいに固定する疑似全画面にする。 */
+  /* 表示方法は3パターン：
+     "normal" 通常表示
+     "split"  全画面（ボタン別）：#app（映像＋操作パネル）全体を全画面にし、
+              映像と操作ボタンが重ならない。要素の全画面が使えないiPhone Safariでは
+              画面いっぱいに固定する疑似全画面にする。左右反転などもそのまま効く。
+     "native" 全画面（映像いっぱい）：従来のvideo自体のネイティブ全画面
+              (webkitEnterFullscreen等)。映像が画面いっぱいに広がるが、
+              iOS標準の操作ボタン（10秒戻し等）が映像に重なり、左右反転は効かない。 */
   var app = document.getElementById("app");
-  var fsBtn = document.getElementById("fsBtn");
+  var modeBtns = Array.prototype.slice.call(document.querySelectorAll("#modeBtns button"));
+  var modeHint = document.getElementById("modeHint");
+  var displayMode = "normal";
   var pseudoFs = false;
-  function isNativeFs() {
-    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  var pendingNative = false; /* コンテナ全画面の終了を待ってネイティブ全画面へ移る場合 */
+
+  function fsElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  function isContainerFs() { return fsElement() === app; }
+  function isVideoFs() { return fsElement() === video; }
+  /* ネイティブ全画面（映像いっぱい）が使えるか */
+  function nativeFsAvailable() {
+    return !!(video.webkitEnterFullscreen || video.requestFullscreen ||
+              video.webkitRequestFullscreen);
+  }
+  var MODE_HINTS = {
+    normal: "通常表示です。全画面にしたいときは上のボタンで選んでね。",
+    split: "全画面（ボタン別）です。映像と操作ボタンが重ならず、速度・コマ送り・" +
+           "区間ループ・左右反転がそのまま使えます。「通常」で戻ります。",
+    native: "全画面（映像いっぱい）です。標準プレイヤーのボタンが映像に重なり、" +
+            "左右反転は効きません。閉じると通常表示に戻ります。"
+  };
+  function syncModeUi() {
+    modeBtns.forEach(function (b) {
+      var m = b.dataset.mode;
+      b.classList.toggle("on", m === displayMode);
+      if (m === "native" && !nativeFsAvailable()) {
+        b.disabled = true;
+        b.title = "このブラウザでは使えません";
+      }
+    });
+    var hint = MODE_HINTS[displayMode] || "";
+    if (!nativeFsAvailable()) {
+      hint += "（このブラウザでは「映像いっぱい」は使えません）";
+    }
+    modeHint.textContent = hint;
   }
   function syncFsUi() {
-    var on = pseudoFs || isNativeFs();
+    var on = pseudoFs || isContainerFs();
     document.body.classList.toggle("fs-active", on);
     document.body.classList.toggle("pseudo-fs", pseudoFs);
-    fsBtn.textContent = on ? "⛶ 全画面を閉じる" : "⛶ 全画面";
-    fsBtn.classList.toggle("on", on);
+    syncModeUi();
   }
   function enterPseudoFs() {
     pseudoFs = true;
     syncFsUi();
     window.scrollTo(0, 0);
   }
-  function exitPseudoFs() {
+  function exitDocumentFs() {
+    if (document.exitFullscreen) {
+      var p = document.exitFullscreen();
+      if (p && p.catch) p.catch(function () {});
+    } else if (document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+  }
+
+  function goNormal() {
+    pendingNative = false;
+    displayMode = "normal";
     pseudoFs = false;
+    if (video.webkitExitFullscreen && video.webkitDisplayingFullscreen) {
+      try { video.webkitExitFullscreen(); } catch (e) {}
+    }
+    if (fsElement()) exitDocumentFs();
     syncFsUi();
   }
-  fsBtn.addEventListener("click", function () {
-    if (!hasVideo()) return;
-    if (pseudoFs) { exitPseudoFs(); return; }
-    if (isNativeFs()) {
-      if (document.exitFullscreen) document.exitFullscreen();
-      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-      return;
-    }
+
+  function enterSplit() {
+    displayMode = "split";
+    if (pseudoFs || isContainerFs()) { syncFsUi(); return; }
     var req = app.requestFullscreen || app.webkitRequestFullscreen;
     if (req) {
+      syncFsUi();
       try {
         var p = req.call(app);
-        if (p && p.catch) p.catch(enterPseudoFs);
+        if (p && p.catch) p.catch(function () {
+          if (displayMode === "split") enterPseudoFs();
+        });
       } catch (e) {
         enterPseudoFs();
       }
     } else {
       enterPseudoFs();
     }
+  }
+
+  function enterNativeNow() {
+    try {
+      if (video.webkitEnterFullscreen) {
+        video.webkitEnterFullscreen();
+        displayMode = "native";
+        syncFsUi();
+        return;
+      }
+      var req = video.requestFullscreen || video.webkitRequestFullscreen;
+      if (req) {
+        displayMode = "native";
+        syncFsUi();
+        var p = req.call(video);
+        if (p && p.catch) p.catch(function () {
+          if (displayMode === "native") { displayMode = "normal"; syncFsUi(); }
+        });
+        return;
+      }
+    } catch (e) {
+      /* メタデータ未読み込み等で入れない場合は通常表示のままにする */
+    }
+    displayMode = "normal";
+    syncFsUi();
+  }
+  function enterNative() {
+    if (!nativeFsAvailable()) { syncModeUi(); return; }
+    if (displayMode === "native") return;
+    pseudoFs = false;
+    if (isContainerFs()) {
+      /* コンテナ全画面を抜けてからでないとvideoの全画面に入れない環境がある */
+      pendingNative = true;
+      displayMode = "native";
+      syncFsUi();
+      exitDocumentFs();
+      return;
+    }
+    enterNativeNow();
+  }
+
+  modeBtns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var m = b.dataset.mode;
+      if (m === displayMode) return;
+      if (m !== "normal" && !hasVideo()) {
+        modeHint.textContent = "先に「動画を選ぶ」で動画を選んでね。";
+        return;
+      }
+      if (m === "normal") goNormal();
+      else if (m === "split") enterSplit();
+      else if (m === "native") enterNative();
+    });
   });
-  document.addEventListener("fullscreenchange", syncFsUi);
-  document.addEventListener("webkitfullscreenchange", syncFsUi);
+
+  function onFullscreenChange() {
+    if (isVideoFs()) {
+      displayMode = "native";
+    } else if (isContainerFs()) {
+      displayMode = "split";
+    } else if (pendingNative) {
+      pendingNative = false;
+      enterNativeNow();
+      return;
+    } else if (!pseudoFs && displayMode !== "normal") {
+      /* Escやシステム操作で全画面を抜けたら通常表示に戻す */
+      displayMode = "normal";
+    }
+    syncFsUi();
+  }
+  document.addEventListener("fullscreenchange", onFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", onFullscreenChange);
+  /* iOS標準プレイヤーの全画面はfullscreenchangeではなくこちらで通知される */
+  video.addEventListener("webkitbeginfullscreen", function () {
+    displayMode = "native";
+    syncFsUi();
+  });
+  video.addEventListener("webkitendfullscreen", function () {
+    if (displayMode === "native") displayMode = "normal";
+    syncFsUi();
+  });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && pseudoFs) exitPseudoFs();
+    if (e.key === "Escape" && pseudoFs) goNormal();
   });
+  syncModeUi();
 
   updatePlayBtn();
 })();
