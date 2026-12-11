@@ -791,6 +791,7 @@ function searchPhase2(cp, ep, sp){
 
 // ---------- 入力検証＋解法 ----------
 var COLOR_JP = {W:'白', Y:'黄', G:'緑', R:'赤', B:'青', O:'橙'};
+var COLOR_EMOJI = { W:'⬜', O:'🟧', G:'🟩', R:'🟥', B:'🟦', Y:'🟨' }; // 色名の前に付ける四角絵文字
 function solveFacelets(input){
   var i, j;
   if (!input || input.length !== 54) return { ok:false, error:'ステッカーの数が54枚ではありません。' };
@@ -802,7 +803,10 @@ function solveFacelets(input){
   }
   var badCounts = COLOR_KEYS.filter(function(k){ return counts[k] !== 9; });
   if (badCounts.length){
-    return { ok:false, error:'色の数が合いません。' + badCounts.map(function(k){ return COLOR_JP[k] + 'が' + counts[k] + '個（9個のはず）'; }).join('、') + '。塗り間違いがないか確認してください。' };
+    return { ok:false, error:'色の数が合いません：' + badCounts.map(function(k){
+      var d = counts[k] - 9;
+      return COLOR_EMOJI[k] + COLOR_JP[k] + 'が' + counts[k] + '個（' + (d > 0 ? '+' : '') + d + '）';
+    }).join('、') + '。正解は各色9個ずつです。塗り間違いがないか確認してください。' };
   }
   // センター → 色から面への対応
   var centers = [4, 13, 22, 31, 40, 49], centerColors = centers.map(function(idx){ return input[idx]; });
@@ -1076,7 +1080,7 @@ if (typeof document !== 'undefined' && document.getElementById('scene')){
 var COLOR_HEX = { W:'#f7f7f5', Y:'#ffd60a', G:'#12b76a', R:'#e8323a', B:'#1565d8', O:'#ff8a00' };
 var FACE_JP = { U:'上面', R:'右面', F:'前面', D:'下面', L:'左面', B:'背面' };
 var COLOR_NAME_JP = { W:'白', O:'橙', G:'緑', R:'赤', B:'青', Y:'黄' };
-var COLOR_EMOJI = { W:'⬜', O:'🟧', G:'🟩', R:'🟥', B:'🟦', Y:'🟨' }; // 色名の前に付ける四角絵文字
+// COLOR_EMOJI はソルバー側（COLOR_JP の近く）で定義済み
 
 var state = solvedFacelets();
 var selectedColor = 'R';
