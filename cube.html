@@ -20,7 +20,7 @@
     --danger:#ff8585; --ok:#5cc98a; --scene-bg:#171d25; --chip:#262f3b;
   }
 }
-*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent; touch-action:manipulation;}
 html,body{margin:0; padding:0;}
 body{
   background:var(--bg); color:var(--ink);
@@ -104,6 +104,9 @@ button{font-family:inherit; touch-action:manipulation;}
 #solCurrent{font-size:24px; font-weight:800; margin:2px 0 0; line-height:1.3;}
 #solDesc{font-size:15px; margin:0 0 8px;}
 .sol-controls{display:flex; gap:8px; margin-bottom:8px;}
+.sol-speed{display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:13px; color:var(--sub);}
+.sol-speed .speed-btn{min-height:36px; padding:4px 14px; font-size:14px;}
+.sol-speed .speed-btn.sel{background:var(--accent); color:var(--accent-ink); border-color:transparent;}
 .sol-controls .btn{flex:1;}
 #solMoves{display:flex; flex-wrap:wrap; gap:5px;}
 #solMoves .chip{
@@ -235,44 +238,6 @@ body.cam-mode #camArrow{display:block;}
 #camArrow svg{width:100%; height:100%; display:block; filter:drop-shadow(0 1px 2px rgba(0,0,0,.45));}
 #camArrow .arr-label{font-size:15px; font-weight:800; fill:var(--accent); paint-order:stroke; stroke:#fff; stroke-width:4;}
 #camArrow .face-label{font-size:14px; font-weight:800; fill:#fff;}
-/* ---------- voice input ---------- */
-#voiceFaces{display:flex; gap:5px; flex-wrap:wrap; margin:6px 0;}
-#voiceFaces .voice-face{
-  padding:6px 12px; border-radius:999px; background:var(--chip); color:var(--sub);
-  font-size:13.5px; font-weight:700; border:1px solid transparent; cursor:pointer;
-  font-family:inherit; touch-action:manipulation; min-height:36px;
-}
-#voiceFaces .voice-face.cur{background:var(--accent); color:var(--accent-ink);}
-#voiceFaces .voice-face.done{color:var(--ok); border-color:var(--ok);}
-#voiceFaces .voice-face.cur.done{color:var(--accent-ink);}
-#voiceGuideText{
-  font-size:15px; font-weight:700; background:var(--chip); border-radius:10px;
-  padding:8px 10px; margin-bottom:8px;
-}
-#voicePreviewRow{display:flex; align-items:center; gap:12px; margin-bottom:8px;}
-#voiceGrid{
-  display:grid; grid-template-columns:repeat(3,34px); grid-template-rows:repeat(3,34px);
-  gap:3px; flex:none;
-}
-#voiceGrid div{
-  border-radius:6px; border:1px solid rgba(0,0,0,.4);
-  display:flex; align-items:center; justify-content:center;
-  font-size:12px; font-weight:700; color:var(--sub); background:var(--chip);
-}
-#voiceCount{font-size:20px; font-weight:800;}
-#voiceTranscript{
-  min-height:44px; border-radius:10px; padding:8px 10px; font-size:15px;
-  background:var(--chip); margin-bottom:8px; word-break:break-all;
-}
-#voiceTranscript .placeholder{color:var(--sub); font-size:13px;}
-#voiceMsg{font-size:13.5px; font-weight:600; margin-bottom:8px; display:none;}
-#voiceMsg.show{display:block;}
-#voiceMsg.error{color:var(--danger);}
-#voiceMsg.good{color:var(--ok);}
-#btnVoiceMic{width:100%; min-height:56px; font-size:19px;}
-#btnVoiceMic.listening{background:var(--danger); color:#fff;}
-.voice-sub{display:flex; gap:8px; margin-top:8px;}
-.voice-sub .btn{flex:1;}
 /* ---------- patterns ---------- */
 .pattern-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:8px;}
 @media (min-width:520px){ .pattern-grid{grid-template-columns:repeat(3,1fr);} }
@@ -349,6 +314,10 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
       <button class="btn" id="btnPlay" type="button">▶ 自動再生</button>
       <button class="btn" id="btnNext" type="button">次へ ▶</button>
     </div>
+    <div class="sol-speed">自動再生の速度：
+      <button class="btn speed-btn sel" id="btnSpeedSlow" type="button">🐢 ゆっくり</button>
+      <button class="btn speed-btn" id="btnSpeedNormal" type="button">ふつう</button>
+    </div>
     <div id="solMoves"></div>
   </section>
 
@@ -398,35 +367,13 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
     </div>
   </details>
 
-  <details class="card" id="voiceCard" aria-label="音声で入力">
-    <summary>🎤 音声で入力</summary>
-    <p class="hint" style="margin:0 0 8px;">面を選んで、その面の9マスを左から右、上から下の順に色の名前で言うと入力できます。色は「白・オレンジ・緑・赤・青・黄色」です（ホワイト・ブルー・グリーン・黄緑・イエロー・レッド・橙色でもOK）。側面は上面が上、上面は背面側が上、下面は前面側が上になる向きで見てください。</p>
-    <div id="voiceFaces"></div>
-    <div id="voiceGuideText"></div>
-    <div id="voicePreviewRow">
-      <div id="voiceGrid"></div>
-      <div>
-        <div id="voiceCount">0 / 9 色</div>
-        <p class="hint" style="margin:2px 0 0;">拾えた色が左上から順に入ります</p>
-      </div>
-    </div>
-    <div id="voiceTranscript"><span class="placeholder">ここに聞き取った言葉が表示されます</span></div>
-    <div id="voiceMsg" role="alert"></div>
-    <button class="btn primary" id="btnVoiceMic" type="button">🎤 聞き取る</button>
-    <div class="voice-sub">
-      <button class="btn" id="btnVoiceRedo" type="button">↩ この面を言い直す</button>
-      <button class="btn" id="btnVoiceClose" type="button">✕ やめる</button>
-    </div>
-    <p class="hint">マイクの許可を求められたら「許可」を押してください。9色拾えると自動で次の面に進み、そのまま続けて言えます。聞き取りが途中で止まっても自動で再開します。間違えたらタップ塗りで直せます。</p>
-  </details>
 
   <details class="card howto" aria-label="使い方">
     <summary>使い方</summary>
     <ol>
       <li><b>実物の状態を入力する</b>：色パレットで色を選び、3Dキューブのステッカーをタップして塗ります。センター（真ん中）の色がその面の基準になります。配色が違うキューブでも、センターに合わせて塗ればOKです。</li>
       <li><b>写真でも入力できます</b>：カメラで6面を連続撮影します（下の「写真の撮り方」参照）。</li>
-      <li><b>音声でも入力できます</b>：「🎤 音声で入力」で面を選び、9マスを左から右、上から下の順に色の名前（白・オレンジ・緑・赤・青・黄色。ホワイト・ブルー・グリーン・黄緑・イエロー・レッド・橙色でもOK）で言うと、その面に反映されて次の面へ進みます。</li>
-      <li><b>「解く」を押す</b>：解法が表示されます。「次へ／戻る」で1手ずつ、「自動再生」で連続して確認できます。実物のキューブを同じ向きに持ち、手順どおりに回してください。</li>
+      <li><b>「解く」を押す</b>：解法が表示されます。「次へ／戻る」で1手ずつ、「自動再生」で連続して確認できます（速度は「ゆっくり／ふつう」で切り替えられます）。実物のキューブを同じ向きに持ち、手順どおりに回してください。</li>
       <li><b>模様を作りたいとき</b>：「🎨 模様を作る」から模様を選ぶと、今の状態からその模様にする手順が表示されます。回転ボタンで自由に回すこともできます。「リセット」で完成状態に戻ります。</li>
     </ol>
     <h2>写真の撮り方</h2>
@@ -966,7 +913,8 @@ var CAM_ROT_STEPS = [
   { face:'L', orient:{x:0,   y:-270}, phases:[{axis:'y', from:-180, to:-270}] },
   { face:'U', orient:{x:-90, y:-360}, phases:[{axis:'y', from:-270, to:-360},
                                                {axis:'x', from:0,    to:-90}] },
-  { face:'D', orient:{x:90,  y:-360}, phases:[{axis:'x', from:-90,  to:90}] }
+  { face:'D', orient:{x:90,  y:-360}, phases:[{axis:'x', from:-90, to:0, holdAfter:400},
+                                               {axis:'x', from:0,   to:90}] }
 ];
 function cameraGuideRect(videoW, videoH, fraction){
   var crop = Math.min(videoW, videoH);
@@ -1094,39 +1042,6 @@ function scrambleFacelets(count){
   return { moves: moves, facelets: applyAlgToFacelets(solvedFacelets(), moves.join(' ')) };
 }
 
-// ---------- 音声入力：色の言葉パース ----------
-// 認識結果（漢字・ひらがな・カタカナ混在、余分な言葉入り）から色キーの列を取り出す。
-// 長い言葉を先に照合する（例：「黄色」を「黄」より先に）。
-var VOICE_COLOR_WORDS = [
-  ['だいだいいろ','O'], ['ダイダイイロ','O'],
-  ['オレンジ','O'], ['おれんじ','O'], ['ホワイト','W'], ['ほわいと','W'],
-  ['グリーン','G'], ['ぐりーん','G'], ['イエロー','Y'], ['いえろー','Y'],
-  ['orange','O'], ['yellow','Y'],
-  ['だいだい','O'], ['ダイダイ','O'], ['きみどり','G'], ['キミドリ','G'],
-  ['ブルー','B'], ['ぶるー','B'], ['レッド','R'], ['れっど','R'],
-  ['黄緑色','G'], ['橙色','O'], ['黄色','Y'], ['きいろ','Y'], ['キイロ','Y'],
-  ['みどり','G'], ['ミドリ','G'], ['green','G'],
-  ['しろ','W'], ['シロ','W'], ['white','W'],
-  ['あか','R'], ['アカ','R'], ['red','R'],
-  ['あお','B'], ['アオ','B'], ['blue','B'],
-  ['黄緑','G'],
-  ['橙','O'], ['黄','Y'], ['緑','G'], ['白','W'], ['赤','R'], ['青','B']
-];
-function parseVoiceColors(text){
-  if (!text) return [];
-  var t = String(text).toLowerCase(), out = [], i = 0, j, w;
-  while (i < t.length){
-    var hit = null;
-    for (j = 0; j < VOICE_COLOR_WORDS.length; j++){
-      w = VOICE_COLOR_WORDS[j][0];
-      if (t.substr(i, w.length) === w){ hit = VOICE_COLOR_WORDS[j]; break; }
-    }
-    if (hit){ out.push(hit[1]); i += hit[0].length; }
-    else i++;
-  }
-  return out;
-}
-
 // ---------- 公開API ----------
 var rootObj = (typeof window !== 'undefined') ? window : (typeof globalThis !== 'undefined' ? globalThis : this);
 rootObj.CubeApp = {
@@ -1141,7 +1056,6 @@ rootObj.CubeApp = {
   solveToPattern: solveToPattern,
   randomScrambleMoves: randomScrambleMoves,
   scrambleFacelets: scrambleFacelets,
-  parseVoiceColors: parseVoiceColors,
   CAM_SEQUENCE: CAM_SEQUENCE,
   CAM_ROT_STEPS: CAM_ROT_STEPS,
   _buildTables: buildTables,
@@ -1391,6 +1305,10 @@ document.getElementById('btnScramble').addEventListener('click', function(){
 // ---------- 解法＆再生 ----------
 var solution = null; // { base:[...], moves:[...], step:int }
 var playTimer = null;
+var playing = false;
+var playGen = 0; // 停止→再開で古いタイマーが二重に走らないようにする世代番号
+var playSpeed = 'slow'; // デフォルトはゆっくり（実物を操作しながら見るため）
+var PLAY_GAP = { slow:1700, normal:450 }; // 1手のアニメーション後の間(ms)
 var solPanel = document.getElementById('solPanel');
 function describeMove(notation){
   var p = parseNotation(notation);
@@ -1405,7 +1323,9 @@ function clearSolution(){
   document.getElementById('solTitle').textContent = '解法';
 }
 function stopPlay(){
-  if (playTimer){ clearInterval(playTimer); playTimer = null; }
+  playing = false;
+  playGen++;
+  if (playTimer){ clearTimeout(playTimer); playTimer = null; }
   var bp = document.getElementById('btnPlay');
   if (bp) bp.textContent = '▶ 自動再生';
 }
@@ -1451,16 +1371,33 @@ function jumpToStep(target){
   render();
   updateSolPanel();
 }
-function stepNext(){
+function stepNext(done){
   if (!solution || animating || solution.step >= solution.moves.length){ stopPlay(); return; }
   var mv = solution.moves[solution.step];
   animateMove(mv, function(){
     solution.step++;
     updateSolPanel();
-    if (solution.step >= solution.moves.length) stopPlay();
+    if (solution.step >= solution.moves.length){ stopPlay(); return; }
+    if (done) done();
   });
   updateSolPanel();
 }
+function playStep(gen){
+  if (!playing || gen !== playGen) return;
+  if (!solution || solution.step >= solution.moves.length){ stopPlay(); return; }
+  if (animating){ playTimer = setTimeout(function(){ playStep(gen); }, 120); return; } // 手動操作のアニメーション中は待つ
+  stepNext(function(){
+    if (!playing || gen !== playGen) return;
+    playTimer = setTimeout(function(){ playStep(gen); }, PLAY_GAP[playSpeed]);
+  });
+}
+function setPlaySpeed(speed){
+  playSpeed = speed;
+  document.getElementById('btnSpeedSlow').classList.toggle('sel', speed === 'slow');
+  document.getElementById('btnSpeedNormal').classList.toggle('sel', speed === 'normal');
+}
+document.getElementById('btnSpeedSlow').addEventListener('click', function(){ setPlaySpeed('slow'); });
+document.getElementById('btnSpeedNormal').addEventListener('click', function(){ setPlaySpeed('normal'); });
 function stepPrev(){
   if (!solution || animating || solution.step <= 0) return;
   var p = parseNotation(solution.moves[solution.step - 1]);
@@ -1475,13 +1412,11 @@ document.getElementById('btnNext').addEventListener('click', stepNext);
 document.getElementById('btnPrev').addEventListener('click', stepPrev);
 document.getElementById('btnPlay').addEventListener('click', function(){
   if (!solution) return;
-  if (playTimer){ stopPlay(); return; }
+  if (playing){ stopPlay(); return; }
   if (solution.step >= solution.moves.length) jumpToStep(0);
+  playing = true;
   this.textContent = '⏸ 停止';
-  playTimer = setInterval(function(){
-    if (!solution || solution.step >= solution.moves.length){ stopPlay(); return; }
-    if (!animating) stepNext();
-  }, 420);
+  playStep(++playGen);
 });
 document.getElementById('btnSolve').addEventListener('click', function(){
   if (animating) return;
@@ -1673,12 +1608,17 @@ function renderCamLabel(face){
 function camPhasesFor(fromStep, toStep){
   if (toStep === fromStep + 1 && toStep < CAM_ROT_STEPS.length)
     return CAM_ROT_STEPS[toStep].phases.map(function(ph){
-      return { axis:ph.axis, from:ph.from, to:ph.to };
+      return { axis:ph.axis, from:ph.from, to:ph.to, holdAfter:ph.holdAfter || 0 };
     });
-  if (toStep === fromStep - 1 && fromStep < CAM_ROT_STEPS.length)
-    return CAM_ROT_STEPS[fromStep].phases.slice().reverse().map(function(ph){
-      return { axis:ph.axis, from:ph.to, to:ph.from };
+  if (toStep === fromStep - 1 && fromStep < CAM_ROT_STEPS.length){
+    var orig = CAM_ROT_STEPS[fromStep].phases, n = orig.length;
+    return orig.slice().reverse().map(function(ph, i){
+      var r = { axis:ph.axis, from:ph.to, to:ph.from };
+      // 間の「間」は逆再生でもフェーズの間に来るよう付け替える
+      if (i < n - 1 && orig[n - 2 - i].holdAfter) r.holdAfter = orig[n - 2 - i].holdAfter;
+      return r;
     });
+  }
   var target = CAM_ROT_STEPS[Math.max(0, Math.min(toStep, CAM_ROT_STEPS.length - 1))].orient;
   var phases = [];
   if (camOrient.y !== target.y) phases.push({ axis:'y', from:camOrient.y, to:target.y });
@@ -1709,15 +1649,16 @@ function animateCamToStep(toStep, fromStep){
     applyView();
     return;
   }
-  var totalAngle = phases.reduce(function(a, ph){ return a + Math.abs(ph.to - ph.from); }, 0);
-  var dur = Math.round(650 + (totalAngle / 90) * 225); // 90°で約0.9秒、180°で約1.1秒
   var startOrient = { x:camOrient.x, y:camOrient.y };
   var segments = [], acc = 0;
   phases.forEach(function(ph){
-    var segDur = dur * Math.abs(ph.to - ph.from) / totalAngle;
+    // 90°ごとに約0.85秒。上面→下面は「起こす→間→向こうに倒す」の2段階で、
+    // 一続きの180°フリップにしない（速くて追えず、向きが分からなくなるため）
+    var segDur = 450 + (Math.abs(ph.to - ph.from) / 90) * 400;
     segments.push({ axis:ph.axis, from:ph.from, to:ph.to, start:acc, end:acc + segDur });
-    acc += segDur;
+    acc += segDur + (ph.holdAfter || 0);
   });
+  var dur = acc;
   var anim = { raf:null, target:{ x:target.x, y:target.y } };
   camAnim = anim;
   var _sh = document.getElementById('btnCamShutter');
@@ -1929,312 +1870,21 @@ document.getElementById('btnCamShutter').addEventListener('click', function(){
 });
 layoutCamGuide();
 
-// ---------- 音声入力 ----------
-var VOICE_ORDER = ['F','R','B','L','U','D'];
-var VOICE_TOP_HINT = {
-  F:'上面が上', R:'上面が上', B:'上面が上', L:'上面が上',
-  U:'背面側が上', D:'前面側が上'
-};
-var voiceFace = 'F';
-var voiceDone = {};
-var voiceRec = null;
-var voiceListening = false;
-var voiceBaseText = '';   // 前の聞き取りセッションで確定した分（9色未満で終わったときの続き用）
-var voiceFinalText = '';
-var voiceInterimText = '';
-var voiceApplied = false; // 今の面で反映済みか（二重反映防止）
-var voiceErrorShown = false;
-var voiceWantListening = false; // 利用者が聞き取り継続を希望しているか（iOSが勝手に終了しても自動再開する）
-var voiceRestartTimer = null;
-var voiceEmptyRestarts = 0; // 結果なしで連続終了した回数（無限再開防止）
-var voiceSession = null; // 現在のセッション情報 {fold: 終了時に確定分を保持するか, hadResult}
-var voiceNote = ''; // 反映完了など、聞き取り中表示に添える一言
-var voiceFacesEl = document.getElementById('voiceFaces');
-var voiceGridEl = document.getElementById('voiceGrid');
-var voiceMicBtn = document.getElementById('btnVoiceMic');
-var SpeechRecCtor = (typeof window !== 'undefined')
-  ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
-
-function voiceMsg(text, kind){
-  var el = document.getElementById('voiceMsg');
-  el.textContent = text || '';
-  el.className = text ? ('show' + (kind ? ' ' + kind : '')) : '';
-}
-function voiceCurrentText(){
-  return voiceBaseText + voiceFinalText + voiceInterimText;
-}
-function updateVoiceUI(){
-  // 面チップ
-  voiceFacesEl.innerHTML = '';
-  VOICE_ORDER.forEach(function(f){
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'voice-face' + (f === voiceFace ? ' cur' : '') + (voiceDone[f] ? ' done' : '');
-    b.textContent = (voiceDone[f] ? '✓ ' : '') + FACE_JP[f];
-    b.addEventListener('click', function(){ setVoiceFace(f); });
-    voiceFacesEl.appendChild(b);
-  });
-  document.getElementById('voiceGuideText').textContent =
-    '【' + FACE_JP[voiceFace] + '】' + VOICE_TOP_HINT[voiceFace] + 'の向きで、左上から右へ、上から下の順に9色を言ってください。';
-  var colors = parseVoiceColors(voiceCurrentText());
-  voiceGridEl.innerHTML = '';
-  for (var i = 0; i < 9; i++){
-    var cell = document.createElement('div');
-    if (i < colors.length){
-      cell.style.background = COLOR_HEX[colors[i]];
-      cell.textContent = COLOR_NAME_JP[colors[i]];
-      cell.style.color = (colors[i] === 'W' || colors[i] === 'Y') ? '#1c2430' : '#fff';
-    } else {
-      cell.textContent = String(i + 1);
-    }
-    voiceGridEl.appendChild(cell);
-  }
-  document.getElementById('voiceCount').textContent = Math.min(colors.length, 9) + ' / 9 色';
-  var tr = document.getElementById('voiceTranscript');
-  var text = voiceCurrentText();
-  if (text) tr.textContent = text;
-  else tr.innerHTML = '<span class="placeholder">ここに聞き取った言葉が表示されます</span>';
-  voiceMicBtn.textContent = voiceWantListening ? '⏹ 聞き取りを止める' : '🎤 聞き取る';
-  voiceMicBtn.classList.toggle('listening', voiceWantListening);
-  return colors;
-}
-function clearVoiceRestart(){
-  if (voiceRestartTimer){ clearTimeout(voiceRestartTimer); voiceRestartTimer = null; }
-}
-function stopVoiceRec(){
-  if (voiceRec){
-    try { voiceRec.stop(); } catch (e) {}
-  }
-}
-// 現在のセッションの確定分を保持分へ移す（再開後は続きから拾う。二重計上しない）
-function foldVoiceSessionText(){
-  voiceBaseText += voiceFinalText;
-  voiceFinalText = ''; voiceInterimText = '';
-}
-// 今のセッションの結果を捨てる（面の切替・言い直し・反映直後）
-function discardVoiceSession(){
-  if (voiceSession) voiceSession.fold = false;
-  voiceFinalText = ''; voiceInterimText = '';
-}
-function voiceListeningMsg(){
-  voiceMsg((voiceNote ? voiceNote + ' ' : '') +
-    '🎤 聞き取り中… ' + FACE_JP[voiceFace] + 'の9色を、左上から順に言ってください。',
-    voiceNote ? 'good' : '');
-}
-function voiceStoppedMsg(){
-  var colors = updateVoiceUI();
-  if (voiceErrorShown || voiceApplied) return;
-  if (colors.length > 0 && colors.length < 9)
-    voiceMsg('あと' + (9 - colors.length) + '色です。「🎤 聞き取る」を押して続きを言うか、「↩ この面を言い直す」で最初から言い直してください。', '');
-  else if (colors.length === 0)
-    voiceMsg('聞き取りを止めました。「🎤 聞き取る」を押すと再開します。', '');
-}
-// 利用者の意思で聞き取りを終える（停止ボタン・カードを閉じる等）
-function endVoiceListening(){
-  voiceWantListening = false;
-  clearVoiceRestart();
-  stopVoiceRec();
-  if (!voiceRec){ foldVoiceSessionText(); voiceStoppedMsg(); }
-  else updateVoiceUI();
-}
-function setVoiceFace(face){
-  discardVoiceSession();
-  voiceFace = face;
-  voiceBaseText = '';
-  voiceApplied = false; voiceErrorShown = false; voiceNote = '';
-  voiceEmptyRestarts = 0;
-  if (voiceWantListening){
-    if (voiceRec) stopVoiceRec(); // onendで新しい面として自動再開
-    else { clearVoiceRestart(); beginVoiceSession(); }
-    voiceListeningMsg();
-  } else {
-    voiceMsg('');
-  }
-  updateVoiceUI();
-}
-function applyVoiceFace(colors){
-  var face = voiceFace;
-  var base = FACE_IDX[face] * 9;
-  colors.slice(0, 9).forEach(function(col, i){ state[base + i] = col; });
-  voiceDone[face] = true;
-  clearSolution();
-  render();
-  var extra = colors.length > 9 ? '（10色目以降は切り捨てました）' : '';
-  // 次の未入力の面へ（今の面の次から順に探す）
-  var start = VOICE_ORDER.indexOf(face);
-  var next = null;
-  for (var k = 1; k <= 6; k++){
-    var cand = VOICE_ORDER[(start + k) % 6];
-    if (!voiceDone[cand]){ next = cand; break; }
-  }
-  if (next){
-    discardVoiceSession(); // 反映した面の言葉を次の面に持ち越さない
-    voiceFace = next;
-    voiceBaseText = '';
-    voiceApplied = false; voiceErrorShown = false;
-    voiceEmptyRestarts = 0;
-    voiceNote = FACE_JP[face] + 'を反映しました' + extra + '。';
-    if (voiceWantListening){
-      // セッションを張り替えて聞き取りを続ける（onendで自動再開）
-      if (voiceRec) stopVoiceRec();
-      else { clearVoiceRestart(); beginVoiceSession(); }
-      voiceMsg(voiceNote + '次は' + FACE_JP[next] + 'です。🎤 聞き取りを続けています、そのまま言ってください。', 'good');
-    } else {
-      voiceMsg(voiceNote + '次は' + FACE_JP[next] + 'です。「🎤 聞き取る」を押してください。', 'good');
-      voiceNote = '';
-    }
-    updateVoiceUI();
-  } else {
-    voiceWantListening = false;
-    clearVoiceRestart();
-    discardVoiceSession();
-    stopVoiceRec();
-    voiceBaseText = ''; voiceNote = '';
-    updateVoiceUI();
-    voiceMsg('6面すべて反映しました' + extra + '。間違いがあればタップ塗りで直してから「解く」を押してください。', 'good');
-    setStatus('音声で6面すべて入力しました。\n間違いがあれば、3D表示のステッカーをタップして直してから「解く」を押してください。', 'good');
-  }
-}
-// iOS Safariは無音などで勝手に終了しやすいので、継続希望中は自動で再開する
-function scheduleVoiceRestart(){
-  if (!voiceWantListening || voiceRestartTimer) return;
-  var delay = Math.min(300 * Math.pow(2, Math.min(voiceEmptyRestarts, 3)), 2400);
-  voiceMsg('🎤 聞き取りを再開しています…', '');
-  voiceRestartTimer = setTimeout(function(){
-    voiceRestartTimer = null;
-    if (voiceWantListening) beginVoiceSession();
-  }, delay);
-}
-function beginVoiceSession(){
-  if (!SpeechRecCtor || !voiceWantListening) return;
-  var rec = new SpeechRecCtor();
-  var session = { fold: true, hadResult: false };
-  voiceRec = rec;
-  voiceSession = session;
-  rec.lang = 'ja-JP';
-  rec.continuous = true;
-  rec.interimResults = true;
-  rec.maxAlternatives = 1;
-  rec.onresult = function(ev){
-    if (voiceSession !== session || !session.fold) return; // 張り替え前の古いセッションは無視
-    session.hadResult = true;
-    voiceEmptyRestarts = 0;
-    var fin = '', inter = '';
-    for (var i = 0; i < ev.results.length; i++){
-      var r = ev.results[i];
-      if (r.isFinal) fin += r[0].transcript;
-      else inter += r[0].transcript;
-    }
-    voiceFinalText = fin;
-    voiceInterimText = inter;
-    if (voiceNote){ voiceNote = ''; voiceListeningMsg(); }
-    var colors = updateVoiceUI();
-    if (colors.length >= 9 && !voiceApplied){
-      voiceApplied = true;
-      applyVoiceFace(colors);
-    }
-  };
-  rec.onerror = function(ev){
-    if (voiceSession !== session) return;
-    var fatal = (ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ||
-                 ev.error === 'audio-capture');
-    if (fatal){
-      // 致命的なエラーは再開しない
-      voiceErrorShown = true;
-      voiceWantListening = false;
-      clearVoiceRestart();
-      var msgs = {
-        'not-allowed': 'マイクの許可がされませんでした。ブラウザの設定でこのページのマイクを許可してから、もう一度お試しください。',
-        'service-not-allowed': 'マイクの許可がされませんでした。ブラウザの設定でこのページのマイクを許可してから、もう一度お試しください。',
-        'audio-capture': 'マイクが見つかりませんでした。他のアプリがマイクを使っていないか確認してください。'
-      };
-      voiceMsg(msgs[ev.error], 'error');
-      updateVoiceUI();
-    } else if (ev.error === 'network'){
-      // 通信エラーは再開を試みる（連続失敗は再開上限で止まる）
-      voiceNote = '通信エラーで止まりました。';
-    }
-    // no-speech / aborted 等は onend 側で自動再開する
-  };
-  rec.onend = function(){
-    if (voiceSession !== session && voiceSession !== null) return; // 新しいセッションに交代済み
-    if (voiceRec === rec) voiceRec = null;
-    if (voiceSession === session) voiceSession = null;
-    voiceListening = false;
-    if (session.fold) foldVoiceSessionText();
-    else { voiceFinalText = ''; voiceInterimText = ''; }
-    if (!voiceWantListening){
-      voiceStoppedMsg();
-      return;
-    }
-    if (!session.hadResult) voiceEmptyRestarts++;
-    if (voiceEmptyRestarts > 15){
-      voiceWantListening = false;
-      updateVoiceUI();
-      voiceMsg('聞き取りが何度も止まってしまったので終了しました。「🎤 聞き取る」を押してもう一度お試しください。', 'error');
-      return;
-    }
-    updateVoiceUI();
-    scheduleVoiceRestart();
-  };
-  try {
-    rec.start();
-    voiceListening = true;
-    voiceListeningMsg();
-  } catch (e) {
-    voiceListening = false;
-    if (voiceRec === rec) voiceRec = null;
-    if (voiceSession === session) voiceSession = null;
-    voiceEmptyRestarts++;
-    if (voiceEmptyRestarts > 15){
-      voiceWantListening = false;
-      voiceMsg('音声認識を開始できませんでした。少し待ってからもう一度お試しください。', 'error');
-    } else {
-      scheduleVoiceRestart();
-    }
-  }
-  updateVoiceUI();
-}
-voiceMicBtn.addEventListener('click', function(){
-  if (voiceWantListening){
-    endVoiceListening();
-    if (!voiceRec) updateVoiceUI();
-    return;
-  }
-  voiceWantListening = true;
-  voiceApplied = false;
-  voiceErrorShown = false;
-  voiceEmptyRestarts = 0;
-  voiceNote = '';
-  beginVoiceSession();
-});
-document.getElementById('btnVoiceRedo').addEventListener('click', function(){
-  discardVoiceSession();
-  delete voiceDone[voiceFace];
-  voiceBaseText = '';
-  voiceApplied = false; voiceErrorShown = false; voiceNote = '';
-  voiceEmptyRestarts = 0;
-  if (voiceWantListening){
-    if (voiceRec) stopVoiceRec(); // onendで自動再開
-    else { clearVoiceRestart(); beginVoiceSession(); }
-    voiceMsg(FACE_JP[voiceFace] + 'を言い直せます。🎤 聞き取り中… 左上から順に言ってください。', '');
-  } else {
-    voiceMsg(FACE_JP[voiceFace] + 'を言い直せます。「🎤 聞き取る」を押してください。', '');
-  }
-  updateVoiceUI();
-});
-document.getElementById('btnVoiceClose').addEventListener('click', function(){
-  endVoiceListening();
-  document.getElementById('voiceCard').open = false;
-});
-document.getElementById('voiceCard').addEventListener('toggle', function(){
-  if (!this.open) endVoiceListening();
-});
-if (!SpeechRecCtor){
-  voiceMicBtn.disabled = true;
-  voiceMsg('このブラウザでは音声入力を使えません。タップ塗りか、カメラの連続撮影で入力してください。', 'error');
-}
-updateVoiceUI();
+// ダブルタップ拡大の抑止（iOS Safariで touch-action だけでは効かない場合の保険）。
+// ボタン等の操作要素は対象外にして、連打操作を邪魔しない。ピンチズームは止めない。
+var lastTapEnd = 0, lastTapX = 0, lastTapY = 0;
+document.addEventListener('touchend', function(e){
+  if (e.touches && e.touches.length > 0) return; // ピンチ等の複数指は対象外
+  var t = e.target;
+  if (t && t.closest && t.closest('button, summary, input, a, .chip, #scene')) return;
+  var now = Date.now();
+  var touch = e.changedTouches && e.changedTouches[0];
+  var x = touch ? touch.clientX : 0, y = touch ? touch.clientY : 0;
+  if (now - lastTapEnd < 350 && Math.abs(x - lastTapX) < 40 && Math.abs(y - lastTapY) < 40)
+    e.preventDefault();
+  lastTapEnd = now; lastTapX = x; lastTapY = y;
+}, { passive:false });
+document.addEventListener('dblclick', function(e){ e.preventDefault(); });
 
 render();
 }
