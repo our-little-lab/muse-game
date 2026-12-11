@@ -86,9 +86,48 @@
     button { font-size: 14px; padding: 12px 4px; }
     #playBtn { font-size: 16px; }
   }
+
+  /* ---- 全画面：映像と操作パネルを分けて、ボタンが映像に重ならないようにする ----
+     iPhone Safariは要素の全画面(requestFullscreen)非対応で、video自体の
+     ネイティブ全画面にするとiOS標準ボタン(10秒戻し等)が映像に重なってしまう。
+     そのため、コンテナ全画面が使える環境では#app全体を、使えない環境では
+     画面いっぱいに固定する疑似全画面(body.pseudo-fs)を使う。 */
+  #app:fullscreen { width: 100%; height: 100%; background: #14161c; }
+  body.pseudo-fs { overflow: hidden; }
+  body.pseudo-fs #app {
+    position: fixed; inset: 0; z-index: 9999; background: #14161c;
+    height: 100vh; height: 100dvh;
+  }
+  body.fs-active #app {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px);
+  }
+  body.fs-active h1, body.fs-active #note,
+  body.fs-active #pickRow, body.fs-active #fileNameRow { display: none; }
+  body.fs-active #stage { flex: 1 1 auto; min-height: 0; min-width: 0; }
+  body.fs-active #video {
+    width: 100%; height: 100%; max-height: none; object-fit: contain;
+  }
+  body.fs-active #controls {
+    flex: 0 1 auto; max-height: 48dvh; overflow-y: auto;
+    -webkit-overflow-scrolling: touch; padding-bottom: 2px;
+  }
+  body.fs-active .row { margin-top: 6px; }
+  body.fs-active button { min-height: 44px; padding: 8px 4px; }
+  body.fs-active #zoomBtns button { min-height: 36px; }
+  body.fs-active #seekWrap { margin-top: 8px; }
+  /* 横向き：映像を左、操作パネルを右に分ける */
+  @media (orientation: landscape) {
+    body.fs-active #app { flex-direction: row; }
+    body.fs-active #stage { height: 100%; }
+    body.fs-active #controls {
+      flex: 0 0 auto; width: min(330px, 46vw); height: 100%; max-height: none;
+    }
+  }
 </style>
 </head>
 <body>
+<div id="app">
 <h1>スロー再生<span class="sub">ダンス振り付け確認用</span></h1>
 
 <div id="stage">
@@ -100,7 +139,8 @@
   </div>
 </div>
 
-<div class="row">
+<div id="controls">
+<div class="row" id="pickRow">
   <button id="pickBtn" class="primary" type="button">📁 動画を選ぶ</button>
   <input id="file" class="hidden-file" type="file" accept="video/*">
 </div>
@@ -164,8 +204,11 @@
   ・AとBを両方登録すると、その区間を自動で繰り返します<br>
   ・シーク範囲を10秒などに狭めると、バーで細かい位置を指定しやすくなります<br>
   ・動画をタップしても再生／一時停止できます<br>
-  ・ホーム画面に追加すると、アプリのように開けます
+  ・ホーム画面に追加すると、アプリのように開けます<br>
+  ・全画面では、映像と操作ボタンが重ならないよう分かれて表示されます
 </p>
+</div><!-- /#controls -->
+</div><!-- /#app -->
 
 <script>
 "use strict";
@@ -427,18 +470,56 @@ if (typeof document !== "undefined") (function () {
     mirrorBtn.classList.toggle("on", on);
   });
 
-  document.getElementById("fsBtn").addEventListener("click", function () {
+  /* 全画面：#app（映像＋操作パネル）全体を全画面にする。
+     video自体のネイティブ全画面(webkitEnterFullscreen)は使わない。
+     iOS標準の操作ボタン（10秒戻し等）が映像に重なり、左右反転も効かなくなるため。
+     要素の全画面が使えないiPhone Safariでは、画面いっぱいに固定する疑似全画面にする。 */
+  var app = document.getElementById("app");
+  var fsBtn = document.getElementById("fsBtn");
+  var pseudoFs = false;
+  function isNativeFs() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function syncFsUi() {
+    var on = pseudoFs || isNativeFs();
+    document.body.classList.toggle("fs-active", on);
+    document.body.classList.toggle("pseudo-fs", pseudoFs);
+    fsBtn.textContent = on ? "⛶ 全画面を閉じる" : "⛶ 全画面";
+    fsBtn.classList.toggle("on", on);
+  }
+  function enterPseudoFs() {
+    pseudoFs = true;
+    syncFsUi();
+    window.scrollTo(0, 0);
+  }
+  function exitPseudoFs() {
+    pseudoFs = false;
+    syncFsUi();
+  }
+  fsBtn.addEventListener("click", function () {
     if (!hasVideo()) return;
-    var stage = document.getElementById("stage");
-    if (stage.requestFullscreen) {
-      var p = stage.requestFullscreen();
-      if (p && p.catch) p.catch(function () {
-        if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
-      });
-    } else if (video.webkitEnterFullscreen) {
-      /* iOS Safari: 動画自体の全画面（この場合、左右反転は反映されません） */
-      video.webkitEnterFullscreen();
+    if (pseudoFs) { exitPseudoFs(); return; }
+    if (isNativeFs()) {
+      if (document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      return;
     }
+    var req = app.requestFullscreen || app.webkitRequestFullscreen;
+    if (req) {
+      try {
+        var p = req.call(app);
+        if (p && p.catch) p.catch(enterPseudoFs);
+      } catch (e) {
+        enterPseudoFs();
+      }
+    } else {
+      enterPseudoFs();
+    }
+  });
+  document.addEventListener("fullscreenchange", syncFsUi);
+  document.addEventListener("webkitfullscreenchange", syncFsUi);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && pseudoFs) exitPseudoFs();
   });
 
   updatePlayBtn();
