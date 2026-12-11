@@ -157,6 +157,11 @@ button{font-family:inherit; touch-action:manipulation;}
   background:rgba(201,42,42,.12); color:var(--danger); font-weight:600; margin-bottom:8px;
 }
 #camError.show{display:block;}
+#camWarn{
+  display:none; border-radius:10px; padding:8px 10px; font-size:13.5px; line-height:1.55;
+  background:rgba(245,158,11,.16); border:1.5px solid #d97706; font-weight:600; margin-bottom:8px;
+}
+#camWarn.show{display:block;}
 #camResult{display:none; align-items:center; gap:10px; margin:8px 0; font-size:13px;}
 #camResult.show{display:flex;}
 #camResultGrid{
@@ -344,6 +349,7 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
         </div>
       </div>
       <div id="camError" role="alert"></div>
+      <div id="camWarn" role="alert"></div>
       <div id="camStageWrap">
         <div id="camStage">
           <video id="camVideo" autoplay playsinline muted></video>
@@ -1070,6 +1076,7 @@ if (typeof document !== 'undefined' && document.getElementById('scene')){
 var COLOR_HEX = { W:'#f7f7f5', Y:'#ffd60a', G:'#12b76a', R:'#e8323a', B:'#1565d8', O:'#ff8a00' };
 var FACE_JP = { U:'上面', R:'右面', F:'前面', D:'下面', L:'左面', B:'背面' };
 var COLOR_NAME_JP = { W:'白', O:'橙', G:'緑', R:'赤', B:'青', Y:'黄' };
+var COLOR_EMOJI = { W:'⬜', O:'🟧', G:'🟩', R:'🟥', B:'🟦', Y:'🟨' }; // 色名の前に付ける四角絵文字
 
 var state = solvedFacelets();
 var selectedColor = 'R';
@@ -1162,7 +1169,7 @@ function updateCounts(){
   state.forEach(function(col){ counts[col]++; });
   document.getElementById('counts').innerHTML =
     '各色の数（9個ずつが正解）：' + COLOR_KEYS.map(function(k){
-      return COLOR_NAME_JP[k] + ' ' + (counts[k] === 9 ? counts[k] : '<b class="bad">' + counts[k] + '</b>');
+      return COLOR_EMOJI[k] + COLOR_NAME_JP[k] + ' ' + (counts[k] === 9 ? counts[k] : '<b class="bad">' + counts[k] + '</b>');
     }).join(' / ');
 }
 
@@ -1583,19 +1590,20 @@ function renderCamHints(){
   var o = CAM_ORIENT[face];
   var topCol = camCenterColor(o.top);
   topHint.textContent = '⬆ 画面の上側 ＝ ' + FACE_JP[o.top] + '側' +
-    (topCol ? '（' + COLOR_NAME_JP[topCol] + 'センターの面）' : '') +
+    (topCol ? '（' + COLOR_EMOJI[topCol] + COLOR_NAME_JP[topCol] + 'センターの面）' : '') +
     '　／　回し方：' + o.rotText;
   guideTop.textContent = '⬆ 上は' + FACE_JP[o.top] + '側';
   neighborHint.textContent = '左＝' + FACE_JP[o.left] + '側　右＝' + FACE_JP[o.right] +
     '側　下＝' + FACE_JP[o.bottom] + '側';
 }
 // キューブ表示に重ねる「次に撮る面」ラベル（回し方自体はキューブの回転アニメーションで示す）
-function renderCamLabel(face){
+function renderCamLabel(face, warn){
   var el = document.getElementById('camArrow');
   if (!el) return;
   if (!face){
     el.innerHTML = '<svg viewBox="0 0 200 160"><text x="100" y="88" text-anchor="middle" ' +
-      'font-size="34" font-weight="800" fill="var(--ok)" style="paint-order:stroke" stroke="#fff" stroke-width="5">✓ 完了</text></svg>';
+      'font-size="34" font-weight="800" fill="' + (warn ? '#d97706' : 'var(--ok)') + '" style="paint-order:stroke" stroke="#fff" stroke-width="5">' +
+      (warn ? '⚠ 要確認' : '✓ 完了') + '</text></svg>';
     return;
   }
   el.innerHTML = '<svg viewBox="0 0 200 160" role="img" aria-label="次に撮る面">' +
@@ -1696,8 +1704,10 @@ function animateCamToStep(toStep, fromStep){
 }
 function updateCamUI(){
   var done = camStep >= CAM_SEQUENCE.length;
+  var countWarn = done && camCountProblems().length > 0;
   document.getElementById('camProgress').textContent =
-    done ? '6/6面 完了！' : ((camStep + 1) + '/6面');
+    done ? (countWarn ? '6/6面 撮影完了（色数が合いません）' : '6/6面 完了！')
+         : ((camStep + 1) + '/6面');
   document.getElementById('camFaces').innerHTML = CAM_SEQUENCE.map(function(s, i){
     var cls = 'cam-face' + (i < camStep ? ' done' : (i === camStep ? ' cur' : ''));
     return '<span class="' + cls + '">' + (i < camStep ? '✓ ' : '') + FACE_JP[s.face] + '</span>';
@@ -1707,7 +1717,9 @@ function updateCamUI(){
     L:'さらに90°回して左面を正面へ。', U:'正面に戻して手前に倒し、上面を正面へ。',
     D:'起こして向こうに倒し、下面を正面へ。' };
   document.getElementById('camGuideText').textContent = done
-    ? '6面すべて反映済み。ずれたマスは閉じてからタップで直せます。'
+    ? (countWarn
+        ? '色の数が合っていません。下の警告を見て、撮り直すかタップで直してください。'
+        : '6面すべて反映済み。ずれたマスは閉じてからタップで直せます。')
     : ('【' + FACE_JP[CAM_SEQUENCE[camStep].face] + '】' + CAM_SHORT[CAM_SEQUENCE[camStep].face]);
   var shutter = document.getElementById('btnCamShutter');
   shutter.disabled = !camStream || done; // 回転アニメーション中も押せる（飛ばすため）
@@ -1717,7 +1729,7 @@ function updateCamUI(){
   document.getElementById('btnCamRetake').disabled = camStep <= 0;
   document.getElementById('btnCamClose').textContent = done ? '✕ 閉じる' : '✕ やめる';
   renderCamHints();
-  renderCamLabel(done ? null : CAM_SEQUENCE[camStep].face);
+  renderCamLabel(done ? null : CAM_SEQUENCE[camStep].face, countWarn);
 }
 function showCamResult(face, colors){
   var grid = document.getElementById('camResultGrid');
@@ -1728,7 +1740,7 @@ function showCamResult(face, colors){
     grid.appendChild(d);
   });
   document.getElementById('camResultText').textContent =
-    FACE_JP[face] + 'を読み取りました：' + colors.map(function(c){ return COLOR_NAME_JP[c]; }).join(' ');
+    FACE_JP[face] + 'を読み取りました：' + colors.map(function(c){ return COLOR_EMOJI[c] + COLOR_NAME_JP[c]; }).join(' ');
   document.getElementById('camResult').classList.add('show');
 }
 function camError(msg){
@@ -1736,6 +1748,47 @@ function camError(msg){
   el.textContent = msg;
   el.classList.add('show');
   updateCamUI();
+}
+// ---------- 色数チェック（光の加減による誤判定の検出） ----------
+// 撮影済みの面だけを数える。各色は全部で9個のはずなので、
+// 途中でも9個を超えた色があれば誤判定が確定する。
+function camShotCounts(){
+  var counts = {};
+  COLOR_KEYS.forEach(function(k){ counts[k] = 0; });
+  Object.keys(camResults).forEach(function(face){
+    camResults[face].forEach(function(col){ counts[col]++; });
+  });
+  return counts;
+}
+// 6面完了時に9個でない色の内訳（例：「赤が11個（+2）」）。合っていれば空配列。
+function camCountProblems(){
+  var counts = camShotCounts();
+  return COLOR_KEYS.filter(function(k){ return counts[k] !== 9; }).map(function(k){
+    var d = counts[k] - 9;
+    return COLOR_EMOJI[k] + COLOR_NAME_JP[k] + 'が' + counts[k] + '個（' + (d > 0 ? '+' : '') + d + '）';
+  });
+}
+function showCamWarn(msg){
+  var el = document.getElementById('camWarn');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+function hideCamWarn(){
+  var el = document.getElementById('camWarn');
+  el.textContent = '';
+  el.classList.remove('show');
+}
+// 撮影途中の早期警告：すでに9個を超えた色があれば知らせる（撮影は止めない）
+function updateCamEarlyWarn(){
+  var counts = camShotCounts();
+  var over = COLOR_KEYS.filter(function(k){ return counts[k] > 9; });
+  if (over.length){
+    showCamWarn('⚠ ' + over.map(function(k){
+      return COLOR_EMOJI[k] + COLOR_NAME_JP[k] + 'がすでに' + counts[k] + '個';
+    }).join('、') + 'あります（正解は各色9個）。光の加減で誤判定しているかもしれません。このまま撮影を続けて、最後に確認してください。');
+  } else {
+    hideCamWarn();
+  }
 }
 function stopCamStream(){
   if (camStream){
@@ -1766,6 +1819,7 @@ function closeCamera(){
 document.getElementById('btnCamStart').addEventListener('click', function(){
   camPanel.classList.add('show');
   document.getElementById('camError').classList.remove('show');
+  hideCamWarn();
   document.getElementById('camResult').classList.remove('show');
   cancelCamAnim();
   camStep = 0;
@@ -1813,6 +1867,7 @@ document.getElementById('btnCamRetake').addEventListener('click', function(){
   camStep--;
   delete camResults[CAM_SEQUENCE[camStep].face]; // 撮り直す面は再び薄表示に
   document.getElementById('camResult').classList.remove('show');
+  updateCamEarlyWarn();
   updateCamUI();
   render();
   animateCamToStep(camStep, fromStep); // 逆向きに回して前の面を正面に戻す
@@ -1855,17 +1910,31 @@ document.getElementById('btnCamShutter').addEventListener('click', function(){
   camStep++;
   updateCamUI();
   render();
-  if (camStep < CAM_SEQUENCE.length)
+  if (camStep < CAM_SEQUENCE.length){
+    updateCamEarlyWarn(); // すでに9個を超えた色があれば早期に知らせる
     animateCamToStep(camStep, fromStep); // 実物の回し方をキューブ表示の回転で示す
+  }
   if (camStep >= CAM_SEQUENCE.length){
-    setStatus('6面すべて読み取って反映しました。\n間違いがあれば、3D表示のステッカーをタップして直してから「解く」を押してください。', 'good');
-    // 完了が分かる表示（✓完了）を少し見せてから、自動で前の画面に戻る
-    cancelCamAutoClose();
-    camAutoCloseTimer = setTimeout(function(){
-      camAutoCloseTimer = null;
-      closeCamera();
-      document.getElementById('cubeCard').scrollIntoView({ behavior:'smooth', block:'start' });
-    }, 1400);
+    var problems = camCountProblems();
+    if (problems.length){
+      // 色数が合わない＝どこかで誤判定している。自動復帰はせず、警告を見逃さないようにする。
+      // 閉じた後もステータスに残るので、タップ塗りでの修正時にも内訳が見える。
+      var warnMsg = '⚠ 色の数が合っていません：' + problems.join('、') +
+        '。正解は各色9個ずつです。光の加減で誤判定した可能性があります。';
+      showCamWarn(warnMsg + '「↩ 撮り直す」で面を撮り直すか、「✕ 閉じる」で閉じてから3D表示のステッカーをタップして直してください。');
+      setStatus(warnMsg + '\n3D表示のステッカーをタップして直してから「解く」を押してください。', 'error');
+      cancelCamAutoClose();
+    } else {
+      hideCamWarn();
+      setStatus('6面すべて読み取って反映しました。色の数も9個ずつ合っています。\n間違いがあれば、3D表示のステッカーをタップして直してから「解く」を押してください。', 'good');
+      // 完了が分かる表示（✓完了）を少し見せてから、自動で前の画面に戻る
+      cancelCamAutoClose();
+      camAutoCloseTimer = setTimeout(function(){
+        camAutoCloseTimer = null;
+        closeCamera();
+        document.getElementById('cubeCard').scrollIntoView({ behavior:'smooth', block:'start' });
+      }, 1400);
+    }
   }
 });
 layoutCamGuide();
