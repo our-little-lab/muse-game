@@ -62,6 +62,7 @@
   }
   .game-card .gc-desc{font-size:15px; color:var(--sub); display:block; margin-top:4px;}
   .game-card .gc-status{font-size:14px; color:var(--accent); font-weight:700; display:block; margin-top:6px;}
+  .game-card .gc-updated{font-size:12px; color:var(--sub); display:block; margin-top:6px; text-align:right;}
   /* 別ページ（cube.html）へのリンクカードもボタンカードと同じ見た目にする */
   a.game-card{text-decoration:none; color:var(--ink); cursor:pointer; -webkit-touch-callout:none;}
   a.game-card:active{transform:scale(.96);}
@@ -965,6 +966,10 @@
   @keyframes gsShake{0%,100%{transform:translateX(0);}18%{transform:translateX(-7px);}38%{transform:translateX(6px);}58%{transform:translateX(-4px);}78%{transform:translateX(3px);}}
   .sv-cell.boom-fx{animation:svCellBoom 1.1s ease 2;}
   @keyframes svCellBoom{0%{transform:scale(1);}30%{transform:scale(1.35); background:#ffc9b0; box-shadow:0 0 14px #e4572e;}60%{transform:scale(1.15); background:#ffe0d1; box-shadow:0 0 10px #e4572e;}100%{transform:scale(1);}}
+  /* 七並べ：カードが手札エリアから盤面のマスへ飛ぶ演出（body直下にfixedで置く） */
+  .pcard.sv-fly{position:fixed; z-index:55; pointer-events:none; margin:0;
+    border-color:var(--gold); box-shadow:0 6px 16px rgba(0,0,0,.35);
+    transition:transform .52s cubic-bezier(.2,.7,.3,1), opacity .52s ease;}
   /* ---- 大富豪：強いカードの「バシッ」演出（スタンプ＋閃光） ---- */
   /* スタンプは場パネル（#df-field-panel / #mp-field-panel）の中に置き、position:absolute で
      場のカード表示エリア中央に固定する。position:fixed にしてはいけない：演出と同時に画面
@@ -5180,7 +5185,8 @@ function svNewGame(settings){
     finished: [false,false,false,false], ranks: [], dropOrder: [], over: false, recorded: false,
     /* 盤面に置かれたジョーカーの位置。"s-r" → {s, r}。本札が出されたときに回収/破棄される。 */
     jokerCells: {}, jokerSeq: 200, /* 回収したジョーカーに振る連番id（既存idと衝突させない） */
-    fxSeq: 0, fxTunnel: null, fxJoker: null, fxBoom: null /* 演出用イベント（トンネル発動／ジョーカー使用／脱落の爆発） */
+    fxSeq: 0, fxTunnel: null, fxJoker: null, fxBoom: null, /* 演出用イベント（トンネル発動／ジョーカー使用／脱落の爆発） */
+    fxMove: null /* カード移動演出用イベント {seat, cards:[{s,r,joker}], id} */
   };
 }
 function svLoHi(st, s){
@@ -5312,6 +5318,11 @@ function svApplySet(st, p, opt){
   st.fxSeq = (st.fxSeq || 0) + 1;
   st.fxJoker = { kind: "set", cells: fresh.gaps.map(function(gr){ return { s: fresh.s, r: gr }; }),
                  by: p, card: { s: fresh.card.s, r: fresh.card.r }, id: st.fxSeq };
+  /* カード移動演出：ジョーカー（置く順）→本札の順に手札から飛ばす */
+  st.fxSeq = (st.fxSeq || 0) + 1;
+  st.fxMove = { seat: p, id: st.fxSeq,
+    cards: fresh.gaps.map(function(gr){ return { s: fresh.s, r: gr, joker: true }; })
+      .concat([{ s: fresh.card.s, r: fresh.card.r }]) };
   if(typeof gsSfx === "function"){ gsSfx("place"); gsSfx("joker"); } /* カードを置く音＋キラキラ音 */
   svUpdateWrap(st, fresh.s);
   if(st.hands[p].length === 0 && !st.finished[p]){ st.finished[p] = true; st.ranks.push(p); }
@@ -5361,6 +5372,9 @@ function svApplyPlay(st, p, card, choice){
   if(typeof gsSfx === "function") gsSfx("place");
   st.hands[p] = st.hands[p].filter(function(c){ return c.id !== card.id; });
   st.placed[card.s][card.r] = true;
+  /* カード移動演出：出した人の手札エリアから盤面のマスへ飛ばす */
+  st.fxSeq = (st.fxSeq || 0) + 1;
+  st.fxMove = { seat: p, id: st.fxSeq, cards: [{ s: card.s, r: card.r }] };
   /* 本札がジョーカーの置かれた位置なら、回収（もらう）/破棄（捨てる）を適用する。
      「もらう」場合はあがり判定の前に手札へ戻すので、最後の1枚でもあがりにならない。 */
   svExchangeJoker(st, p, card, choice || "take");
@@ -5427,6 +5441,48 @@ function cardBackEl(){
   var el = document.createElement("div");
   el.className = "pcard back";
   return el;
+}
+/* 七並べ：出したカードが手札エリアから盤面の置き場所へ飛ぶ演出。
+   fromEl=出した人の手札エリア（自分の手札／CPU・相手のパネル）、tblEl=盤面テーブル要素、
+   cards=[{s, r, joker}]（セット出しは複数枚を少しずつずらして順に飛ばす）。
+   body直下に fixed で置くので画面シェイク等の transform の影響を受けず、
+   pointer-events:none で入力も邪魔しない。戻り値は飛ばした枚数。 */
+function svFlyCards(fromEl, tblEl, cards){
+  if(!fromEl || !tblEl || !cards || !cards.length || !document.body) return 0;
+  var fr, rows;
+  try{ fr = fromEl.getBoundingClientRect(); rows = tblEl.children; }catch(e){ return 0; }
+  if(!fr || (!fr.width && !fr.height) || !rows) return 0;
+  var sx = fr.left + fr.width / 2, sy = fr.top + fr.height / 2;
+  var made = 0;
+  cards.forEach(function(c, i){
+    if(!c) return;
+    var row = rows[c.s]; if(!row) return;
+    var grid = row.children[1]; if(!grid) return;
+    var cell = grid.children[c.r - 1]; if(!cell) return;
+    var cr = cell.getBoundingClientRect();
+    var tx = cr.left + cr.width / 2, ty = cr.top + cr.height / 2;
+    var startX = sx + (i - (cards.length - 1) / 2) * 12; /* セット出しは横に少し広げて出す */
+    var delay = i * 90;
+    var fly = cardEl({ s: c.s, r: c.r, joker: !!c.joker }, "sv-fly", false);
+    fly.style.left = (startX - 23) + "px";  /* .pcard は 46x64 */
+    fly.style.top = (sy - 32) + "px";
+    fly.style.transitionDelay = delay + "ms";
+    document.body.appendChild(fly);
+    made++;
+    var go = function(){
+      fly.style.transform = "translate(" + (tx - startX) + "px," + (ty - sy) + "px) scale(.62) rotate(" + (i % 2 ? 4 : -4) + "deg)";
+    };
+    if(typeof requestAnimationFrame === "function") requestAnimationFrame(function(){ requestAnimationFrame(go); });
+    else setTimeout(go, 20);
+    /* 着地の少し前から薄くして、マスの表示へ自然につなぐ */
+    setTimeout(function(){
+      fly.style.transitionDelay = "0ms";
+      fly.style.transition = "transform .52s cubic-bezier(.2,.7,.3,1), opacity .16s ease";
+      fly.style.opacity = "0";
+    }, 470 + delay);
+    setTimeout(function(){ if(fly.parentNode) fly.parentNode.removeChild(fly); }, 680 + delay);
+  });
+  return made;
 }
 /* 確定順位（1始まり）。まだ確定していない／反則脱落／七並べ脱落の人は 0 を返す。
    確定とみなすのは「手札を出し切って あがった人」と「都落ちで抜けた人（手札は除外される）」、
@@ -6416,6 +6472,8 @@ function mpNormalizeSvState(st){
   if(st.fxTunnel === undefined) st.fxTunnel = null;
   if(st.fxJoker === undefined) st.fxJoker = null;
   if(st.fxBoom === undefined) st.fxBoom = null;
+  if(st.fxMove === undefined) st.fxMove = null;
+  if(st.fxMove && typeof st.fxMove === "object") st.fxMove.cards = mpAsArr(st.fxMove.cards);
   if(st.dbActionId == null) st.dbActionId = st.appliedActionId || ""; /* 旧形式stateの移行 */
   return st;
 }
@@ -7849,6 +7907,7 @@ var mpSvExchangeCard = null;              /* 回収/破棄モーダル待ちの�
 var mpSvFxTunnelId = 0, mpSvFxTunnelUntil = 0, mpSvFxJokerId = 0, mpSvFxJokerUntil = 0, mpSvFxTimer = null;
 var mpSvFxBoomId = 0, mpSvFxBoomStart = 0, mpSvFxBoomUntil = 0, mpSvFxBoomTarget = null;
 var mpSvPassFxId = 0, mpSvPassFxSeat = -1, mpSvPassFxUntil = 0, mpSvPassFxStart = 0, mpSvPassFxTarget = null;
+var mpSvFxMoveId = 0; /* カード移動演出の検出済みid */
 var mpSvOverSfxDone = false;
 /* 対局に入り直したとき等：すでに出た演出を再生し直さないよう、検出済みidを現在の state に合わせる */
 function mpSvFxReset(st){
@@ -7856,6 +7915,7 @@ function mpSvFxReset(st){
   mpSvFxJokerId = st && st.fxJoker ? st.fxJoker.id : 0; mpSvFxJokerUntil = 0;
   mpSvFxBoomId = st && st.fxBoom ? st.fxBoom.id : 0; mpSvFxBoomStart = 0; mpSvFxBoomUntil = 0; mpSvFxBoomTarget = null;
   mpSvPassFxId = st && st.passEvent ? st.passEvent.id : 0; mpSvPassFxSeat = -1; mpSvPassFxUntil = 0; mpSvPassFxStart = 0; mpSvPassFxTarget = null;
+  mpSvFxMoveId = st && st.fxMove ? st.fxMove.id : 0;
   if(mpSvFxTimer){ clearTimeout(mpSvFxTimer); mpSvFxTimer = null; }
   mpSvOverSfxDone = false;
 }
@@ -7966,6 +8026,10 @@ function mpRenderSvGame(){
     mpSvPassFxStart = nowFx; mpSvPassFxUntil = nowFx + 1150;
     mpSvFxScheduleClear(1150);
     if(mp.role === "guest") gsSfx("pass");
+  }
+  var moveFx = null;
+  if(st.fxMove && st.fxMove.id !== mpSvFxMoveId){
+    mpSvFxMoveId = st.fxMove.id; moveFx = st.fxMove;
   }
   var tunnelFxOn = !!(st.fxTunnel && nowFx < mpSvFxTunnelUntil);
   var jokerFxOn = !!(st.fxJoker && nowFx < mpSvFxJokerUntil);
@@ -8114,6 +8178,8 @@ function mpRenderSvGame(){
     clearBoomBurst(mpSvFxBoomTarget);
     mpSvFxBoomTarget = null;
   }
+  /* カード移動演出：同期された fxMove から、出した人の手札エリア→マスへ飛ばす */
+  if(moveFx) svFlyCards(mpSvPassTarget(moveFx.seat), tbl, moveFx.cards);
   if(mp) mp.renderedSig = mpSvGuestSig(st);
 }
 
@@ -8656,6 +8722,7 @@ var svExchangeCard = null;
 /* 七並べ演出の表示管理：state の fxTunnel/fxJoker の新しい id を検出して一定時間だけ出す */
 var svFxTunnelId = 0, svFxTunnelUntil = 0, svFxJokerId = 0, svFxJokerUntil = 0, svFxTimer = null;
 var svFxBoomId = 0, svFxBoomStart = 0, svFxBoomUntil = 0, svFxBoomTarget = null;
+var svFxMoveId = 0; /* カード移動演出の検出済みid */
 function svFxScheduleClear(ms){
   clearTimeout(svFxTimer);
   svFxTimer = setTimeout(function(){ renderSevens(); }, ms + 60);
@@ -8753,6 +8820,10 @@ function renderSevens(){
     svFxBoomId = st.fxBoom.id; svFxBoomStart = nowFx; svFxBoomUntil = nowFx + 2600;
     svFxScheduleClear(2600);
     gsShakeScreen($("scr-sevens"));
+  }
+  var moveFx = null;
+  if(st.fxMove && st.fxMove.id !== svFxMoveId){
+    svFxMoveId = st.fxMove.id; moveFx = st.fxMove;
   }
   var tunnelFxOn = !!(st.fxTunnel && nowFx < svFxTunnelUntil);
   var jokerFxOn = !!(st.fxJoker && nowFx < svFxJokerUntil);
@@ -8911,6 +8982,11 @@ function renderSevens(){
     clearBoomBurst(svFxBoomTarget);
     svFxBoomTarget = null;
   }
+  /* カード移動演出：盤面と手札を描き終えてから、出した人の手札エリア→マスへ飛ばす */
+  if(moveFx){
+    var moveFrom = moveFx.seat === 0 ? $("sv-hand") : box.children[moveFx.seat - 1];
+    svFlyCards(moveFrom, tbl, moveFx.cards);
+  }
 }
 function driveSevens(){
   clearTimeout(svTimer);
@@ -8947,6 +9023,7 @@ function startSevens(){
   clearTimeout(svFxTimer);
   svFxTunnelId = 0; svFxTunnelUntil = 0; svFxJokerId = 0; svFxJokerUntil = 0;
   svFxBoomId = 0; svFxBoomStart = 0; svFxBoomUntil = 0; svFxBoomTarget = null;
+  svFxMoveId = 0;
   svGame = svNewGame(svSettings);
   svSetSel = -1; svSetOpt = null; svExchangeCard = null;
   $("sv-exchange-modal").classList.remove("show");
@@ -22339,7 +22416,43 @@ $("go-tower").addEventListener("click", function(){
 });
 
 /* ================= NAV / HOME ================= */
+/* ホームの各ゲームカードに出す最終更新日（そのゲーム自体を最後に変更した日）。
+   ゲームを更新したら、ここの日付も書き換えること。キーはカード要素の id。 */
+var GS_GAME_UPDATED = {
+  "go-sort": "2026/11/29",      /* いろソート */
+  "go-pipe": "2026/11/29",      /* パイプつなぎ */
+  "go-sokoban": "2026/11/29",   /* うさぎ倉庫番 */
+  "go-sudoku": "2026/12/2",     /* 絵数独 */
+  "go-nonogram": "2026/12/5",   /* イラストロジック */
+  "go-solitaire": "2026/12/6",  /* ソリティア */
+  "go-mines": "2026/12/5",      /* マインスイーパ */
+  "go-shooter": "2026/12/9",    /* シューティング */
+  "go-parking": "2026/11/30",   /* パーキングパズル */
+  "go-cblocks": "2026/11/30",   /* カラーブロック */
+  "go-tower": "2026/11/29",     /* タワーパズル */
+  "go-village": "2026/12/1",    /* 森の村オートメーション */
+  "go-daifugo": "2026/12/4",    /* 大富豪 */
+  "go-sevens": "2026/12/12",    /* 七並べ */
+  "go-usagi": "2026/11/29",     /* うさぎジャンプ */
+  "go-mogura": "2026/11/29",    /* もぐらたたき */
+  "go-shogi": "2026/11/30",     /* 将棋 */
+  "go-cube": "2026/12/11"       /* ルービックキューブ（cube.html） */
+};
+function gsApplyUpdatedDates(){
+  Object.keys(GS_GAME_UPDATED).forEach(function(id){
+    var card = $(id);
+    if(!card) return;
+    var el = card.querySelector ? card.querySelector(".gc-updated") : null;
+    if(!el){
+      el = document.createElement("span");
+      el.className = "gc-updated";
+      card.appendChild(el);
+    }
+    el.textContent = "🕐 更新 " + GS_GAME_UPDATED[id];
+  });
+}
 function refreshHome(){
+  gsApplyUpdatedDates();
   var clearedCount = Object.keys(save.sort.cleared).length;
   $("home-sort-status").textContent = clearedCount ? "✅ クリア済み " + clearedCount + " / 8 ステージ" : "まだ あそんでいないよ";
   var pipeSt = $("home-pipe-status");
