@@ -3249,6 +3249,8 @@ function showScreen(id){
   $(id).classList.add("on");
   window.scrollTo(0,0);
   refreshHome();
+  /* ゲームごとの更新お知らせ判定（画面遷移のタイミングでのみ行う） */
+  if(typeof gsOnScreenShown === "function") gsOnScreenShown(id);
 }
 
 /* ================= AUDIO（Web Audio 合成・外部音源なし） =================
@@ -22957,7 +22959,9 @@ window.addEventListener("resize", function(){
 
 /* ================= NAV / HOME ================= */
 /* ホームの各ゲームカードに出す最終更新日（そのゲーム自体を最後に変更した日）。
-   ゲームを更新したら、ここの日付も書き換えること。キーはカード要素の id。 */
+   ゲームを更新したら、ここの日付も書き換えること。キーはカード要素の id。
+   あわせて下の GS_GAME_VERSION のそのゲームの数値も1つ上げること
+   （古いページを開いたままの端末に、そのゲームを開いたときだけ更新お知らせが出る）。 */
 var GS_GAME_UPDATED = {
   "go-sort": "2026/11/29",      /* いろソート */
   "go-pipe": "2026/11/29",      /* パイプつなぎ */
@@ -22992,6 +22996,150 @@ function gsApplyUpdatedDates(){
     el.textContent = "🕐 更新 " + GS_GAME_UPDATED[id];
   });
 }
+/* ================= ゲームごとの更新お知らせ =================
+   開いたまま古くなったページでも、更新されたゲームを開いたときだけ
+   「新しいバージョンがあるよ」と知らせる仕組み。
+   運用：ゲームを変更したら、下の対応表でそのゲームの数値を1つ上げ、
+   GS_GAME_UPDATED の日付も書き換えること（日付だけでは同日の複数回更新を
+   区別できないため、判定は数値バージョンで行う）。
+   ルービックキューブ（cube.html）は別ページなので対象外。 */
+var GS_GAME_VERSION = {
+  "go-sort": 1,      /* いろソート */
+  "go-pipe": 1,      /* パイプつなぎ */
+  "go-sokoban": 1,   /* うさぎ倉庫番 */
+  "go-sudoku": 1,    /* 絵数独 */
+  "go-nonogram": 1,  /* イラストロジック */
+  "go-solitaire": 1, /* ソリティア */
+  "go-mines": 1,     /* マインスイーパ */
+  "go-shooter": 1,   /* シューティング */
+  "go-parking": 1,   /* パーキングパズル */
+  "go-cblocks": 1,   /* カラーブロック */
+  "go-tower": 1,     /* タワーパズル */
+  "go-village": 1,   /* 森の村オートメーション */
+  "go-daifugo": 1,   /* 大富豪 */
+  "go-sevens": 1,    /* 七並べ */
+  "go-usagi": 1,     /* うさぎジャンプ */
+  "go-mogura": 1,    /* もぐらたたき */
+  "go-shogi": 1,     /* 将棋 */
+  "go-jigsaw": 1     /* ジグソーパズル */
+};
+/* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
+   対象外で、実際に対戦画面へ入ったときに判定する。 */
+var GS_SCREEN_GAME = {
+  "scr-sort": "go-sort", "scr-pipe": "go-pipe", "scr-sokoban": "go-sokoban",
+  "scr-sudoku": "go-sudoku", "scr-nonogram": "go-nonogram",
+  "scr-solitaire": "go-solitaire", "scr-mines": "go-mines",
+  "scr-shooter": "go-shooter", "scr-parking": "go-parking",
+  "scr-cblocks": "go-cblocks", "scr-tower": "go-tower",
+  "scr-village": "go-village", "scr-daifugo": "go-daifugo",
+  "scr-sevens": "go-sevens", "scr-usagi": "go-usagi",
+  "scr-mogura": "go-mogura", "scr-shogi": "go-shogi", "scr-jigsaw": "go-jigsaw"
+};
+var gsLatestVersions = null;   /* サーバー上の最新版の対応表（取得できたら入る） */
+var gsUpdateShown = {};        /* お知らせを出したゲーム（1セッションに1回まで） */
+var gsCurrentScreen = "scr-home";
+var gsScreenEnteredAt = 0;
+var gsLastVersionFetchAt = 0;
+var gsVersionFetchInFlight = false;
+/* 取得した index.html の中からバージョン対応表だけを読み取る */
+function gsParseGameVersions(html){
+  if(!html) return null;
+  var m = /var GS_GAME_VERSION\s*=\s*\{([^}]*)\}/.exec(html);
+  if(!m) return null;
+  var out = {}, re = /"(go-[a-z]+)"\s*:\s*(\d+)/g, e;
+  while((e = re.exec(m[1])) !== null) out[e[1]] = parseInt(e[2], 10);
+  return Object.keys(out).length ? out : null;
+}
+function gsGameIsStale(gameId){
+  if(!gsLatestVersions || !GS_GAME_VERSION) return false;
+  var latest = gsLatestVersions[gameId], mine = GS_GAME_VERSION[gameId];
+  return typeof latest === "number" && typeof mine === "number" && latest > mine;
+}
+/* キャッシュを避けて最新の index.html を取得する。失敗したら何もしない */
+function gsFetchLatestVersions(){
+  try{
+    if(typeof fetch !== "function") return;
+    if(!/^https?:$/.test(location.protocol)) return;
+    if(gsVersionFetchInFlight) return;
+    gsVersionFetchInFlight = true;
+    gsLastVersionFetchAt = Date.now();
+    fetch(location.pathname + "?gsver=" + Date.now(), { cache: "no-store" })
+      .then(function(res){
+        if(!res || !res.ok) throw new Error("bad response");
+        return res.text();
+      })
+      .then(function(html){
+        var parsed = gsParseGameVersions(html);
+        if(parsed) gsLatestVersions = parsed;
+        gsVersionFetchInFlight = false;
+        /* 取得が終わった時点で入りたてのゲーム画面にいる場合だけ判定する
+           （プレイの途中には割り込まない） */
+        if(Date.now() - gsScreenEnteredAt < 20000) gsMaybeShowUpdateNotice(gsCurrentScreen);
+      })
+      .catch(function(){ gsVersionFetchInFlight = false; });
+  }catch(e){ gsVersionFetchInFlight = false; }
+}
+/* showScreen から呼ばれる。判定は画面遷移のタイミングでのみ行う */
+function gsOnScreenShown(screenId){
+  gsCurrentScreen = screenId;
+  gsScreenEnteredAt = Date.now();
+  if(screenId === "scr-home"){
+    /* ホームに戻ったとき、しばらく取得していなければ最新版を確認し直す */
+    if(Date.now() - gsLastVersionFetchAt > 60000) gsFetchLatestVersions();
+    return;
+  }
+  gsMaybeShowUpdateNotice(screenId);
+}
+function gsMaybeShowUpdateNotice(screenId){
+  var gameId = GS_SCREEN_GAME[screenId];
+  if(!gameId || gsUpdateShown[gameId]) return;
+  if(!gsGameIsStale(gameId)) return;
+  gsUpdateShown[gameId] = true;
+  gsShowUpdateNotice(gameId);
+}
+function gsShowUpdateNotice(gameId){
+  var old = document.getElementById("gs-update-modal");
+  if(old && old.parentNode) old.parentNode.removeChild(old);
+  var name = "";
+  var card = document.getElementById(gameId);
+  if(card && card.querySelector){
+    var t = card.querySelector(".gc-title");
+    if(t && t.textContent) name = t.textContent.replace(/\s+/g, " ").trim();
+  }
+  var bg = document.createElement("div");
+  bg.className = "modal-bg show";
+  bg.id = "gs-update-modal";
+  var box = document.createElement("div");
+  box.className = "modal";
+  var p1 = document.createElement("p");
+  p1.style.fontWeight = "800";
+  p1.textContent = "✨ " + (name ? name + "の" : "このゲームの") + "新しいバージョンがあるよ！";
+  var p2 = document.createElement("p");
+  p2.style.fontSize = "14px";
+  p2.textContent = "再読み込みすると最新になるよ。いま遊んでいる途中だと、進行が消えることがあるから気をつけてね。";
+  var row = document.createElement("div");
+  row.className = "row";
+  var btnReload = document.createElement("button");
+  btnReload.textContent = "🔄 再読み込みする";
+  btnReload.style.background = "var(--accent)";
+  btnReload.style.color = "#fff";
+  btnReload.addEventListener("click", function(){ location.reload(); });
+  var btnLater = document.createElement("button");
+  btnLater.className = "btn-cancel";
+  btnLater.textContent = "あとで";
+  btnLater.addEventListener("click", function(){
+    if(bg.parentNode) bg.parentNode.removeChild(bg);
+  });
+  row.appendChild(btnReload);
+  row.appendChild(btnLater);
+  box.appendChild(p1);
+  box.appendChild(p2);
+  box.appendChild(row);
+  bg.appendChild(box);
+  /* 必ず body 直下に置く（.screen の中だと非表示画面の影響で描画されない） */
+  document.body.appendChild(bg);
+}
+gsFetchLatestVersions();
 function refreshHome(){
   gsApplyUpdatedDates();
   var clearedCount = Object.keys(save.sort.cleared).length;
