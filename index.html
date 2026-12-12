@@ -692,6 +692,18 @@
   .sh-coop-row .sh-sub-btn{flex:1; min-width:140px; margin-top:0;}
   .sh-coop-msg{min-height:20px; margin:8px 0 0; font-weight:800; color:#17457e;}
   #sh-partner-panel{font-weight:800; color:#17457e; background:#fff; border:2px solid #bfd9ff; border-radius:10px; padding:8px 10px; line-height:1.5;}
+
+  /* ---- ジグソーパズル ---- */
+  .jg-thumbs{display:flex; gap:8px; overflow-x:auto; padding:4px 2px 8px; -webkit-overflow-scrolling:touch;}
+  .jg-thumb{flex:0 0 auto; width:64px; height:86px; object-fit:cover; border-radius:10px; border:3px solid var(--line); cursor:pointer; background:#eee;}
+  .jg-thumb.sel{border-color:var(--accent); box-shadow:0 0 0 2px #fff, 0 0 0 5px var(--accent);}
+  .jg-diff-row{display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 10px;}
+  .jg-diff-btn{flex:1 1 28%; font-size:15px; font-weight:800; padding:10px 2px; border-radius:12px; border:2px solid var(--line); background:#fffdf4; color:var(--ink); cursor:pointer;}
+  .jg-diff-btn.sel{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .jg-stage{position:relative; background:#f3ead8; border:2px solid var(--line); border-radius:16px; overflow:hidden;}
+  #jg-canvas{display:block; width:100%; touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+  .jg-preview{width:84px; border-radius:10px; border:2px solid var(--line); display:block;}
+  .jg-msg{text-align:center; font-weight:800; color:var(--sub); min-height:22px; margin:6px 0 0;}
   .howto{font-size:14px; color:var(--sub); margin:8px 2px 0;}
   /* 遊び方・ルールのアコーディオン（初期は閉。開閉は .open クラスで切り替え、状態はJS変数で保持） */
   .howto-acc{margin:10px 0 4px; border:2px solid var(--line); border-radius:14px; background:#fffdf4; overflow:hidden;}
@@ -1287,7 +1299,7 @@
     </button>
 
     <button class="game-card" id="go-pipe">
-      <span class="gc-title">🧩 パイプつなぎ</span>
+      <span class="gc-title">🔧 パイプつなぎ</span>
       <span class="gc-desc">同じ色の まるを ドラッグで 線でつなごう。ぜんぶの マスを うめたら クリア！ 全8ステージ。</span>
       <span class="gc-status" id="home-pipe-status"></span>
     </button>
@@ -1381,8 +1393,14 @@
       <span class="gc-status" id="home-shogi-status"></span>
     </button>
 
+    <button class="game-card" id="go-jigsaw">
+      <span class="gc-title">🧩 ジグソーパズル</span>
+      <span class="gc-desc">さくやくんの 写真で ジグソーパズル！ ピースを ドラッグして、正しい 場所の 近くで 離すと カチッと はまるよ。</span>
+      <span class="gc-status" id="home-jigsaw-status"></span>
+    </button>
+
     <a class="game-card" id="go-cube" href="cube.html">
-      <span class="gc-title">🧩 ルービックキューブ</span>
+      <span class="gc-title">🎲 ルービックキューブ</span>
       <span class="gc-desc">写真で 読み取って、解き方を 1手ずつ 教えてくれるよ。</span>
     </a>
 
@@ -2938,6 +2956,59 @@
       </div>
     </div>
   </section>
+  <section id="scr-jigsaw" class="screen">
+    <button class="back-btn" data-back>← ゲーム選択</button>
+    <h1 style="font-size:26px;">🧩 ジグソーパズル</h1>
+    <p class="lead">写真と ピース数を えらんで、ピースを ドラッグしよう。正しい 場所の 近くで 離すと カチッと はまるよ。ぜんぶ はめたら クリア！</p>
+
+    <div class="panel">
+      <div style="font-weight:800; margin-bottom:4px;">📷 写真を えらぶ</div>
+      <div class="jg-thumbs" id="jg-thumbs"><span style="color:var(--sub); font-weight:700;">読み込み中…</span></div>
+      <div style="font-weight:800; margin:4px 0;">🧩 ピース数（難易度）</div>
+      <div class="jg-diff-row" id="jg-diff-row"></div>
+      <div class="sort-info">
+        <span id="jg-placed">🧩 0 / 0</span>
+        <span id="jg-time">⏱️ 0秒</span>
+      </div>
+      <div class="jg-stage" id="jg-stage">
+        <canvas id="jg-canvas"></canvas>
+      </div>
+      <p class="jg-msg" id="jg-msg"></p>
+      <div style="display:flex; gap:10px; align-items:flex-start; margin-top:8px;">
+        <img class="jg-preview" id="jg-preview" alt="完成図">
+        <div style="flex:1;">
+          <div style="font-weight:800; font-size:14px; margin-bottom:6px;">完成図</div>
+          <div class="sort-btns">
+            <button class="btn-hint" id="jg-ghost" type="button">👻 下絵：オン</button>
+            <button class="btn-new" id="jg-shuffle" type="button">🔀 シャッフル</button>
+            <button class="btn-new" id="jg-random" type="button">🎲 ランダムな写真</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="howto-acc" data-howto="jigsaw">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 目的</h4>
+        <ul>
+          <li>バラバラの ピースを ドラッグして、正しい 場所に はめていこう。ぜんぶ はめたら クリア！ かかった 時間が 記録されるよ。</li>
+          <li>正しい 場所の 近くで ピースを 離すと、カチッと 吸い付いて 固定されるよ。はまった ピースは もう 動かないよ。</li>
+        </ul>
+        <h4>📷 写真と ピース数</h4>
+        <ul>
+          <li>上の サムネイルから 写真を えらべるよ。「🎲 ランダムな写真」で おまかせも できるよ。</li>
+          <li>ピース数は 6ピースから 63ピースまで えらべるよ。小さい子は まず 6ピースや 12ピースから どうぞ。</li>
+        </ul>
+        <h4>💡 こまったら</h4>
+        <ul>
+          <li>完成図の 小さい 写真を 見ながら やると 分かりやすいよ。</li>
+          <li>「👻 下絵」を オンにすると、盤面に 薄く 写真が 見えるよ。慣れてきたら オフに 挑戦してみてね。</li>
+          <li>「🔀 シャッフル」で ピースを バラバラに し直せるよ。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 </div>
 
 <div class="lvup" id="lvup-banner">🎉 村レベルアップ！<br><span id="lvup-text" style="font-size:20px;"></span></div>
@@ -3055,6 +3126,7 @@ function defaultSave(){
     nonogram: { cleared: {} },
     shooter: { best: 0, trueClears: 0, trueFirstAt: 0, trueLastAt: 0 },
     mines: { best: {} },
+    jigsaw: { clears: 0, best: {} },
     parking: { cleared: {} },
     cblocks: { cleared: {} },
     tower: { cleared: {}, randomClears: 0 },
@@ -3079,6 +3151,7 @@ function persist(){
 }
 save = loadSave();
 /* 旧セーブ互換：cards フィールドが無ければ補う */
+if(!save.jigsaw) save.jigsaw = { clears: 0, best: {} };
 if(!save.cards) save.cards = { daifugo:{wins:0, games:0}, sevens:{wins:0, games:0} };
 if(!save.cards.daifugo) save.cards.daifugo = {wins:0, games:0};
 if(!save.cards.sevens) save.cards.sevens = {wins:0, games:0};
@@ -22415,6 +22488,338 @@ $("go-tower").addEventListener("click", function(){
   if(!twState.hasPuzzle) twStartStage(1); else twRender();
 });
 
+/* ================= ジグソーパズル =================
+   写真（jigsaw-assets.js、遅延読み込み）を凸凹ピースに切り、ドラッグして
+   正位置の近くで離すと吸着・固定。全ピース固定でクリア。
+   記録は save.jigsaw {clears, best:{ピース数:秒}}。 */
+var JG_LEVELS = [2, 3, 4, 5, 6, 7]; /* 横のピース数。縦は写真の縦横比から決める */
+var jgState = {
+  assetsReady: false, assetsLoading: false,
+  imgIdx: 0, level: 1, img: null, imgW: 600, imgH: 800,
+  cols: 3, rows: 4, pieces: [], placed: 0, total: 0,
+  board: { x: 0, y: 0, w: 0, h: 0 }, pw: 0, ph: 0, cw: 0, ch: 0,
+  ghost: true, startedAt: 0, elapsed: 0, timer: null, done: false,
+  drag: null, started: false
+};
+function jgRowsFor(cols){ return Math.max(2, Math.round(cols * jgState.imgH / jgState.imgW)); }
+function jgEnsureAssets(cb){
+  if(window.JIGSAW_IMGS && window.JIGSAW_IMGS.length){ jgState.assetsReady = true; cb(true); return; }
+  if(jgState.assetsLoading) return;
+  jgState.assetsLoading = true;
+  var sc = document.createElement("script");
+  sc.src = "jigsaw-assets.js";
+  sc.onload = function(){ jgState.assetsLoading = false; jgState.assetsReady = !!(window.JIGSAW_IMGS && window.JIGSAW_IMGS.length); cb(jgState.assetsReady); };
+  sc.onerror = function(){ jgState.assetsLoading = false; cb(false); };
+  document.head.appendChild(sc);
+}
+function jgBuildThumbs(){
+  var box = $("jg-thumbs"); if(!box) return;
+  box.innerHTML = "";
+  window.JIGSAW_IMGS.forEach(function(src, i){
+    var im = document.createElement("img");
+    im.className = "jg-thumb" + (i === jgState.imgIdx ? " sel" : "");
+    im.src = src; im.alt = "写真" + (i + 1);
+    im.addEventListener("click", function(){ jgSelectPhoto(i); });
+    box.appendChild(im);
+  });
+}
+function jgBuildDiffs(){
+  var row = $("jg-diff-row"); if(!row) return;
+  row.innerHTML = "";
+  JG_LEVELS.forEach(function(cols, li){
+    var rows = jgRowsFor(cols);
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "jg-diff-btn" + (li === jgState.level ? " sel" : "");
+    b.textContent = (cols * rows) + "ピース";
+    b.addEventListener("click", function(){
+      if(jgState.level === li && jgState.started) return;
+      jgState.level = li; jgBuildDiffs(); jgStart();
+    });
+    row.appendChild(b);
+  });
+}
+function jgSelectPhoto(i){
+  jgState.imgIdx = i;
+  var thumbs = $("jg-thumbs").children;
+  for(var k = 0; k < thumbs.length; k++) thumbs[k].className = "jg-thumb" + (k === i ? " sel" : "");
+  jgLoadImage(function(){ jgBuildDiffs(); jgStart(); });
+}
+function jgLoadImage(cb){
+  var im = new Image();
+  im.onload = function(){
+    jgState.img = im; jgState.imgW = im.naturalWidth || 600; jgState.imgH = im.naturalHeight || 800;
+    var pv = $("jg-preview"); if(pv) pv.src = window.JIGSAW_IMGS[jgState.imgIdx];
+    if(cb) cb();
+  };
+  im.onerror = function(){ $("jg-msg").textContent = "写真を 読み込めなかったよ"; };
+  im.src = window.JIGSAW_IMGS[jgState.imgIdx];
+}
+function jgLayout(){
+  var stage = $("jg-stage"), canvas = $("jg-canvas");
+  if(!stage || !canvas) return false;
+  var W = Math.min(stage.clientWidth || 360, 560);
+  if(W < 200) W = 200;
+  var cols = JG_LEVELS[jgState.level], rows = jgRowsFor(cols);
+  var bw = W * 0.80, bh = bw * jgState.imgH / jgState.imgW;
+  var pw = bw / cols, ph = bh / rows;
+  var H = bh + ph * 1.1;
+  var old = { cw: jgState.cw, ch: jgState.ch };
+  jgState.cols = cols; jgState.rows = rows;
+  jgState.board = { x: (W - bw) / 2, y: ph * 0.45, w: bw, h: bh };
+  jgState.pw = pw; jgState.ph = ph; jgState.cw = W; jgState.ch = H;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  canvas.style.height = H + "px";
+  canvas._jgDpr = dpr;
+  if(old.cw && jgState.pieces.length && (Math.abs(old.cw - W) > 2 || Math.abs(old.ch - H) > 2)){
+    var sx = W / old.cw, sy = H / old.ch;
+    jgState.pieces.forEach(function(p){
+      if(p.locked){ p.x = jgState.board.x + p.col * pw; p.y = jgState.board.y + p.row * ph; }
+      else { p.x *= sx; p.y *= sy; }
+    });
+  }
+  return true;
+}
+/* 辺の形：sign +1=凸（外へ出る） -1=凹（中へへこむ） 0=平ら（外周） */
+function jgEdge(ctx, x0, y0, x1, y1, nx, ny, sign, tab){
+  if(!sign){ ctx.lineTo(x1, y1); return; }
+  var dx = x1 - x0, dy = y1 - y0;
+  function P(u, v){ return [x0 + dx * u + nx * v * sign * tab, y0 + dy * u + ny * v * sign * tab]; }
+  var a = P(0.35, 0); ctx.lineTo(a[0], a[1]);
+  var c1 = P(0.42, 0.05), c2 = P(0.34, 0.35), e1 = P(0.38, 0.62);
+  ctx.bezierCurveTo(c1[0], c1[1], c2[0], c2[1], e1[0], e1[1]);
+  var c3 = P(0.40, 0.98), c4 = P(0.60, 0.98), e2 = P(0.62, 0.62);
+  ctx.bezierCurveTo(c3[0], c3[1], c4[0], c4[1], e2[0], e2[1]);
+  var c5 = P(0.66, 0.35), c6 = P(0.58, 0.05), e3 = P(0.65, 0);
+  ctx.bezierCurveTo(c5[0], c5[1], c6[0], c6[1], e3[0], e3[1]);
+  ctx.lineTo(x1, y1);
+}
+function jgPiecePath(ctx, p){
+  var x = p.x, y = p.y, w = jgState.pw, h = jgState.ph;
+  var tab = Math.min(w, h) * 0.24;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  jgEdge(ctx, x, y, x + w, y, 0, -1, p.e[0], tab);          /* 上 */
+  jgEdge(ctx, x + w, y, x + w, y + h, 1, 0, p.e[1], tab);   /* 右 */
+  jgEdge(ctx, x + w, y + h, x, y + h, 0, 1, p.e[2], tab);   /* 下 */
+  jgEdge(ctx, x, y + h, x, y, -1, 0, p.e[3], tab);          /* 左 */
+  ctx.closePath();
+}
+function jgDrawPiece(ctx, p){
+  var b = jgState.board;
+  ctx.save();
+  if(jgState.drag && jgState.drag.p === p){
+    ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6;
+  }
+  jgPiecePath(ctx, p);
+  ctx.clip();
+  if(jgState.img) ctx.drawImage(jgState.img, p.x - p.col * jgState.pw, p.y - p.row * jgState.ph, b.w, b.h);
+  ctx.restore();
+  ctx.save();
+  jgPiecePath(ctx, p);
+  ctx.strokeStyle = p.locked ? "rgba(90,60,20,0.25)" : "rgba(60,40,10,0.55)";
+  ctx.lineWidth = p.locked ? 1 : 1.6;
+  ctx.stroke();
+  ctx.restore();
+}
+function jgDraw(){
+  var canvas = $("jg-canvas"); if(!canvas || !jgState.cw) return;
+  var ctx = canvas.getContext("2d");
+  var dpr = canvas._jgDpr || 1;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, jgState.cw, jgState.ch);
+  var b = jgState.board;
+  ctx.fillStyle = "#fffdf4";
+  ctx.fillRect(b.x, b.y, b.w, b.h);
+  if(jgState.ghost && jgState.img && !jgState.done){
+    ctx.save(); ctx.globalAlpha = 0.28;
+    ctx.drawImage(jgState.img, b.x, b.y, b.w, b.h);
+    ctx.restore();
+  }
+  if(jgState.done && jgState.img) ctx.drawImage(jgState.img, b.x, b.y, b.w, b.h);
+  ctx.strokeStyle = "rgba(120,90,40,0.5)"; ctx.lineWidth = 2;
+  ctx.strokeRect(b.x, b.y, b.w, b.h);
+  if(!jgState.done){
+    ctx.strokeStyle = "rgba(120,90,40,0.18)"; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for(var c = 1; c < jgState.cols; c++){ ctx.moveTo(b.x + c * jgState.pw, b.y); ctx.lineTo(b.x + c * jgState.pw, b.y + b.h); }
+    for(var r = 1; r < jgState.rows; r++){ ctx.moveTo(b.x, b.y + r * jgState.ph); ctx.lineTo(b.x + b.w, b.y + r * jgState.ph); }
+    ctx.stroke();
+  }
+  jgState.pieces.forEach(function(p){ if(p.locked && !jgState.done) jgDrawPiece(ctx, p); });
+  jgState.pieces.forEach(function(p){ if(!p.locked) jgDrawPiece(ctx, p); });
+}
+function jgUpdateInfo(){
+  var el = $("jg-placed"); if(el) el.textContent = "🧩 " + jgState.placed + " / " + jgState.total;
+  var t = $("jg-time");
+  if(t){
+    var sec = jgState.done ? jgState.elapsed : (jgState.startedAt ? Math.floor((Date.now() - jgState.startedAt) / 1000) : 0);
+    t.textContent = "⏱️ " + sec + "秒";
+  }
+}
+function jgStart(){
+  if(!jgState.img) return;
+  if(!jgLayout()) return;
+  var cols = jgState.cols, rows = jgState.rows, b = jgState.board;
+  var vEdge = [], hEdge = [], r, c;
+  for(r = 0; r < rows; r++){ vEdge.push([]); for(c = 0; c < cols - 1; c++) vEdge[r].push(Math.random() < 0.5 ? 1 : -1); }
+  for(r = 0; r < rows - 1; r++){ hEdge.push([]); for(c = 0; c < cols; c++) hEdge[r].push(Math.random() < 0.5 ? 1 : -1); }
+  var pieces = [];
+  for(r = 0; r < rows; r++) for(c = 0; c < cols; c++){
+    pieces.push({
+      col: c, row: r, locked: false, x: 0, y: 0,
+      e: [
+        r === 0 ? 0 : -hEdge[r - 1][c],
+        c === cols - 1 ? 0 : vEdge[r][c],
+        r === rows - 1 ? 0 : hEdge[r][c],
+        c === 0 ? 0 : -vEdge[r][c - 1]
+      ]
+    });
+  }
+  /* シャッフルして散らす（最初から正位置の近くには置かない） */
+  for(var i = pieces.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var tmp = pieces[i]; pieces[i] = pieces[j]; pieces[j] = tmp; }
+  var tab = Math.min(jgState.pw, jgState.ph) * 0.24;
+  pieces.forEach(function(p){
+    var hx = b.x + p.col * jgState.pw, hy = b.y + p.row * jgState.ph;
+    for(var tries = 0; tries < 40; tries++){
+      p.x = tab + Math.random() * Math.max(1, jgState.cw - jgState.pw - tab * 2);
+      p.y = tab + Math.random() * Math.max(1, jgState.ch - jgState.ph - tab * 2);
+      if(Math.hypot(p.x - hx, p.y - hy) > Math.max(jgState.pw, jgState.ph) * 0.9) break;
+    }
+  });
+  jgState.pieces = pieces;
+  jgState.total = pieces.length; jgState.placed = 0;
+  jgState.done = false; jgState.drag = null; jgState.started = true;
+  jgState.startedAt = Date.now(); jgState.elapsed = 0;
+  $("jg-msg").textContent = "";
+  if(jgState.timer) clearInterval(jgState.timer);
+  jgState.timer = setInterval(function(){
+    if(jgState.done) return;
+    var scr = $("scr-jigsaw");
+    if(scr && scr.classList.contains("on")) jgUpdateInfo();
+  }, 500);
+  jgUpdateInfo(); jgDraw();
+}
+function jgSnapThreshold(){ return Math.max(20, Math.min(jgState.pw, jgState.ph) * 0.42); }
+function jgTrySnap(p){
+  var hx = jgState.board.x + p.col * jgState.pw, hy = jgState.board.y + p.row * jgState.ph;
+  if(Math.hypot(p.x - hx, p.y - hy) <= jgSnapThreshold()){
+    p.x = hx; p.y = hy; p.locked = true; jgState.placed++;
+    return true;
+  }
+  return false;
+}
+function jgCheckDone(){
+  if(jgState.done || jgState.placed < jgState.total || jgState.total === 0) return false;
+  jgState.done = true;
+  jgState.elapsed = Math.max(1, Math.round((Date.now() - jgState.startedAt) / 1000));
+  if(jgState.timer){ clearInterval(jgState.timer); jgState.timer = null; }
+  if(!save.jigsaw) save.jigsaw = { clears: 0, best: {} };
+  save.jigsaw.clears = (save.jigsaw.clears || 0) + 1;
+  var key = String(jgState.total);
+  var isBest = !save.jigsaw.best[key] || jgState.elapsed < save.jigsaw.best[key];
+  if(isBest) save.jigsaw.best[key] = jgState.elapsed;
+  persist();
+  $("jg-msg").textContent = "🎉 かんせい！ " + jgState.total + "ピースを " + jgState.elapsed + "秒で はめたよ" + (isBest ? "（ベスト記録！）" : "");
+  jgUpdateInfo(); jgDraw();
+  gsSfx("win");
+  gsCelebrate("🎉 かんせい！", jgState.total + "ピース・" + jgState.elapsed + "秒" + (isBest ? "・ベスト記録！" : ""));
+  refreshHome();
+  return true;
+}
+function jgCanvasPos(ev){
+  var canvas = $("jg-canvas"), rect = canvas.getBoundingClientRect();
+  return { x: (ev.clientX - rect.left) * (jgState.cw / rect.width), y: (ev.clientY - rect.top) * (jgState.ch / rect.height) };
+}
+function jgHitPiece(pos){
+  var tab = Math.min(jgState.pw, jgState.ph) * 0.24;
+  for(var i = jgState.pieces.length - 1; i >= 0; i--){
+    var p = jgState.pieces[i];
+    if(p.locked) continue;
+    if(pos.x >= p.x - tab && pos.x <= p.x + jgState.pw + tab && pos.y >= p.y - tab && pos.y <= p.y + jgState.ph + tab) return p;
+  }
+  return null;
+}
+function jgBindCanvas(){
+  var canvas = $("jg-canvas");
+  if(!canvas || canvas._jgBound) return;
+  canvas._jgBound = true;
+  canvas.addEventListener("pointerdown", function(ev){
+    if(jgState.done) return;
+    var pos = jgCanvasPos(ev);
+    var p = jgHitPiece(pos);
+    if(!p) return;
+    ev.preventDefault();
+    try{ canvas.setPointerCapture(ev.pointerId); }catch(e){}
+    var idx = jgState.pieces.indexOf(p);
+    jgState.pieces.splice(idx, 1); jgState.pieces.push(p);
+    jgState.drag = { p: p, dx: pos.x - p.x, dy: pos.y - p.y };
+    jgDraw();
+  });
+  canvas.addEventListener("pointermove", function(ev){
+    if(!jgState.drag) return;
+    ev.preventDefault();
+    var pos = jgCanvasPos(ev), p = jgState.drag.p;
+    var tab = Math.min(jgState.pw, jgState.ph) * 0.24;
+    p.x = Math.max(-tab, Math.min(jgState.cw - jgState.pw + tab, pos.x - jgState.drag.dx));
+    p.y = Math.max(-tab, Math.min(jgState.ch - jgState.ph + tab, pos.y - jgState.drag.dy));
+    jgDraw();
+  });
+  function endDrag(ev){
+    if(!jgState.drag) return;
+    var p = jgState.drag.p;
+    jgState.drag = null;
+    if(jgTrySnap(p)){
+      gsSfx("koma");
+      jgUpdateInfo();
+      if(!jgCheckDone() && jgState.placed === jgState.total - 1) $("jg-msg").textContent = "あと 1ピース！";
+    }
+    jgDraw();
+  }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+}
+function jgResetState(){
+  if(jgState.timer){ clearInterval(jgState.timer); jgState.timer = null; }
+  jgState.pieces = []; jgState.placed = 0; jgState.total = 0;
+  jgState.done = false; jgState.started = false; jgState.drag = null; jgState.startedAt = 0;
+  var msg = $("jg-msg"); if(msg) msg.textContent = "";
+  jgUpdateInfo(); jgDraw();
+}
+function jgOpen(){
+  showScreen("scr-jigsaw");
+  jgBindCanvas();
+  jgEnsureAssets(function(ok){
+    if(!ok){ $("jg-msg").textContent = "写真を 読み込めなかったよ（jigsaw-assets.js）"; return; }
+    if(!$("jg-thumbs").children.length || $("jg-thumbs").querySelector("span")) jgBuildThumbs();
+    if(!jgState.img){
+      jgLoadImage(function(){ jgBuildDiffs(); jgStart(); });
+    } else if(!jgState.started){
+      jgBuildDiffs(); jgStart();
+    } else {
+      jgLayout(); jgDraw(); jgUpdateInfo();
+    }
+  });
+}
+$("go-jigsaw").addEventListener("click", jgOpen);
+$("jg-shuffle").addEventListener("click", function(){ if(jgState.img) jgStart(); });
+$("jg-random").addEventListener("click", function(){
+  if(!jgState.assetsReady) return;
+  var i = Math.floor(Math.random() * window.JIGSAW_IMGS.length);
+  jgSelectPhoto(i);
+});
+$("jg-ghost").addEventListener("click", function(){
+  jgState.ghost = !jgState.ghost;
+  this.textContent = jgState.ghost ? "👻 下絵：オン" : "👻 下絵：オフ";
+  jgDraw();
+});
+window.addEventListener("resize", function(){
+  var scr = $("scr-jigsaw");
+  if(scr && scr.classList.contains("on") && jgState.started){ jgLayout(); jgDraw(); }
+});
+
+
 /* ================= NAV / HOME ================= */
 /* ホームの各ゲームカードに出す最終更新日（そのゲーム自体を最後に変更した日）。
    ゲームを更新したら、ここの日付も書き換えること。キーはカード要素の id。 */
@@ -22436,6 +22841,7 @@ var GS_GAME_UPDATED = {
   "go-usagi": "2026/11/29",     /* うさぎジャンプ */
   "go-mogura": "2026/11/29",    /* もぐらたたき */
   "go-shogi": "2026/11/30",     /* 将棋 */
+  "go-jigsaw": "2026/12/12",    /* ジグソーパズル */
   "go-cube": "2026/12/11"       /* ルービックキューブ（cube.html） */
 };
 function gsApplyUpdatedDates(){
@@ -22518,6 +22924,8 @@ function refreshHome(){
   if(svSt && save.cards) svSt.textContent = save.cards.sevens.games ? "🏆 " + save.cards.sevens.wins + "勝 ／ " + save.cards.sevens.games + "ゲーム" : "まだ あそんでいないよ";
   var ujSt = $("home-usagi-status");
   if(ujSt) ujSt.textContent = (save.arcade && save.arcade.usagiBestKm > 0) ? "🏆 さいこう " + Math.round(save.arcade.usagiBestKm * 1000) + "m" : "まだ あそんでいないよ";
+  var jgSt = $("home-jigsaw-status");
+  if(jgSt) jgSt.textContent = (save.jigsaw && save.jigsaw.clears > 0) ? "🏆 クリア " + save.jigsaw.clears + "回" : "まだ あそんでいないよ";
   var mtSt = $("home-mogura-status");
   if(mtSt){
     var mb = (save.arcade && save.arcade.moguraBest) || {};
@@ -23166,6 +23574,7 @@ $("reset-ok").addEventListener("click", function(){
   soState = soNewState();
   if(mnState.timer) clearInterval(mnState.timer);
   mnState = mnFreshState("easy"); mnState.hasGame = false;
+  if(typeof jgResetState === "function") jgResetState();
   if(typeof shApi !== "undefined") shApi.showStart();
   lastSceneStage = -1;
   lastClockTower = -1;
