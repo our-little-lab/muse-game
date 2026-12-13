@@ -116,6 +116,23 @@
   button:disabled{opacity:.45;}
   .btn-restart{background:#fde68a; color:#7a5200;}
   .btn-new{background:#d9f2e2; color:#14632f;}
+
+  /* ---- 動体視力タッチ ---- */
+  .vt-mode-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px;}
+  .vt-mode-btn{flex:1 1 30%;font-size:15px;font-weight:800;padding:10px 2px;border-radius:12px;border:2px solid var(--line);background:#fffdf4;color:var(--ink);cursor:pointer;}
+  .vt-mode-btn.sel{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .vt-mode-btn small{display:block;font-size:11px;font-weight:700;margin-top:2px;opacity:.85;}
+  .vt-stage{position:relative;background:#000;border:3px solid #333;border-radius:16px;height:min(58vh,520px);min-height:340px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;}
+  .vt-dot{position:absolute;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:900;color:#111;border:2px solid rgba(255,255,255,.35);box-sizing:border-box;padding:0;}
+  .vt-dot:active{filter:brightness(1.25);}
+  .vt-dot.done{opacity:.18;pointer-events:none;}
+  .vt-dot.wrong{animation:vtShake .3s ease;}
+  @keyframes vtShake{0%,100%{margin-left:0}25%{margin-left:-5px}75%{margin-left:5px}}
+  .vt-msg{min-height:24px;font-weight:800;text-align:center;margin:8px 0 0;}
+  .vt-result{display:none;background:#fff3c4;border:3px solid var(--gold);border-radius:16px;padding:12px;text-align:center;font-weight:800;margin-top:10px;}
+  .vt-result.show{display:block;}
+  .vt-cmd{display:flex;align-items:center;justify-content:center;gap:8px;font-size:19px;font-weight:900;min-height:30px;margin:4px 0;}
+  .vt-swatch{width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.25);display:inline-block;}
   /* ---- pipe (パイプつなぎ) ---- */
   .pf-board{
     display:grid; gap:3px; margin:6px auto 2px; width:min(100%,430px);
@@ -1403,6 +1420,13 @@
       <span class="gc-title">🧩 ジグソーパズル</span>
       <span class="gc-desc">さくやくんの 写真で ジグソーパズル！ ピースを ドラッグして、正しい 場所の 近くで 離すと カチッと はまるよ。</span>
       <span class="gc-status" id="home-jigsaw-status"></span>
+    </button>
+
+
+    <button class="game-card" id="go-vision">
+      <span class="gc-title">👁️ 動体視力タッチ</span>
+      <span class="gc-desc">現れる点をすばやくタッチ！ 点タッチ・ナンバータッチ・色ちがいなど、目と指の速さに挑戦しよう。</span>
+      <span class="gc-status" id="home-vision-status"></span>
     </button>
 
     <a class="game-card" id="go-cube" href="cube.html">
@@ -3019,6 +3043,42 @@
       </div>
     </div>
   </section>
+
+  <section id="scr-vision" class="screen">
+    <button class="back-btn" data-back>← ゲーム選択</button>
+    <h1 style="font-size:26px;">👁️ 動体視力タッチ</h1>
+    <p class="lead">モードと難易度をえらんで、スタート！ 目で追って、すばやくタッチしよう。</p>
+    <div class="panel">
+      <div style="font-weight:800;">🎮 モード</div>
+      <div class="vt-mode-row" id="vt-mode-row"></div>
+      <div style="font-weight:800;">⭐ 難易度</div>
+      <div class="vt-mode-row" id="vt-diff-row"></div>
+      <div class="sort-info"><span id="vt-score">🎯 0</span><span id="vt-time">⏱️ --</span></div>
+      <div class="vt-cmd" id="vt-cmd"></div>
+      <div class="vt-stage" id="vt-stage"></div>
+      <p class="vt-msg" id="vt-msg"></p>
+      <div class="vt-result" id="vt-result"></div>
+      <div class="sort-btns" style="margin-top:10px;">
+        <button class="btn-new" id="vt-start" type="button">▶️ スタート</button>
+        <button class="btn-restart" id="vt-stop" type="button">⏹️ やめる</button>
+      </div>
+    </div>
+    <div class="howto-acc" data-howto="vision">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🎯 モード</h4>
+        <ul>
+          <li><b>点タッチ</b>：黒い画面に現れる点をタッチ！ 30秒で何個タッチできるかな。難易度で点の色の変わり方が変わるよ。</li>
+          <li><b>ナンバータッチ</b>：1から順に数字の丸をタッチ。全部タッチするまでの速さを競うよ（10・30・50まで）。</li>
+          <li><b>色ちがいタッチ</b>：たくさんの点の中で、1つだけ色がちがう点を見つけてタッチ！ 30秒で何個見つけられるかな。</li>
+          <li><b>動く点タッチ</b>：動き回る点をタッチ！ 難易度が上がると速くなるよ。</li>
+          <li><b>色の指示タッチ</b>：「あか！」のように指示された色の点をタッチしよう。まちがえても進まないよ。</li>
+        </ul>
+        <h4>🏆 記録</h4>
+        <ul><li>モードと難易度ごとにベスト記録が残るよ。自分の記録に挑戦してみよう！</li></ul>
+      </div>
+    </div>
+  </section>
 </div>
 
 <div class="lvup" id="lvup-banner">🎉 村レベルアップ！<br><span id="lvup-text" style="font-size:20px;"></span></div>
@@ -3137,6 +3197,7 @@ function defaultSave(){
     shooter: { best: 0, trueClears: 0, trueFirstAt: 0, trueLastAt: 0 },
     mines: { best: {} },
     jigsaw: { clears: 0, best: {}, records: {} },
+    vision: { best: {} },
     parking: { cleared: {} },
     cblocks: { cleared: {} },
     tower: { cleared: {}, randomClears: 0 },
@@ -3163,6 +3224,8 @@ save = loadSave();
 /* 旧セーブ互換：cards フィールドが無ければ補う */
 if(!save.jigsaw) save.jigsaw = { clears: 0, best: {}, records: {} };
 if(!save.jigsaw.records) save.jigsaw.records = {};
+if(!save.vision || typeof save.vision !== "object") save.vision = { best: {} };
+if(!save.vision.best || typeof save.vision.best !== "object") save.vision.best = {};
 if(!save.cards) save.cards = { daifugo:{wins:0, games:0}, sevens:{wins:0, games:0} };
 if(!save.cards.daifugo) save.cards.daifugo = {wins:0, games:0};
 if(!save.cards.sevens) save.cards.sevens = {wins:0, games:0};
@@ -22957,6 +23020,302 @@ window.addEventListener("resize", function(){
 });
 
 
+/* ================= 動体視力タッチ =================
+   モード: dot(点タッチ) / number(ナンバータッチ) / odd(色ちがい) /
+           moving(動く点) / colorcmd(色の指示)。各3難易度。
+   記録は save.vision.best {"モード_難易度": 値}（個数系は大きいほど、
+   ナンバーは秒で小さいほど良い）。 */
+var VT_RAINBOW = ["#ff3b30","#ff9500","#ffcc00","#34c759","#0a84ff","#5e5ce6","#bf5af2"];
+var VT_FIXED = ["#ffffff","#ffeb3b","#4dd0e1"];
+var VT_COLORS = [
+  {name:"あか", css:"#ff3b30"}, {name:"あお", css:"#0a84ff"},
+  {name:"きいろ", css:"#ffcc00"}, {name:"みどり", css:"#34c759"},
+  {name:"オレンジ", css:"#ff9500"}, {name:"むらさき", css:"#bf5af2"},
+  {name:"ピンク", css:"#ff6b9d"}, {name:"みずいろ", css:"#4dd0e1"}
+];
+var VT_MODES = {
+  dot:      {label:"🔴 点タッチ", desc:"30秒で何個？", diffs:[["easy","かんたん","同じ色"],["normal","ふつう","七色に変化"],["hard","むずかしい","ランダム色"]]},
+  number:   {label:"🔢 ナンバータッチ", desc:"1から順に速く！", diffs:[["n10","10まで",""],["n30","30まで",""],["n50","50まで",""]]},
+  odd:      {label:"🎨 色ちがいタッチ", desc:"1つだけちがう色", diffs:[["easy","かんたん","色は固定"],["normal","ふつう","探す色が変化"],["hard","むずかしい","両方変化"]]},
+  moving:   {label:"🏃 動く点タッチ", desc:"動き回る点を追え", diffs:[["easy","かんたん","ゆっくり"],["normal","ふつう","はやい"],["hard","むずかしい","とても速い"]]},
+  colorcmd: {label:"🗣️ 色の指示タッチ", desc:"言われた色をタッチ", diffs:[["easy","かんたん","4色"],["normal","ふつう","6色"],["hard","むずかしい","8色"]]}
+};
+var VT_TIME_LIMIT = 30;
+var vtState = { mode:"dot", diff:"easy", playing:false, score:0, startAt:0,
+  timer:null, raf:null, colorIdx:0, fixedColor:"#ffffff", nextNum:1, total:0,
+  oddMain:null, oddTarget:null, cmdColor:null, move:null, lastTick:0 };
+
+function vtBestKey(mode,diff){ return mode+"_"+diff; }
+function vtIsTimeMode(mode){ return mode==="number"; }
+function vtFmtBest(mode,val){
+  if(val===undefined||val===null) return "まだ記録なし";
+  return vtIsTimeMode(mode) ? ("🏆 "+val.toFixed(1)+"秒") : ("🏆 "+val+"個");
+}
+/* 点タッチの次の色。state.colorIdx を進める */
+function vtNextDotColor(diff, st){
+  if(diff==="easy") return st.fixedColor;
+  if(diff==="normal"){ var c = VT_RAINBOW[st.colorIdx % VT_RAINBOW.length]; st.colorIdx++; return c; }
+  var pool = VT_RAINBOW.concat(VT_FIXED);
+  var c2 = pool[Math.floor(Math.random()*pool.length)];
+  if(c2===st.lastColor) c2 = pool[(pool.indexOf(c2)+1)%pool.length];
+  st.lastColor = c2; return c2;
+}
+/* 色ちがいの色決め。prev={main,target} を渡すと難易度に応じて引き継ぐ */
+function vtPickOddColors(diff, prev){
+  function pickPair(){
+    var a = VT_COLORS[Math.floor(Math.random()*VT_COLORS.length)];
+    var b; do{ b = VT_COLORS[Math.floor(Math.random()*VT_COLORS.length)]; }while(b===a);
+    return {main:a, target:b};
+  }
+  if(!prev) return pickPair();
+  if(diff==="easy") return prev;
+  if(diff==="normal"){
+    var t; do{ t = VT_COLORS[Math.floor(Math.random()*VT_COLORS.length)]; }while(t===prev.main || t===prev.target);
+    return {main:prev.main, target:t};
+  }
+  var p; do{ p = pickPair(); }while(p.main===prev.main && p.target===prev.target);
+  return p;
+}
+/* ナンバータッチ判定：順番どおりなら true で次へ進む */
+function vtNumberTap(st, n){
+  if(n !== st.nextNum) return false;
+  st.nextNum++; st.score++;
+  return true;
+}
+function vtSaveBest(mode, diff, value){
+  if(!save.vision || typeof save.vision!=="object") save.vision={best:{}};
+  if(!save.vision.best) save.vision.best={};
+  var k = vtBestKey(mode,diff), cur = save.vision.best[k];
+  var better = (cur===undefined) || (vtIsTimeMode(mode) ? value<cur : value>cur);
+  if(better){ save.vision.best[k]=value; persist(); }
+  return better;
+}
+function vtRandPos(stage, r){
+  var w = stage.clientWidth||320, h = stage.clientHeight||400;
+  return { x: r+Math.random()*Math.max(1,w-2*r), y: r+Math.random()*Math.max(1,h-2*r) };
+}
+function vtMakeDot(x,y,r,color,label){
+  var d=document.createElement("button");
+  d.type="button"; d.className="vt-dot";
+  d.style.left=x+"px"; d.style.top=y+"px";
+  d.style.width=(r*2)+"px"; d.style.height=(r*2)+"px";
+  d.style.background=color;
+  if(label!==undefined){ d.textContent=label; d.style.fontSize=Math.max(13,r*0.85)+"px"; }
+  return d;
+}
+function vtRenderSelectors(){
+  var mr=$("vt-mode-row"), dr=$("vt-diff-row"); if(!mr||!dr) return;
+  mr.innerHTML=""; dr.innerHTML="";
+  Object.keys(VT_MODES).forEach(function(m){
+    var b=document.createElement("button"); b.type="button";
+    b.className="vt-mode-btn"+(m===vtState.mode?" sel":"");
+    b.innerHTML=VT_MODES[m].label+"<small>"+VT_MODES[m].desc+"</small>";
+    b.addEventListener("click",function(){ vtStop(false); vtState.mode=m; vtState.diff=VT_MODES[m].diffs[0][0]; vtRenderSelectors(); vtIdle(); });
+    mr.appendChild(b);
+  });
+  VT_MODES[vtState.mode].diffs.forEach(function(df){
+    var b=document.createElement("button"); b.type="button";
+    b.className="vt-mode-btn"+(df[0]===vtState.diff?" sel":"");
+    var best=save.vision&&save.vision.best?save.vision.best[vtBestKey(vtState.mode,df[0])]:undefined;
+    b.innerHTML=df[1]+(df[2]?"<small>"+df[2]+"</small>":"")+"<small>"+vtFmtBest(vtState.mode,best)+"</small>";
+    b.addEventListener("click",function(){ vtStop(false); vtState.diff=df[0]; vtRenderSelectors(); vtIdle(); });
+    dr.appendChild(b);
+  });
+}
+function vtIdle(){
+  var st=$("vt-stage"); if(st) st.innerHTML="";
+  $("vt-score").textContent = vtIsTimeMode(vtState.mode)?"🎯 0 / "+vtState.total:"🎯 0個";
+  $("vt-time").textContent = vtIsTimeMode(vtState.mode)?"⏱️ 0.0秒":"⏱️ "+VT_TIME_LIMIT+"秒";
+  $("vt-cmd").innerHTML="";
+  $("vt-msg").textContent="「▶️ スタート」を押してね！";
+  $("vt-result").className="vt-result"; $("vt-result").innerHTML="";
+}
+function vtUpdateHud(remain){
+  if(vtIsTimeMode(vtState.mode)){
+    $("vt-score").textContent="🎯 "+vtState.score+" / "+vtState.total;
+    $("vt-time").textContent="⏱️ "+((Date.now()-vtState.startAt)/1000).toFixed(1)+"秒";
+  }else{
+    $("vt-score").textContent="🎯 "+vtState.score+"個";
+    $("vt-time").textContent="⏱️ あと "+Math.max(0,remain).toFixed(1)+"秒";
+  }
+}
+function vtSpawnDot(){
+  var stage=$("vt-stage"); stage.innerHTML="";
+  var r=34, pos=vtRandPos(stage,r);
+  var color=vtNextDotColor(vtState.diff, vtState);
+  var d=vtMakeDot(pos.x,pos.y,r,color);
+  d.addEventListener("pointerdown",function(ev){ ev.preventDefault(); if(!vtState.playing)return;
+    vtState.score++; gsSfx("place"); vtSpawnDot(); });
+  stage.appendChild(d);
+}
+function vtSpawnMoving(){
+  var stage=$("vt-stage"); stage.innerHTML="";
+  var r=34, pos=vtRandPos(stage,r);
+  var speed = vtState.diff==="easy"?130:(vtState.diff==="normal"?230:340);
+  var ang=Math.random()*Math.PI*2;
+  vtState.move={x:pos.x,y:pos.y,vx:Math.cos(ang)*speed,vy:Math.sin(ang)*speed,r:r,el:null};
+  var d=vtMakeDot(pos.x,pos.y,r,VT_RAINBOW[vtState.score%VT_RAINBOW.length]);
+  vtState.move.el=d;
+  d.addEventListener("pointerdown",function(ev){ ev.preventDefault(); if(!vtState.playing)return;
+    vtState.score++; gsSfx("place");
+    var p=vtRandPos(stage,r), a=Math.random()*Math.PI*2;
+    vtState.move.x=p.x; vtState.move.y=p.y;
+    vtState.move.vx=Math.cos(a)*speed; vtState.move.vy=Math.sin(a)*speed;
+    d.style.background=VT_RAINBOW[vtState.score%VT_RAINBOW.length];
+  });
+  stage.appendChild(d);
+  vtState.lastTick=performance.now();
+  var step=function(now){
+    if(!vtState.playing||vtState.mode!=="moving") return;
+    var dt=Math.min(0.05,(now-vtState.lastTick)/1000); vtState.lastTick=now;
+    var m=vtState.move, w=stage.clientWidth, h=stage.clientHeight;
+    m.x+=m.vx*dt; m.y+=m.vy*dt;
+    if(m.x<m.r){m.x=m.r;m.vx=Math.abs(m.vx);} if(m.x>w-m.r){m.x=w-m.r;m.vx=-Math.abs(m.vx);}
+    if(m.y<m.r){m.y=m.r;m.vy=Math.abs(m.vy);} if(m.y>h-m.r){m.y=h-m.r;m.vy=-Math.abs(m.vy);}
+    m.el.style.left=m.x+"px"; m.el.style.top=m.y+"px";
+    vtState.raf=requestAnimationFrame(step);
+  };
+  vtState.raf=requestAnimationFrame(step);
+}
+function vtSpawnNumber(){
+  var stage=$("vt-stage"); stage.innerHTML="";
+  var total=vtState.total;
+  var cols = total<=10?3:(total<=30?5:6);
+  var rows = Math.ceil(total/cols);
+  var w=stage.clientWidth||320, h=stage.clientHeight||400;
+  var cellW=w/cols, cellH=h/rows, r=Math.max(17,Math.min(30,Math.min(cellW,cellH)*0.42));
+  var cells=[];
+  for(var i=0;i<cols*rows;i++) cells.push(i);
+  for(var j=cells.length-1;j>0;j--){ var k=Math.floor(Math.random()*(j+1)); var t=cells[j];cells[j]=cells[k];cells[k]=t; }
+  for(var n=1;n<=total;n++){
+    (function(n){
+      var cell=cells[n-1], cx=(cell%cols)*cellW+cellW/2, cy=Math.floor(cell/cols)*cellH+cellH/2;
+      var jx=(Math.random()-0.5)*Math.max(0,cellW-2*r-4), jy=(Math.random()-0.5)*Math.max(0,cellH-2*r-4);
+      var d=vtMakeDot(cx+jx,cy+jy,r,VT_RAINBOW[(n-1)%VT_RAINBOW.length],n);
+      d.addEventListener("pointerdown",function(ev){ ev.preventDefault(); if(!vtState.playing)return;
+        if(vtNumberTap(vtState,n)){ gsSfx("place"); d.className+=" done";
+          if(vtState.nextNum>vtState.total) vtFinish();
+        }else{ gsSfx("bump"); d.classList.remove("wrong"); void d.offsetWidth; d.classList.add("wrong");
+          $("vt-msg").textContent="つぎは "+vtState.nextNum+" だよ！"; }
+      });
+      stage.appendChild(d);
+    })(n);
+  }
+}
+function vtSpawnOdd(){
+  var stage=$("vt-stage"); stage.innerHTML="";
+  var count = vtState.diff==="easy"?12:(vtState.diff==="normal"?20:30);
+  var cols = count<=12?4:(count<=20?5:6), rows=Math.ceil(count/cols);
+  var w=stage.clientWidth||320, h=stage.clientHeight||400;
+  var cellW=w/cols, cellH=h/rows, r=Math.max(16,Math.min(30,Math.min(cellW,cellH)*0.42));
+  var targetIdx=Math.floor(Math.random()*count);
+  for(var i=0;i<count;i++){
+    (function(i){
+      var cx=(i%cols)*cellW+cellW/2, cy=Math.floor(i/cols)*cellH+cellH/2;
+      var isT=(i===targetIdx);
+      var d=vtMakeDot(cx,cy,r,isT?vtState.oddTarget.css:vtState.oddMain.css);
+      d.addEventListener("pointerdown",function(ev){ ev.preventDefault(); if(!vtState.playing)return;
+        if(isT){ vtState.score++; gsSfx("place");
+          var p=vtPickOddColors(vtState.diff,{main:vtState.oddMain,target:vtState.oddTarget});
+          vtState.oddMain=p.main; vtState.oddTarget=p.target; vtSpawnOdd();
+        }else{ gsSfx("bump"); d.classList.remove("wrong"); void d.offsetWidth; d.classList.add("wrong"); }
+      });
+      stage.appendChild(d);
+    })(i);
+  }
+}
+function vtSpawnColorCmd(){
+  var stage=$("vt-stage"); stage.innerHTML="";
+  var nColors = vtState.diff==="easy"?4:(vtState.diff==="normal"?6:8);
+  var count = vtState.diff==="easy"?8:(vtState.diff==="normal"?12:16);
+  var palette=VT_COLORS.slice(0,nColors);
+  vtState.cmdColor=palette[Math.floor(Math.random()*palette.length)];
+  $("vt-cmd").innerHTML="";
+  var sw=document.createElement("span"); sw.className="vt-swatch"; sw.style.background=vtState.cmdColor.css;
+  var tx=document.createElement("span"); tx.textContent=vtState.cmdColor.name+"！";
+  $("vt-cmd").appendChild(sw); $("vt-cmd").appendChild(tx);
+  var cols=4, rows=Math.ceil(count/cols);
+  var w=stage.clientWidth||320, h=stage.clientHeight||400;
+  var cellW=w/cols, cellH=h/rows, r=Math.max(20,Math.min(34,Math.min(cellW,cellH)*0.42));
+  var cells=[]; for(var i=0;i<cols*rows;i++)cells.push(i);
+  for(var j=cells.length-1;j>0;j--){var k=Math.floor(Math.random()*(j+1));var t=cells[j];cells[j]=cells[k];cells[k]=t;}
+  var targetCell=Math.floor(Math.random()*count);
+  for(var i2=0;i2<count;i2++){
+    (function(i2){
+      var cell=cells[i2], cx=(cell%cols)*cellW+cellW/2, cy=Math.floor(cell/cols)*cellH+cellH/2;
+      var isT=(i2===targetCell);
+      var col=vtState.cmdColor;
+      if(!isT){ do{ col=palette[Math.floor(Math.random()*palette.length)]; }while(col===vtState.cmdColor); }
+      var d=vtMakeDot(cx,cy,r,col.css);
+      d.addEventListener("pointerdown",function(ev){ ev.preventDefault(); if(!vtState.playing)return;
+        if(isT){ vtState.score++; gsSfx("place"); vtSpawnColorCmd(); }
+        else{ gsSfx("bump"); d.classList.remove("wrong"); void d.offsetWidth; d.classList.add("wrong"); }
+      });
+      stage.appendChild(d);
+    })(i2);
+  }
+}
+function vtStart(){
+  vtStop(false);
+  vtState.playing=true; vtState.score=0; vtState.colorIdx=0; vtState.lastColor=null;
+  vtState.fixedColor=VT_FIXED[Math.floor(Math.random()*VT_FIXED.length)];
+  vtState.startAt=Date.now();
+  $("vt-result").className="vt-result"; $("vt-result").innerHTML="";
+  $("vt-msg").textContent="";
+  if(vtState.mode==="number"){
+    vtState.total=parseInt(vtState.diff.slice(1),10); vtState.nextNum=1;
+    vtSpawnNumber();
+  }else if(vtState.mode==="odd"){
+    var p=vtPickOddColors(vtState.diff,null);
+    vtState.oddMain=p.main; vtState.oddTarget=p.target; vtSpawnOdd();
+  }else if(vtState.mode==="moving"){ vtSpawnMoving(); }
+  else if(vtState.mode==="colorcmd"){ vtSpawnColorCmd(); }
+  else{ vtSpawnDot(); }
+  vtUpdateHud(VT_TIME_LIMIT);
+  vtState.timer=setInterval(function(){
+    if(!vtState.playing) return;
+    var elapsed=(Date.now()-vtState.startAt)/1000;
+    if(vtIsTimeMode(vtState.mode)){ vtUpdateHud(0); return; }
+    var remain=VT_TIME_LIMIT-elapsed;
+    vtUpdateHud(remain);
+    if(remain<=0) vtFinish();
+  },100);
+}
+function vtStop(clearMsg){
+  vtState.playing=false;
+  if(vtState.timer){ clearInterval(vtState.timer); vtState.timer=null; }
+  if(vtState.raf){ cancelAnimationFrame(vtState.raf); vtState.raf=null; }
+}
+function vtFinish(){
+  if(!vtState.playing) return;
+  vtStop(false);
+  var value, label;
+  if(vtIsTimeMode(vtState.mode)){
+    value=Math.round(((Date.now()-vtState.startAt)/1000)*10)/10;
+    label=value.toFixed(1)+"秒";
+  }else{ value=vtState.score; label=value+"個"; }
+  var isRecord=vtSaveBest(vtState.mode,vtState.diff,value);
+  var best=save.vision.best[vtBestKey(vtState.mode,vtState.diff)];
+  var modeLabel=VT_MODES[vtState.mode].label;
+  var diffLabel=VT_MODES[vtState.mode].diffs.filter(function(d){return d[0]===vtState.diff;})[0][1];
+  var res=$("vt-result");
+  res.innerHTML=(isRecord?"🏆 新記録！<br>":"🎉 おつかれさま！<br>")+
+    modeLabel+"（"+diffLabel+"）<br>きろく："+label+"　ベスト："+vtFmtBest(vtState.mode,best).replace("🏆 ","");
+  res.className="vt-result show";
+  $("vt-msg").textContent="もう1回やる？「▶️ スタート」を押してね！";
+  gsCelebrate(isRecord?"🏆 新記録！":"🎉 おつかれさま！",
+    modeLabel+" "+label, {sound:true, big:isRecord});
+  vtRenderSelectors();
+}
+function vtOpen(){
+  showScreen("scr-vision");
+  vtRenderSelectors(); vtIdle();
+}
+$("go-vision").addEventListener("click", vtOpen);
+$("vt-start").addEventListener("click", vtStart);
+$("vt-stop").addEventListener("click", function(){ vtStop(false); vtIdle(); });
+
+
 /* ================= NAV / HOME ================= */
 /* ホームの各ゲームカードに出す最終更新日（そのゲーム自体を最後に変更した日）。
    ゲームを更新したら、ここの日付も書き換えること。キーはカード要素の id。
@@ -22981,6 +23340,7 @@ var GS_GAME_UPDATED = {
   "go-mogura": "2026/11/29",    /* もぐらたたき */
   "go-shogi": "2026/11/30",     /* 将棋 */
   "go-jigsaw": "2026/12/12",    /* ジグソーパズル */
+  "go-vision": "2026/12/13",    /* 動体視力タッチ */
   "go-cube": "2026/12/11"       /* ルービックキューブ（cube.html） */
 };
 function gsApplyUpdatedDates(){
@@ -23021,7 +23381,8 @@ var GS_GAME_VERSION = {
   "go-usagi": 1,     /* うさぎジャンプ */
   "go-mogura": 1,    /* もぐらたたき */
   "go-shogi": 1,     /* 将棋 */
-  "go-jigsaw": 1     /* ジグソーパズル */
+  "go-jigsaw": 1,    /* ジグソーパズル */
+  "go-vision": 1     /* 動体視力タッチ */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
@@ -23033,7 +23394,8 @@ var GS_SCREEN_GAME = {
   "scr-cblocks": "go-cblocks", "scr-tower": "go-tower",
   "scr-village": "go-village", "scr-daifugo": "go-daifugo",
   "scr-sevens": "go-sevens", "scr-usagi": "go-usagi",
-  "scr-mogura": "go-mogura", "scr-shogi": "go-shogi", "scr-jigsaw": "go-jigsaw"
+  "scr-mogura": "go-mogura", "scr-shogi": "go-shogi", "scr-jigsaw": "go-jigsaw",
+  "scr-vision": "go-vision"
 };
 var gsLatestVersions = null;   /* サーバー上の最新版の対応表（取得できたら入る） */
 var gsUpdateShown = {};        /* お知らせを出したゲーム（1セッションに1回まで） */
@@ -23213,6 +23575,13 @@ function refreshHome(){
     jgSt.textContent = (save.jigsaw && save.jigsaw.clears > 0)
       ? "🏆 クリア " + save.jigsaw.clears + "回 ・ ⭐ " + jgCombos + " / 60 組み合わせ"
       : "まだ あそんでいないよ";
+  }
+
+  var vtSt = $("home-vision-status");
+  if(vtSt){
+    var vtBest = (save.vision && save.vision.best) || {};
+    var vtN = Object.keys(vtBest).length;
+    vtSt.textContent = vtN ? "🏆 記録あり：" + vtN + " / 15 組み合わせ" : "まだ あそんでいないよ";
   }
   var mtSt = $("home-mogura-status");
   if(mtSt){
@@ -23863,6 +24232,7 @@ $("reset-ok").addEventListener("click", function(){
   if(mnState.timer) clearInterval(mnState.timer);
   mnState = mnFreshState("easy"); mnState.hasGame = false;
   if(typeof jgResetState === "function") jgResetState();
+  if(typeof vtStop === "function"){ vtStop(false); }
   if(typeof shApi !== "undefined") shApi.showStart();
   lastSceneStage = -1;
   lastClockTower = -1;
