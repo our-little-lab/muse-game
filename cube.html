@@ -387,8 +387,8 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
       <li><b>連続撮影</b>：「カメラで6面を連続撮影」を押すと、黄色い3×3の枠が最初から表示されます。撮影するたびに上のキューブ表示自体が回転して、実物をどう回せば次の面が正面に来るかを示すので、その動きのとおりにキューブを回しながら枠に面を合わせて撮影していくだけで6面分が終わります。回転アニメーション中にシャッターボタンを押すとアニメーションを飛ばせます。撮った面はその都度キューブ表示に反映されます（まだ撮っていない面は薄く表示されます）。枠の上には「⬆ 上は○○側」と表示されます。6面撮り終わると自動で元の画面に戻り、色の数が合っていればそのまま自動で「解く」も実行します。カメラの許可を求められたら「許可」を押してください（映像は端末内だけで処理されます）。</li>
       <li>枠の大きさはスライダーで変えられます。撮り直したいときは「↩ 撮り直す」を押してください。</li>
       <li><b>側面（前・右・後・左）</b>：キューブの上面が写真の上になる向きで撮ってください。</li>
-      <li><b>上面</b>：背面（後ろの面）側が写真の上になる向きで撮ってください。</li>
-      <li><b>下面</b>：前面（前の面）側が写真の上になる向きで撮ってください。</li>
+      <li><b>上面</b>：左面を撮った向きのまま手前に倒して撮ってください（右面側が写真の上になります）。正面に戻す必要はありません。</li>
+      <li><b>下面</b>：一度起こして（左面が正面に戻ります）、そのまま向こう側に倒して撮ってください（左面側が写真の上になります）。</li>
       <li>明るい場所で、影や反射が入らないようにすると読み取りやすくなります。色がずれたらタップで直してください。</li>
     </ul>
     <h2>回転記号について</h2>
@@ -1000,14 +1000,16 @@ function sampleGridColors(img, rect){
 
 // ---------- カメラ連続撮影：撮影順とガイド枠の対応 ----------
 // 方向ベースの順序（センター色は実物から読み取る前提）。
-// 側面は上面が写真の上、上面は背面側が上、下面は前面側が上、という既存の面レイアウト規約に合わせる。
+// 面レイアウト規約は「側面は上面が上、上面は背面側が上、下面は前面側が上」だが、
+// 上面・下面の写真は左面を向いた向きのまま倒して撮るため写真の上辺が規約とずれる。
+// そのずれは camPhotoToFaceColors で回転変換して吸収する（正面に戻す手順を省くため）。
 var CAM_SEQUENCE = [
   { face:'F', guide:'まず正面です。好きな面を正面に向けて、上面が上になるように持ってください。' },
   { face:'R', guide:'上から見て時計回りに90°回して、右面を正面に向けてください。' },
   { face:'B', guide:'さらに時計回りに90°回して、背面を正面に向けてください。' },
   { face:'L', guide:'さらに時計回りに90°回して、左面を正面に向けてください。' },
-  { face:'U', guide:'もう90°回して正面に戻し、上面が正面を向くように手前に倒してください（背面側が上になります）。' },
-  { face:'D', guide:'一度起こして、下面が正面を向くように向こう側に倒してください（正面側が上になります）。' }
+  { face:'U', guide:'そのまま上面が正面を向くように手前に倒してください（右面側が上になります）。' },
+  { face:'D', guide:'一度起こして（左面が正面に戻ります）、そのまま下面が正面を向くように向こう側に倒してください（左面側が上になります）。' }
 ];
 // 正方形プレビュー（object-fit:cover）に表示されるのは映像中央の正方形部分。
 // ガイド枠がプレビュー一辺の fraction 倍なら、映像座標では中央の正方形が読み取り範囲。
@@ -1015,17 +1017,30 @@ var CAM_SEQUENCE = [
 // orient は rotateX(x) rotateY(y) で表し、撮る面が手前・上辺の隣が上になる。
 // phases は前の面から次の面へ、実物を回す動きそのもの（軸と角度の変化）。
 // 正面→右面→背面→左面は上から見て時計回りのヨー回転（CSS rotateY の負方向）、
-// 左面→上面は「正面に戻して手前に倒す」、上面→下面は「起こして向こうに倒す」（x軸を一続きに180°）。
+// 左面→上面は正面に戻さず「そのまま手前に倒す」、上面→下面は「起こして向こうに倒す」。
+// 上面・下面の orient はヨー -270° のままなので、写真の上辺は上面＝右面側・下面＝左面側になる。
 var CAM_ROT_STEPS = [
   { face:'F', orient:{x:0,   y:0},    phases:[] },
   { face:'R', orient:{x:0,   y:-90},  phases:[{axis:'y', from:0,    to:-90}] },
   { face:'B', orient:{x:0,   y:-180}, phases:[{axis:'y', from:-90,  to:-180}] },
   { face:'L', orient:{x:0,   y:-270}, phases:[{axis:'y', from:-180, to:-270}] },
-  { face:'U', orient:{x:-90, y:-360}, phases:[{axis:'y', from:-270, to:-360},
-                                               {axis:'x', from:0,    to:-90}] },
-  { face:'D', orient:{x:90,  y:-360}, phases:[{axis:'x', from:-90, to:0, holdAfter:400},
+  { face:'U', orient:{x:-90, y:-270}, phases:[{axis:'x', from:0,    to:-90}] },
+  { face:'D', orient:{x:90,  y:-270}, phases:[{axis:'x', from:-90, to:0, holdAfter:400},
                                                {axis:'x', from:0,   to:90}] }
 ];
+// 写真の3×3（行優先9個）を面レイアウト規約の並びに変換する。
+// 上面は左面を向いたまま手前に倒して撮るので写真の上辺＝右面側・左辺＝背面側で、
+// 規約（上辺＝背面側）とは写真を時計回りに90°回した関係になる。
+// 下面は起こして向こうに倒して撮るので写真の上辺＝左面側・左辺＝背面側で、
+// 規約（上辺＝前面側）とは写真を反時計回りに90°回した関係になる。
+// 側面4面は写真の向きがそのまま規約どおり。
+function camPhotoToFaceColors(face, colors){
+  if (face !== 'U' && face !== 'D') return colors.slice();
+  var out = new Array(9), r, c;
+  for (r = 0; r < 3; r++) for (c = 0; c < 3; c++)
+    out[r * 3 + c] = (face === 'U') ? colors[(2 - c) * 3 + r] : colors[c * 3 + (2 - r)];
+  return out;
+}
 function cameraGuideRect(videoW, videoH, fraction){
   var crop = Math.min(videoW, videoH);
   var size = crop * fraction;
@@ -1168,6 +1183,7 @@ rootObj.CubeApp = {
   scrambleFacelets: scrambleFacelets,
   CAM_SEQUENCE: CAM_SEQUENCE,
   CAM_ROT_STEPS: CAM_ROT_STEPS,
+  camPhotoToFaceColors: camPhotoToFaceColors,
   _findFixSuggestions: findFixSuggestions,
   _buildTables: buildTables,
   _tablesReady: function(){ return tablesReady; }
@@ -1668,14 +1684,14 @@ function layoutCamGuide(){
   camGuideEl.style.height = pct;
 }
 // 撮る面の上下左右に来る隣の面と、前の面からの回し方（文字ヒント用）。
-// 面レイアウト規約（側面は上面が上、上面は背面側が上、下面は前面側が上）から決まる。
+// 写真の向きそのもの（上面は右面側が上、下面は左面側が上）で示す。
 var CAM_ORIENT = {
   F:{ top:'U', bottom:'D', left:'L', right:'R', rotText:'上面が上' },
   R:{ top:'U', bottom:'D', left:'F', right:'B', rotText:'上から見て時計回りに90°' },
   B:{ top:'U', bottom:'D', left:'R', right:'L', rotText:'上から見て時計回りに90°' },
   L:{ top:'U', bottom:'D', left:'B', right:'F', rotText:'上から見て時計回りに90°' },
-  U:{ top:'B', bottom:'F', left:'L', right:'R', rotText:'正面に戻して手前に倒す' },
-  D:{ top:'F', bottom:'B', left:'L', right:'R', rotText:'起こして向こう側に倒す' }
+  U:{ top:'R', bottom:'L', left:'B', right:'F', rotText:'そのまま手前に倒す' },
+  D:{ top:'L', bottom:'R', left:'B', right:'F', rotText:'起こして向こう側に倒す' }
 };
 function camCenterColor(face){
   var r = camResults[face];
@@ -1822,7 +1838,7 @@ function updateCamUI(){
   }).join('');
   var CAM_SHORT = { F:'好きな面を正面へ。上面が上です。',
     R:'時計回りに90°回して右面を正面へ。', B:'さらに90°回して背面を正面へ。',
-    L:'さらに90°回して左面を正面へ。', U:'正面に戻して手前に倒し、上面を正面へ。',
+    L:'さらに90°回して左面を正面へ。', U:'そのまま手前に倒して、上面を正面へ。',
     D:'起こして向こうに倒し、下面を正面へ。' };
   document.getElementById('camGuideText').textContent = done
     ? (countWarn
@@ -2012,14 +2028,16 @@ document.getElementById('btnCamShutter').addEventListener('click', function(){
   }
   var rect = cameraGuideRect(cw, ch, camGuideFrac);
   var rgbs = sampleGridColors({ data: imgData.data, width: cw, height: ch }, rect);
-  var colors = rgbs.map(function(rgb){ return classifyColor(rgb[0], rgb[1], rgb[2]); });
+  var photoColors = rgbs.map(function(rgb){ return classifyColor(rgb[0], rgb[1], rgb[2]); });
   var face = CAM_SEQUENCE[camStep].face;
+  // 上面・下面は写真の向きが面レイアウト規約とずれるので、記録用に回転変換する
+  var colors = camPhotoToFaceColors(face, photoColors);
   camResults[face] = colors;
   // 撮影の都度キューブ表示へ即時反映する（6面完了を待たない）
   var base = FACE_IDX[face] * 9;
   colors.forEach(function(col, i){ state[base + i] = col; });
   clearSolution();
-  showCamResult(face, colors);
+  showCamResult(face, photoColors); // 結果表示は写真の向きのまま見せる
   var fromStep = camStep;
   camStep++;
   updateCamUI();
