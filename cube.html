@@ -98,6 +98,12 @@ button{font-family:inherit; touch-action:manipulation;}
 #status.show{display:block;}
 #status.error{background:rgba(201,42,42,.12); color:var(--danger); font-weight:600;}
 #status.good{background:rgba(30,125,70,.13); color:var(--ok); font-weight:600;}
+/* ---------- 直し方提案のイラスト ---------- */
+#fixPanel{display:none; text-align:center;}
+#fixPanel.show{display:block;}
+#fixPanel h2{margin-bottom:2px;}
+#fixSvg svg{width:min(300px,82vw); height:auto; display:block; margin:0 auto;}
+#fixCaption{font-size:14px; font-weight:600; margin:4px 2px 0;}
 #solPanel{display:none; scroll-margin-top:calc(min(60vw,240px) + 84px);}
 #solPanel.show{display:block;}
 #solProgress{color:var(--sub); font-size:13px;}
@@ -308,6 +314,12 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
   </details>
 
   <div id="status" role="alert"></div>
+
+  <section class="card" id="fixPanel" aria-label="直し方のイラスト">
+    <h2>💡 直す場所と動かし方</h2>
+    <div id="fixSvg"></div>
+    <p id="fixCaption"></p>
+  </section>
 
   <section class="card" id="solPanel" aria-label="手順の再生">
     <h2 id="solTitle">解法</h2>
@@ -875,6 +887,137 @@ function findFixSuggestions(cub, colorOfFace){
   });
   return chosen;
 }
+// ---------- 直し方提案のイラスト（SVG） ----------
+// 対象ピースを正面から見る向きでキューブを描き、そのピースのステッカーを
+// 太い赤枠で光らせる。ねじれは回転方向の円弧矢印、反転は両向き矢印、
+// 入れ替えは展開図で2ピースを光らせる。候補が複数あっても代表1件だけ描く。
+var FIX_COLOR_HEX = { W:'#f7f7f5', Y:'#ffd60a', G:'#12b76a', R:'#e8323a', B:'#1565d8', O:'#ff8a00' };
+function fixVecNorm(v){ var l = Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]); return [v[0]/l, v[1]/l, v[2]/l]; }
+function fixVecCross(a, b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+function fixVecDot(a, b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+// viewDir（見る方向＝対象ピースの外向き）から見た、faces の面だけの投影図。
+// 画面の時計回り＝先端から見た時計回りになるよう基底を選ぶ（r × u = d）。
+function fixProjectedFacesSvg(faces, viewDir, facelets, highlightSet, scale){
+  var d = fixVecNorm(viewDir);
+  var ref = Math.abs(d[1]) < 0.9 ? [0,1,0] : [0,0,1];
+  var rd = fixVecDot(ref, d);
+  var u = fixVecNorm([ref[0]-d[0]*rd, ref[1]-d[1]*rd, ref[2]-d[2]*rd]); // 画面の上
+  var r = fixVecCross(u, d); // 画面の右
+  function proj(p){ return [fixVecDot(p, r) * scale, -fixVecDot(p, u) * scale]; }
+  var polys = [];
+  faces.forEach(function(face){
+    var n = NORMALS[face];
+    var axis = n[0] !== 0 ? 0 : (n[1] !== 0 ? 1 : 2);
+    var t1 = [0,0,0], t2 = [0,0,0];
+    t1[(axis+1)%3] = 1; t2[(axis+2)%3] = 1;
+    for (var i=0; i<9; i++){
+      var idx = FACE_IDX[face]*9 + i;
+      var pos = faceletPos(idx);
+      var c = pos.slice(); c[axis] = 1.5 * n[axis];
+      var pts = [[-1,-1],[1,-1],[1,1],[-1,1]].map(function(s){
+        return proj([c[0] + 0.44*(s[0]*t1[0] + s[1]*t2[0]),
+                     c[1] + 0.44*(s[0]*t1[1] + s[1]*t2[1]),
+                     c[2] + 0.44*(s[0]*t1[2] + s[1]*t2[2])]);
+      });
+      polys.push({ idx:idx, hl:!!highlightSet[idx],
+        points:pts.map(function(p){ return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '),
+        fill:FIX_COLOR_HEX[facelets[idx]] || '#999' });
+    }
+  });
+  polys.sort(function(a, b){ return (a.hl?1:0) - (b.hl?1:0); }); // ハイライトを最後に描く
+  return polys.map(function(p){
+    return p.hl
+      ? '<polygon class="fix-hl" data-fidx="' + p.idx + '" points="' + p.points + '" fill="' + p.fill +
+        '" stroke="#d90429" stroke-width="4.5" stroke-linejoin="round"/>'
+      : '<polygon points="' + p.points + '" fill="' + p.fill + '" fill-opacity="0.38" ' +
+        'stroke="rgba(0,0,0,.45)" stroke-width="1.2" stroke-linejoin="round"/>';
+  }).join('');
+}
+// 中心まわりの円弧矢印。cw=true で画面上時計回り（＝先端から見て時計回り）。
+function fixArcArrowSvg(radius, cw, bothEnds){
+  var a0 = -Math.PI * 0.72, sweep = Math.PI * 1.35;
+  var a1 = cw ? a0 + sweep : a0 - sweep;
+  var p0 = [radius*Math.cos(a0), radius*Math.sin(a0)];
+  var p1 = [radius*Math.cos(a1), radius*Math.sin(a1)];
+  var path = 'M' + p0[0].toFixed(1) + ',' + p0[1].toFixed(1) +
+    ' A' + radius + ',' + radius + ' 0 1 ' + (cw ? 1 : 0) + ' ' +
+    p1[0].toFixed(1) + ',' + p1[1].toFixed(1);
+  function head(p, ang, dirSign){
+    // 進行方向（接線）と、その逆向きに開く矢じり
+    var tx = -Math.sin(ang) * dirSign, ty = Math.cos(ang) * dirSign;
+    var nx = Math.cos(ang), ny = Math.sin(ang);
+    var tip = [p[0] + tx*13, p[1] + ty*13];
+    var b1 = [p[0] - tx*4 + nx*8, p[1] - ty*4 + ny*8];
+    var b2 = [p[0] - tx*4 - nx*8, p[1] - ty*4 - ny*8];
+    return '<polygon points="' + [tip, b1, b2].map(function(q){
+      return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '" fill="#d90429"/>';
+  }
+  var dirSign = cw ? 1 : -1;
+  return '<path d="' + path + '" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity="0.85"/>' +
+    '<path d="' + path + '" fill="none" stroke="#d90429" stroke-width="5.5" stroke-linecap="round"/>' +
+    head(p1, a1, dirSign) + (bothEnds ? head(p0, a0, -dirSign) : '');
+}
+function fixNetSvg(facelets, highlightSet){
+  var layout = [null,'U',null,null, 'L','F','R','B', null,'D',null,null];
+  var sq = 17, gap = 3, faceSize = sq*3 + gap*2, step = faceSize + 8;
+  var out = [];
+  layout.forEach(function(face, li){
+    if (!face) return;
+    var ox = (li % 4) * step, oy = ((li / 4) | 0) * step;
+    for (var i=0; i<9; i++){
+      var idx = FACE_IDX[face]*9 + i;
+      var x = ox + (i % 3) * (sq + gap), y = oy + ((i / 3) | 0) * (sq + gap);
+      var hl = !!highlightSet[idx];
+      out.push('<rect' + (hl ? ' class="fix-hl" data-fidx="' + idx + '"' : '') +
+        ' x="' + x + '" y="' + y + '" width="' + sq + '" height="' + sq + '" rx="3" fill="' +
+        (FIX_COLOR_HEX[facelets[idx]] || '#999') + '"' +
+        (hl ? ' stroke="#d90429" stroke-width="4"/>' :
+              ' fill-opacity="0.38" stroke="rgba(0,0,0,.45)" stroke-width="1"/>'));
+    }
+  });
+  var w = step*4 - 8, h = step*3 - 8;
+  return { body: out.join(''), viewBox: '-6 -6 ' + (w+12) + ' ' + (h+12) };
+}
+// fix（findFixSuggestions の代表候補1件）と現在の面データからイラストを作る。
+// 戻り値 { svg, caption, type, slot, slots, direction }（direction は twist のみ）
+function fixIllustration(fix, facelets){
+  if (!fix || !facelets) return null;
+  var highlightSet = {}, svg, caption, direction = null;
+  if (fix.type === 'twist' || fix.type === 'flip'){
+    var slotDef = fix.type === 'twist' ? CORNERS[fix.slot] : EDGES[fix.slot];
+    slotDef.facelets.forEach(function(fi){ highlightSet[fi] = true; });
+    var body = fixProjectedFacesSvg(slotDef.dirs, slotDef.pos, facelets, highlightSet, 44);
+    var label;
+    if (fix.type === 'twist'){
+      direction = fix.delta === 1 ? 'cw' : 'ccw';
+      body += fixArcArrowSvg(36, direction === 'cw', false);
+      label = direction === 'cw' ? '↻ 時計回りにねじる' : '↺ 反時計回りにねじる';
+      caption = '光っているコーナーを、矢印の向き（' +
+        (direction === 'cw' ? '時計回り' : '反時計回り') + '）にねじってね。' +
+        'イラストは、そのコーナーの先端から見た向きだよ。';
+    } else {
+      body += fixArcArrowSvg(36, true, true);
+      label = '⇄ 裏返して入れ直す';
+      caption = '光っているエッジを、一度外して裏返して入れ直してね。';
+    }
+    svg = '<svg viewBox="-118 -118 236 272" role="img" aria-label="' + label + '"' +
+      ' data-fix-type="' + fix.type + '" data-slot="' + fix.slot + '"' +
+      (direction ? ' data-direction="' + direction + '"' : '') + '>' + body +
+      '<text x="0" y="146" text-anchor="middle" font-size="19" font-weight="800" fill="#d90429">' +
+      label + '</text></svg>';
+    return { svg:svg, caption:caption, type:fix.type, slot:fix.slot, direction:direction };
+  }
+  // 入れ替え：展開図で2ピースを光らせる
+  var defs = fix.type === 'swapCorner' ? CORNERS : EDGES;
+  fix.slots.forEach(function(s){
+    defs[s].facelets.forEach(function(fi){ highlightSet[fi] = true; });
+  });
+  var net = fixNetSvg(facelets, highlightSet);
+  svg = '<svg viewBox="' + net.viewBox + '" role="img" aria-label="入れ替える2つのピース"' +
+    ' data-fix-type="' + fix.type + '" data-slots="' + fix.slots.join(',') + '">' + net.body + '</svg>';
+  caption = '展開図で光っている2つのピースを入れ替えてね。';
+  return { svg:svg, caption:caption, type:fix.type, slots:fix.slots.slice(), direction:null };
+}
 function solveFacelets(input){
   var i, j;
   if (!input || input.length !== 54) return { ok:false, error:'ステッカーの数が54枚ではありません。' };
@@ -1185,6 +1328,7 @@ rootObj.CubeApp = {
   CAM_ROT_STEPS: CAM_ROT_STEPS,
   camPhotoToFaceColors: camPhotoToFaceColors,
   _findFixSuggestions: findFixSuggestions,
+  _fixIllustration: fixIllustration,
   _buildTables: buildTables,
   _tablesReady: function(){ return tablesReady; }
 };
@@ -1409,6 +1553,18 @@ function setStatus(msg, kind){
   statusEl.className = 'show' + (kind ? ' ' + kind : '');
 }
 function hideStatus(){ statusEl.className = ''; statusEl.textContent = ''; }
+// 直し方提案のイラスト（候補が複数あっても代表1件だけ示す）
+var fixPanel = document.getElementById('fixPanel');
+function showFixIllustration(fixes){
+  if (!fixes || !fixes.length){ hideFixPanel(); return; }
+  var ill = fixIllustration(fixes[0], state);
+  if (!ill){ hideFixPanel(); return; }
+  document.getElementById('fixSvg').innerHTML = ill.svg;
+  document.getElementById('fixCaption').textContent = ill.caption +
+    (fixes.length > 1 ? '（イラストは候補のうち1つだよ）' : '');
+  fixPanel.classList.add('show');
+}
+function hideFixPanel(){ if (fixPanel) fixPanel.classList.remove('show'); }
 
 // ---------- リセット ----------
 document.getElementById('btnReset').addEventListener('click', function(){
@@ -1446,6 +1602,7 @@ function describeMove(notation){
 }
 function clearSolution(){
   stopPlay();
+  hideFixPanel();
   solution = null;
   solPanel.classList.remove('show');
   document.getElementById('solTitle').textContent = '解法';
@@ -1556,9 +1713,11 @@ function runSolve(){
     if (!res.ok){
       clearSolution();
       setStatus('この状態は解けません。\n' + res.error, 'error');
+      showFixIllustration(res.fixes);
       render();
       return;
     }
+    hideFixPanel();
     solution = { base: state.slice(), moves: res.moves, step: 0 };
     solPanel.classList.add('show');
     if (res.moves.length === 0){
@@ -1631,6 +1790,7 @@ function startPattern(pat){
     if (!res.ok){
       clearSolution();
       setStatus('この状態からは模様を作れません。\n' + res.error, 'error');
+      showFixIllustration(res.fixes);
       render();
       return;
     }
@@ -1640,6 +1800,7 @@ function startPattern(pat){
       render();
       return;
     }
+    hideFixPanel();
     solution = {
       base: state.slice(),
       moves: res.moves,
