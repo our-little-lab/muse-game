@@ -384,7 +384,7 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
     </ol>
     <h2>写真の撮り方</h2>
     <ul>
-      <li><b>連続撮影</b>：「カメラで6面を連続撮影」を押すと、黄色い3×3の枠が最初から表示されます。撮影するたびに上のキューブ表示自体が回転して、実物をどう回せば次の面が正面に来るかを示すので、その動きのとおりにキューブを回しながら枠に面を合わせて撮影していくだけで6面分が終わります。回転アニメーション中にシャッターボタンを押すとアニメーションを飛ばせます。撮った面はその都度キューブ表示に反映されます（まだ撮っていない面は薄く表示されます）。枠の上には「⬆ 上は○○側」と表示されます。6面撮り終わると自動で元の画面に戻ります。カメラの許可を求められたら「許可」を押してください（映像は端末内だけで処理されます）。</li>
+      <li><b>連続撮影</b>：「カメラで6面を連続撮影」を押すと、黄色い3×3の枠が最初から表示されます。撮影するたびに上のキューブ表示自体が回転して、実物をどう回せば次の面が正面に来るかを示すので、その動きのとおりにキューブを回しながら枠に面を合わせて撮影していくだけで6面分が終わります。回転アニメーション中にシャッターボタンを押すとアニメーションを飛ばせます。撮った面はその都度キューブ表示に反映されます（まだ撮っていない面は薄く表示されます）。枠の上には「⬆ 上は○○側」と表示されます。6面撮り終わると自動で元の画面に戻り、色の数が合っていればそのまま自動で「解く」も実行します。カメラの許可を求められたら「許可」を押してください（映像は端末内だけで処理されます）。</li>
       <li>枠の大きさはスライダーで変えられます。撮り直したいときは「↩ 撮り直す」を押してください。</li>
       <li><b>側面（前・右・後・左）</b>：キューブの上面が写真の上になる向きで撮ってください。</li>
       <li><b>上面</b>：背面（後ろの面）側が写真の上になる向きで撮ってください。</li>
@@ -393,7 +393,7 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
     </ul>
     <h2>回転記号について</h2>
     <p class="notation">U＝上面、R＝右面、F＝前面、D＝下面、L＝左面、B＝背面。その面を正面から見て時計回りが無印、反時計回りが <code>'</code>、180°回転が <code>2</code> です。解法の再生では日本語の説明も一緒に表示されます。</p>
-    <p>色は各色9個ずつ、センターは6色すべて異なる必要があります。ねじれたコーナーが1つだけある等、実物では起こらない状態は解けないため、理由を表示します。</p>
+    <p>色は各色9個ずつ、センターは6色すべて異なる必要があります。ねじれたコーナーが1つだけある等、そのままでは解けない状態のときは、理由と一緒に「どこをどう直せば解けるようになるか」の提案を表示します。</p>
   </details>
 </main>
 <script>
@@ -792,6 +792,89 @@ function searchPhase2(cp, ep, sp){
 // ---------- 入力検証＋解法 ----------
 var COLOR_JP = {W:'白', Y:'黄', G:'緑', R:'赤', B:'青', O:'橙'};
 var COLOR_EMOJI = { W:'⬜', O:'🟧', G:'🟩', R:'🟥', B:'🟦', Y:'🟨' }; // 色名の前に付ける四角絵文字
+
+// ---------- 解けない状態の「1か所の物理的な直し」提案 ----------
+// 不変量（コーナーねじれ合計・エッジ反転合計・置換パリティ）が壊れているとき、
+// 1か所だけ物理的に直す（コーナーをねじる／エッジを裏返す／同種ピース2つを入れ替える）
+// ことで解ける状態になる候補を全探索し、代表候補を1つ選んで言葉で提案する。
+// ねじれ・反転・入れ替わりは、どのピースで直しても解ける状態になる
+// （直した後の状態そのものが解ける状態になるため）。候補選びは
+// 「本来の位置にあって向きだけおかしいピース」を優先する（ねじれた当人らしいため）。
+function cubieInvariantsOk(cub){
+  var twist = cub.co.reduce(function(a,b){ return a+b; }, 0);
+  var flip = cub.eo.reduce(function(a,b){ return a+b; }, 0);
+  return twist % 3 === 0 && flip % 2 === 0 && permParity(cub.cp) === permParity(cub.ep);
+}
+function cloneCubie(cub){
+  return { cp:cub.cp.slice(), co:cub.co.slice(), ep:cub.ep.slice(), eo:cub.eo.slice() };
+}
+function pieceColorNames(dirs, colorOfFace){
+  return dirs.map(function(d){ var c = colorOfFace[d]; return COLOR_EMOJI[c] + COLOR_JP[c]; }).join('・');
+}
+function findFixSuggestions(cub, colorOfFace){
+  var candidates = [], s, t, d, c2;
+  // コーナーをねじる（delta +1 = 先端から見て時計回り、+2 = 反時計回り）
+  for (s=0; s<8; s++) for (d=1; d<=2; d++){
+    c2 = cloneCubie(cub); c2.co[s] = (c2.co[s] + d) % 3;
+    if (cubieInvariantsOk(c2)) candidates.push({ type:'twist', slot:s, delta:d,
+      score:(cub.cp[s]===s && cub.co[s]!==0) ? 0 : (cub.cp[s]===s ? 1 : (cub.co[s]!==0 ? 2 : 3)) });
+  }
+  // エッジを裏返す
+  for (s=0; s<12; s++){
+    c2 = cloneCubie(cub); c2.eo[s] ^= 1;
+    if (cubieInvariantsOk(c2)) candidates.push({ type:'flip', slot:s,
+      score:(cub.ep[s]===s && cub.eo[s]===1) ? 0 : (cub.ep[s]===s ? 1 : (cub.eo[s]===1 ? 2 : 3)) });
+  }
+  // コーナー2つの入れ替え / エッジ2つの入れ替え
+  for (s=0; s<8; s++) for (t=s+1; t<8; t++){
+    c2 = cloneCubie(cub); var tmp = c2.cp[s]; c2.cp[s] = c2.cp[t]; c2.cp[t] = tmp;
+    if (cubieInvariantsOk(c2)) candidates.push({ type:'swapCorner', slots:[s,t],
+      score:(cub.cp[s]===t && cub.cp[t]===s) ? 0 : 3 });
+  }
+  for (s=0; s<12; s++) for (t=s+1; t<12; t++){
+    c2 = cloneCubie(cub); var tmp2 = c2.ep[s]; c2.ep[s] = c2.ep[t]; c2.ep[t] = tmp2;
+    if (cubieInvariantsOk(c2)) candidates.push({ type:'swapEdge', slots:[s,t],
+      score:(cub.ep[s]===t && cub.ep[t]===s) ? 0 : 3 });
+  }
+  if (!candidates.length) return [];
+  // 同点なら上面側（手が届きやすい位置）を優先する
+  candidates.sort(function(a,b){
+    if (a.score !== b.score) return a.score - b.score;
+    var sa = a.slot !== undefined ? a.slot : a.slots[0];
+    var sb = b.slot !== undefined ? b.slot : b.slots[0];
+    return sa - sb;
+  });
+  var best = candidates[0];
+  // 「本来の位置で向きだけおかしい」候補（score 0）が複数ある場合だけ最大3件示す。
+  // それ以外は代表1件（どのピースで直しても解けるようになるため、並べるとかえって分かりにくい）。
+  var chosen = best.score === 0
+    ? candidates.filter(function(c){ return c.score === 0 && c.type === best.type; }).slice(0, 3)
+    : [best];
+  chosen.forEach(function(c){
+    if (c.type === 'twist'){
+      var piece = pieceColorNames(CORNERS[cub.cp[c.slot]].dirs, colorOfFace);
+      var place = pieceColorNames(CORNERS[c.slot].dirs, colorOfFace);
+      c.text = piece + 'のコーナーピース（' + place + 'のセンターに囲まれた角にあるピース）を、' +
+        'コーナーの先端から見て' + (c.delta === 1 ? '時計回り' : '反時計回り') + 'にねじり直す';
+    } else if (c.type === 'flip'){
+      var piece2 = pieceColorNames(EDGES[cub.ep[c.slot]].dirs, colorOfFace);
+      var place2 = pieceColorNames(EDGES[c.slot].dirs, colorOfFace);
+      c.text = piece2 + 'のエッジピース（' + place2 + 'のセンターの間にあるピース）を、' +
+        '一度外して裏返して入れ直す';
+    } else if (c.type === 'swapCorner'){
+      var a = pieceColorNames(CORNERS[cub.cp[c.slots[0]]].dirs, colorOfFace);
+      var b = pieceColorNames(CORNERS[cub.cp[c.slots[1]]].dirs, colorOfFace);
+      c.text = a + 'のコーナーピースと' + b + 'のコーナーピースを入れ替える' +
+        '（入れるときは、色の向きが今その位置にあるピースと同じ向き関係になるように）';
+    } else {
+      var a2 = pieceColorNames(EDGES[cub.ep[c.slots[0]]].dirs, colorOfFace);
+      var b2 = pieceColorNames(EDGES[cub.ep[c.slots[1]]].dirs, colorOfFace);
+      c.text = a2 + 'のエッジピースと' + b2 + 'のエッジピースを入れ替える' +
+        '（入れるときは、色の向きが今その位置にあるピースと同じ向き関係になるように）';
+    }
+  });
+  return chosen;
+}
 function solveFacelets(input){
   var i, j;
   if (!input || input.length !== 54) return { ok:false, error:'ステッカーの数が54枚ではありません。' };
@@ -824,15 +907,32 @@ function solveFacelets(input){
     return { ok:false, error:'ありえないエッジの組み合わせがあります（' + cub.vals.map(function(v){ return COLOR_JP[colorOfFace[v]]; }).join('・') + ' のピースは実在しません）。色の塗り間違いがないか確認してください。' };
   }
   var twistSum = cub.co.reduce(function(a,b){ return a+b; }, 0);
-  if (twistSum % 3 !== 0){
-    return { ok:false, error:'コーナーのねじれが合いません。コーナーが1つだけねじれている状態は実物では起こりません。色の塗り間違いがないか確認してください。' };
-  }
   var flipSum = cub.eo.reduce(function(a,b){ return a+b; }, 0);
-  if (flipSum % 2 !== 0){
-    return { ok:false, error:'エッジの反転が合いません。エッジが1つだけ反転している状態は実物では起こりません。色の塗り間違いがないか確認してください。' };
-  }
-  if (permParity(cub.cp) !== permParity(cub.ep)){
-    return { ok:false, error:'ピースの入れ替わり方が合いません（パリティエラー）。ピースを組み替えたような状態になっています。色の塗り間違いがないか確認してください。' };
+  var twistBad = twistSum % 3 !== 0;
+  var flipBad = flipSum % 2 !== 0;
+  var parityBad = permParity(cub.cp) !== permParity(cub.ep);
+  if (twistBad || flipBad || parityBad){
+    var reasons = [];
+    if (twistBad) reasons.push('コーナーが1つだけねじれている');
+    if (flipBad) reasons.push('エッジが1つだけ反転している');
+    if (parityBad) reasons.push('ピースの入れ替わり方が合わない（パリティエラー）');
+    var fixes = findFixSuggestions(cub, colorOfFace);
+    var msg = reasons.join('、') + '状態です。このままでは解けません。';
+    if (fixes.length){
+      msg += '\n💡 直し方の提案：' + fixes.map(function(f){ return f.text; }).join('。または、') +
+        'と、解けるようになるよ。';
+      if (fixes[0].type === 'twist')
+        msg += '\n※どのコーナーを同じ向きにねじっても解けるようになるよ。';
+      else if (fixes[0].type === 'flip')
+        msg += '\n※どのエッジを裏返しても解けるようになるよ。';
+      else
+        msg += '\n※同じ種類のピース同士なら、どの2つを入れ替えても解けるようになるよ。';
+      msg += '\n心当たりがなければ、色の読み取り間違い（写真の誤判定や塗り間違い）の可能性もあるので、色も確認してね。';
+    } else {
+      msg += '\n1か所の直しでは解けるようになりません。色の読み取り間違い（写真の誤判定や塗り間違い）の可能性が高いので、色を確認してね。' +
+        '（実物を分解して組み替えた場合は、複数箇所の直しが必要かもしれません。）';
+    }
+    return { ok:false, error:msg, fixes:fixes };
   }
   return { ok:true, moves:solveCubieState(cub) };
 }
@@ -1068,6 +1168,7 @@ rootObj.CubeApp = {
   scrambleFacelets: scrambleFacelets,
   CAM_SEQUENCE: CAM_SEQUENCE,
   CAM_ROT_STEPS: CAM_ROT_STEPS,
+  _findFixSuggestions: findFixSuggestions,
   _buildTables: buildTables,
   _tablesReady: function(){ return tablesReady; }
 };
@@ -1429,10 +1530,11 @@ document.getElementById('btnPlay').addEventListener('click', function(){
   this.textContent = '⏸ 停止';
   playStep(++playGen);
 });
-document.getElementById('btnSolve').addEventListener('click', function(){
+// 「解く」の実行本体。ボタンからも、写真6面完了時の自動実行からも呼ぶ。
+function runSolve(){
   if (animating) return;
   stopPlay();
-  var btn = this;
+  var btn = document.getElementById('btnSolve');
   var doSolve = function(){
     var res = solveFacelets(state);
     if (!res.ok){
@@ -1460,7 +1562,8 @@ document.getElementById('btnSolve').addEventListener('click', function(){
       doSolve();
     }, 60);
   } else doSolve();
-});
+}
+document.getElementById('btnSolve').addEventListener('click', runSolve);
 
 // ---------- 模様を作る ----------
 (function buildPatternGrid(){
@@ -1554,6 +1657,7 @@ var camStep = 0;          // 0〜5: 次に撮る面、6: 完了
 var camResults = {};      // face -> [色キー9個]
 var camGuideFrac = 0.8;
 var camAutoCloseTimer = null; // 6面完了後に自動で前の画面へ戻るタイマー
+var camAutoSolvePending = false; // 6面完了・色数OKで、閉じた後に自動で「解く」を実行する予約
 function cancelCamAutoClose(){
   if (camAutoCloseTimer){ clearTimeout(camAutoCloseTimer); camAutoCloseTimer = null; }
 }
@@ -1819,6 +1923,10 @@ function closeCamera(){
   var shotCount = Object.keys(camResults).length;
   if (shotCount > 0 && camStep < CAM_SEQUENCE.length)
     setStatus(shotCount + '面分をキューブに反映済みです。残りはタップ塗りで入力するか、もう一度連続撮影してください。', 'good');
+  if (camAutoSolvePending){
+    camAutoSolvePending = false;
+    runSolve(); // 6面完了・色数OKなら、改めてボタンを押さなくても解法（または直し方の提案）を出す
+  }
 }
 document.getElementById('btnCamStart').addEventListener('click', function(){
   camPanel.classList.add('show');
@@ -1828,6 +1936,7 @@ document.getElementById('btnCamStart').addEventListener('click', function(){
   cancelCamAnim();
   camStep = 0;
   camResults = {};
+  camAutoSolvePending = false;
   camOrient = {x:0, y:0};
   rotX = -22; rotY = -28; // 固定の斜め視点。向きはキューブ自体の回転で示す
   camActive = true;
@@ -1866,6 +1975,7 @@ document.getElementById('camSize').addEventListener('input', function(){
 document.getElementById('btnCamRetake').addEventListener('click', function(){
   if (camStep <= 0) return;
   cancelCamAutoClose(); // 完了直後の撮り直しでは自動復帰しない
+  camAutoSolvePending = false; // 撮り直すので自動「解く」も取り消し
   finishCamAnim();
   var fromStep = camStep;
   camStep--;
@@ -1927,10 +2037,12 @@ document.getElementById('btnCamShutter').addEventListener('click', function(){
         '。正解は各色9個ずつです。光の加減で誤判定した可能性があります。';
       showCamWarn(warnMsg + '「↩ 撮り直す」で面を撮り直すか、「✕ 閉じる」で閉じてから3D表示のステッカーをタップして直してください。');
       setStatus(warnMsg + '\n3D表示のステッカーをタップして直してから「解く」を押してください。', 'error');
+      camAutoSolvePending = false; // 色数が合わないときは自動では解かない
       cancelCamAutoClose();
     } else {
       hideCamWarn();
-      setStatus('6面すべて読み取って反映しました。色の数も9個ずつ合っています。\n間違いがあれば、3D表示のステッカーをタップして直してから「解く」を押してください。', 'good');
+      setStatus('6面すべて読み取って反映しました。色の数も9個ずつ合っています。\nそのまま自動で解法を出します。間違いがあれば、3D表示のステッカーをタップして直してください。', 'good');
+      camAutoSolvePending = true; // 閉じた直後に自動で「解く」を実行する
       // 完了が分かる表示（✓完了）を少し見せてから、自動で前の画面に戻る
       cancelCamAutoClose();
       camAutoCloseTimer = setTimeout(function(){
