@@ -3068,11 +3068,11 @@
       <div class="howto-body">
         <h4>🎯 モード</h4>
         <ul>
-          <li><b>点タッチ</b>：黒い画面に現れる点をタッチ！ 30秒で何個タッチできるかな。難易度で点の色の変わり方が変わるよ。</li>
+          <li><b>点タッチ</b>：黒い画面に現れる点をタッチ！ 15秒で何個タッチできるかな。難易度で点の色の変わり方が変わるよ。点は時間がたつほど小さくなるよ！</li>
           <li><b>ナンバータッチ</b>：1から順に数字の丸をタッチ。全部タッチするまでの速さを競うよ（10・30・50まで）。</li>
-          <li><b>色ちがいタッチ</b>：たくさんの点の中で、1つだけ色がちがう点を見つけてタッチ！ 30秒で何個見つけられるかな。</li>
-          <li><b>動く点タッチ</b>：動き回る点をタッチ！ 難易度が上がると速くなるよ。</li>
-          <li><b>色の指示タッチ</b>：「あか！」のように指示された色の点をタッチしよう。まちがえても進まないよ。</li>
+          <li><b>色ちがいタッチ</b>：たくさんの点の中で、1つだけ色がちがう点を見つけてタッチ！ 15秒で何個見つけられるかな。点は時間がたつほど小さくなるよ！</li>
+          <li><b>動く点タッチ</b>：動き回る点をタッチ！ 15秒で何個タッチできるかな。難易度が上がると速くなるよ。</li>
+          <li><b>色の指示タッチ</b>：「あか！」のように指示された色の点をタッチしよう。15秒で何個できるかな。まちがえても進まないよ。</li>
         </ul>
         <h4>🏆 記録</h4>
         <ul><li>モードと難易度ごとにベスト記録が残るよ。自分の記録に挑戦してみよう！</li></ul>
@@ -23034,18 +23034,46 @@ var VT_COLORS = [
   {name:"ピンク", css:"#ff6b9d"}, {name:"みずいろ", css:"#4dd0e1"}
 ];
 var VT_MODES = {
-  dot:      {label:"🔴 点タッチ", desc:"30秒で何個？", diffs:[["easy","かんたん","同じ色"],["normal","ふつう","七色に変化"],["hard","むずかしい","ランダム色"]]},
+  dot:      {label:"🔴 点タッチ", desc:"15秒で何個？", diffs:[["easy","かんたん","同じ色"],["normal","ふつう","七色に変化"],["hard","むずかしい","ランダム色"]]},
   number:   {label:"🔢 ナンバータッチ", desc:"1から順に速く！", diffs:[["n10","10まで",""],["n30","30まで",""],["n50","50まで",""]]},
   odd:      {label:"🎨 色ちがいタッチ", desc:"1つだけちがう色", diffs:[["easy","かんたん","色は固定"],["normal","ふつう","探す色が変化"],["hard","むずかしい","両方変化"]]},
   moving:   {label:"🏃 動く点タッチ", desc:"動き回る点を追え", diffs:[["easy","かんたん","ゆっくり"],["normal","ふつう","はやい"],["hard","むずかしい","とても速い"]]},
   colorcmd: {label:"🗣️ 色の指示タッチ", desc:"言われた色をタッチ", diffs:[["easy","かんたん","4色"],["normal","ふつう","6色"],["hard","むずかしい","8色"]]}
 };
-var VT_TIME_LIMIT = 30;
+var VT_TIME_LIMIT = 15;
+/* 点タッチ・色ちがいタッチは、時間がたつほど点が小さくなる。
+   開始時は元の大きさ、終了時は約42%まで縮む。ただし半径14px
+   （直径28px）より小さくはしない（子どもがタッチできる最低限）。 */
+var VT_MIN_R = 14;
+function vtShrinkRadius(baseR, elapsedSec){
+  var t = Math.max(0, Math.min(1, elapsedSec / VT_TIME_LIMIT));
+  return Math.max(VT_MIN_R, baseR * (1 - 0.58 * t));
+}
+/* いまの経過時間での半径（プレイ中以外は元の大きさ） */
+function vtCurrentRadius(baseR){
+  if(!vtState.playing) return baseR;
+  return vtShrinkRadius(baseR, (Date.now()-vtState.startAt)/1000);
+}
+/* 画面上の点（data-vt-base-r を持つもの）を今の大きさに合わせる。
+   色ちがいでは全ての点が同じように小さくなる。 */
+function vtApplyShrink(){
+  var stage=$("vt-stage"); if(!stage) return;
+  var dots=stage.querySelectorAll("[data-vt-base-r]");
+  for(var i=0;i<dots.length;i++){
+    var r=vtCurrentRadius(parseFloat(dots[i].getAttribute("data-vt-base-r")));
+    dots[i].style.width=(r*2)+"px"; dots[i].style.height=(r*2)+"px";
+  }
+}
 var vtState = { mode:"dot", diff:"easy", playing:false, score:0, startAt:0,
   timer:null, raf:null, colorIdx:0, fixedColor:"#ffffff", nextNum:1, total:0,
   oddMain:null, oddTarget:null, cmdColor:null, move:null, lastTick:0 };
 
-function vtBestKey(mode,diff){ return mode+"_"+diff; }
+/* 制限時間モードはキーに制限時間を入れる（30秒時代の旧記録と混ざらない。
+   旧キーの記録は消さずに残るが、表示・比較には使われない）。
+   ナンバータッチは制限時間が無いので従来どおり。 */
+function vtBestKey(mode,diff){
+  return vtIsTimeMode(mode) ? mode+"_"+diff : mode+"_"+diff+"_"+VT_TIME_LIMIT+"s";
+}
 function vtIsTimeMode(mode){ return mode==="number"; }
 function vtFmtBest(mode,val){
   if(val===undefined||val===null) return "まだ記録なし";
@@ -23141,9 +23169,10 @@ function vtUpdateHud(remain){
 }
 function vtSpawnDot(){
   var stage=$("vt-stage"); stage.innerHTML="";
-  var r=34, pos=vtRandPos(stage,r);
+  var baseR=34, r=vtCurrentRadius(baseR), pos=vtRandPos(stage,baseR);
   var color=vtNextDotColor(vtState.diff, vtState);
   var d=vtMakeDot(pos.x,pos.y,r,color);
+  d.setAttribute("data-vt-base-r",baseR);
   d.addEventListener("pointerdown",function(ev){ ev.preventDefault(); if(!vtState.playing)return;
     vtState.score++; gsSfx("place"); vtSpawnDot(); });
   stage.appendChild(d);
@@ -23207,13 +23236,15 @@ function vtSpawnOdd(){
   var count = vtState.diff==="easy"?12:(vtState.diff==="normal"?20:30);
   var cols = count<=12?4:(count<=20?5:6), rows=Math.ceil(count/cols);
   var w=stage.clientWidth||320, h=stage.clientHeight||400;
-  var cellW=w/cols, cellH=h/rows, r=Math.max(16,Math.min(30,Math.min(cellW,cellH)*0.42));
+  var cellW=w/cols, cellH=h/rows, baseR=Math.max(16,Math.min(30,Math.min(cellW,cellH)*0.42));
+  var r=vtCurrentRadius(baseR);
   var targetIdx=Math.floor(Math.random()*count);
   for(var i=0;i<count;i++){
     (function(i){
       var cx=(i%cols)*cellW+cellW/2, cy=Math.floor(i/cols)*cellH+cellH/2;
       var isT=(i===targetIdx);
       var d=vtMakeDot(cx,cy,r,isT?vtState.oddTarget.css:vtState.oddMain.css);
+      d.setAttribute("data-vt-base-r",baseR);
       d.addEventListener("pointerdown",function(ev){ ev.preventDefault(); if(!vtState.playing)return;
         if(isT){ vtState.score++; gsSfx("place");
           var p=vtPickOddColors(vtState.diff,{main:vtState.oddMain,target:vtState.oddTarget});
@@ -23278,6 +23309,7 @@ function vtStart(){
     if(vtIsTimeMode(vtState.mode)){ vtUpdateHud(0); return; }
     var remain=VT_TIME_LIMIT-elapsed;
     vtUpdateHud(remain);
+    if(vtState.mode==="dot"||vtState.mode==="odd") vtApplyShrink();
     if(remain<=0) vtFinish();
   },100);
 }
@@ -23382,7 +23414,7 @@ var GS_GAME_VERSION = {
   "go-mogura": 1,    /* もぐらたたき */
   "go-shogi": 1,     /* 将棋 */
   "go-jigsaw": 1,    /* ジグソーパズル */
-  "go-vision": 1     /* 動体視力タッチ */
+  "go-vision": 2     /* 動体視力タッチ */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
@@ -23580,7 +23612,12 @@ function refreshHome(){
   var vtSt = $("home-vision-status");
   if(vtSt){
     var vtBest = (save.vision && save.vision.best) || {};
-    var vtN = Object.keys(vtBest).length;
+    var vtN = 0;
+    Object.keys(VT_MODES).forEach(function(m){
+      VT_MODES[m].diffs.forEach(function(df){
+        if(vtBest[vtBestKey(m,df[0])] !== undefined) vtN++;
+      });
+    });
     vtSt.textContent = vtN ? "🏆 記録あり：" + vtN + " / 15 組み合わせ" : "まだ あそんでいないよ";
   }
   var mtSt = $("home-mogura-status");
