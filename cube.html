@@ -344,11 +344,8 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
     <p class="hint">記号は、その面を正面から見て時計回り。<code>'</code> は反時計回りです。</p>
   </section>
 
-  <details class="card" id="photoCard" aria-label="写真から入力">
-    <summary>📷 写真から読み取る</summary>
-    <p class="hint" style="margin:0 0 8px;">カメラで6面を連続撮影して読み取ります。撮影のたびにキューブ表示が回転して、次の面への回し方を示します。</p>
-    <button class="btn primary" id="btnCamStart" type="button" style="width:100%; min-height:52px;">📷 カメラで6面を連続撮影</button>
-    <p class="hint">カメラの許可を求められたら「許可」を押してください。映像はこの端末の中だけで処理され、どこにも送信されません。</p>
+  <section class="card" aria-label="写真から入力">
+    <button class="btn primary" id="btnCamStart" type="button" style="width:100%; min-height:52px;">📷 写真を読み取る</button>
     <div id="camPanel">
       <div id="camTopRow">
         <div id="camCubeSlot"></div>
@@ -383,20 +380,20 @@ code{background:var(--chip); border-radius:5px; padding:1px 5px; font-size:13px;
       <div id="camResult"><div id="camResultGrid"></div><div id="camResultText"></div></div>
       <p class="hint">黄色い枠にキューブの面をぴったり合わせて撮影してください。撮るとキューブ表示が回転して、実物をどう回せばよいかを示します。</p>
     </div>
-  </details>
+  </section>
 
 
   <details class="card howto" aria-label="使い方">
     <summary>使い方</summary>
     <ol>
       <li><b>実物の状態を入力する</b>：色パレットで色を選び、3Dキューブのステッカーをタップして塗ります。センター（真ん中）の色がその面の基準になります。配色が違うキューブでも、センターに合わせて塗ればOKです。</li>
-      <li><b>写真でも入力できます</b>：カメラで6面を連続撮影します（下の「写真の撮り方」参照）。</li>
+      <li><b>写真でも入力できます</b>：「写真を読み取る」を押すとカメラが起動して6面を連続撮影します（下の「写真の撮り方」参照）。</li>
       <li><b>「解く」を押す</b>：解法が表示されます。「次へ／戻る」で1手ずつ、「自動再生」で連続して確認できます（速度は「ゆっくり／ふつう」で切り替えられます）。実物のキューブを同じ向きに持ち、手順どおりに回してください。</li>
       <li><b>模様を作りたいとき</b>：「🎨 模様を作る」から模様を選ぶと、今の状態からその模様にする手順が表示されます。回転ボタンで自由に回すこともできます。「リセット」で完成状態に戻ります。</li>
     </ol>
     <h2>写真の撮り方</h2>
     <ul>
-      <li><b>連続撮影</b>：「カメラで6面を連続撮影」を押すと、黄色い3×3の枠が最初から表示されます。撮影するたびに上のキューブ表示自体が回転して、実物をどう回せば次の面が正面に来るかを示すので、その動きのとおりにキューブを回しながら枠に面を合わせて撮影していくだけで6面分が終わります。回転アニメーション中にシャッターボタンを押すとアニメーションを飛ばせます。撮った面はその都度キューブ表示に反映されます（まだ撮っていない面は薄く表示されます）。枠の上には「⬆ 上は○○側」と表示されます。6面撮り終わると自動で元の画面に戻り、色の数が合っていればそのまま自動で「解く」も実行します。カメラの許可を求められたら「許可」を押してください（映像は端末内だけで処理されます）。</li>
+      <li><b>連続撮影</b>：「写真を読み取る」を押すとカメラが起動して、黄色い3×3の枠が最初から表示されます。撮影するたびに上のキューブ表示自体が回転して、実物をどう回せば次の面が正面に来るかを示すので、その動きのとおりにキューブを回しながら枠に面を合わせて撮影していくだけで6面分が終わります。回転アニメーション中にシャッターボタンを押すとアニメーションを飛ばせます。撮った面はその都度キューブ表示に反映されます（まだ撮っていない面は薄く表示されます）。枠の上には「⬆ 上は○○側」と表示されます。6面撮り終わると自動で元の画面に戻り、色の数が合っていればそのまま自動で「解く」も実行します。カメラの許可を求められたら「許可」を押してください（映像は端末内だけで処理されます）。</li>
       <li>枠の大きさはスライダーで変えられます。撮り直したいときは「↩ 撮り直す」を押してください。</li>
       <li><b>側面（前・右・後・左）</b>：キューブの上面が写真の上になる向きで撮ってください。</li>
       <li><b>上面</b>：左面を撮った向きのまま手前に倒して撮ってください（右面側が写真の上になります）。正面に戻す必要はありません。</li>
@@ -2164,9 +2161,6 @@ document.getElementById('btnCamRetake').addEventListener('click', function(){
   animateCamToStep(camStep, fromStep); // 逆向きに回して前の面を正面に戻す
 });
 document.getElementById('btnCamClose').addEventListener('click', closeCamera);
-document.getElementById('photoCard').addEventListener('toggle', function(){
-  if (!this.open) closeCamera();
-});
 if (typeof window !== 'undefined' && window.addEventListener){
   window.addEventListener('pagehide', stopCamStream);
 }
