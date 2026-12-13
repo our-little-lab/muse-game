@@ -123,11 +123,12 @@
   .vt-mode-btn.sel{background:var(--accent);color:#fff;border-color:var(--accent);}
   .vt-mode-btn small{display:block;font-size:11px;font-weight:700;margin-top:2px;opacity:.85;}
   .vt-stage{position:relative;background:#000;border:3px solid #333;border-radius:16px;height:min(58vh,520px);min-height:340px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;}
-  .vt-dot{position:absolute;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:900;color:#111;border:2px solid rgba(255,255,255,.35);box-sizing:border-box;padding:0;}
-  .vt-dot:active{filter:brightness(1.25);}
+  .vt-dot{position:absolute;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:900;color:#111;border:2px solid rgba(255,255,255,.35);box-sizing:border-box;padding:0;min-width:0;min-height:0;aspect-ratio:1/1;}
+  .vt-dot:active{filter:brightness(1.25);transform:translate(-50%,-50%) scale(.96);}
   .vt-dot.done{opacity:.18;pointer-events:none;}
   .vt-dot.wrong{animation:vtShake .3s ease;}
   @keyframes vtShake{0%,100%{margin-left:0}25%{margin-left:-5px}75%{margin-left:5px}}
+  .vt-end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:900;color:#fff;letter-spacing:.1em;text-shadow:0 0 24px rgba(255,255,255,.55);pointer-events:none;}
   .vt-msg{min-height:24px;font-weight:800;text-align:center;margin:8px 0 0;}
   .vt-result{display:none;background:#fff3c4;border:3px solid var(--gold);border-radius:16px;padding:12px;text-align:center;font-weight:800;margin-top:10px;}
   .vt-result.show{display:block;}
@@ -23151,6 +23152,7 @@ function vtRenderSelectors(){
   });
 }
 function vtIdle(){
+  vtState.finishToken=(vtState.finishToken||0)+1;
   var st=$("vt-stage"); if(st) st.innerHTML="";
   $("vt-score").textContent = vtIsTimeMode(vtState.mode)?"🎯 0 / "+vtState.total:"🎯 0個";
   $("vt-time").textContent = vtIsTimeMode(vtState.mode)?"⏱️ 0.0秒":"⏱️ "+VT_TIME_LIMIT+"秒";
@@ -23288,6 +23290,7 @@ function vtSpawnColorCmd(){
 }
 function vtStart(){
   vtStop(false);
+  vtState.finishToken=(vtState.finishToken||0)+1;
   vtState.playing=true; vtState.score=0; vtState.colorIdx=0; vtState.lastColor=null;
   vtState.fixedColor=VT_FIXED[Math.floor(Math.random()*VT_FIXED.length)];
   vtState.startAt=Date.now();
@@ -23321,6 +23324,23 @@ function vtStop(clearMsg){
 function vtFinish(){
   if(!vtState.playing) return;
   vtStop(false);
+  if(!vtIsTimeMode(vtState.mode)){
+    /* タイムアップ：画面上の点を消して「終了」を大きく表示し、
+       一拍置いてから結果パネルとお祝いを出す */
+    var stage=$("vt-stage");
+    stage.innerHTML='<div class="vt-end">終了</div>';
+    $("vt-cmd").innerHTML="";
+    vtUpdateHud(0);
+    var token=(vtState.finishToken=(vtState.finishToken||0)+1);
+    setTimeout(function(){
+      if(vtState.finishToken!==token || vtState.playing) return;
+      vtShowResult();
+    },1200);
+    return;
+  }
+  vtShowResult();
+}
+function vtShowResult(){
   var value, label;
   if(vtIsTimeMode(vtState.mode)){
     value=Math.round(((Date.now()-vtState.startAt)/1000)*10)/10;
@@ -23414,7 +23434,7 @@ var GS_GAME_VERSION = {
   "go-mogura": 1,    /* もぐらたたき */
   "go-shogi": 1,     /* 将棋 */
   "go-jigsaw": 1,    /* ジグソーパズル */
-  "go-vision": 2     /* 動体視力タッチ */
+  "go-vision": 3     /* 動体視力タッチ */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
