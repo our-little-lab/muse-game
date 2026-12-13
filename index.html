@@ -66,13 +66,25 @@
   /* 別ページ（cube.html）へのリンクカードもボタンカードと同じ見た目にする */
   a.game-card{text-decoration:none; color:var(--ink); cursor:pointer; -webkit-touch-callout:none;}
   a.game-card:active{transform:scale(.96);}
-  /* ホームのカテゴリ見出し（トランプ／パズル／アクション・その他） */
+  /* ホームのカテゴリ見出し（トランプ／パズル／アクション・その他）。
+     最初は全て閉じていて、見出しのタップで開閉するアコーディオン */
+  .cat-acc{margin:16px 0 18px;}
   .cat-head{
-    font-size:21px; font-weight:900; margin:22px 2px 10px; padding:6px 12px;
+    width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px;
+    text-align:left; color:var(--ink); font-size:21px; font-weight:900; padding:10px 16px;
     background:var(--panel); border:2px solid var(--line); border-radius:999px;
-    box-shadow:0 2px 0 var(--line);
+    box-shadow:0 2px 0 var(--line); cursor:pointer;
   }
-  .cat-head:first-of-type{margin-top:6px;}
+  .cat-head:active{transform:scale(.98);}
+  .cat-acc.open .cat-head{background:#fff3d6;}
+  .cat-meta{display:flex; align-items:center; gap:8px; white-space:nowrap;}
+  .cat-count{
+    font-size:13px; font-weight:800; color:var(--sub);
+    background:#efe7d6; border-radius:999px; padding:2px 10px;
+  }
+  .cat-arrow{font-size:14px; color:var(--sub); font-weight:700;}
+  .cat-body{display:none; padding-top:12px;}
+  .cat-acc.open .cat-body{display:block;}
   /* ---- ダウト ---- */
   .dt-declare{text-align:center; font-size:19px; font-weight:800;}
   .dt-decl-rank{font-size:30px; color:var(--accent); vertical-align:-4px;}
@@ -1350,9 +1362,11 @@
   <!-- ============ HOME ============ -->
   <section id="scr-home" class="screen on">
     <h1>🎮 ゲームスペース</h1>
-    <p class="lead">あそびたい ゲームを えらんでね</p>
+    <p class="lead">カテゴリを タップして、あそびたい ゲームを えらんでね</p>
 
-    <h2 class="cat-head">🃏 トランプ</h2>
+    <div class="cat-acc" data-cat="trump">
+    <button class="cat-head" type="button" aria-expanded="false"><span>🃏 トランプ</span><span class="cat-meta"><span class="cat-count">4こ</span><span class="cat-arrow">▽ ひらく</span></span></button>
+    <div class="cat-body">
 
     <button class="game-card" id="go-daifugo">
       <span class="gc-title">🃏 大富豪</span>
@@ -1376,9 +1390,12 @@
       <span class="gc-title">♠️ ソリティア</span>
       <span class="gc-desc">トランプの ひとり遊び。場のカードは 赤と 黒を かわりばんこに 大きい順に 重ねて、組札に Aから Kまで そろえよう。ヒントも あるよ。</span>
     </button>
+    </div>
+    </div>
 
-
-    <h2 class="cat-head">🧩 パズル</h2>
+    <div class="cat-acc" data-cat="puzzle">
+    <button class="cat-head" type="button" aria-expanded="false"><span>🧩 パズル</span><span class="cat-meta"><span class="cat-count">11こ</span><span class="cat-arrow">▽ ひらく</span></span></button>
+    <div class="cat-body">
 
     <button class="game-card" id="go-sort">
       <span class="gc-title">🧪 いろソート</span>
@@ -1444,9 +1461,12 @@
       <span class="gc-title">🎲 ルービックキューブ</span>
       <span class="gc-desc">写真で 読み取って、解き方を 1手ずつ 教えてくれるよ。</span>
     </a>
+    </div>
+    </div>
 
-
-    <h2 class="cat-head">🎮 アクション・その他</h2>
+    <div class="cat-acc" data-cat="action">
+    <button class="cat-head" type="button" aria-expanded="false"><span>🎮 アクション・その他</span><span class="cat-meta"><span class="cat-count">6こ</span><span class="cat-arrow">▽ ひらく</span></span></button>
+    <div class="cat-body">
 
     <button class="game-card" id="go-shooter">
       <span class="gc-title">🚀 シューティング</span>
@@ -1483,6 +1503,8 @@
       <span class="gc-desc">現れる点をすばやくタッチ！ 点タッチ・ナンバータッチ・色ちがいなど、目と指の速さに挑戦しよう。</span>
       <span class="gc-status" id="home-vision-status"></span>
     </button>
+    </div>
+    </div>
 
     <div class="toggle-row">
       <button class="toggle-btn on" id="set-sfx">🔊 効果音：オン</button>
@@ -3881,6 +3903,40 @@ function gsHowtoInit(list){
   }
 }
 gsHowtoInit(document.querySelectorAll(".howto-acc"));
+
+/* ホームのカテゴリ開閉：最初は全て閉じていて、見出しのタップで開閉する。
+   開閉状態は gsCatOpen（キー＝data-cat）にメモリ上だけ保持するので、
+   ページを開き直すと全て閉じた状態から始まる。ゲームから戻ってきたときは
+   開いたままになる。カード自体は静的DOMなので、閉じている間も
+   refreshHome のステータス更新はそのまま動く。 */
+var gsCatOpen = {};
+function gsCatApply(acc){
+  if(!acc) return;
+  var key = acc.getAttribute("data-cat");
+  var open = !!gsCatOpen[key];
+  acc.classList.toggle("open", open);
+  var head = acc.querySelector ? acc.querySelector(".cat-head") : null;
+  if(head) head.setAttribute("aria-expanded", open ? "true" : "false");
+  var arrow = acc.querySelector ? acc.querySelector(".cat-arrow") : null;
+  if(arrow) arrow.textContent = open ? "△ とじる" : "▽ ひらく";
+}
+function gsCatInit(list){
+  if(!list) return;
+  for(var i = 0; i < list.length; i++){
+    (function(acc){
+      var head = acc.querySelector ? acc.querySelector(".cat-head") : null;
+      if(!head || head.getAttribute("data-cat-bound")) return;
+      head.setAttribute("data-cat-bound", "1");
+      head.addEventListener("click", function(){
+        var key = acc.getAttribute("data-cat");
+        gsCatOpen[key] = !gsCatOpen[key];
+        gsCatApply(acc);
+      });
+      gsCatApply(acc);
+    })(list[i]);
+  }
+}
+gsCatInit(document.querySelectorAll(".cat-acc"));
 
 /* ================= SORT GAME ================= */
 var CAP = 4;
