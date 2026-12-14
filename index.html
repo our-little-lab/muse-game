@@ -1261,6 +1261,23 @@
   /* ---- multiplayer ---- */
   .mp-input{ width:100%; box-sizing:border-box; font-size:18px; padding:10px; border:2px solid var(--border,#ccc); border-radius:10px; margin-top:6px; }
   .mp-code{ font-size:44px; font-weight:900; letter-spacing:12px; text-align:center; margin:6px 0 12px; }
+  /* オンライン共通：リアクション＆チャット */
+  .mp-react-row{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:6px;}
+  .mp-react-btn{font-size:14px; font-weight:700; padding:8px 10px; border:2px solid var(--line); border-radius:999px; background:#fff; cursor:pointer; min-height:0;}
+  .mp-react-btn:active{transform:scale(.94);}
+  #mp-chat-list{margin-top:6px; display:flex; flex-direction:column; gap:4px; max-height:180px; overflow-y:auto;}
+  .mp-chat-msg{font-size:14px; line-height:1.45; background:#f4f8ff; border-radius:10px; padding:5px 9px; word-break:break-word;}
+  .mp-chat-msg.mine{background:#e6f7e6;}
+  .mp-chat-msg.whisper{background:#fdf0ff; border:1px dashed #c99ae0;}
+  .mp-chat-name{font-weight:800;}
+  .mp-chat-form{display:flex; gap:6px; margin-top:8px;}
+  .mp-chat-form select{font-size:14px; border:2px solid var(--border,#ccc); border-radius:10px; padding:6px; max-width:34%; background:#fff;}
+  .mp-chat-form input{flex:1; min-width:0; font-size:16px; padding:8px; border:2px solid var(--border,#ccc); border-radius:10px;}
+  .mp-chat-form button{font-size:15px; font-weight:800; padding:8px 14px; border:none; border-radius:10px; background:#4a90d9; color:#fff; cursor:pointer; min-height:0;}
+  #mp-react-layer{position:fixed; inset:0; pointer-events:none; z-index:999; overflow:hidden;}
+  .mp-react-bubble{position:absolute; bottom:12%; background:rgba(255,255,255,.95); border:2px solid var(--gold,#e8b93e); border-radius:999px; padding:8px 16px; font-size:20px; font-weight:800; box-shadow:0 4px 14px rgba(0,0,0,.18); animation:mpReactFloat 3.6s ease-out forwards; white-space:nowrap;}
+  .mp-react-bubble .mp-react-from{font-size:13px; color:var(--sub,#666); font-weight:700; margin-right:6px;}
+  @keyframes mpReactFloat{0%{transform:translateY(30px) scale(.7); opacity:0;}12%{transform:translateY(0) scale(1.08); opacity:1;}22%{transform:translateY(-14px) scale(1);}75%{opacity:1;}100%{transform:translateY(-150px) scale(1); opacity:0;}}
   .mp-prow{ display:flex; gap:8px; align-items:center; padding:8px 10px; border:1px solid var(--border,#ddd); border-radius:10px; margin-top:6px; font-size:16px; }
   .mp-prow .mp-conn{ margin-left:auto; font-size:13px; color:var(--sub); }
   /* ================= 移植ゲーム（うさぎジャンプ／もぐらたたき） =================
@@ -2559,6 +2576,11 @@
           <li>最後に アルバム発表！ 最初のお題が どう化けたか 見てみよう。</li>
           <li>お題は ホストが ロビーで「かんたん／ふつう」を、制限時間は「ふつう／ながめ」を 選べるよ。</li>
         </ul>
+        <h4>💬 リアクションとチャット</h4>
+        <ul>
+          <li>ロビーと対局画面の下に、リアクションボタン（「おめでとう🎊」など）とチャット欄があるよ。押すと みんなの画面に 吹き出しで出るよ。</li>
+          <li>チャットは短いメッセージを送り合えるよ。宛先を選ぶと、その人にだけ見える「ささやき🤫」になるよ（おすすめの手を こっそり教えてもらうときなどに）。</li>
+        </ul>
         <h4>⚙️ ルール設定</h4>
         <ul>
           <li>大富豪の 革命・スペ3・階段・スート縛りと、七並べの ジョーカー枚数・トンネルは、ホストだけが ロビーで 変えられるよ。</li>
@@ -2763,6 +2785,20 @@
       <button class="again-btn" id="mp-draw-again" style="display:none;">🔄 もう1回（ホスト）</button>
       <button class="again-btn" id="mp-draw-leave2" style="display:block;">🚪 部屋を出る</button>
     </div>
+
+    <div class="panel" id="mp-social" style="display:none;">
+      <div class="field-label">💬 リアクション</div>
+      <div class="mp-react-row" id="mp-react-row"></div>
+      <div class="field-label" style="margin-top:12px;">💬 チャット</div>
+      <div id="mp-chat-list"></div>
+      <div class="mp-chat-form">
+        <select id="mp-chat-to"><option value="">みんなへ</option></select>
+        <input id="mp-chat-input" type="text" maxlength="100" placeholder="メッセージ（例：手加減して）">
+        <button id="mp-chat-send" type="button">送る</button>
+      </div>
+      <div style="font-size:12px; color:var(--sub); margin-top:6px;">🤫 宛先を選ぶと、その人にだけ見える「ささやき」になるよ</div>
+    </div>
+    <div id="mp-react-layer"></div>
   </section>
 
   <!-- ============ SEVENS ============ -->
@@ -7062,6 +7098,7 @@ function mpShowPanel(which){
   $("mp-sv-game").style.display = inGame && isSv ? "block" : "none";
   $("mp-sg-game").style.display = inGame && isSg ? "block" : "none";
   var drEl = $("mp-draw-game"); if(drEl) drEl.style.display = inGame && isDraw ? "block" : "none";
+  var socEl = $("mp-social"); if(socEl) socEl.style.display = (which === "lobby" || inGame) ? "block" : "none";
 }
 /* 現在の部屋のゲームに応じた対局描画（大富豪／七並べ／将棋） */
 function mpRenderCurrent(){
@@ -7091,7 +7128,7 @@ function mpCreateRoom(){
       room.players[pid] = { name: name, seat: 0, host: true, hb: Date.now() };
       mp.room = room;
       return fbPut("rooms/" + code, room).then(function(){
-        mpSaveSession(); mpShowPanel("lobby"); mpRenderLobby(room); mpStartLoops();
+        mpSaveSession(); mpSocialReset(); mpShowPanel("lobby"); mpRenderLobby(room); mpStartLoops();
         return true;
       });
     });
@@ -7114,6 +7151,7 @@ function mpEnterRoom(code, room, pid, note){
   mpSvFxReset(mp.state);
   if(mp.game === "shogi"){ mpSgFxReset(mp.state); if(mp.state) mpSgEnsureLocal(mp.state); }
   mpSaveSession();
+  mpSocialReset(); mpSocialSync(room);
   if(room.status === "lobby"){ mpShowPanel("lobby"); mpRenderLobby(room); }
   else { mpShowPanel("game"); try{ mpRenderCurrent(); }catch(e){} }
   if(note) mpError(note);
@@ -7155,7 +7193,7 @@ function mpJoinRoom(code){
     mp = { role: "guest", code: code, playerId: pid, name: name, seat: seat, game: room.game || "daifugo",
            settings: room.settings, svSettings: room.svSettings || mpDefaultSvSettings(), drawSettings: room.drawSettings || mpDefaultDrawSettings(), state: null, room: room, selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
     return fbPatch("rooms/" + code + "/players/" + pid, { name: name, seat: seat, host: false, hb: Date.now() }).then(function(){
-      mpSaveSession(); mpShowPanel("lobby"); mpRenderLobby(room); mpStartLoops();
+      mpSaveSession(); mpSocialReset(); mpSocialSync(room); mpShowPanel("lobby"); mpRenderLobby(room); mpStartLoops();
       return true;
     });
   }).catch(function(e){ mpCommError(e); return false; });
@@ -7457,6 +7495,7 @@ function mpHostTick(){
     if(!room){ mpRoomClosed(); return; }
     mpConnOk();
     mp.room = room;
+    mpSocialSync(room);
     if(room.status === "lobby"){ mpRenderLobby(room); return; }
     var st = mp.state;
     if(!st){ if(room.state){ mp.state = mpNormalizeState(room.state); if(mp.game === "shogi") mpSgEnsureLocal(mp.state); try{ mpRenderCurrent(); }catch(e){} } return; }
@@ -7567,6 +7606,7 @@ function mpGuestPoll(){
     if(!room){ mpRoomClosed(); return; }
     mpConnOk();
     mp.room = room;
+    mpSocialSync(room);
     if(room.status === "lobby"){ mpShowPanel("lobby"); mpRenderLobby(room); return; }
     if(room.state){
       var inc = mpNormalizeState(room.state);
@@ -7644,7 +7684,7 @@ function mpResendAction(){
     .catch(function(e){ mpCommError(e); return false; });
 }
 function mpRoomClosed(){
-  mpStopLoops();
+  mpStopLoops(); mpSocialReset();
   var name = mp ? mp.name : "";
   mp = null;
   mpSvExchangeCard = null; mpSvSetSel = -1; mpSvSetOpt = null;
@@ -7659,7 +7699,7 @@ function mpRoomClosed(){
 function mpLeave(){
   if(!mp){ mpShowPanel("home"); return Promise.resolve(); }
   var role = mp.role, code = mp.code, pid = mp.playerId;
-  mp.left = true;
+  mp.left = true; mpSocialReset();
   mpSvExchangeCard = null; mpSvSetSel = -1; mpSvSetOpt = null;
   mpSgSel = null; mpSgPromoCands = null;
   ["mp-sg-promo-modal", "mp-sg-resign-modal", "mp-sg-undo-modal"].forEach(function(id){ var mm = $(id); if(mm) mm.classList.remove("show"); });
@@ -7753,6 +7793,157 @@ if(typeof window !== "undefined" && window.addEventListener){
     if(mp.role === "host") mpHostTick(); else mpGuestPoll();
   });
 }
+
+/* ---------- オンライン共通：リアクション＆チャット＆ささやき ----------
+   データは rooms/<code>/social 配下に置く（state/action とは別系統なので
+   ゲーム進行には影響しない）。ナビィ（AI）も同じ場所を読み書きして参加する。
+   social: {
+     reactions: { <id>: {pid, name, seat, text, ts} },
+     chat:      { <id>: {pid, name, seat, text, ts, toPid?, toName?} }
+   }
+   toPid がある chat は「ささやき」で、宛先本人と送った人にだけ表示する
+   （データ自体は部屋内に置かれる家族向け設計。手札と同じ扱い）。 */
+var MP_REACTIONS = ["おめでとう🎊", "すごい👍", "がんばれ📣", "ありがとう😊", "ざんねん😢", "わらった😂", "やったー🎉", "まけたー😭"];
+var mpSocialSeen = {};      /* 表示済みリアクションid */
+var mpSocialInit = false;   /* 入室直後の既存リアクションを再生しないためのフラグ */
+var mpSocialChatSig = "";
+var mpSocialPlayersSig = "";
+var mpLastReactAt = 0, mpLastChatAt = 0;
+function mpSocialEsc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function mpSocialEntries(obj){
+  if(!obj || typeof obj !== "object") return [];
+  return Object.keys(obj).map(function(k){
+    var e = obj[k] || {}; e.id = k; return e;
+  }).filter(function(e){ return e && typeof e.ts === "number"; })
+    .sort(function(a, b){ return a.ts - b.ts; });
+}
+function mpSocialReset(){
+  mpSocialSeen = {}; mpSocialInit = false; mpSocialChatSig = ""; mpSocialPlayersSig = "";
+  var layer = $("mp-react-layer"); if(layer) layer.innerHTML = "";
+  var list = $("mp-chat-list"); if(list) list.innerHTML = "";
+}
+function mpShowReaction(e){
+  var layer = $("mp-react-layer"); if(!layer) return;
+  var el = document.createElement("div");
+  el.className = "mp-react-bubble";
+  el.style.left = (8 + Math.random() * 55) + "%";
+  el.innerHTML = '<span class="mp-react-from">' + mpSocialEsc(e.name || "") + "</span>" + mpSocialEsc(e.text || "");
+  layer.appendChild(el);
+  setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 3700);
+  while(layer.children.length > 6) layer.removeChild(layer.children[0]);
+}
+function mpSocialRenderChat(chat){
+  var list = $("mp-chat-list"); if(!list || !mp) return;
+  var mine = mp.playerId;
+  var visible = chat.filter(function(e){
+    return !e.toPid || e.toPid === mine || e.pid === mine;
+  }).slice(-8);
+  var sig = visible.map(function(e){ return e.id; }).join(",");
+  if(sig === mpSocialChatSig) return;
+  mpSocialChatSig = sig;
+  list.innerHTML = visible.map(function(e){
+    var whisper = !!e.toPid;
+    var label;
+    if(whisper && e.pid === mine) label = "🤫 " + mpSocialEsc(e.name || "") + " → " + mpSocialEsc(e.toName || "") + "（ささやき）";
+    else if(whisper) label = "🤫 " + mpSocialEsc(e.name || "") + " からのささやき";
+    else label = mpSocialEsc(e.name || "");
+    return '<div class="mp-chat-msg' + (e.pid === mine ? " mine" : "") + (whisper ? " whisper" : "") + '">' +
+      '<span class="mp-chat-name">' + label + "：</span>" + mpSocialEsc(e.text || "") + "</div>";
+  }).join("");
+  list.scrollTop = list.scrollHeight;
+}
+function mpSocialSyncRecipients(room){
+  var sel = $("mp-chat-to"); if(!sel || !mp) return;
+  var arr = mpPlayersArr(room).filter(function(pl){ return pl.pid !== mp.playerId; });
+  var sig = arr.map(function(pl){ return pl.pid + ":" + pl.name; }).join(",");
+  if(sig === mpSocialPlayersSig) return;
+  mpSocialPlayersSig = sig;
+  var cur = sel.value;
+  sel.innerHTML = '<option value="">みんなへ</option>' + arr.map(function(pl){
+    return '<option value="' + mpSocialEsc(pl.pid) + '">🤫 ' + mpSocialEsc(pl.name) + "へ</option>";
+  }).join("");
+  sel.value = cur;
+  if(sel.value !== cur) sel.value = "";
+}
+/* ホスト/ゲストのポーリング（部屋全体の取得）に相乗りして同期する */
+function mpSocialSync(room){
+  if(!mp || !room) return;
+  var social = (room.social && typeof room.social === "object") ? room.social : {};
+  var reacts = mpSocialEntries(social.reactions);
+  reacts.forEach(function(e){
+    if(mpSocialSeen[e.id]) return;
+    mpSocialSeen[e.id] = 1;
+    if(mpSocialInit && Date.now() - e.ts < 15000) mpShowReaction(e);
+  });
+  mpSocialInit = true;
+  mpSocialRenderChat(mpSocialEntries(social.chat));
+  mpSocialSyncRecipients(room);
+}
+function mpSocialPrune(kind, entries, keep){
+  if(entries.length <= keep) return;
+  entries.slice(0, entries.length - keep).forEach(function(e){
+    fbDel(mpRoomPath() + "/social/" + kind + "/" + e.id).catch(function(){});
+  });
+}
+function mpSendReaction(text){
+  if(!mp || mp.left) return;
+  var now = Date.now();
+  if(now - mpLastReactAt < 1500) return; /* 連打防止 */
+  mpLastReactAt = now;
+  var id = "r" + now.toString(36) + Math.floor(Math.random() * 1e9).toString(36);
+  var payload = { pid: mp.playerId, name: mp.name, seat: mp.seat, text: text, ts: now };
+  mpSocialSeen[id] = 1; /* 自分の分はポーリングで二重表示しない */
+  mpShowReaction(payload);
+  fbPut(mpRoomPath() + "/social/reactions/" + id, payload).then(function(){
+    if(mp && mp.room && mp.room.social)
+      mpSocialPrune("reactions", mpSocialEntries(mp.room.social.reactions), 30);
+  }).catch(function(){});
+}
+function mpSendChat(){
+  if(!mp || mp.left) return;
+  var input = $("mp-chat-input"), sel = $("mp-chat-to");
+  var text = (input.value || "").trim().slice(0, 100);
+  if(!text) return;
+  var now = Date.now();
+  if(now - mpLastChatAt < 800) return; /* 連打防止 */
+  mpLastChatAt = now;
+  var payload = { pid: mp.playerId, name: mp.name, seat: mp.seat, text: text, ts: now };
+  if(sel && sel.value){
+    payload.toPid = sel.value;
+    var arr = mpPlayersArr(mp.room || {});
+    for(var i = 0; i < arr.length; i++) if(arr[i].pid === sel.value) payload.toName = arr[i].name;
+  }
+  var id = "c" + now.toString(36) + Math.floor(Math.random() * 1e9).toString(36);
+  input.value = "";
+  /* 自分の画面にもすぐ出す（次のポーリングを待たない） */
+  if(mp.room){
+    if(!mp.room.social) mp.room.social = {};
+    if(!mp.room.social.chat) mp.room.social.chat = {};
+    mp.room.social.chat[id] = payload;
+    mpSocialRenderChat(mpSocialEntries(mp.room.social.chat));
+  }
+  fbPut(mpRoomPath() + "/social/chat/" + id, payload).then(function(){
+    if(mp && mp.room && mp.room.social)
+      mpSocialPrune("chat", mpSocialEntries(mp.room.social.chat), 50);
+  }).catch(function(e){ mpCommError(e); });
+}
+(function(){
+  var row = $("mp-react-row");
+  if(row){
+    MP_REACTIONS.forEach(function(text){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "mp-react-btn"; b.textContent = text;
+      b.addEventListener("click", function(){ mpSendReaction(text); });
+      row.appendChild(b);
+    });
+  }
+  var send = $("mp-chat-send");
+  if(send) send.addEventListener("click", mpSendChat);
+  var input = $("mp-chat-input");
+  if(input) input.addEventListener("keydown", function(ev){
+    if(ev.key === "Enter"){ ev.preventDefault(); mpSendChat(); }
+  });
+})();
 
 /* ---------- ロビー描画 ---------- */
 var MP_TOGGLE_LABELS = { revolution: "🔄 革命：", supe3: "♠ スペ3：", stairs: "🪜 階段：", lock: "🔒 スート縛り：" };
@@ -24425,11 +24616,11 @@ var GS_GAME_UPDATED = {
   "go-cblocks": "2026/11/30",   /* カラーブロック */
   "go-tower": "2026/11/29",     /* タワーパズル */
   "go-village": "2026/12/1",    /* 森の村オートメーション */
-  "go-daifugo": "2026/12/4",    /* 大富豪 */
-  "go-sevens": "2026/12/12",    /* 七並べ */
+  "go-daifugo": "2026/12/15",    /* 大富豪 */
+  "go-sevens": "2026/12/15",    /* 七並べ */
   "go-usagi": "2026/11/29",     /* うさぎジャンプ */
   "go-mogura": "2026/11/29",    /* もぐらたたき */
-  "go-shogi": "2026/11/30",     /* 将棋 */
+  "go-shogi": "2026/12/15",     /* 将棋 */
   "go-jigsaw": "2026/12/12",    /* ジグソーパズル */
   "go-vision": "2026/12/13",    /* 動体視力タッチ */
   "go-doubt": "2026/12/13",     /* ダウト */
@@ -24469,15 +24660,15 @@ var GS_GAME_VERSION = {
   "go-cblocks": 1,   /* カラーブロック */
   "go-tower": 1,     /* タワーパズル */
   "go-village": 1,   /* 森の村オートメーション */
-  "go-daifugo": 1,   /* 大富豪 */
-  "go-sevens": 1,    /* 七並べ */
+  "go-daifugo": 2,   /* 大富豪 */
+  "go-sevens": 2,    /* 七並べ */
   "go-usagi": 1,     /* うさぎジャンプ */
   "go-mogura": 1,    /* もぐらたたき */
-  "go-shogi": 1,     /* 将棋 */
+  "go-shogi": 2,     /* 将棋 */
   "go-jigsaw": 1,    /* ジグソーパズル */
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
-  "go-draw": 2       /* お絵描き伝言ゲーム */
+  "go-draw": 3       /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
