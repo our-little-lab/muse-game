@@ -1354,6 +1354,7 @@
   .mt-diff-btn.expert{ background:#D6453F; box-shadow:0 5px 0 #A62A25; }
   .mt-diff-btn small{ display:block; font-size:10px; font-weight:700; opacity:.9; margin-top:2px; }
   @media (prefers-reduced-motion: reduce){ .mt-hole .mt-mole, .mt-big-btn, .mt-pop-score{ transition:none; animation:none; } }
+  .dr-swatch{min-width:36px;}
 </style>
 </head>
 <body>
@@ -1465,7 +1466,7 @@
     </div>
 
     <div class="cat-acc" data-cat="action">
-    <button class="cat-head" type="button" aria-expanded="false"><span>🎮 アクション・その他</span><span class="cat-meta"><span class="cat-count">6こ</span><span class="cat-arrow">▽ ひらく</span></span></button>
+    <button class="cat-head" type="button" aria-expanded="false"><span>🎮 アクション・その他</span><span class="cat-meta"><span class="cat-count">7こ</span><span class="cat-arrow">▽ ひらく</span></span></button>
     <div class="cat-body">
 
     <button class="game-card" id="go-shooter">
@@ -1502,6 +1503,12 @@
       <span class="gc-title">👁️ 動体視力タッチ</span>
       <span class="gc-desc">現れる点をすばやくタッチ！ 点タッチ・ナンバータッチ・色ちがいなど、目と指の速さに挑戦しよう。</span>
       <span class="gc-status" id="home-vision-status"></span>
+    </button>
+
+    <button class="game-card" id="go-draw">
+      <span class="gc-title">🎨 お絵描き伝言ゲーム</span>
+      <span class="gc-desc">オンライン専用（3〜8人）。お題の絵を描いて渡して、答えて、また描いて…最後にどう化けたか発表しよう。</span>
+      <span class="gc-status">👨‍👩‍👧 オンライン対戦で遊ぶよ</span>
     </button>
     </div>
     </div>
@@ -2520,7 +2527,7 @@
   <section id="scr-mp" class="screen">
     <button class="back-btn" data-back id="mp-back">← ゲーム選択</button>
     <h1 style="font-size:26px;">👨‍👩‍👧 オンライン対戦</h1>
-    <p class="lead">家族で遊ぶ用だよ。大富豪と七並べと将棋が 遊べるよ。部屋の番号（4桁）を伝えて、みんなで入ってね。</p>
+    <p class="lead">家族で遊ぶ用だよ。大富豪と七並べと将棋とお絵描き伝言ゲームが 遊べるよ。部屋の番号（4桁）を伝えて、みんなで入ってね。</p>
     <div class="note-box">
       <p style="margin:0;">⚠️ 家族で遊ぶ用の作りだよ：対戦の通信には全員の手札が含まれます。部屋の番号を知っている人だけが入れるので、番号は家族の外に教えないでね。</p>
     </div>
@@ -2529,7 +2536,7 @@
       <div class="howto-body">
         <h4>🏠 部屋を 作る</h4>
         <ul>
-          <li>あそぶゲーム（大富豪／七並べ／将棋）を 選んで、名前を 入れて「部屋を作る」を 押してね。</li>
+          <li>あそぶゲーム（大富豪／七並べ／将棋／お絵描き伝言ゲーム）を 選んで、名前を 入れて「部屋を作る」を 押してね。</li>
           <li>出てきた 4桁の番号を 家族に 伝えてね。</li>
           <li>入った人は、ホストが 選んだゲームの 対局に 入るよ。</li>
         </ul>
@@ -2542,6 +2549,15 @@
           <li>2人以上 集まったら、ホストが「ゲーム開始」を 押せるよ。</li>
           <li>足りない席は CPUが 入るよ。</li>
           <li>将棋は 2人専用だよ（CPUは 入らないよ）。ホストが先手、ゲストが後手だよ。待ったは 相手が 許可したときだけ できるよ。</li>
+        </ul>
+        <h4>🎨 お絵描き伝言ゲーム</h4>
+        <ul>
+          <li>オンライン専用で 3〜8人で 遊ぶよ（CPUは 入らないよ）。</li>
+          <li>全員に 別々のお題が 配られるよ。お題の絵を 描いて 次の人に 渡そう。</li>
+          <li>絵を 受け取った人は 何の絵か 答えて、その答えの絵を 描いて 次の人へ。</li>
+          <li>描くのは 90秒、答えるのは 60秒。全員 提出したら 次へ 進むよ。</li>
+          <li>最後に アルバム発表！ 最初のお題が どう化けたか 見てみよう。</li>
+          <li>お題は ホストが ロビーで「かんたん／ふつう」を 選べるよ。</li>
         </ul>
         <h4>⚙️ ルール設定</h4>
         <ul>
@@ -2566,6 +2582,7 @@
         <button class="toggle-btn on" id="mp-game-df">🃏 大富豪</button>
         <button class="toggle-btn" id="mp-game-sv">🌈 七並べ</button>
         <button class="toggle-btn" id="mp-game-sg"><span class="sg-piece">将</span>将棋</button>
+        <button class="toggle-btn" id="mp-game-draw">🎨 お絵描き伝言</button>
       </div>
       <button class="btn-play" id="mp-create" style="width:100%; margin-top:10px;">🏠 部屋を作る</button>
       <div class="field-label" style="margin-top:16px;">部屋に入る（番号を教えてもらったら）</div>
@@ -2593,6 +2610,9 @@
       <div class="toggle-row" id="mp-sv-opts" style="display:none;">
         <button class="toggle-btn on" id="mp-sv-opt-joker">🃏 ジョーカー：1枚</button>
         <button class="toggle-btn" id="mp-sv-opt-tunnel">🌀 トンネル：オフ</button>
+      </div>
+      <div class="toggle-row" id="mp-draw-opts" style="display:none;">
+        <button class="toggle-btn on" id="mp-draw-opt-level">🎨 お題：かんたん</button>
       </div>
       <div id="mp-lobby-msg" style="font-size:14px; margin-top:8px;"></div>
       <button class="btn-play" id="mp-start" style="width:100%; margin-top:10px;">▶️ ゲーム開始</button>
@@ -2723,6 +2743,24 @@
           </div>
         </div>
       </div>
+    </div>
+    <div id="mp-draw-game" style="display:none;">
+      <div class="howto-acc" data-howto="draw">
+        <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+        <div class="howto-body">
+          <ul>
+            <li>全員に 別々のお題が 配られるよ。お題の絵を 描いて 次の人に 渡そう（90秒）。</li>
+            <li>絵を 受け取ったら 何の絵か 答えて（60秒）、その答えの絵を 描いて 次の人へ。</li>
+            <li>全員分 回ったら アルバム発表。最初のお題が どう化けたか 見てみよう。</li>
+          </ul>
+        </div>
+      </div>
+      <div id="mp-draw-status" style="font-size:16px; font-weight:800; margin:8px 0;"></div>
+      <div id="mp-draw-timer" style="font-size:16px; font-weight:800; margin-bottom:8px;"></div>
+      <div id="mp-draw-main"></div>
+      <div id="mp-draw-waiting" style="font-size:14px; margin-top:10px; line-height:1.9;"></div>
+      <button class="again-btn" id="mp-draw-again" style="display:none;">🔄 もう1回（ホスト）</button>
+      <button class="again-btn" id="mp-draw-leave2" style="display:block;">🚪 部屋を出る</button>
     </div>
   </section>
 
@@ -6823,7 +6861,7 @@ function mpDefaultSvSettings(){
   var ssv = (save.cards && save.cards.settings && save.cards.settings.sv) || {};
   return { joker: svJokerCount(ssv), tunnel: !!ssv.tunnel };
 }
-function mpGameLabel(game){ return game === "sevens" ? "🌈 七並べ" : (game === "shogi" ? "将棋" : "🃏 大富豪"); }
+function mpGameLabel(game){ return game === "sevens" ? "🌈 七並べ" : (game === "shogi" ? "将棋" : (game === "draw" ? "🎨 お絵描き伝言ゲーム" : "🃏 大富豪")); }
 function mpNewId(){ return "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e9).toString(36); }
 function mpRoomPath(){ return "rooms/" + mp.code; }
 function mpError(msg){
@@ -6946,6 +6984,7 @@ function mpNormalizeState(st){
   if(!st || typeof st !== "object") return st;
   if(st.game === "sevens") return mpNormalizeSvState(st);
   if(st.game === "shogi") return mpNormalizeSgState(st);
+  if(st.game === "draw") return mpNormalizeDrawState(st);
   st.hands = mpAsArr(st.hands);
   for(var p = 0; p < 4; p++) st.hands[p] = mpAsArr(st.hands[p]);
   st.finished = mpAsArr(st.finished);
@@ -7016,16 +7055,19 @@ function mpShowPanel(which){
   var inGame = which === "game";
   var isSv = !!(mp && mp.game === "sevens");
   var isSg = !!(mp && mp.game === "shogi");
+  var isDraw = !!(mp && mp.game === "draw");
   $("mp-game-common").style.display = inGame ? "block" : "none";
-  $("mp-game").style.display = inGame && !isSv && !isSg ? "block" : "none";
+  $("mp-game").style.display = inGame && !isSv && !isSg && !isDraw ? "block" : "none";
   $("mp-sv-game").style.display = inGame && isSv ? "block" : "none";
   $("mp-sg-game").style.display = inGame && isSg ? "block" : "none";
+  var drEl = $("mp-draw-game"); if(drEl) drEl.style.display = inGame && isDraw ? "block" : "none";
 }
 /* 現在の部屋のゲームに応じた対局描画（大富豪／七並べ／将棋） */
 function mpRenderCurrent(){
   if(!mp) return;
   if(mp.game === "sevens") mpRenderSvGame();
   else if(mp.game === "shogi") mpRenderSgGame();
+  else if(mp.game === "draw") mpRenderDrawGame();
   else mpRenderGame();
 }
 
@@ -7042,9 +7084,9 @@ function mpCreateRoom(){
       var sdf = save.cards.settings.df;
       mp = { role: "host", code: code, playerId: pid, name: name, seat: 0, game: mpPendingGame,
              settings: { revolution: !!sdf.revolution, supe3: !!sdf.supe3, stairs: sdf.stairs !== false, lock: !!sdf.lock },
-             svSettings: mpDefaultSvSettings(),
+             svSettings: mpDefaultSvSettings(), drawSettings: mpDefaultDrawSettings(),
              state: null, room: null, selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
-      var room = { createdAt: Date.now(), status: "lobby", hostId: pid, game: mp.game, settings: mp.settings, svSettings: mp.svSettings, state: null, action: null, players: {} };
+      var room = { createdAt: Date.now(), status: "lobby", hostId: pid, game: mp.game, settings: mp.settings, svSettings: mp.svSettings, drawSettings: mp.drawSettings, state: null, action: null, players: {} };
       room.players[pid] = { name: name, seat: 0, host: true, hb: Date.now() };
       mp.room = room;
       return fbPut("rooms/" + code, room).then(function(){
@@ -7059,7 +7101,7 @@ function mpEnterRoom(code, room, pid, note){
   mpSavedRoom = null;
   var pl = room.players[pid];
   mp = { role: room.hostId === pid ? "host" : "guest", code: code, playerId: pid,
-         name: pl.name, seat: pl.seat, game: room.game || "daifugo", settings: room.settings, svSettings: room.svSettings || mpDefaultSvSettings(), state: null, room: room,
+         name: pl.name, seat: pl.seat, game: room.game || "daifugo", settings: room.settings, svSettings: room.svSettings || mpDefaultSvSettings(), drawSettings: room.drawSettings || mpDefaultDrawSettings(), state: null, room: room,
          selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
   if(room.state){ mp.state = mpNormalizeState(room.state); if(room.state.ranks && room.state.over){ mp.seriesRanks = room.state.ranks; if(mp.state.winStreaks) mp.seriesStreaks = mp.state.winStreaks.slice(); } }
   mpPassFxId = (mp.state && mp.state.passEvent) ? mp.state.passEvent.id : 0; mpPassFxSeat = -1; mpPassFxUntil = 0;
@@ -7105,11 +7147,12 @@ function mpJoinRoom(code){
     }
     if(room.status !== "lobby"){ mpError("その部屋は もう ゲーム中だよ"); return false; }
     if(room.game === "shogi" && arr.length >= 2){ mpError("その部屋は 満員だよ（将棋は 2人までだよ）"); return false; }
-    if(arr.length >= 4){ mpError("その部屋は 満員だよ"); return false; }
+    if(room.game === "draw" && arr.length >= 8){ mpError("その部屋は 満員だよ（お絵描き伝言ゲームは 8人までだよ）"); return false; }
+    if(room.game !== "draw" && arr.length >= 4){ mpError("その部屋は 満員だよ"); return false; }
     var seat = 0; arr.forEach(function(pl){ if(pl.seat >= seat) seat = pl.seat + 1; });
     var pid = mpNewId();
     mp = { role: "guest", code: code, playerId: pid, name: name, seat: seat, game: room.game || "daifugo",
-           settings: room.settings, svSettings: room.svSettings || mpDefaultSvSettings(), state: null, room: room, selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
+           settings: room.settings, svSettings: room.svSettings || mpDefaultSvSettings(), drawSettings: room.drawSettings || mpDefaultDrawSettings(), state: null, room: room, selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
     return fbPatch("rooms/" + code + "/players/" + pid, { name: name, seat: seat, host: false, hb: Date.now() }).then(function(){
       mpSaveSession(); mpShowPanel("lobby"); mpRenderLobby(room); mpStartLoops();
       return true;
@@ -7391,7 +7434,7 @@ function mpPublishState(){
   var st = mp.state;
   if(!st) return Promise.resolve();
   st.updatedAt = Date.now();
-  st.seatCpu = [0, 1, 2, 3].map(function(s){ return mpSeatIsCpu(mp.room, s); });
+  if(mp.game !== "draw") st.seatCpu = [0, 1, 2, 3].map(function(s){ return mpSeatIsCpu(mp.room, s); });
   return fbPut(mpRoomPath() + "/state", st).then(function(){ try{ mpRenderCurrent(); }catch(e){} });
 }
 function mpStateSig(st, room){
@@ -7418,18 +7461,20 @@ function mpHostTick(){
     if(!st){ if(room.state){ mp.state = mpNormalizeState(room.state); if(mp.game === "shogi") mpSgEnsureLocal(mp.state); try{ mpRenderCurrent(); }catch(e){} } return; }
     var isSv = mp.game === "sevens";
     var isSg = mp.game === "shogi";
-    var sigBefore = isSg ? mpSgStateSig(st) : (isSv ? mpSvStateSig(st, room) : mpStateSig(st, room));
+    var isDraw = mp.game === "draw";
+    var sigBefore = isDraw ? mpDrawSig(st) : (isSg ? mpSgStateSig(st) : (isSv ? mpSvStateSig(st, room) : mpStateSig(st, room)));
     var act = room.action;
     /* 二重適用防止は専用の dbActionId で行う。appliedActionId はホスト自身の
        ローカル操作でも上書きされるため、それを目印にすると「ゲストの前回の
        パスが次の手番にもう一度適用されて手番を飛ばされる」事故になる。 */
-    if(act && act.id && act.id !== st.dbActionId){
+    if(!isDraw && act && act.id && act.id !== st.dbActionId){
       st.dbActionId = act.id;
       st.appliedActionId = act.id;
       var ar = isSg ? mpSgApplyAction(st, act, room) : (isSv ? mpSvApplyAction(st, act, room) : mpApplyAction(st, act, room));
       st.actionResult = { id: act.id, ok: !!(ar && ar.ok), reason: (ar && ar.reason) || "" };
     }
-    if(!st.over && !isSg){ if(isSv) mpSvCpuStep(st, room); else if(!mpDealing) mpCpuStep(st, room); } /* 大富豪：ホストの配札演出中はCPUを動かさない */
+    if(isDraw){ mpDrawHostTick(st, room); }
+    else if(!st.over && !isSg){ if(isSv) mpSvCpuStep(st, room); else if(!mpDealing) mpCpuStep(st, room); } /* 大富豪：ホストの配札演出中はCPUを動かさない */
     if(isSg && !st.over && room.status === "playing"){
       /* 将棋はCPU代行なし：相手（ゲスト）の退出・切断を検出したら対局を終了する */
       var sgOpp = mpSeatPlayer(room, 1);
@@ -7439,7 +7484,9 @@ function mpHostTick(){
       }
     }
     if(st.over && room.status !== "over"){
-      if(isSg){
+      if(isDraw){
+        fbPatch(mpRoomPath(), { status: "over" }).catch(function(){});
+      } else if(isSg){
         fbPatch(mpRoomPath(), { status: "over" }).catch(function(){});
       } else {
         mp.seriesRanks = st.ranks.slice();
@@ -7459,7 +7506,7 @@ function mpHostTick(){
     }
     /* 変化があったときだけ書き込む（毎秒の無変化な書き込みは、ゲスト側の手札再描画を
        常時発生させて実機のタップを壊すため）。ただし生存確認用に5秒に1回は書く。 */
-    var sigAfter = isSg ? mpSgStateSig(st) : (isSv ? mpSvStateSig(st, room) : mpStateSig(st, room));
+    var sigAfter = isDraw ? mpDrawSig(st) : (isSg ? mpSgStateSig(st) : (isSv ? mpSvStateSig(st, room) : mpStateSig(st, room)));
     if(sigAfter !== sigBefore || (Date.now() - (st.updatedAt || 0)) > 5000) return isSg ? mpSgPublishState() : mpPublishState();
     return Promise.resolve();
   }).catch(function(e){ self.tickBusy = false; mpConnFail(); mpCommError(e); });
@@ -7468,6 +7515,7 @@ function mpHostStart(again){
   if(!mp || mp.role !== "host") return Promise.resolve(false);
   if(mp.game === "sevens") return mpHostStartSv(again);
   if(mp.game === "shogi") return mpHostStartSg(again);
+  if(mp.game === "draw") return mpHostStartDraw(again);
   var room = mp.room;
   if(!room) return Promise.resolve(false);
   var players = mpPlayersArr(room);
@@ -7521,7 +7569,7 @@ function mpGuestPoll(){
     if(room.status === "lobby"){ mpShowPanel("lobby"); mpRenderLobby(room); return; }
     if(room.state){
       var inc = mpNormalizeState(room.state);
-      var isNew = !mp.state || mp.renderedSig !== (mp.game === "shogi" ? mpSgGuestSig(inc) : (mp.game === "sevens" ? mpSvGuestSig(inc) : mpGuestSig(inc)));
+      var isNew = !mp.state || mp.renderedSig !== (mp.game === "draw" ? mpDrawSig(inc) : (mp.game === "shogi" ? mpSgGuestSig(inc) : (mp.game === "sevens" ? mpSvGuestSig(inc) : mpGuestSig(inc))));
       mp.state = inc;
       /* 送信した操作の結果（適用／拒否理由）をホストから受け取る */
       if(mp.pendingAction){
@@ -7739,11 +7787,13 @@ function mpRenderLobby(room){
   mp.settings = room.settings || mp.settings;
   mp.game = room.game || mp.game || "daifugo";
   mp.svSettings = room.svSettings || mp.svSettings || mpDefaultSvSettings();
+  mp.drawSettings = room.drawSettings || mp.drawSettings || mpDefaultDrawSettings();
   $("mp-lobby-code").textContent = mp.code;
   $("mp-lobby-game").textContent = mpGameLabel(mp.game);
   var isSgLobby = mp.game === "shogi";
   $("mp-df-opts").style.display = mp.game === "daifugo" ? "" : "none";
   $("mp-sv-opts").style.display = mp.game === "sevens" ? "" : "none";
+  var drOptsEl = $("mp-draw-opts"); if(drOptsEl) drOptsEl.style.display = mp.game === "draw" ? "" : "none";
   var sgOptsEl = $("mp-sg-opts"); if(sgOptsEl) sgOptsEl.style.display = isSgLobby ? "" : "none";
   var optsLabelEl = $("mp-opts-label"); if(optsLabelEl) optsLabelEl.style.display = isSgLobby ? "none" : "";
   var arr = mpPlayersArr(room);
@@ -7753,17 +7803,21 @@ function mpRenderLobby(room){
     var side = isSgLobby ? (pl.seat === 0 ? "（先手）" : "（後手）") : "";
     html += '<div class="mp-prow"><span>' + (pl.host ? "👑 " : "👤 ") + pl.name + side + (pl.pid === mp.playerId ? "（あなた）" : "") + '</span><span class="mp-conn">' + conn + '</span></div>';
   });
-  var maxRows = isSgLobby ? 2 : 4;
-  for(var i = arr.length; i < maxRows; i++) html += '<div class="mp-prow"><span>' + (isSgLobby ? "👤 相手を 待っているよ" : "🤖 CPU（空き席）") + '</span></div>';
+  var maxRows = isSgLobby ? 2 : (mp.game === "draw" ? 8 : 4);
+  for(var i = arr.length; i < maxRows; i++) html += '<div class="mp-prow"><span>' + (isSgLobby ? "👤 相手を 待っているよ" : (mp.game === "draw" ? "👤 あき（3〜8人で遊べるよ）" : "🤖 CPU（空き席）")) + '</span></div>';
   $("mp-lobby-players").innerHTML = html;
   mpSyncToggles();
   mpSyncSvToggles();
+  mpSyncDrawToggles();
   var humans = arr.length;
   var startBtn = $("mp-start");
   if(mp.role === "host"){
     startBtn.style.display = "block";
-    startBtn.disabled = humans < 2;
-    if(isSgLobby){
+    startBtn.disabled = mp.game === "draw" ? humans < 3 : humans < 2;
+    if(mp.game === "draw"){
+      $("mp-lobby-msg").textContent = humans < 3 ? "お絵描き伝言ゲームは 3〜8人で遊ぶよ。あと" + (3 - humans) + "人 入るのを 待ってね（CPUは 入らないよ）。"
+                                                  : "始められるよ！ " + humans + "人で遊ぶよ。";
+    } else if(isSgLobby){
       $("mp-lobby-msg").textContent = humans < 2 ? "将棋は 2人専用だよ。相手が 入るのを 待ってね（CPUは 入らないよ）。"
                                                   : "始められるよ！ あなたは 先手だよ。";
     } else {
@@ -8302,10 +8356,12 @@ function mpSyncGamePick(){
   $("mp-game-df").classList.toggle("on", mpPendingGame === "daifugo");
   $("mp-game-sv").classList.toggle("on", mpPendingGame === "sevens");
   var sgBtn = $("mp-game-sg"); if(sgBtn) sgBtn.classList.toggle("on", mpPendingGame === "shogi");
+  var drBtn = $("mp-game-draw"); if(drBtn) drBtn.classList.toggle("on", mpPendingGame === "draw");
 }
 $("mp-game-df").addEventListener("click", function(){ mpPendingGame = "daifugo"; mpSyncGamePick(); });
 $("mp-game-sv").addEventListener("click", function(){ mpPendingGame = "sevens"; mpSyncGamePick(); });
 $("mp-game-sg").addEventListener("click", function(){ mpPendingGame = "shogi"; mpSyncGamePick(); });
+$("mp-game-draw").addEventListener("click", function(){ mpPendingGame = "draw"; mpSyncGamePick(); });
 mpSyncGamePick();
 $("mp-back").addEventListener("click", function(){ if(mp) mpStopLoops(); });
 function mpEnterScreen(){
@@ -8328,6 +8384,388 @@ $("sg-mode-mp").addEventListener("click", function(){ mpPendingGame = "shogi"; m
 $("df-mode-solo").addEventListener("click", function(){ /* 1人用画面にいるので何もしない */ });
 $("sv-mode-solo").addEventListener("click", function(){ /* 1人用画面にいるので何もしない */ });
 
+
+
+/* ================= お絵描き伝言ゲーム 対人 =================
+   3〜8人・オンライン専用。全員に別々のお題を配り、描く→答える→描く→答える…と
+   交互に回して、最後にチェーンをアルバム発表する。
+   全員が同時に提出するため、提出は共通の action ではなく
+   rooms/<code>/drawSub/p<フェーズ>s<席> に各自が書く（衝突防止）。ホストが集計して進める。
+   絵は画像ではなくストローク（線）の集まりとして同期する。 */
+var DR_DRAW_MS = 90000, DR_GUESS_MS = 60000, DR_GRACE_MS = 4000;
+var DR_COLORS = ["#222222","#e53935","#fb8c00","#fdd835","#43a047","#00acc1","#1e88e5","#5e35b1","#d81b60","#8d6e63","#f48fb1","#9e9e9e"];
+var DR_WIDTHS = [4, 9, 18];
+var DR_PROMPTS_EASY = ["りんご","バナナ","いちご","すいか","みかん","ぶどう","さくらんぼ","パイナップル","にんじん","とうもろこし","かぼちゃ","きのこ","たまご","ケーキ","アイスクリーム","ドーナツ","おにぎり","ラーメン","カレーライス","ハンバーガー","ねこ","いぬ","うさぎ","ぱんだ","ぞう","きりん","ライオン","さる","ぶた","ひつじ","うま","くま","ペンギン","ふくろう","かえる","かめ","さかな","たこ","かに","ちょうちょ","てんとうむし","はち","くじら","いるか","とり","ひよこ","へび","わに","かんがるー","こあら","くるま","バス","でんしゃ","ひこうき","ふね","じてんしゃ","ロケット","きゅうきゅうしゃ","しょうぼうしゃ","パトカー","トラック","ヘリコプター","たいよう","つき","ほし","にじ","くも","ゆきだるま","かさ","ふうせん","しゃぼんだま","はな","き","やま","うみ","しま","いえ","がっこう","おしろ","はし","とうだい","くつ","ぼうし","めがね","とけい","かばん","ほん","えんぴつ","はさみ","ギター","ピアノ","たいこ","ボール","こま","たこあげ","ロボット","おばけ","サンタクロース","にんじゃ","おひめさま","ゆうれい","ドラゴン","てんし","あくま","ピエロ"];
+var DR_PROMPTS_NORMAL = ["じてんしゃにのるねこ","かさをもったぱんだ","ケーキをたべるぞう","ロケットにのるうさぎ","つりをするくま","ギターをひくさる","ゆきだるまをつくるこども","にじのうえをあるくひつじ","ふうせんでとぶぶた","海でおよぐペンギン","山にのぼるきりん","パーティーをするおばけ","ドーナツのうきわでおよぐねこ","ひこうきをうんてんするいぬ","おしろにすむドラゴン","しゃぼんだまにとじこめられたさかな","たいこをたたくたこ","めがねをかけたふくろう","ぼうしをかぶったきのこ","くつをはいたへび","カレーライスのおふろにはいるぶた","すいかわりをするさる","花火をみるうさぎ","すべりだいであそぶぱんだ","ブランコにのるぞう","スケートをするペンギン","サッカーをするライオン","やきゅうをするくま","テニスをするかんがるー","すもうをするぶた","バレエをおどるひつじ","ピアノをひくねこ","トランペットをふくぞう","バイオリンをひくきりん","うたうかえるの合唱団","ダンスするロボット","まほうをつかうおひめさま","たからものをみつけたかいぞく","うちゅうをたびするねこ","つきでおもちをつくうさぎ","くものうえでねむるくま","にじをすべるペンギン","かみなりさまのたいこ","ゆきのなかでかまくらをつくるきつね","はなばたけでねむるねこ","きのうえのいえ","海のなかのおしろ","そらとぶバス","じかんをさかのぼる時計","おかしのいえ","チョコレートの川","アイスの山","プリンの船","ドーナツのタイヤの車","バナナの皮ですべるさる","たまごからうまれたドラゴン","にんじんのロケット","かぼちゃの馬車","きのこの傘をさすかえる","はっぱの船にのるあり","くもの綿あめをたべるひつじ","星をあつめるてんし","月をたべるねずみ","太陽とおはなしするひまわり","雨のなかで歌うかえる","風にのるたんぽぽの綿毛","波にのるサーファーのペンギン","雪山でスキーをするうさぎ","砂漠をあるくラクダ","ジャングルを探検するさる","北極で釣りをするしろくま","火山のうえで焼き芋をするドラゴン","滝のなかで修行するにんじゃ","虹色の羽の鳥","透明人間","三つ目の怪物","手が四本あるロボット","足が車輪の犬","羽のはえた象","角のはえた馬（ユニコーン）","人魚姫","ケンタウロス","スフィンクス","ミイラ男","吸血鬼","狼男","フランケンシュタイン","魔女のほうき","魔法のランプ","空飛ぶ絨毯","タイムマシン","どこでもドアみたいな扉","小さくなった人間と大きな蟻","巨人の靴のなかで暮らすねずみ","本のなかから飛び出すドラゴン","テレビのなかに入った猫","鏡のなかの自分と握手","影とダンスするこども","雲の上の運動会","海底の郵便局","星空のキャンプ","雪の女王のお城"];
+function drEsc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function mpDefaultDrawSettings(){ return { level: "easy" }; }
+function drTotalSteps(n){ return 2 * n - 2; }
+function drPhaseKind(phase){ return phase % 2 === 0 ? "draw" : "guess"; }
+/* チェーン c のステップ phase を担当する席（0始まりの順番）。
+   draw,guess は同じ人が続けて担当する（答えてからその答えを描く） */
+function drHandlerSeat(n, chain, phase){ return (chain + Math.floor((phase + 1) / 2)) % n; }
+function drChainForSeat(n, seat, phase){ return ((seat - Math.floor((phase + 1) / 2)) % n + n) % n; }
+function drMyIndex(st){
+  if(!st || !mp) return -1;
+  var order = mpAsArr(st.seatOrder);
+  for(var i = 0; i < order.length; i++) if(order[i] === mp.seat) return i;
+  return -1;
+}
+function mpNormalizeDrawState(st){
+  if(!st || typeof st !== "object") return st;
+  st.names = mpAsArr(st.names);
+  st.seatOrder = mpAsArr(st.seatOrder);
+  st.submitted = mpAsArr(st.submitted);
+  st.chains = mpAsArr(st.chains);
+  st.chains.forEach(function(ch){
+    if(!ch || typeof ch !== "object") return;
+    ch.steps = mpAsArr(ch.steps);
+    ch.steps.forEach(function(step){
+      if(!step || typeof step !== "object") return;
+      step.strokes = mpAsArr(step.strokes);
+      step.strokes.forEach(function(sk){ if(sk && typeof sk === "object") sk.p = mpAsArr(sk.p); });
+    });
+  });
+  if(typeof st.phase !== "number") st.phase = 0;
+  if(typeof st.n !== "number") st.n = st.names.length;
+  st.over = !!st.over;
+  if(st.dbActionId == null) st.dbActionId = "";
+  return st;
+}
+function drNewState(players, level){
+  var n = players.length;
+  var pool = (level === "normal" ? DR_PROMPTS_NORMAL : DR_PROMPTS_EASY).slice();
+  for(var i = pool.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+  var chains = [];
+  for(var c = 0; c < n; c++) chains.push({ prompt: pool[c % pool.length], steps: [] });
+  return {
+    game: "draw", n: n, level: level || "easy",
+    names: players.map(function(p){ return p.name; }),
+    seatOrder: players.map(function(p){ return p.seat; }),
+    chains: chains, phase: 0, over: false,
+    submitted: players.map(function(){ return false; }),
+    deadline: Date.now() + DR_DRAW_MS,
+    appliedActionId: "", dbActionId: "", actionResult: null,
+    lastAction: "お題が配られたよ。絵を描いてね！", updatedAt: Date.now(), seatCpu: []
+  };
+}
+function mpHostStartDraw(again){
+  if(!mp || mp.role !== "host") return Promise.resolve(false);
+  var room = mp.room;
+  if(!room) return Promise.resolve(false);
+  var players = mpPlayersArr(room);
+  if(players.length < 3){ mpError("お絵描き伝言ゲームは 3人以上で遊べるよ"); return Promise.resolve(false); }
+  if(players.length > 8) players = players.slice(0, 8);
+  var level = (mp.drawSettings && mp.drawSettings.level) || "easy";
+  var st = drNewState(players, level);
+  mp.state = st;
+  mpDrawLocalReset();
+  return fbDel(mpRoomPath() + "/drawSub").catch(function(){}).then(function(){
+    return fbPut(mpRoomPath() + "/state", st);
+  }).then(function(){
+    return fbPatch(mpRoomPath(), { status: "playing" });
+  }).then(function(){
+    mpShowPanel("game"); mpRenderDrawGame();
+    return true;
+  }).catch(function(e){ mpCommError(e); return false; });
+}
+/* ホスト：提出を集計し、全員そろうか時間切れ・離脱で次フェーズへ進める。変化があれば true */
+function mpDrawHostTick(st, room){
+  if(!st || st.over) return false;
+  var subs = (room && room.drawSub) || {};
+  var changed = false;
+  var i, key;
+  for(i = 0; i < st.n; i++){
+    key = "p" + st.phase + "s" + i;
+    if(subs[key] && !st.submitted[i]){ st.submitted[i] = true; changed = true; }
+  }
+  var allIn = st.submitted.every(function(x){ return !!x; });
+  var now = Date.now();
+  var timedOut = now > (st.deadline || 0) + DR_GRACE_MS;
+  var missingGone = false;
+  if(!allIn){
+    missingGone = true;
+    for(i = 0; i < st.n; i++){
+      if(st.submitted[i]) continue;
+      var pl = mpSeatPlayer(room, st.seatOrder[i]);
+      if(pl && (now - (pl.hb || 0)) <= 25000){ missingGone = false; break; }
+    }
+  }
+  if(!allIn && !timedOut && !missingGone) return changed;
+  /* フェーズ確定：各席の提出をチェーンへ積む（未提出は自動提出扱い） */
+  var kind = drPhaseKind(st.phase);
+  for(i = 0; i < st.n; i++){
+    var sub = subs["p" + st.phase + "s" + i] || null;
+    var chain = st.chains[drChainForSeat(st.n, i, st.phase)];
+    if(kind === "draw"){
+      chain.steps.push({ kind: "draw", by: i, strokes: drSanitizeStrokes(sub && sub.strokes) });
+    } else {
+      var txt = sub && typeof sub.text === "string" ? sub.text.trim().slice(0, 30) : "";
+      chain.steps.push({ kind: "guess", by: i, text: txt || "？" });
+    }
+  }
+  st.phase++;
+  if(st.phase >= drTotalSteps(st.n)){
+    st.over = true;
+    st.lastAction = "🎉 発表タイム！ お題がどう化けたか見てみよう";
+  } else {
+    st.submitted = st.names.map(function(){ return false; });
+    st.deadline = now + (drPhaseKind(st.phase) === "draw" ? DR_DRAW_MS : DR_GUESS_MS);
+    st.lastAction = drPhaseKind(st.phase) === "draw" ? "✏️ 自分の答えの絵を描いてね" : "🤔 渡された絵が何か答えてね";
+  }
+  fbDel(mpRoomPath() + "/drawSub").catch(function(){});
+  return true;
+}
+function drSanitizeStrokes(strokes){
+  var out = [];
+  mpAsArr(strokes).slice(0, 300).forEach(function(sk){
+    if(!sk || typeof sk !== "object") return;
+    var p = mpAsArr(sk.p).slice(0, 1200).map(function(v){ return Math.max(0, Math.min(1000, Math.round(Number(v) || 0))); });
+    if(p.length < 2) return;
+    out.push({ c: typeof sk.c === "string" ? sk.c.slice(0, 9) : "#222222", w: Math.max(1, Math.min(40, Number(sk.w) || 6)), p: p });
+  });
+  return out;
+}
+function mpDrawSig(st){
+  if(!st) return "";
+  return JSON.stringify([st.phase, st.over, st.submitted, st.deadline, st.lastAction,
+    st.chains.map(function(ch){ return ch.steps.length; })]);
+}
+/* ---------- ローカル描画状態 ---------- */
+var mpDrawLocal = null;
+function mpDrawLocalReset(){
+  mpDrawLocal = { phase: -1, submitted: false, strokes: [], color: DR_COLORS[0], width: DR_WIDTHS[1], eraser: false, drawing: null, renderedKey: "" };
+}
+mpDrawLocalReset();
+function drCanvasPos(cv, ev){
+  var r = cv.getBoundingClientRect();
+  var x = (ev.clientX - r.left) / r.width * 1000;
+  var y = (ev.clientY - r.top) / r.height * 1000;
+  return [Math.max(0, Math.min(1000, Math.round(x))), Math.max(0, Math.min(1000, Math.round(y)))];
+}
+function drPaintStrokes(cv, strokes){
+  if(!cv || !cv.getContext) return;
+  var ctx = cv.getContext("2d");
+  var W = cv.width, H = cv.height;
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  (strokes || []).forEach(function(sk){
+    if(!sk || !sk.p || sk.p.length < 2) return;
+    ctx.strokeStyle = sk.c || "#222222";
+    ctx.lineWidth = Math.max(1, (sk.w || 6) / 1000 * W);
+    ctx.beginPath();
+    ctx.moveTo(sk.p[0] / 1000 * W, sk.p[1] / 1000 * H);
+    if(sk.p.length === 2) ctx.lineTo(sk.p[0] / 1000 * W + 0.1, sk.p[1] / 1000 * H + 0.1);
+    for(var i = 2; i + 1 < sk.p.length; i += 2) ctx.lineTo(sk.p[i] / 1000 * W, sk.p[i + 1] / 1000 * H);
+    ctx.stroke();
+  });
+}
+function drSubmit(){
+  var st = mp && mp.state;
+  if(!st || st.over || mpDrawLocal.submitted) return Promise.resolve(false);
+  var my = drMyIndex(st);
+  if(my < 0) return Promise.resolve(false);
+  var kind = drPhaseKind(st.phase);
+  var payload = { phase: st.phase, seat: my, kind: kind, ts: Date.now() };
+  if(kind === "draw") payload.strokes = drSanitizeStrokes(mpDrawLocal.strokes);
+  else {
+    var inp = $("mp-draw-guess");
+    payload.text = inp ? String(inp.value || "").trim().slice(0, 30) : "";
+  }
+  mpDrawLocal.submitted = true;
+  mpRenderDrawGame();
+  return fbPut(mpRoomPath() + "/drawSub/p" + st.phase + "s" + my, payload).then(function(){
+    mpHeartbeat();
+    if(mp && mp.role === "host") mpHostTick();
+    return true;
+  }).catch(function(e){
+    mpDrawLocal.submitted = false;
+    mpCommError(e); mpRenderDrawGame();
+    return false;
+  });
+}
+function mpRenderDrawGame(){
+  var st = mp && mpNormalizeState(mp.state);
+  if(mp && st) mp.renderedSig = mpDrawSig(st);
+  var box = $("mp-draw-game");
+  if(!box) return;
+  if(!st){ $("mp-draw-status").textContent = "準備中…"; return; }
+  var my = drMyIndex(st);
+  if(mpDrawLocal.phase !== st.phase){
+    mpDrawLocal.phase = st.phase;
+    mpDrawLocal.submitted = false;
+    mpDrawLocal.strokes = [];
+    mpDrawLocal.drawing = null;
+    mpDrawLocal.renderedKey = "";
+  }
+  if(my >= 0 && st.submitted[my]) mpDrawLocal.submitted = true;
+  var key = st.over ? "album" : ("phase" + st.phase + (mpDrawLocal.submitted ? "-done" : ""));
+  $("mp-draw-status").textContent = st.lastAction || "";
+  var againBtn = $("mp-draw-again");
+  if(againBtn) againBtn.style.display = (st.over && mp.role === "host") ? "block" : "none";
+  if(mpDrawLocal.renderedKey === key){ drUpdateDynamic(st, my); return; }
+  mpDrawLocal.renderedKey = key;
+  var main = $("mp-draw-main");
+  if(st.over){
+    $("mp-draw-timer").textContent = "";
+    main.innerHTML = drAlbumHtml(st);
+    var cvs = main.querySelectorAll("canvas[data-dr-strokes]");
+    for(var i = 0; i < cvs.length; i++){
+      var parts = cvs[i].getAttribute("data-dr-strokes").split("-");
+      var ch = st.chains[Number(parts[0])], step = ch && ch.steps[Number(parts[1])];
+      drPaintStrokes(cvs[i], step ? step.strokes : []);
+    }
+    if(typeof gsCelebrate === "function") gsCelebrate("🎨 発表タイム！", "お題がどう化けたかな？");
+    return;
+  }
+  var kind = drPhaseKind(st.phase);
+  var chainIdx = my >= 0 ? drChainForSeat(st.n, my, st.phase) : 0;
+  var chain = st.chains[chainIdx];
+  var html = "";
+  html += '<div style="font-size:14px; color:var(--sub); margin-bottom:6px;">' + (st.phase + 1) + " / " + drTotalSteps(st.n) + " 回目</div>";
+  if(mpDrawLocal.submitted){
+    html += '<div class="panel" style="text-align:center; font-size:18px; font-weight:800;">✅ 提出したよ！<div style="font-size:14px; font-weight:400; margin-top:6px;">みんなが終わるのを待ってね</div></div>';
+  } else if(kind === "draw"){
+    var prompt = st.phase === 0 ? chain.prompt : (chain.steps[st.phase - 1] ? chain.steps[st.phase - 1].text : "？");
+    html += '<div style="font-size:18px; font-weight:800; margin-bottom:8px;">✏️ お題：<span style="color:var(--accent);">' + drEsc(prompt) + "</span> の絵を描いてね</div>";
+    html += '<canvas id="mp-draw-canvas" width="640" height="480" style="width:100%; aspect-ratio:4/3; background:#fff; border:2px solid var(--line); border-radius:12px; touch-action:none; display:block;"></canvas>';
+    html += '<div id="mp-draw-tools" style="margin-top:8px;"></div>';
+    html += '<div class="card-btns" style="margin-top:8px;"><button class="btn-pass" id="mp-draw-undo">↩️ 1手戻す</button><button class="btn-pass" id="mp-draw-clear">🗑️ 全部消す</button></div>';
+    html += '<button class="btn-play" id="mp-draw-submit" style="width:100%; margin-top:10px;">✅ できた！提出する</button>';
+  } else {
+    var prev = chain.steps[st.phase - 1];
+    html += '<div style="font-size:18px; font-weight:800; margin-bottom:8px;">🤔 この絵は何かな？</div>';
+    html += '<canvas id="mp-draw-view" width="640" height="480" style="width:100%; aspect-ratio:4/3; background:#fff; border:2px solid var(--line); border-radius:12px; display:block;"></canvas>';
+    html += '<input class="mp-input" id="mp-draw-guess" type="text" maxlength="30" placeholder="何の絵か書いてね" style="margin-top:10px;">';
+    html += '<button class="btn-play" id="mp-draw-submit" style="width:100%; margin-top:10px;">✅ 答える</button>';
+    main.innerHTML = html;
+    drPaintStrokes($("mp-draw-view"), prev ? prev.strokes : []);
+    var sb = $("mp-draw-submit"); if(sb) sb.addEventListener("click", drSubmit);
+    drUpdateDynamic(st, my);
+    return;
+  }
+  main.innerHTML = html;
+  if(kind === "draw" && !mpDrawLocal.submitted){
+    drSetupCanvas();
+    var sb2 = $("mp-draw-submit"); if(sb2) sb2.addEventListener("click", drSubmit);
+    var ub = $("mp-draw-undo"); if(ub) ub.addEventListener("click", function(){ mpDrawLocal.strokes.pop(); drPaintStrokes($("mp-draw-canvas"), mpDrawLocal.strokes); });
+    var cb = $("mp-draw-clear"); if(cb) cb.addEventListener("click", function(){ mpDrawLocal.strokes = []; drPaintStrokes($("mp-draw-canvas"), []); });
+  }
+  drUpdateDynamic(st, my);
+}
+function drUpdateDynamic(st, my){
+  var wait = $("mp-draw-waiting");
+  if(wait && !st.over){
+    var names = [];
+    for(var i = 0; i < st.n; i++) names.push((st.submitted[i] ? "✅ " : "✏️ ") + drEsc(st.names[i]) + (i === my ? "（あなた）" : ""));
+    wait.innerHTML = names.join("　");
+    wait.style.display = "block";
+  } else if(wait) wait.style.display = "none";
+  drUpdateTimer(st);
+}
+function drUpdateTimer(st){
+  var el = $("mp-draw-timer");
+  if(!el) return;
+  if(!st || st.over){ el.textContent = ""; return; }
+  var left = Math.max(0, Math.ceil(((st.deadline || 0) - Date.now()) / 1000));
+  el.textContent = "⏰ のこり " + left + " 秒";
+  el.style.color = left <= 10 ? "#d90429" : "";
+}
+function drSetupCanvas(){
+  var cv = $("mp-draw-canvas");
+  if(!cv) return;
+  drPaintStrokes(cv, mpDrawLocal.strokes);
+  var tools = $("mp-draw-tools");
+  if(tools){
+    var html = '<div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">';
+    DR_COLORS.forEach(function(c){
+      html += '<button type="button" data-dr-color="' + c + '" style="width:36px; height:36px; min-height:36px; border-radius:50%; background:' + c + '; border:3px solid ' + (mpDrawLocal.color === c && !mpDrawLocal.eraser ? "#222" : "#ddd") + '; padding:0;"></button>';
+    });
+    html += '<button type="button" id="mp-draw-eraser" style="min-height:36px; padding:0 12px; border-radius:18px; border:3px solid ' + (mpDrawLocal.eraser ? "#222" : "#ddd") + '; background:#fff;">🧽 消しゴム</button>';
+    DR_WIDTHS.forEach(function(w, idx){
+      html += '<button type="button" data-dr-width="' + w + '" style="min-height:36px; padding:0 12px; border-radius:18px; border:3px solid ' + (mpDrawLocal.width === w ? "#222" : "#ddd") + '; background:#fff;">' + ["ほそい","ふつう","ふとい"][idx] + "</button>";
+    });
+    html += "</div>";
+    tools.innerHTML = html;
+    tools.querySelectorAll("[data-dr-color]").forEach(function(b){
+      b.addEventListener("click", function(){ mpDrawLocal.color = b.getAttribute("data-dr-color"); mpDrawLocal.eraser = false; drSetupCanvas(); });
+    });
+    tools.querySelectorAll("[data-dr-width]").forEach(function(b){
+      b.addEventListener("click", function(){ mpDrawLocal.width = Number(b.getAttribute("data-dr-width")); drSetupCanvas(); });
+    });
+    var eb = $("mp-draw-eraser");
+    if(eb) eb.addEventListener("click", function(){ mpDrawLocal.eraser = true; drSetupCanvas(); });
+  }
+  if(cv.dataset.drBound) return;
+  cv.dataset.drBound = "1";
+  cv.addEventListener("pointerdown", function(ev){
+    ev.preventDefault();
+    try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
+    var p = drCanvasPos(cv, ev);
+    mpDrawLocal.drawing = { c: mpDrawLocal.eraser ? "#ffffff" : mpDrawLocal.color, w: mpDrawLocal.eraser ? Math.max(mpDrawLocal.width * 2, 18) : mpDrawLocal.width, p: [p[0], p[1]] };
+    mpDrawLocal.strokes.push(mpDrawLocal.drawing);
+    drPaintStrokes(cv, mpDrawLocal.strokes);
+  });
+  cv.addEventListener("pointermove", function(ev){
+    if(!mpDrawLocal.drawing) return;
+    ev.preventDefault();
+    var p = drCanvasPos(cv, ev);
+    var arr = mpDrawLocal.drawing.p;
+    var dx = p[0] - arr[arr.length - 2], dy = p[1] - arr[arr.length - 1];
+    if(dx * dx + dy * dy < 9) return;
+    if(arr.length >= 1200) return;
+    arr.push(p[0], p[1]);
+    drPaintStrokes(cv, mpDrawLocal.strokes);
+  });
+  function endDraw(ev){ if(mpDrawLocal.drawing){ ev.preventDefault(); mpDrawLocal.drawing = null; } }
+  cv.addEventListener("pointerup", endDraw);
+  cv.addEventListener("pointercancel", endDraw);
+}
+function drAlbumHtml(st){
+  var html = '<div style="font-size:20px; font-weight:800; margin-bottom:10px;">🎨 発表タイム</div>';
+  st.chains.forEach(function(ch, ci){
+    html += '<div class="panel" style="margin-bottom:12px;"><div style="font-weight:800; margin-bottom:8px;">' + drEsc(st.names[ci]) + " のお題チェーン</div>";
+    html += '<div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; align-items:stretch;">';
+    html += '<div style="min-width:110px; text-align:center; background:#fff3d6; border:2px solid var(--gold); border-radius:12px; padding:10px 6px;"><div style="font-size:12px; color:var(--sub);">最初のお題</div><div style="font-size:18px; font-weight:800;">' + drEsc(ch.prompt) + "</div></div>";
+    ch.steps.forEach(function(step, si){
+      html += '<div style="align-self:center; font-size:18px;">➡️</div>';
+      if(step.kind === "draw"){
+        html += '<div style="min-width:150px; text-align:center;"><canvas width="300" height="225" data-dr-strokes="' + ci + "-" + si + '" style="width:150px; aspect-ratio:4/3; background:#fff; border:2px solid var(--line); border-radius:10px;"></canvas><div style="font-size:12px; color:var(--sub);">🎨 ' + drEsc(st.names[step.by]) + " の絵</div></div>";
+      } else {
+        html += '<div style="min-width:110px; text-align:center; background:#e8f4ff; border:2px solid #7db8e8; border-radius:12px; padding:10px 6px;"><div style="font-size:18px; font-weight:800;">' + drEsc(step.text) + '</div><div style="font-size:12px; color:var(--sub);">💬 ' + drEsc(st.names[step.by]) + " の答え</div></div>";
+      }
+    });
+    html += "</div></div>";
+  });
+  return html;
+}
+/* タイマー表示と時間切れ自動提出（自分の分だけ） */
+setInterval(function(){
+  if(!mp || mp.game !== "draw" || !mp.state || mp.state.over) return;
+  drUpdateTimer(mp.state);
+  if(!mpDrawLocal.submitted && mpDrawLocal.phase === mp.state.phase && Date.now() >= (mp.state.deadline || 0)){
+    drSubmit();
+  }
+}, 500);
+
+function mpSyncDrawToggles(){
+  if(!mp) return;
+  var el = $("mp-draw-opt-level");
+  if(!el) return;
+  var lv = (mp.drawSettings && mp.drawSettings.level) || "easy";
+  el.classList.toggle("on", lv === "easy");
+  el.textContent = "🎨 お題：" + (lv === "easy" ? "かんたん" : "ふつう");
+  el.disabled = mp.role !== "host";
+}
+$("mp-draw-opt-level").addEventListener("click", function(){
+  if(!mp || mp.role !== "host" || !mp.room || mp.room.status !== "lobby") return;
+  if(!mp.drawSettings) mp.drawSettings = mpDefaultDrawSettings();
+  mp.drawSettings.level = mp.drawSettings.level === "easy" ? "normal" : "easy";
+  fbPatch(mpRoomPath(), { drawSettings: mp.drawSettings }).then(function(){ mpSyncDrawToggles(); }).catch(function(e){ mpCommError(e); });
+});
+$("mp-draw-again").addEventListener("click", function(){ if(mp && mp.role === "host") mpHostStart(true); });
+$("mp-draw-leave2").addEventListener("click", function(){ mpAskLeave(false); });
+$("go-draw").addEventListener("click", function(){ mpPendingGame = "draw"; mpEnterScreen(); });
 
 /* ================= 七並べ 対人 =================
    大富豪対人と同じ基盤（部屋・ホスト権威・ハートビート・CPU補充）の上で、
@@ -23974,6 +24412,7 @@ var GS_GAME_UPDATED = {
   "go-jigsaw": "2026/12/12",    /* ジグソーパズル */
   "go-vision": "2026/12/13",    /* 動体視力タッチ */
   "go-doubt": "2026/12/13",     /* ダウト */
+  "go-draw": "2026/12/15",    /* お絵描き伝言ゲーム */
   "go-cube": "2026/12/13"       /* ルービックキューブ（cube.html） */
 };
 function gsApplyUpdatedDates(){
@@ -24016,7 +24455,8 @@ var GS_GAME_VERSION = {
   "go-shogi": 1,     /* 将棋 */
   "go-jigsaw": 1,    /* ジグソーパズル */
   "go-vision": 3,    /* 動体視力タッチ */
-  "go-doubt": 2      /* ダウト */
+  "go-doubt": 2,     /* ダウト */
+  "go-draw": 1       /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
