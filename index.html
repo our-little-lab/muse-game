@@ -148,6 +148,55 @@
   .pcard.bb-joker-hold{border-color:#c62828; box-shadow:0 0 0 3px #ffcdd2,0 0 12px rgba(198,40,40,.55);}
   .bb-log{font-size:13px; color:var(--sub); line-height:1.7; text-align:left; margin-top:8px; border-top:2px dashed var(--line); padding-top:6px;}
   .bb-loser-line{color:#b71c1c; font-weight:900; font-size:19px;}
+  /* 引く演出：カードが一回上に上がってからひっくり返る */
+  .bb-flip{display:inline-block; width:46px; height:64px; perspective:420px; vertical-align:middle;}
+  .bb-flip-inner{position:relative; display:block; width:100%; height:100%; transform-style:preserve-3d;}
+  .bb-flip-inner.bb-do-flip{animation:bbFlipRise .95s ease both;}
+  .bb-flip-inner.bb-rise-only{animation:bbRiseOnly .7s ease both;}
+  @keyframes bbFlipRise{
+    0%{transform:translateY(26px) scale(.8) rotateY(0deg); opacity:0;}
+    30%{transform:translateY(-36px) scale(1.18) rotateY(0deg); opacity:1;}
+    68%{transform:translateY(-36px) scale(1.18) rotateY(180deg); opacity:1;}
+    100%{transform:translateY(0) scale(1) rotateY(180deg); opacity:1;}
+  }
+  @keyframes bbRiseOnly{
+    0%{transform:translateY(26px) scale(.8); opacity:0;}
+    45%{transform:translateY(-30px) scale(1.12); opacity:1;}
+    100%{transform:translateY(0) scale(1); opacity:1;}
+  }
+  .bb-flip-face{position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;}
+  .bb-flip-front{transform:rotateY(180deg);}
+  .pcard.bb-pair-delay{animation-delay:.85s;}
+  /* しかけカード（本人にだけ見える印） */
+  button.pcard.bb-my-card{cursor:pointer; padding:0; position:relative; -webkit-tap-highlight-color:transparent;}
+  .pcard.bb-trap{border-color:#7b1fa2; box-shadow:0 0 0 3px #e1bee7, 0 0 14px rgba(123,31,162,.65);}
+  .bb-trap-badge{position:absolute; top:-11px; right:-9px; font-size:17px; z-index:2; filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));}
+  .bb-trap-hint{flex-basis:100%; text-align:center; font-size:13px; font-weight:700; color:#7b1fa2; min-height:18px;}
+  /* 「本当にそれで良い？」確認 */
+  .bb-ask-box{
+    max-width:360px; margin:10px auto 2px; padding:12px 12px 10px; text-align:center;
+    background:#f3e5f5; border:3px solid #7b1fa2; border-radius:16px;
+    animation:bbPop .35s ease both;
+  }
+  .bb-ask-text{font-size:20px; font-weight:900; color:#4a148c; margin-bottom:10px;}
+  .bb-ask-btns{display:flex; gap:10px; justify-content:center;}
+  .bb-ask-btns button{
+    flex:1; max-width:150px; padding:12px 8px; font-size:17px; font-weight:900;
+    border-radius:14px; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.25);
+  }
+  .bb-ask-draw{background:var(--accent); color:#fff; border:3px solid var(--accent);}
+  .bb-ask-redraw{background:#fff; color:#4a148c; border:3px solid #7b1fa2;}
+  /* ジョーカー（しかけカード）の位置決め */
+  .bb-pos-ctl{flex-basis:100%; text-align:center; margin-top:4px;}
+  .bb-pos-label{font-size:14px; font-weight:800; color:var(--sub); margin-bottom:6px;}
+  .bb-pos-btns{display:flex; gap:6px; justify-content:center; flex-wrap:wrap;}
+  .bb-pos-btns button{
+    padding:9px 10px; font-size:15px; font-weight:900; border-radius:12px; cursor:pointer;
+    background:#fff; color:var(--ink); border:2px solid var(--line);
+    box-shadow:0 2px 0 rgba(0,0,0,.18); -webkit-tap-highlight-color:transparent;
+  }
+  .bb-pos-btns button:disabled{opacity:.35; cursor:default; box-shadow:none;}
+  .bb-pos-btns button.bb-pos-on{background:#ffe082; border-color:var(--gold);}
   .cpu-box.bb-loser{border-color:#c62828; background:#fdecea;}
   #mp-game-pick{flex-wrap:wrap;}
   #mp-game-pick .toggle-btn{flex:1 1 30%;}
@@ -3061,6 +3110,13 @@
           <li>ジョーカーなしの52枚から、誰にも分からないように1枚を抜いて51枚で遊ぶよ。抜くカードは毎回ランダムだよ。</li>
           <li>流れはババ抜きと同じ。最後にペアにならない1枚（ジジ）を持っていた人が負けだよ。</li>
           <li>抜かれていたカードは、ゲームの終わりに発表されるよ。</li>
+        </ul>
+        <h4>🎯 しかけカード（遊び心）</h4>
+        <ul>
+          <li>自分の手札をタップすると、その1枚を「しかけ」に設定できるよ（もう1回タップで解除）。しかけの印は自分にだけ見えるよ。</li>
+          <li>相手がしかけのカードを選ぶと、引く前に「🤔 本当にそれで良い？」と聞かれるよ。相手はそのまま引くか、選び直すか選べるよ。</li>
+          <li>しかけはジョーカー以外でもOK。あえてジョーカーにしないブラフもあるよ。CPUもたまにジョーカー以外にしかけるよ。</li>
+          <li>ジョーカーを持っているときは、手札の下のボタンで「差し出す扇のどこにジョーカーを置くか」（左端・真ん中・右端など）も自分で決められるよ。ジジ抜きではしかけカードの位置を決められるよ。</li>
         </ul>
         <h4>💡 コツ</h4>
         <ul>
@@ -6177,6 +6233,7 @@ function bbNewGame(mode, names){
     game:"baba", mode:mode, hands:hands, discard:[], removed:removed,
     finished:[false,false,false,false], ranks:[], turn:0, over:false, loser:-1,
     lastDraw:null, drawSeq:0, turns:0, log:[], lastAction:"",
+    trap:[-1,-1,-1,-1], trapAsk:null, trapFx:null, trapFxSeq:0,
     names:(names && names.length === 4) ? names.slice() : null,
     seatCpu:[false,false,false,false], lowWarn:true, recorded:false
   };
@@ -6231,6 +6288,8 @@ function bbDraw(st, p, index){
     txt += " 🏁 " + dfName(st,fp) + " あがり！（" + (st.ranks.indexOf(fp)+1) + "位）";
   });
   bbLog(st, txt);
+  st.trapAsk=null;
+  bbEnsureTraps(st); /* 引かれた／捨てられたしかけの掃除とCPUの再設定 */
   if(bbCheckEnd(st)) bbLog(st, bbEndText(st));
   else st.turn=bbNextActive(st, p);
   return st.lastDraw;
@@ -6239,6 +6298,94 @@ function bbCpuDrawIndex(st, p){
   var target=bbDrawTarget(st, p);
   if(target < 0) return -1;
   return Math.floor(Math.random()*st.hands[target].length);
+}
+/* ---- しかけカード ----
+   st.trap[p] = p がしかけたカードの id（なければ null）。本人にだけ印が見える。
+   引く側がしかけを選ぶと、確定前に「本当にそれで良い？」と聞かれ、
+   そのまま引くか選び直すか選べる（選び直してもしかけは残る）。 */
+function bbTrapIndex(st, p){
+  if(!st || !st.trap || st.trap[p] == null || st.trap[p] === -1) return -1;
+  for(var i=0;i<st.hands[p].length;i++) if(st.hands[p][i].id === st.trap[p]) return i;
+  return -1;
+}
+function bbSetTrap(st, p, cardId){
+  if(!st || st.over || st.finished[p]) return false;
+  if(!st.trap) st.trap=[-1,-1,-1,-1];
+  if(cardId == null){ st.trap[p]=-1; return true; }
+  for(var i=0;i<st.hands[p].length;i++)
+    if(st.hands[p][i].id === cardId){ st.trap[p]=cardId; return true; }
+  return false;
+}
+function bbTrapFx(st, drawer, target, action){
+  st.trapFxSeq=(st.trapFxSeq||0)+1;
+  st.trapFx={ seq:st.trapFxSeq, drawer:drawer, target:target, action:action };
+}
+/* 手札から消えたしかけを掃除し、CPU席には新しいしかけを設定する。
+   CPUはジョーカーを持っていればそれ、なければランダムな1枚（ブラフ）。 */
+function bbEnsureTraps(st){
+  if(!st) return;
+  if(!st.trap) st.trap=[-1,-1,-1,-1];
+  for(var p=0;p<4;p++){
+    if(st.trap[p] != null && st.trap[p] !== -1 && bbTrapIndex(st, p) < 0) st.trap[p]=-1;
+    if(st.seatCpu && st.seatCpu[p] && !st.finished[p] && st.hands[p].length && (st.trap[p] == null || st.trap[p] === -1)){
+      var joker=null, others=[];
+      for(var i=0;i<st.hands[p].length;i++){
+        if(st.hands[p][i].joker) joker=st.hands[p][i]; else others.push(st.hands[p][i]);
+      }
+      /* ジョーカー持ちでも、たまにジョーカー以外にしかけてブラフにする */
+      var pick=(joker && (!others.length || Math.random() < 0.7)) ? joker
+        : st.hands[p][Math.floor(Math.random()*st.hands[p].length)];
+      st.trap[p]=pick.id;
+    }
+  }
+}
+/* 自分の手札の中でカードの位置を動かす（差し出す扇の並び＝手札の並び）。
+   ジョーカー（ジジ抜きではしかけカード）を左端・真ん中・右端など好きな位置に置ける。 */
+function bbMoveCard(st, p, cardId, toIndex){
+  if(!st || st.over || st.finished[p]) return false;
+  var hand=st.hands[p], from=-1;
+  for(var i=0;i<hand.length;i++) if(hand[i].id === cardId) from=i;
+  if(from < 0) return false;
+  toIndex=Math.max(0, Math.min(hand.length-1, Math.round(toIndex)));
+  var card=hand.splice(from,1)[0];
+  hand.splice(toIndex,0,card);
+  return true;
+}
+/* 位置を決められるカード：ババ抜きはジョーカー、ジジ抜きはしかけカード
+   （ジジの正体は本人にも分からないので、しかけたカードの位置を決める形にする） */
+function bbPosCard(st, p){
+  if(!st || st.finished[p]) return null;
+  if(st.mode === "baba"){
+    for(var i=0;i<st.hands[p].length;i++) if(st.hands[p][i].joker) return st.hands[p][i];
+    return null;
+  }
+  var ti=bbTrapIndex(st, p);
+  return ti >= 0 ? st.hands[p][ti] : null;
+}
+/* CPUの引く位置決め。しかけに当たったら確率で選び直す。
+   戻り値 {index, asked}（asked=しかけに当たって聞かれたか） */
+function bbCpuPickDraw(st, p){
+  var target=bbDrawTarget(st, p);
+  if(target < 0) return { index:-1, asked:false };
+  bbEnsureTraps(st);
+  var n=st.hands[target].length;
+  var idx=Math.floor(Math.random()*n);
+  var asked=false;
+  if(idx === bbTrapIndex(st, target) && n > 1){
+    asked=true;
+    bbTrapFx(st, p, target, "ask");
+    if(Math.random() < 0.5){
+      var idx2=idx;
+      while(idx2 === idx) idx2=Math.floor(Math.random()*n);
+      idx=idx2;
+      bbTrapFx(st, p, target, "redraw");
+      bbLog(st, "🤔 " + dfName(st,p) + " は「本当にそれで良い？」と聞かれて、選び直したよ！");
+    } else {
+      bbTrapFx(st, p, target, "draw");
+      bbLog(st, "🤔 " + dfName(st,p) + " は「本当にそれで良い？」と聞かれたけど、そのまま引くことにしたよ！");
+    }
+  }
+  return { index:idx, asked:asked };
 }
 /*CARDS-LOGIC-END*/
 
@@ -6367,6 +6514,7 @@ function cpuBoxesHtml(st, p, subText){
    pre は要素idの接頭辞（"bb"／"mp-bb"）。引いたカードは、引いた本人・引かれた本人・
    ペア成立時（捨て札は公開）・終了後だけ表向きに出し、他人同士の引き合いでは伏せる。 */
 var bbFxSeenSeq = {};
+var bbTrapFxSeenSeq = {};
 function bbEsc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function bbName(st, p, seat){ return p === seat ? "あなた" : dfName(st, p); }
 function bbModeLabel(mode){ return mode === "jiji" ? "👴 ジジ抜き" : "🃏 ババ抜き"; }
@@ -6402,6 +6550,7 @@ function bbResultHtml(st, seat){
 }
 /* 引くカードの選択状態（preごと）。key が変わったら（番・相手・枚数が変わったら）選択をリセット */
 var bbDrawSel = {};
+var bbAskDismissed = {}; /* 解決済みのしかけ確認（同期の遅れで再表示しないため） */
 function bbFanLayout(n, availW){
   /* 枚数に応じてカード幅を決め、画面幅に収まる重なり幅（step）を計算する。
      step はタップできる幅として最低22pxを確保し、それでも収まらない極小画面では
@@ -6449,7 +6598,13 @@ function bbRenderCommon(pre, st, seat, opts){
   } else if(myTurn){
     var nCards=st.hands[target].length;
     var selKey=(st.drawSeq||0) + ":" + target + ":" + nCards;
-    if(!bbDrawSel[pre] || bbDrawSel[pre].key !== selKey) bbDrawSel[pre]={ key:selKey, idx:-1 };
+    if(!bbDrawSel[pre] || bbDrawSel[pre].key !== selKey) bbDrawSel[pre]={ key:selKey, idx:-1, asking:false };
+    /* 同期されたしかけ確認待ち（再描画・再入室時）でも確認表示を復元する */
+    if(st.trapAsk && st.trapAsk.drawer === seat && st.trapAsk.target === target &&
+       bbAskDismissed[pre] !== (st.drawSeq||0) + ":" + seat + ":" + target + ":" + st.trapAsk.index){
+      bbDrawSel[pre].idx=st.trapAsk.index;
+      bbDrawSel[pre].asking=true;
+    }
     var sel=bbDrawSel[pre];
     drawLabel.textContent="👉 " + bbName(st, target, seat) + " が 手札を 差し出してるよ（" + nCards + "枚）";
     drawArea.classList.add("bb-fan-mode");
@@ -6463,6 +6618,13 @@ function bbRenderCommon(pre, st, seat, opts){
     var confirmBtn=document.createElement("button");
     confirmBtn.type="button";
     confirmBtn.className="bb-draw-confirm";
+    var trapIdx=bbTrapIndex(st, target);
+    var askBox=document.createElement("div");
+    askBox.className="bb-ask-box";
+    askBox.style.display="none";
+    askBox.innerHTML='<div class="bb-ask-text">🤔 本当にそれで良い？</div>' +
+      '<div class="bb-ask-btns"><button type="button" class="bb-ask-draw">🃏 引く</button>' +
+      '<button type="button" class="bb-ask-redraw">↩ 選び直す</button></div>';
     function bbSyncSelUi(){
       var cards=fan.children;
       for(var i=0;i<cards.length;i++){
@@ -6472,11 +6634,27 @@ function bbRenderCommon(pre, st, seat, opts){
           (isSel ? " translateY(-30px) scale(1.13)" : "");
         cards[i].style.zIndex=isSel ? 60 : i;
       }
-      confirmBtn.disabled=sel.idx < 0;
+      confirmBtn.disabled=sel.idx < 0 || !!sel.asking;
       confirmBtn.textContent=sel.idx < 0 ? "カードを 選んでね" : "🃏 このカードを引く";
-      hint.textContent=sel.idx < 0
-        ? "好きなカードを タップして 選んでね"
-        : "もう1回タップするか、下のボタンで 引くよ。ほかのカードも 選び直せるよ";
+      confirmBtn.style.display=sel.asking ? "none" : "block";
+      askBox.style.display=sel.asking ? "block" : "none";
+      hint.textContent=sel.asking
+        ? bbName(st, target, seat) + " が 聞いてるよ。どうする？"
+        : (sel.idx < 0
+          ? "好きなカードを タップして 選んでね"
+          : "もう1回タップするか、下のボタンで 引くよ。ほかのカードも 選び直せるよ");
+    }
+    function bbTryDraw(idx){
+      /* しかけを選んだら、確定前に「本当にそれで良い？」を出す */
+      if(idx === trapIdx && !sel.asking){
+        sel.asking=true;
+        if(typeof gsSfx === "function") gsSfx("place");
+        if(opts.onTrapAsk) opts.onTrapAsk(idx);
+        bbSyncSelUi();
+        return;
+      }
+      bbDrawSel[pre]=null;
+      if(opts.onDraw) opts.onDraw(idx);
     }
     st.hands[target].forEach(function(c, idx){
       var b=document.createElement("button");
@@ -6496,9 +6674,9 @@ function bbRenderCommon(pre, st, seat, opts){
       b.style.animationDelay=(idx * 0.035) + "s";
       b.setAttribute("aria-label", (idx+1) + "枚目のカードを選ぶ");
       b.addEventListener("click", function(){
+        if(sel.asking) return; /* 「本当にそれで良い？」の選択中はカードを触れない */
         if(sel.idx === idx){ /* 選択済みをもう1回タップ＝確定 */
-          bbDrawSel[pre]=null;
-          if(opts.onDraw) opts.onDraw(idx);
+          bbTryDraw(idx);
           return;
         }
         sel.idx=idx;
@@ -6508,13 +6686,28 @@ function bbRenderCommon(pre, st, seat, opts){
       fan.appendChild(b);
     });
     confirmBtn.addEventListener("click", function(){
-      if(sel.idx < 0) return;
+      if(sel.idx < 0 || sel.asking) return;
+      bbTryDraw(sel.idx);
+    });
+    askBox.querySelector(".bb-ask-draw").addEventListener("click", function(){
       var idx=sel.idx;
+      sel.asking=false;
+      bbAskDismissed[pre]=(st.drawSeq||0) + ":" + seat + ":" + target + ":" + idx;
+      if(opts.onTrapResolve) opts.onTrapResolve(true, idx);
       bbDrawSel[pre]=null;
       if(opts.onDraw) opts.onDraw(idx);
     });
+    askBox.querySelector(".bb-ask-redraw").addEventListener("click", function(){
+      var idx=sel.idx;
+      sel.asking=false;
+      bbAskDismissed[pre]=(st.drawSeq||0) + ":" + seat + ":" + target + ":" + idx;
+      sel.idx=-1;
+      if(opts.onTrapResolve) opts.onTrapResolve(false, idx);
+      bbSyncSelUi();
+    });
     drawArea.appendChild(fan);
     drawArea.appendChild(hint);
+    drawArea.appendChild(askBox);
     drawArea.appendChild(confirmBtn);
     bbSyncSelUi();
   } else {
@@ -6533,8 +6726,25 @@ function bbRenderCommon(pre, st, seat, opts){
     txt.textContent=bbName(st, ld.to, seat) + " は " + bbName(st, ld.from, seat) + " から引いたよ" +
       (ld.paired ? " → ✨ペア！捨てたよ" : (reveal && ld.card && ld.card.joker ? " → 🃏ジョーカーだ…！" : ""));
     lastEl.appendChild(txt);
-    if(ld.paired && ld.pairCard) lastEl.appendChild(cardEl(ld.pairCard, "bb-pair" + (isNewFx ? " bb-pop" : ""), false));
-    if(reveal && ld.card) lastEl.appendChild(cardEl(ld.card, (ld.paired ? "bb-pair" : (ld.card.joker ? "bb-joker-hold" : "")) + (isNewFx ? " bb-pop" : ""), false));
+    if(ld.paired && ld.pairCard) lastEl.appendChild(cardEl(ld.pairCard, "bb-pair" + (isNewFx ? " bb-pop bb-pair-delay" : ""), false));
+    if(isNewFx && ld.card){
+      /* 引いたカード：一回上に上がってからひっくり返る（表が見えるのは
+         引いた本人・引かれた本人・ペア成立時・終了後だけ。他の人には裏のまま上がる） */
+      var flip=document.createElement("span");
+      flip.className="bb-flip";
+      var inner=document.createElement("span");
+      inner.className="bb-flip-inner " + (reveal ? "bb-do-flip" : "bb-rise-only");
+      var backFace=cardBackEl();
+      backFace.className += " bb-flip-face";
+      inner.appendChild(backFace);
+      if(reveal){
+        var frontFace=cardEl(ld.card, (ld.paired ? "bb-pair" : (ld.card.joker ? "bb-joker-hold" : "")) + " bb-flip-face bb-flip-front", false);
+        inner.appendChild(frontFace);
+      }
+      flip.appendChild(inner);
+      lastEl.appendChild(flip);
+    }
+    else if(reveal && ld.card) lastEl.appendChild(cardEl(ld.card, (ld.paired ? "bb-pair" : (ld.card.joker ? "bb-joker-hold" : "")), false));
     else lastEl.appendChild(cardBackEl());
     if(ld.paired){
       banner.textContent="✨ " + bbName(st, ld.to, seat) + " ペアがそろった！";
@@ -6545,8 +6755,26 @@ function bbRenderCommon(pre, st, seat, opts){
     } else if(ld.finished && ld.finished.length){
       banner.textContent="🏁 " + ld.finished.map(function(fp){ return bbName(st, fp, seat); }).join(" と ") + " あがり！";
       banner.className="fx-banner show";
+    } else if(st.trapFx && bbTrapFxSeenSeq[pre] !== st.trapFx.seq && st.trapFx.action === "ask" && st.trapFx.target === seat){
+      banner.textContent="🤔 しかけを選ばれたよ！「本当にそれで良い？」";
+      banner.className="fx-banner show";
+    } else if(st.trapFx && bbTrapFxSeenSeq[pre] !== st.trapFx.seq && st.trapFx.action !== "ask"){
+      banner.textContent=st.trapFx.action === "redraw"
+        ? "🤔 " + bbName(st, st.trapFx.drawer, seat) + " は 選び直したよ！"
+        : "🤔 " + bbName(st, st.trapFx.drawer, seat) + " は そのまま引くよ！";
+      banner.className="fx-banner show";
     } else { banner.textContent=""; banner.className="fx-banner"; }
     bbFxSeenSeq[pre]=ld.seq;
+    if(st.trapFx) bbTrapFxSeenSeq[pre]=st.trapFx.seq;
+  } else if(st.trapFx && bbTrapFxSeenSeq[pre] !== st.trapFx.seq){
+    banner.textContent=st.trapFx.action === "ask"
+      ? (st.trapFx.target === seat ? "🤔 しかけを選ばれたよ！「本当にそれで良い？」"
+                                   : "🤔 " + bbName(st, st.trapFx.target, seat) + " が「本当にそれで良い？」と聞いてるよ")
+      : (st.trapFx.action === "redraw"
+        ? "🤔 " + bbName(st, st.trapFx.drawer, seat) + " は 選び直したよ！"
+        : "🤔 " + bbName(st, st.trapFx.drawer, seat) + " は そのまま引くよ！");
+    banner.className="fx-banner show";
+    bbTrapFxSeenSeq[pre]=st.trapFx.seq;
   } else { banner.textContent=""; banner.className="fx-banner"; }
   $(pre+"-action").textContent=st.lastAction || "";
   var logEl=$(pre+"-log");
@@ -6566,9 +6794,66 @@ function bbRenderCommon(pre, st, seat, opts){
     done.textContent=st.over && st.loser === seat ? "💀 負けちゃった…" : "🏁 あがり！手札は なくなったよ";
     hb.appendChild(done);
   } else {
+    var myTrapId=(st.trap && !st.over && !st.finished[seat] && st.trap[seat] != null && st.trap[seat] !== -1) ? st.trap[seat] : null;
     bbSortedHand(st.hands[seat]).forEach(function(c){
-      hb.appendChild(cardEl(c, c.joker ? "bb-joker-hold" : "", false));
+      var isTrap=(myTrapId != null && c.id === myTrapId);
+      var el=cardEl(c, (c.joker ? "bb-joker-hold" : "") + (isTrap ? " bb-trap" : "") +
+        (opts.onSetTrap && !st.over && !st.finished[seat] ? " bb-my-card" : ""), !!(opts.onSetTrap && !st.over && !st.finished[seat]));
+      if(isTrap){
+        var badge=document.createElement("span");
+        badge.className="bb-trap-badge";
+        badge.textContent="🎯";
+        el.appendChild(badge);
+      }
+      if(opts.onSetTrap && !st.over && !st.finished[seat]){
+        el.setAttribute("aria-label", cardLabel(c) + (isTrap ? "（しかけ中。タップで解除）" : "（タップでしかけに設定）"));
+        el.addEventListener("click", function(){
+          if(typeof gsSfx === "function") gsSfx("place");
+          opts.onSetTrap(isTrap ? null : c.id);
+        });
+      }
+      hb.appendChild(el);
     });
+    if(opts.onSetTrap && !st.over && !st.finished[seat]){
+      var th=document.createElement("div");
+      th.className="bb-trap-hint";
+      th.textContent=myTrapId != null
+        ? "🎯 しかけ中だよ（印は自分にだけ見えるよ。タップで解除・変更）"
+        : "🎯 手札をタップすると「しかけ」にできるよ。相手が選ぶと「本当にそれで良い？」と聞けるよ";
+      hb.appendChild(th);
+    }
+    if(opts.onMoveCard && !st.over && !st.finished[seat] && st.hands[seat].length > 1){
+      var posCard=bbPosCard(st, seat);
+      if(posCard){
+        var posIdx=st.hands[seat].indexOf(posCard);
+        var nHand=st.hands[seat].length;
+        var ctl=document.createElement("div");
+        ctl.className="bb-pos-ctl";
+        var posName=posIdx === 0 ? "左端" : (posIdx === nHand-1 ? "右端" :
+          (posIdx === Math.floor((nHand-1)/2) ? "真ん中あたり" : (posIdx < nHand/2 ? "左より" : "右より")));
+        var lab=document.createElement("div");
+        lab.className="bb-pos-label";
+        lab.textContent=(st.mode === "baba" ? "🃏 ジョーカー" : "🎯 しかけカード") +
+          "の位置：左から " + (posIdx+1) + " 番目（" + posName + "）／全" + nHand + "枚";
+        ctl.appendChild(lab);
+        var btns=document.createElement("div");
+        btns.className="bb-pos-btns";
+        [["⏮ 左端",0],["◀",posIdx-1],["真ん中",Math.floor((nHand-1)/2)],["▶",posIdx+1],["右端 ⏭",nHand-1]].forEach(function(pair){
+          var b=document.createElement("button");
+          b.type="button";
+          b.textContent=pair[0];
+          b.disabled=(pair[1] === posIdx);
+          if(pair[1] === posIdx) b.className="bb-pos-on";
+          b.addEventListener("click", function(){
+            if(typeof gsSfx === "function") gsSfx("place");
+            opts.onMoveCard(posCard.id, pair[1]);
+          });
+          btns.appendChild(b);
+        });
+        ctl.appendChild(btns);
+        hb.appendChild(ctl);
+      }
+    }
   }
   $(pre+"-coach").textContent=opts.coach || "";
   var rp=$(pre+"-result");
@@ -7564,6 +7849,11 @@ function mpNormalizeBabaState(st){
   if(!st.removed || typeof st.removed !== "object") st.removed = null;
   if(st.lastDraw && typeof st.lastDraw === "object") st.lastDraw.finished = mpAsArr(st.lastDraw.finished);
   else st.lastDraw = null;
+  st.trap = mpAsArr(st.trap);
+  for(var t = 0; t < 4; t++) if(typeof st.trap[t] !== "number" && typeof st.trap[t] !== "string") st.trap[t] = -1;
+  if(!st.trapAsk || typeof st.trapAsk !== "object") st.trapAsk = null;
+  if(!st.trapFx || typeof st.trapFx !== "object") st.trapFx = null;
+  if(typeof st.trapFxSeq !== "number") st.trapFxSeq = st.trapFx ? (st.trapFx.seq || 0) : 0;
   if(typeof st.turn !== "number") st.turn = 0;
   if(typeof st.loser !== "number") st.loser = -1;
   if(typeof st.drawSeq !== "number") st.drawSeq = st.lastDraw ? (st.lastDraw.seq || 0) : 0;
@@ -8043,6 +8333,35 @@ function mpBbApplyAction(st, act, room){
     if(!st.finished[seat] || st.hands[seat].length !== 0) return { ok: false, reason: "まだ あがっていないよ" };
     return mpBbFastForward(st, room) ? { ok: true } : { ok: false, reason: "今は スキップできないよ" };
   }
+  if(act.type === "bbtrap"){
+    if(st.finished[seat]) return { ok: false, reason: "あなたは もう あがっているよ" };
+    return bbSetTrap(st, seat, act.cardId == null ? null : act.cardId)
+      ? { ok: true } : { ok: false, reason: "そのカードは しかけられないよ" };
+  }
+  if(act.type === "bbmove"){
+    if(st.finished[seat]) return { ok: false, reason: "あなたは もう あがっているよ" };
+    var posCard=bbPosCard(st, seat);
+    if(!posCard || posCard.id !== act.cardId) return { ok: false, reason: "そのカードの位置は 変えられないよ" };
+    return bbMoveCard(st, seat, act.cardId, act.toIndex)
+      ? { ok: true } : { ok: false, reason: "そのカードの位置は 変えられないよ" };
+  }
+  if(act.type === "bbask"){
+    if(st.finished[seat] || st.turn !== seat) return { ok: false, reason: "今は あなたの番じゃ ないよ" };
+    var askTarget=bbDrawTarget(st, seat);
+    if(askTarget < 0 || act.index !== bbTrapIndex(st, askTarget))
+      return { ok: false, reason: "そのカードは 引けないよ" };
+    st.trapAsk={ drawer:seat, target:askTarget, index:act.index };
+    bbTrapFx(st, seat, askTarget, "ask");
+    return { ok: true };
+  }
+  if(act.type === "bbaskcancel"){
+    if(!st.trapAsk || st.trapAsk.drawer !== seat) return { ok: false, reason: "その操作は できなかったよ" };
+    bbTrapFx(st, seat, st.trapAsk.target, "redraw");
+    bbLog(st, "🤔 " + dfName(st, seat) + " は「本当にそれで良い？」と聞かれて、選び直したよ！");
+    st.trapAsk=null;
+    mpSetLast(st, st.lastAction);
+    return { ok: true };
+  }
   if(act.type !== "bbdraw") return { ok: false, reason: "その操作は できなかったよ" };
   if(st.finished[seat]) return { ok: false, reason: "あなたは もう あがっているよ" };
   if(st.turn !== seat) return { ok: false, reason: "今は あなたの番じゃ ないよ" };
@@ -8050,6 +8369,10 @@ function mpBbApplyAction(st, act, room){
   var target = bbDrawTarget(st, seat);
   if(typeof idx !== "number" || idx < 0 || target < 0 || idx >= st.hands[target].length)
     return { ok: false, reason: "そのカードは 引けないよ" };
+  if(st.trapAsk && st.trapAsk.drawer === seat){
+    bbTrapFx(st, seat, st.trapAsk.target, "draw");
+    bbLog(st, "🤔 " + dfName(st, seat) + " は「本当にそれで良い？」と聞かれたけど、そのまま引くことにしたよ！");
+  }
   var ld = bbDraw(st, seat, idx);
   if(!ld) return { ok: false, reason: "そのカードは 引けないよ" };
   if(typeof gsSfx === "function") gsSfx(ld.paired ? "place" : (ld.card && ld.card.joker ? "joker" : "play"));
@@ -8060,7 +8383,8 @@ function mpBbCpuStep(st, room){
   if(st.over) return false;
   var p = st.turn;
   if(!mpSeatIsCpu(room, p)) return false;
-  var ld = bbDraw(st, p, bbCpuDrawIndex(st, p));
+  if(st.trapAsk && st.trapAsk.drawer === p) st.trapAsk = null; /* CPU代行になったら確認待ちを解消 */
+  var ld = bbDraw(st, p, bbCpuPickDraw(st, p).index);
   if(!ld) return false;
   if(typeof gsSfx === "function") gsSfx(ld.paired ? "place" : "play");
   mpSetLast(st, st.lastAction);
@@ -8084,6 +8408,7 @@ function mpBbStateSig(st, room){
   return JSON.stringify([st.mode, st.turn,
     st.hands.map(function(h){ return h ? h.map(function(c){ return c.id; }).join(",") : "-"; }).join("|"),
     st.finished, st.ranks, st.over, st.loser, st.drawSeq, st.lastDraw, st.discard.length,
+    st.trap, st.trapAsk, st.trapFx,
     st.dbActionId, st.actionResult, cpu]);
 }
 function mpBbGuestSig(st){
@@ -8091,6 +8416,7 @@ function mpBbGuestSig(st){
   return JSON.stringify([st.mode, st.turn,
     st.hands.map(function(h){ return h ? h.map(function(c){ return c.id; }).join(",") : "-"; }).join("|"),
     st.finished, st.ranks, st.over, st.loser, st.drawSeq, st.lastDraw, st.discard.length,
+    st.trap, st.trapAsk, st.trapFx,
     st.lastAction, st.seatCpu, st.appliedActionId]);
 }
 /* ババ抜き対局開始（ホスト）。ババ／ジジは mp.babaSettings（ロビーで決めたもの）。 */
@@ -10081,6 +10407,13 @@ function mpRenderBbGame(){
     cpuHtml: mpBbCpuHtml,
     coach: bbCoachText(st, seat, true),
     onDraw: mpBbDoDraw,
+    onSetTrap: function(cardId){ mpBbSendSimple("bbtrap", { cardId: cardId }); },
+    onMoveCard: function(cardId, toIndex){ mpBbSendSimple("bbmove", { cardId: cardId, toIndex: toIndex }); },
+    onTrapAsk: function(idx){ mpBbSendSimple("bbask", { index: idx }); },
+    onTrapResolve: function(confirm, idx){
+      /* 引く場合は直後の bbdraw でホストが記録する。選び直す場合だけキャンセルを送る */
+      if(!confirm) mpBbSendSimple("bbaskcancel", {});
+    },
     againDisplay: st.over && mp.role === "host",
     skipDisplay: st.finished[seat] && st.hands[seat].length === 0 && !st.over
   });
@@ -10095,6 +10428,22 @@ function mpRenderBbGame(){
   } else mpBbOverSfxDone = false;
   mpUpdateSendStatus();
   if(mp) mp.renderedSig = mpBbGuestSig(st);
+}
+/* しかけ設定・位置変更・しかけ確認など、引く以外の操作を送る（ホストは直接適用） */
+function mpBbSendSimple(type, extra){
+  var st = mp && mp.state;
+  if(!st || st.over) return;
+  if(mp.role === "host"){
+    var act = { id: "host-" + Date.now() + "-" + Math.floor(Math.random()*100000),
+                playerId: mp.playerId, seat: mp.seat, type: type, cardIds: [] };
+    if(extra) for(var k in extra) act[k] = extra[k];
+    st.appliedActionId = act.id;
+    var ar = mpBbApplyAction(st, act, mp.room);
+    if(!ar.ok) mpShowActionError(ar.reason);
+    mpPublishState();
+  } else {
+    mpSendAction(type, [], extra || {});
+  }
 }
 function mpBbDoDraw(idx){
   var st = mp && mp.state;
@@ -11259,7 +11608,10 @@ function bbSetMode(mode){
 function startBaba(){
   bbClearTimers();
   bbGame = bbNewGame(bbMode, null);
+  bbGame.seatCpu = [false, true, true, true];
+  bbEnsureTraps(bbGame);
   bbFxSeenSeq["bb"] = 0;
+  bbTrapFxSeenSeq["bb"] = 0;
   $("bb-start-panel").style.display = "none";
   $("bb-game-area").style.display = "block";
   renderBaba();
@@ -11287,6 +11639,22 @@ function renderBaba(){
   bbRenderCommon("bb", st, 0, {
     coach: bbCoachText(st, 0, false),
     onDraw: bbDoDraw,
+    onSetTrap: function(cardId){ if(bbSetTrap(bbGame, 0, cardId)) renderBaba(); },
+    onMoveCard: function(cardId, toIndex){ if(bbMoveCard(bbGame, 0, cardId, toIndex)) renderBaba(); },
+    onTrapAsk: function(idx){
+      var target = bbDrawTarget(bbGame, 0);
+      bbGame.trapAsk = { drawer: 0, target: target, index: idx };
+      bbTrapFx(bbGame, 0, target, "ask");
+    },
+    onTrapResolve: function(confirm, idx){
+      if(!bbGame.trapAsk) return;
+      bbTrapFx(bbGame, 0, bbGame.trapAsk.target, confirm ? "draw" : "redraw");
+      bbLog(bbGame, confirm
+        ? "🤔 あなたは「本当にそれで良い？」と聞かれたけど、そのまま引くことにしたよ！"
+        : "🤔 あなたは「本当にそれで良い？」と聞かれて、選び直したよ！");
+      bbGame.trapAsk = null;
+      if(!confirm) renderBaba();
+    },
     againDisplay: st.over,
     skipDisplay: st.finished[0] && st.hands[0].length === 0 && !st.over,
     resultSuffix: "通算 " + rec.wins + "勝 ／ " + rec.games + "ゲーム<br>"
@@ -11313,7 +11681,7 @@ function driveBaba(){
   var speed = st.finished[0] ? 500 : 1100; /* 自分があがった後は速く進める */
   bbLater(function(){
     if(!bbGame || bbGame.over || bbGame.turn === 0) return;
-    var ld = bbDraw(bbGame, bbGame.turn, bbCpuDrawIndex(bbGame, bbGame.turn));
+    var ld = bbDraw(bbGame, bbGame.turn, bbCpuPickDraw(bbGame, bbGame.turn).index);
     if(ld) bbAfterDraw(ld);
     else driveBaba();
   }, speed);
@@ -11331,7 +11699,7 @@ $("bb-skip").addEventListener("click", function(){
   bbClearTimers();
   var guard = 0;
   while(!st.over && guard++ < 100000){
-    if(!bbDraw(st, st.turn, bbCpuDrawIndex(st, st.turn))) break;
+    if(!bbDraw(st, st.turn, bbCpuPickDraw(st, st.turn).index)) break;
   }
   renderBaba();
   bbRecordIfOver();
@@ -25542,7 +25910,7 @@ var GS_GAME_VERSION = {
   "go-jigsaw": 1,    /* ジグソーパズル */
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
-  "go-baba": 2,      /* ババ抜き */
+  "go-baba": 3,      /* ババ抜き */
   "go-draw": 3       /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
