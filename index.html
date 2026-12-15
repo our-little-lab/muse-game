@@ -3193,6 +3193,7 @@
           <li>残り枚数が5枚以下になると「あと○枚！」と赤く目立つよ。あがりが近い人だよ。</li>
           <li>ジョーカーを持っている人は、引かれやすい位置に置いたり、表情で誘ったりするのが本当のババ抜きのコツだよ。</li>
           <li>ババ抜き／ジジ抜きを切り替えると、その設定で新しいゲームが始まるよ。</li>
+          <li>「もう1回」で続けると、座る順番が入れ替わるよ（引く相手・引かれる相手が変わるよ）。</li>
         </ul>
       </div>
     </div>
@@ -6227,9 +6228,45 @@ function bbActiveCount(st){
   for(var p=0;p<4;p++) if(!st.finished[p]) n++;
   return n;
 }
+/* 座る順番（円の並び）。st.order は席番号の順列で、引く相手はこの並びの
+   次の現役プレイヤー。「もう1回」のときは並びをシャッフルして、
+   前回と違う隣同士になるようにする。旧state（orderなし）は席順。 */
+function bbValidOrder(order){
+  if(!order || order.length !== 4) return false;
+  var seen=[false,false,false,false];
+  for(var i=0;i<4;i++){
+    var v=order[i];
+    if(typeof v !== "number" || v < 0 || v > 3 || Math.floor(v) !== v || seen[v]) return false;
+    seen[v]=true;
+  }
+  return true;
+}
+function bbOrderOf(st){
+  return (st && bbValidOrder(st.order)) ? st.order.slice() : [0,1,2,3];
+}
+/* 円の並びとしての同一判定用キー（回転しただけの並びは同じ隣関係） */
+function bbOrderKey(order){
+  var i=order.indexOf(0);
+  return order.slice(i).concat(order.slice(0,i)).join(",");
+}
+function bbShuffledOrder(prevOrder){
+  var order=[0,1,2,3];
+  for(var i=order.length-1;i>0;i--){
+    var j=Math.floor(Math.random()*(i+1));
+    var t=order[i]; order[i]=order[j]; order[j]=t;
+  }
+  /* 前回と同じ隣関係（回転違い含む）になったら、2人を入れ替えて必ず変える */
+  if(bbValidOrder(prevOrder) && bbOrderKey(order) === bbOrderKey(prevOrder)){
+    var u=order[1]; order[1]=order[2]; order[2]=u;
+  }
+  return order;
+}
 function bbNextActive(st, from){
+  var order=bbOrderOf(st);
+  var at=order.indexOf(from);
+  if(at < 0) at=from;
   for(var i=1;i<=4;i++){
-    var p=(from+i)%4;
+    var p=order[(at+i)%4];
     if(!st.finished[p]) return p;
   }
   return from;
@@ -6295,7 +6332,7 @@ function bbEndText(st){
       (st.removed ? "抜かれていたのは " + cardLabel(st.removed) + " だったよ！" : "");
   return "🃏 " + nm + " が ジョーカーを持っていたよ。負けだよ！";
 }
-function bbNewGame(mode, names){
+function bbNewGame(mode, names, order){
   mode=bbModeOf(mode);
   var deck=shuffledDeck(mode === "baba", mode === "baba" ? 1 : 0);
   var removed=null;
@@ -6307,6 +6344,7 @@ function bbNewGame(mode, names){
     finished:[false,false,false,false], ranks:[], turn:0, over:false, loser:-1,
     lastDraw:null, drawSeq:0, turns:0, log:[], lastAction:"",
     trap:[-1,-1,-1,-1], trapAsk:null, trapFx:null, trapFxSeq:0,
+    order:bbValidOrder(order) ? order.slice() : [0,1,2,3],
     names:(names && names.length === 4) ? names.slice() : null,
     seatCpu:[false,false,false,false], lowWarn:true, recorded:false
   };
@@ -6324,6 +6362,7 @@ function bbNewGame(mode, names){
   for(p=0;p<4;p++) if(!st.finished[p]) actives.push(p);
   st.turn=actives[Math.floor(Math.random()*actives.length)];
   bbLog(st, (mode === "jiji" ? "👴 ジジ抜き" : "🃏 ババ抜き") + "スタート！" +
+    "順番は " + st.order.map(function(p){ return dfName(st, p); }).join("→") + "→…だよ。" +
     dfName(st, st.turn) + " の番からだよ。隣の人から1枚引いてね。");
   return st;
 }
@@ -6807,7 +6846,12 @@ function bbRenderCommon(pre, st, seat, opts){
   }
   var box=$(pre+"-cpus"); box.innerHTML="";
   var bbPanelEls={};
-  for(var p=0;p<4;p++){
+  /* パネルは座る順番に並べる（自分の次＝引く相手が先頭、最後＝自分から引く人） */
+  var bbCircle=bbOrderOf(st);
+  var bbSeatAt=bbCircle.indexOf(seat);
+  if(bbSeatAt > 0) bbCircle=bbCircle.slice(bbSeatAt).concat(bbCircle.slice(0, bbSeatAt));
+  for(var bci=0;bci<4;bci++){
+    var p=bbCircle[bci];
     if(p === seat) continue;
     var d=document.createElement("div");
     d.className="cpu-box" + (st.turn === p && !st.over ? " turn" : "") +
@@ -8198,6 +8242,8 @@ function mpNormalizeBabaState(st){
   st.log = mpAsArr(st.log);
   st.seatCpu = mpAsArr(st.seatCpu);
   st.names = mpAsArr(st.names);
+  st.order = mpAsArr(st.order);
+  if(!bbValidOrder(st.order)) st.order = [0,1,2,3]; /* 旧stateは席順 */
   for(var w = 0; w < 4; w++){ st.finished[w] = !!st.finished[w]; st.seatCpu[w] = !!st.seatCpu[w]; }
   st.mode = st.mode === "jiji" ? "jiji" : "baba";
   if(!st.removed || typeof st.removed !== "object") st.removed = null;
@@ -8772,7 +8818,7 @@ function mpBbStateSig(st, room){
   return JSON.stringify([st.mode, st.turn,
     st.hands.map(function(h){ return h ? h.map(function(c){ return c.id; }).join(",") : "-"; }).join("|"),
     st.finished, st.ranks, st.over, st.loser, st.drawSeq, st.lastDraw, st.discard.length,
-    st.trap, st.trapAsk, st.trapFx,
+    st.trap, st.trapAsk, st.trapFx, bbOrderOf(st).join(","),
     st.dbActionId, st.actionResult, cpu]);
 }
 function mpBbGuestSig(st){
@@ -8780,7 +8826,7 @@ function mpBbGuestSig(st){
   return JSON.stringify([st.mode, st.turn,
     st.hands.map(function(h){ return h ? h.map(function(c){ return c.id; }).join(",") : "-"; }).join("|"),
     st.finished, st.ranks, st.over, st.loser, st.drawSeq, st.lastDraw, st.discard.length,
-    st.trap, st.trapAsk, st.trapFx,
+    st.trap, st.trapAsk, st.trapFx, bbOrderOf(st).join(","),
     st.lastAction, st.seatCpu, st.appliedActionId]);
 }
 /* ババ抜き対局開始（ホスト）。ババ／ジジは mp.babaSettings（ロビーで決めたもの）。 */
@@ -8795,7 +8841,11 @@ function mpHostStartBaba(again){
     else names[s] = "CPU " + (ci++);
   }
   var mode = (mp.babaSettings && mp.babaSettings.mode === "jiji") ? "jiji" : "baba";
-  var st = bbNewGame(mode, names);
+  /* 「もう1回」のときはホストが座る順番をシャッフルして同期する
+     （前回と同じ隣関係にはならない） */
+  var bbPrevOrder = (again && mp.state && mp.state.game === "baba") ? bbOrderOf(mp.state) : null;
+  var bbOrder = bbPrevOrder ? bbShuffledOrder(bbPrevOrder) : [0,1,2,3];
+  var st = bbNewGame(mode, names, bbOrder);
   st.game = "baba";
   st.appliedActionId = room.action ? room.action.id : "";
   st.dbActionId = st.appliedActionId;
@@ -12228,9 +12278,14 @@ function bbSetMode(mode){
   bbSyncModeToggles();
   if(bbGame) startBaba(); /* 対局中・終了後の切り替えは新しいゲームを開始する */
 }
-function startBaba(){
+function startBaba(again){
   bbClearTimers();
-  bbGame = bbNewGame(bbMode, null);
+  /* 「もう1回」のときは座る順番をシャッフルする（前回と同じ隣関係にはならない）。
+     モード切り替え等の再開始では順番を引き継ぐ。 */
+  var bbPrevOrder = bbGame ? bbOrderOf(bbGame) : null;
+  var bbOrder = (again === true && bbPrevOrder) ? bbShuffledOrder(bbPrevOrder)
+    : (bbPrevOrder || [0,1,2,3]);
+  bbGame = bbNewGame(bbMode, null, bbOrder);
   bbGame.seatCpu = [false, true, true, true];
   bbEnsureTraps(bbGame);
   bbFxSeenSeq["bb"] = 0;
@@ -12316,7 +12371,7 @@ function driveBaba(){
 $("bb-opt-baba").addEventListener("click", function(){ bbSetMode("baba"); });
 $("bb-opt-jiji").addEventListener("click", function(){ bbSetMode("jiji"); });
 $("bb-start-btn").addEventListener("click", startBaba);
-$("bb-again").addEventListener("click", startBaba);
+$("bb-again").addEventListener("click", function(){ startBaba(true); });
 $("bb-mode-solo").addEventListener("click", function(){ /* 1人用画面にいるので何もしない */ });
 $("bb-mode-mp").addEventListener("click", function(){ mpPendingGame = "baba"; mpEnterScreen(); });
 /* 自分があがった後、残りの順位を一気に決める */
@@ -26537,7 +26592,7 @@ var GS_GAME_VERSION = {
   "go-jigsaw": 1,    /* ジグソーパズル */
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
-  "go-baba": 10,     /* ババ抜き */
+  "go-baba": 11,     /* ババ抜き */
   "go-draw": 7       /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
