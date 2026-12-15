@@ -6692,7 +6692,10 @@ function bbLaunchFlight(pre, st, seat, ld, reveal, myPair, prev){
   if(!probe.animate) return false;
   var src=null;
   if(ld.from === seat) src=(prev && prev.hand) || bbAnchorRect(pre, seat, ld.from);
-  else src=(prev && (prev.sel || prev.draw)) || bbAnchorRect(pre, seat, ld.from);
+  else if(ld.to === seat) src=(prev && (prev.sel || prev.draw)) || bbAnchorRect(pre, seat, ld.from);
+  /* CPU同士（他人同士）：引かれた側のパネルから引いた側のパネルへ。
+     中央の表示エリア（prev.draw）は起点にしない */
+  else src=(prev && prev.panels && prev.panels[ld.from]) || bbAnchorRect(pre, seat, ld.from);
   var dst=null;
   if(myPair){
     var hb=$(pre+"-hand");
@@ -6753,8 +6756,19 @@ function bbRenderCommon(pre, st, seat, opts){
     draw:bbRectCenter($(pre+"-draw-area")),
     sel:bbRectCenter($(pre+"-draw-area") && $(pre+"-draw-area").querySelector
       ? $(pre+"-draw-area").querySelector(".bb-sel") : null),
-    hand:bbRectCenter($(pre+"-hand"))
+    hand:bbRectCenter($(pre+"-hand")),
+    panels:{}
   };
+  /* CPU同士の引き合いでは、カードが真ん中ではなく「引かれた側のCPUパネル」
+     から飛ぶよう、描き直す前に各パネルの位置を控えておく */
+  var bbPrevBox=$(pre+"-cpus");
+  if(bbPrevBox && bbPrevBox.querySelectorAll){
+    var bbPrevPanels=bbPrevBox.querySelectorAll("[data-bb-seat]");
+    for(var bpi=0;bpi<bbPrevPanels.length;bpi++){
+      var bpSeat=bbPrevPanels[bpi].getAttribute("data-bb-seat");
+      if(bpSeat != null) bbPrevRects.panels[bpSeat]=bbRectCenter(bbPrevPanels[bpi]);
+    }
+  }
   var box=$(pre+"-cpus"); box.innerHTML="";
   for(var p=0;p<4;p++){
     if(p === seat) continue;
@@ -7118,7 +7132,10 @@ function bbRenderCommon(pre, st, seat, opts){
   $(pre+"-again").style.display=opts.againDisplay ? "block" : "none";
   $(pre+"-skip").style.display=opts.skipDisplay ? "block" : "none";
   if(bbCanFly){
-    var ldReveal=ld.paired || ld.to === seat || ld.from === seat || st.over;
+    /* 自分が引いてペア成立時は、飛んでくるクローンではひっくり返さず、
+       手札の金枠グループで揃う演出（フリップ1回）だけにする */
+    var bbMyPairFly=!!(ld.paired && ld.to === seat && ld.pairCard);
+    var ldReveal=(ld.paired || ld.to === seat || ld.from === seat || st.over) && !bbMyPairFly;
     bbLaunchFlight(pre, st, seat, ld, ldReveal,
       !!(ld.paired && ld.to === seat && ld.pairCard), bbPrevRects);
   }
@@ -9939,6 +9956,19 @@ function mpHostStartDraw(again){
   var players = mpPlayersArr(room);
   if(players.length < 3){ mpError("お絵描き伝言ゲームは 3人以上で遊べるよ"); return Promise.resolve(false); }
   if(players.length > 8) players = players.slice(0, 8);
+  if(again && players.length > 1){
+    /* 続けて遊ぶときはメンバーの順番を入れ替える（前回と同じ並びになったら
+       ずらして、必ず前回と違う順番で伝わるようにする） */
+    var prevOrder = (mp.state && mp.state.game === "draw") ? mpAsArr(mp.state.seatOrder) : [];
+    for(var si = players.length - 1; si > 0; si--){
+      var sj = Math.floor(Math.random() * (si + 1));
+      var stmp = players[si]; players[si] = players[sj]; players[sj] = stmp;
+    }
+    if(prevOrder.length === players.length &&
+       players.every(function(pl, i){ return pl.seat === prevOrder[i]; })){
+      players.push(players.shift());
+    }
+  }
   var level = (mp.drawSettings && mp.drawSettings.level) || "easy";
   var timeMode = (mp.drawSettings && mp.drawSettings.time) || "normal";
   var promptMode = (mp.drawSettings && mp.drawSettings.promptMode) || "dealt";
@@ -26429,8 +26459,8 @@ var GS_GAME_VERSION = {
   "go-jigsaw": 1,    /* ジグソーパズル */
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
-  "go-baba": 8,      /* ババ抜き */
-  "go-draw": 6       /* お絵描き伝言ゲーム */
+  "go-baba": 9,      /* ババ抜き */
+  "go-draw": 7       /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
