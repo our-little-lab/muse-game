@@ -154,7 +154,7 @@
   @keyframes bbChipIn{from{opacity:0; transform:translateY(6px) scale(.85);} to{opacity:1; transform:none;}}
   /* 自分が引いてペア成立：手札の並びの中にペアを並べて見せてから捨てる */
   .bb-pair-group{
-    display:inline-flex; gap:6px; align-items:center; flex:none; overflow:hidden;
+    display:inline-flex; flex-wrap:nowrap; gap:6px; align-items:center; flex:none; overflow:hidden;
     padding:6px 9px; border:3px solid var(--gold); border-radius:14px; background:#fff8e6;
     box-shadow:0 0 14px rgba(212,160,32,.55);
     animation:bbPairGroup 1.75s ease both;
@@ -174,7 +174,7 @@
   .bb-log{font-size:13px; color:var(--sub); line-height:1.7; text-align:left; margin-top:8px; border-top:2px dashed var(--line); padding-top:6px;}
   .bb-loser-line{color:#b71c1c; font-weight:900; font-size:19px;}
   /* 引く演出：カードが一回上に上がってからひっくり返る */
-  .bb-flip{display:inline-block; width:46px; height:64px; perspective:420px; vertical-align:middle;}
+  .bb-flip{display:inline-block; flex:none; width:46px; height:64px; perspective:420px; vertical-align:middle;}
   .bb-flip-inner{position:relative; display:block; width:100%; height:100%; transform-style:preserve-3d;}
   .bb-flip-inner.bb-do-flip{animation:bbFlipRise .95s ease both;}
   .bb-flip-inner.bb-rise-only{animation:bbRiseOnly .7s ease both;}
@@ -192,8 +192,10 @@
     100%{transform:translateY(22px) scale(.78); opacity:0;}
   }
   .bb-flip-inner.bb-rise-only{animation-duration:1.05s;}
-  .bb-flip-face{position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;}
-  .bb-flip-front{transform:rotateY(180deg);}
+  /* 後段の .pcard{position:relative} に負けないよう詳細度を上げる
+     （負けると表カードが裏カードの下に積まれてペア表示が下にずれる） */
+  .bb-flip-inner .pcard.bb-flip-face{position:absolute; inset:0; width:auto; height:auto; min-height:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;}
+  .bb-flip-inner .pcard.bb-flip-front{transform:rotateY(180deg);}
   .pcard.bb-pair-delay{animation-delay:.85s;}
   /* しかけカード（本人にだけ見える印） */
   button.pcard.bb-my-card{cursor:pointer; padding:0; position:relative; -webkit-tap-highlight-color:transparent;}
@@ -26017,7 +26019,7 @@ var GS_GAME_VERSION = {
   "go-jigsaw": 1,    /* ジグソーパズル */
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
-  "go-baba": 4,      /* ババ抜き */
+  "go-baba": 5,      /* ババ抜き */
   "go-draw": 4       /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
