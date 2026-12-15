@@ -196,6 +196,11 @@
   .bb-flip-inner .pcard.bb-flip-face{position:absolute; inset:0; width:auto; height:auto; min-height:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;}
   .bb-flip-inner .pcard.bb-flip-front{transform:rotateY(180deg);}
   .pcard.bb-pair-delay{animation-delay:1.1s;}
+  /* カードの出入り：相手の手札から引いた人の所へ／ペアは捨て札へ飛ぶクローン */
+  .bb-fly-card{position:fixed; z-index:85; pointer-events:none; width:52px; height:72px; perspective:420px;
+    filter:drop-shadow(0 8px 14px rgba(60,40,10,.45));}
+  .bb-fly-card>.pcard{width:100%; height:100%; min-height:0;}
+  .bb-fx-hide{opacity:0 !important; transition:opacity .18s ease;}
   /* しかけカード（本人にだけ見える印） */
   button.pcard.bb-my-card{cursor:pointer; padding:0; position:relative; -webkit-tap-highlight-color:transparent;}
   .pcard.bb-trap{border-color:#7b1fa2; box-shadow:0 0 0 3px #e1bee7, 0 0 14px rgba(123,31,162,.65);}
@@ -6611,9 +6616,126 @@ function bbFanLayout(n, availW){
   return { cardW: cardW, cardH: cardH, step: step, totalW: totalW, spread: spread,
            fanH: cardH + 36 }; /* 持ち上がり分の余白込み */
 }
+function bbRectCenter(el){
+  if(!el || !el.getBoundingClientRect) return null;
+  try{
+    var r=el.getBoundingClientRect();
+    if(!r || !(r.width > 0) || !(r.height > 0)) return null;
+    return { x:r.left + r.width/2, y:r.top + r.height/2, w:r.width, h:r.height };
+  }catch(e){ return null; }
+}
+function bbAnchorRect(pre, seat, p){
+  /* プレイヤー p の居場所：自分は手札、他人は上のパネル */
+  if(p === seat) return bbRectCenter($(pre+"-hand"));
+  var box=$(pre+"-cpus");
+  var el=box && box.querySelector ? box.querySelector('[data-bb-seat="' + p + '"]') : null;
+  return bbRectCenter(el);
+}
+function bbFlyClone(card, reveal, paired){
+  var wrap=document.createElement("span");
+  wrap.className="bb-fly-card";
+  var inner=document.createElement("span");
+  inner.className="bb-flip-inner";
+  var back=cardBackEl(); back.className += " bb-flip-face";
+  inner.appendChild(back);
+  if(reveal && card){
+    inner.appendChild(cardEl(card, (paired ? "bb-pair" : (card.joker ? "bb-joker-hold" : "")) + " bb-flip-face bb-flip-front", false));
+  }
+  wrap.appendChild(inner);
+  return { wrap:wrap, inner:inner };
+}
+function bbFlyBetween(el, from, to, durMs, opts){
+  opts=opts || {};
+  el.style.left=(from.x - 26) + "px";
+  el.style.top=(from.y - 36) + "px";
+  document.body.appendChild(el);
+  var dx=to.x - from.x, dy=to.y - from.y;
+  var arc=opts.arc == null ? 46 : opts.arc;
+  var anim=el.animate([
+    { transform:"translate(0,0) scale(.92) rotate(-4deg)", opacity:1 },
+    { transform:"translate(" + (dx/2) + "px," + (dy/2 - arc) + "px) scale(1.18) rotate(3deg)", opacity:1, offset:.55 },
+    { transform:"translate(" + dx + "px," + dy + "px) scale(" + (opts.endScale || 1) + ") rotate(0deg)",
+      opacity:(opts.endOpacity == null ? 1 : opts.endOpacity) }
+  ], { duration:durMs, easing:"cubic-bezier(.3,.7,.3,1)", fill:"forwards" });
+  var done=function(){ if(el.parentNode) el.parentNode.removeChild(el); };
+  if(anim && anim.finished && anim.finished.then) anim.finished.then(done, done);
+  else setTimeout(done, durMs + 60);
+  return anim;
+}
+/* 直前の引き合いの出入り演出：
+   引かれたカードが「引かれた人の手札があった場所」から「引いた人の所」へ飛び、
+   表が見える場合は途中でフリップする。ペア成立時は、その後ペア2枚が
+   捨て札表示（モードラベル）へ飛んで消える。座標が取れない／アニメーション
+   非対応の環境では何もせず、従来のその場フリップ表示に任せる。 */
+function bbLaunchFlight(pre, st, seat, ld, reveal, myPair, prev){
+  if(!ld || !ld.card || !document.body || !document.createElement) return false;
+  var probe=document.createElement("span");
+  if(!probe.animate) return false;
+  var src=null;
+  if(ld.from === seat) src=(prev && prev.hand) || bbAnchorRect(pre, seat, ld.from);
+  else src=(prev && (prev.sel || prev.draw)) || bbAnchorRect(pre, seat, ld.from);
+  var dst=null;
+  if(myPair){
+    var hb=$(pre+"-hand");
+    dst=bbRectCenter(hb && hb.querySelector ? hb.querySelector(".bb-pair-group") : null) || bbAnchorRect(pre, seat, seat);
+  } else if(ld.to === seat){
+    var hb2=$(pre+"-hand");
+    dst=bbRectCenter(hb2 && hb2.querySelector ? hb2.querySelector(".bb-just-drawn") : null) || bbAnchorRect(pre, seat, seat);
+  } else dst=bbAnchorRect(pre, seat, ld.to);
+  if(!src || !dst) return false;
+  var fly=bbFlyClone(ld.card, reveal, ld.paired);
+  bbFlyBetween(fly.wrap, src, dst, 900, {});
+  if(reveal){
+    fly.inner.animate([
+      { transform:"rotateY(0deg)" },
+      { transform:"rotateY(0deg)", offset:.35 },
+      { transform:"rotateY(180deg)", offset:.78 },
+      { transform:"rotateY(180deg)" }
+    ], { duration:900, easing:"ease-in-out", fill:"forwards" });
+  }
+  if(ld.paired && ld.pairCard){
+    /* ペア2枚を捨て札へ：自分のペアは金枠が縮み始める頃、他人のペアは
+       結果表示を見せてから。次の手が始まっていたら出さない。 */
+    var wait=myPair ? 2350 : 1900;
+    setTimeout(function(){
+      var lastEl=$(pre+"-last");
+      if(!lastEl || lastEl.getAttribute("data-fx-seq") !== String(ld.seq)) return;
+      var discard=bbRectCenter($(pre+"-mode-label"));
+      if(!discard) return;
+      var fromRect=dst;
+      if(myPair){
+        var hb3=$(pre+"-hand");
+        fromRect=bbRectCenter(hb3 && hb3.querySelector ? hb3.querySelector(".bb-pair-group") : null) || dst;
+      } else {
+        /* その場の結果カードは、飛び立つクローンと二重に見えないよう消す */
+        var kids=lastEl.children || [];
+        for(var i=0;i<kids.length;i++)
+          if(kids[i].classList && !kids[i].classList.contains("bb-fx-chip")) kids[i].classList.add("bb-fx-hide");
+        fromRect=bbRectCenter(lastEl) || dst;
+      }
+      [ld.pairCard, ld.card].forEach(function(c, i){
+        var clone=document.createElement("span");
+        clone.className="bb-fly-card";
+        clone.appendChild(cardEl(c, "bb-pair", false));
+        bbFlyBetween(clone,
+          { x:fromRect.x + (i === 0 ? -30 : 30), y:fromRect.y },
+          discard, 650, { arc:30, endScale:.32, endOpacity:0 });
+      });
+    }, wait);
+  }
+  return true;
+}
 function bbRenderCommon(pre, st, seat, opts){
   if(!st) return;
   opts=opts || {};
+  /* 描き直す前に、前画面のカード位置を控える（飛ぶアニメーションの起点）。
+     前画面では draw-area に「引かれる人の手札（扇／裏向き）」が出ていた。 */
+  var bbPrevRects={
+    draw:bbRectCenter($(pre+"-draw-area")),
+    sel:bbRectCenter($(pre+"-draw-area") && $(pre+"-draw-area").querySelector
+      ? $(pre+"-draw-area").querySelector(".bb-sel") : null),
+    hand:bbRectCenter($(pre+"-hand"))
+  };
   var box=$(pre+"-cpus"); box.innerHTML="";
   for(var p=0;p<4;p++){
     if(p === seat) continue;
@@ -6622,6 +6744,7 @@ function bbRenderCommon(pre, st, seat, opts){
       (!st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5 ? " low" : "") +
       (st.over && st.loser === p ? " bb-loser" : "") +
       (gsRankOf(st, p) === 1 ? " rank1" : "");
+    d.setAttribute("data-bb-seat", p);
     d.innerHTML=opts.cpuHtml ? opts.cpuHtml(st, p) : cpuBoxesHtml(st, p, "");
     box.appendChild(d);
   }
@@ -6768,6 +6891,11 @@ function bbRenderCommon(pre, st, seat, opts){
   var fxElapsed=fxStart ? fxNow - fxStart : fxMs;
   /* 再描画（しかけ設定・オンライン同期など）があっても、演出時間内は結果表示を残す */
   var fxActive=!!(ld && fxStart && fxElapsed < fxMs);
+  /* 新しい引き合いなら、カードが飛んでくる間（約0.9秒）はその場の
+     フリップ／チップを遅らせ、到着してから結果を見せる */
+  var bbCanFly=!!(isNewFx && ld && ld.card && fxElapsed < 400 &&
+    document.createElement && document.createElement("span").animate);
+  var bbFlipDelayMs=bbCanFly ? 850 : 0;
   /* 自分の番（扇を差し出されている間）は、結果を見せ終わったら畳んで扇と手札を近づける */
   lastEl.style.display=(myTurn && !fxActive) ? "none" : "";
   lastEl.setAttribute("data-fx-seq", ld ? ld.seq : "");
@@ -6787,7 +6915,7 @@ function bbRenderCommon(pre, st, seat, opts){
        自分のペアは手札の並びの中で見せるので、ここではラベルだけ。 */
     var chip=document.createElement("span");
     chip.className="bb-fx-chip" + (ld.paired ? " bb-chip-pair" : "");
-    if(fxActive) chip.style.animationDelay=((BB_TIMING.chipDelayMs - fxElapsed) / 1000) + "s";
+    if(fxActive) chip.style.animationDelay=(((bbCanFly ? 1500 : BB_TIMING.chipDelayMs) - fxElapsed) / 1000) + "s";
     else chip.style.animation="none";
     chip.textContent=ld.paired ? "✨ ペア！捨て札へ"
       : (reveal && ld.card && ld.card.joker && ld.to === seat) ? "🃏 ジョーカー…！"
@@ -6796,7 +6924,7 @@ function bbRenderCommon(pre, st, seat, opts){
       : "🂠 そのまま手札へ";
     if(ld.paired && ld.pairCard && !myPair){
       var pairEl=cardEl(ld.pairCard, "bb-pair" + (fxActive ? " bb-pop bb-pair-delay" : ""), false);
-      if(fxActive) pairEl.style.animationDelay=((1100 - fxElapsed) / 1000) + "s";
+      if(fxActive) pairEl.style.animationDelay=(((bbCanFly ? 1600 : 1100) - fxElapsed) / 1000) + "s";
       lastEl.appendChild(pairEl);
     }
     if(fxActive && ld.card && !myPair){
@@ -6806,7 +6934,7 @@ function bbRenderCommon(pre, st, seat, opts){
       flip.className="bb-flip";
       var inner=document.createElement("span");
       inner.className="bb-flip-inner " + (reveal ? "bb-do-flip" : "bb-rise-only");
-      inner.style.animationDelay=(-fxElapsed / 1000) + "s";
+      inner.style.animationDelay=((bbFlipDelayMs - fxElapsed) / 1000) + "s";
       var backFace=cardBackEl();
       backFace.className += " bb-flip-face";
       inner.appendChild(backFace);
@@ -6880,7 +7008,7 @@ function bbRenderCommon(pre, st, seat, opts){
     pflip.className="bb-flip";
     var pinner=document.createElement("span");
     pinner.className="bb-flip-inner bb-do-flip";
-    pinner.style.animationDelay=(-fxElapsed / 1000) + "s";
+    pinner.style.animationDelay=((bbFlipDelayMs - fxElapsed) / 1000) + "s";
     var pback=cardBackEl(); pback.className += " bb-flip-face";
     pinner.appendChild(pback);
     pinner.appendChild(cardEl(ld.card, "bb-pair bb-flip-face bb-flip-front", false));
@@ -6900,7 +7028,7 @@ function bbRenderCommon(pre, st, seat, opts){
       var justDrawn=!!(ld && !ld.paired && ld.to === seat && ld.card && c.id === ld.card.id && fxActive);
       var el=cardEl(c, (c.joker ? "bb-joker-hold" : "") + (justDrawn ? " bb-just-drawn" : "") + (isTrap ? " bb-trap" : "") +
         (opts.onSetTrap && !st.over && !st.finished[seat] ? " bb-my-card" : ""), !!(opts.onSetTrap && !st.over && !st.finished[seat]));
-      if(justDrawn) el.style.animationDelay=(-fxElapsed / 1000) + "s";
+      if(justDrawn) el.style.animationDelay=(((bbCanFly ? 800 : 0) - fxElapsed) / 1000) + "s";
       if(isTrap){
         var badge=document.createElement("span");
         badge.className="bb-trap-badge";
@@ -6965,6 +7093,11 @@ function bbRenderCommon(pre, st, seat, opts){
   } else rp.style.display="none";
   $(pre+"-again").style.display=opts.againDisplay ? "block" : "none";
   $(pre+"-skip").style.display=opts.skipDisplay ? "block" : "none";
+  if(bbCanFly){
+    var ldReveal=ld.paired || ld.to === seat || ld.from === seat || st.over;
+    bbLaunchFlight(pre, st, seat, ld, ldReveal,
+      !!(ld.paired && ld.to === seat && ld.pairCard), bbPrevRects);
+  }
 }
 
 /* ---- 大富豪UI ---- */
@@ -9712,6 +9845,16 @@ function drTimeMs(timeMode, kind){
 }
 function drTotalSteps(n){ return 2 * n - 2; }
 function drPhaseKind(phase){ return phase % 2 === 0 ? "draw" : "guess"; }
+/* 進捗表示：フェーズ数ではなく「今○人目のところ」を出す。
+   1人目が描く→2人目が答える→2人目が描く→3人目が答える→… と、
+   答える番とその後の描く番は同じ人なので、人数は floor((phase+1)/2)+1。
+   最後のフェーズ（2n-3）は n 人目の答える番で終わる。 */
+function drProgressLabel(n, phase){
+  var person = Math.floor((phase + 1) / 2) + 1;
+  if(person > n) person = n;
+  var kindLabel = drPhaseKind(phase) === "draw" ? "✏️ 描く番" : "🤔 答える番";
+  return "👥 " + person + "人目 / " + n + "人 ・ " + kindLabel;
+}
 /* チェーン c のステップ phase を担当する席（0始まりの順番）。
    draw,guess は同じ人が続けて担当する（答えてからその答えを描く） */
 function drHandlerSeat(n, chain, phase){ return (chain + Math.floor((phase + 1) / 2)) % n; }
@@ -9961,7 +10104,7 @@ function mpRenderDrawGame(){
   var chainIdx = my >= 0 ? drChainForSeat(st.n, my, st.phase) : 0;
   var chain = st.chains[chainIdx];
   var html = "";
-  html += '<div style="font-size:14px; color:var(--sub); margin-bottom:6px;">' + (st.phase + 1) + " / " + drTotalSteps(st.n) + " 回目</div>";
+  html += '<div style="font-size:14px; color:var(--sub); margin-bottom:6px;">' + drProgressLabel(st.n, st.phase) + "</div>";
   if(mpDrawLocal.submitted){
     html += '<div class="panel" style="text-align:center; font-size:18px; font-weight:800;">✅ 提出したよ！<div style="font-size:14px; font-weight:400; margin-top:6px;">みんなが終わるのを待ってね</div></div>';
   } else if(kind === "draw"){
@@ -26071,8 +26214,8 @@ var GS_GAME_VERSION = {
   "go-jigsaw": 1,    /* ジグソーパズル */
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
-  "go-baba": 6,      /* ババ抜き */
-  "go-draw": 4       /* お絵描き伝言ゲーム */
+  "go-baba": 7,      /* ババ抜き */
+  "go-draw": 5       /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
