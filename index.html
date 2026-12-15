@@ -114,6 +114,21 @@
     background:#c62828; color:#fff; border:3px solid #8e1414;
     box-shadow:0 3px 0 #8e1414; animation:lockPulse 0.7s ease-in-out infinite;
   }
+  /* ---- ババ抜き／ジジ抜き ---- */
+  .bb-draw-area{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; min-height:64px; align-items:center; padding:6px 0;}
+  button.pcard.bb-draw-card{cursor:pointer; transition:transform .12s ease;}
+  button.pcard.bb-draw-card:hover,button.pcard.bb-draw-card:active{transform:translateY(-8px);}
+  .bb-draw-label{text-align:center; font-size:17px; font-weight:800; min-height:26px;}
+  .bb-last{display:flex; gap:6px; justify-content:center; align-items:center; flex-wrap:wrap; min-height:64px; padding:4px 0; font-weight:800; text-align:center;}
+  .pcard.bb-pop{animation:bbPop .45s ease both;}
+  @keyframes bbPop{0%{transform:scale(.4) rotate(-8deg); opacity:0;}60%{transform:scale(1.18) rotate(3deg); opacity:1;}100%{transform:scale(1) rotate(0); opacity:1;}}
+  .pcard.bb-pair{border-color:var(--gold); box-shadow:0 0 0 3px #ffe082,0 0 14px var(--gold);}
+  .pcard.bb-joker-hold{border-color:#c62828; box-shadow:0 0 0 3px #ffcdd2,0 0 12px rgba(198,40,40,.55);}
+  .bb-log{font-size:13px; color:var(--sub); line-height:1.7; text-align:left; margin-top:8px; border-top:2px dashed var(--line); padding-top:6px;}
+  .bb-loser-line{color:#b71c1c; font-weight:900; font-size:19px;}
+  .cpu-box.bb-loser{border-color:#c62828; background:#fdecea;}
+  #mp-game-pick{flex-wrap:wrap;}
+  #mp-game-pick .toggle-btn{flex:1 1 30%;}
   .note-box{
     background:#fff8e6; border:2px dashed var(--gold); border-radius:16px;
     padding:12px 14px; font-size:14px; margin-top:20px;
@@ -1383,7 +1398,7 @@
     <p class="lead">カテゴリを タップして、あそびたい ゲームを えらんでね</p>
 
     <div class="cat-acc" data-cat="trump">
-    <button class="cat-head" type="button" aria-expanded="false"><span>🃏 トランプ</span><span class="cat-meta"><span class="cat-count">4こ</span><span class="cat-arrow">▽ ひらく</span></span></button>
+    <button class="cat-head" type="button" aria-expanded="false"><span>🃏 トランプ</span><span class="cat-meta"><span class="cat-count">5こ</span><span class="cat-arrow">▽ ひらく</span></span></button>
     <div class="cat-body">
 
     <button class="game-card" id="go-daifugo">
@@ -1402,6 +1417,12 @@
       <span class="gc-title">🤥 ダウト</span>
       <span class="gc-desc">CPU 3人と 対戦。宣言の数字として 裏向きに 出そう。本当でも 嘘でもOK！ 嘘だと 思ったら「ダウト！」と 指摘しよう。</span>
       <span class="gc-status" id="home-doubt-status"></span>
+    </button>
+
+    <button class="game-card" id="go-baba">
+      <span class="gc-title">🃏 ババ抜き</span>
+      <span class="gc-desc">CPU 3人と 対戦。隣の人の 手札から 1枚引いて、ペアを 捨てよう。最後に ジョーカーを 持っていた人が 負けだよ。ジジ抜きも 選べるよ。</span>
+      <span class="gc-status" id="home-baba-status"></span>
     </button>
 
     <button class="game-card" id="go-solitaire">
@@ -2544,7 +2565,7 @@
   <section id="scr-mp" class="screen">
     <button class="back-btn" data-back id="mp-back">← ゲーム選択</button>
     <h1 style="font-size:26px;">👨‍👩‍👧 オンライン対戦</h1>
-    <p class="lead">家族で遊ぶ用だよ。大富豪と七並べと将棋とお絵描き伝言ゲームが 遊べるよ。部屋の番号（4桁）を伝えて、みんなで入ってね。</p>
+    <p class="lead">家族で遊ぶ用だよ。大富豪と七並べとババ抜きと将棋とお絵描き伝言ゲームが 遊べるよ。部屋の番号（4桁）を伝えて、みんなで入ってね。</p>
     <div class="note-box">
       <p style="margin:0;">⚠️ 家族で遊ぶ用の作りだよ：対戦の通信には全員の手札が含まれます。部屋の番号を知っている人だけが入れるので、番号は家族の外に教えないでね。</p>
     </div>
@@ -2553,7 +2574,7 @@
       <div class="howto-body">
         <h4>🏠 部屋を 作る</h4>
         <ul>
-          <li>あそぶゲーム（大富豪／七並べ／将棋／お絵描き伝言ゲーム）を 選んで、名前を 入れて「部屋を作る」を 押してね。</li>
+          <li>あそぶゲーム（大富豪／七並べ／ババ抜き／将棋／お絵描き伝言ゲーム）を 選んで、名前を 入れて「部屋を作る」を 押してね。</li>
           <li>出てきた 4桁の番号を 家族に 伝えてね。</li>
           <li>入った人は、ホストが 選んだゲームの 対局に 入るよ。</li>
         </ul>
@@ -2583,7 +2604,7 @@
         </ul>
         <h4>⚙️ ルール設定</h4>
         <ul>
-          <li>大富豪の 革命・スペ3・階段・スート縛りと、七並べの ジョーカー枚数・トンネルは、ホストだけが ロビーで 変えられるよ。</li>
+          <li>大富豪の 革命・スペ3・階段・スート縛りと、七並べの ジョーカー枚数・トンネルと、ババ抜き／ジジ抜きの 切り替えは、ホストだけが ロビーで 変えられるよ。</li>
           <li>七並べの ジョーカーは 1人用と 同じ「ハンゲーム方式」（セット出しと 回収／破棄）だよ。パスは 3回まで、4回目は 脱落だよ。</li>
         </ul>
       </div>
@@ -2600,9 +2621,10 @@
       <div class="field-label">あなたの名前</div>
       <input class="mp-input" id="mp-name" type="text" maxlength="10" placeholder="名前を入れてね">
       <div class="field-label" style="margin-top:14px;">あそぶゲーム（部屋を作る人が 選ぶよ）</div>
-      <div class="toggle-row">
+      <div class="toggle-row" id="mp-game-pick">
         <button class="toggle-btn on" id="mp-game-df">🃏 大富豪</button>
         <button class="toggle-btn" id="mp-game-sv">🌈 七並べ</button>
+        <button class="toggle-btn" id="mp-game-bb">🃏 ババ抜き</button>
         <button class="toggle-btn" id="mp-game-sg"><span class="sg-piece">将</span>将棋</button>
         <button class="toggle-btn" id="mp-game-draw">🎨 お絵描き伝言</button>
       </div>
@@ -2632,6 +2654,10 @@
       <div class="toggle-row" id="mp-sv-opts" style="display:none;">
         <button class="toggle-btn on" id="mp-sv-opt-joker">🃏 ジョーカー：1枚</button>
         <button class="toggle-btn" id="mp-sv-opt-tunnel">🌀 トンネル：オフ</button>
+      </div>
+      <div class="toggle-row" id="mp-bb-opts" style="display:none;">
+        <button class="toggle-btn on" id="mp-bb-opt-baba">🃏 ババ抜き</button>
+        <button class="toggle-btn" id="mp-bb-opt-jiji">👴 ジジ抜き</button>
       </div>
       <div class="toggle-row" id="mp-draw-opts" style="display:none;">
         <button class="toggle-btn on" id="mp-draw-opt-level">🎨 お題：かんたん</button>
@@ -2786,6 +2812,27 @@
       <button class="again-btn" id="mp-draw-leave2" style="display:block;">🚪 部屋を出る</button>
     </div>
 
+    <div id="mp-bb-game" style="display:none;">
+      <div class="cpu-row" id="mp-bb-cpus"></div>
+      <div class="fx-banner" id="mp-bb-fx-banner"></div>
+      <div class="panel">
+        <div class="field-label" id="mp-bb-mode-label">🃏 ババ抜き</div>
+        <div class="bb-draw-label" id="mp-bb-draw-label"></div>
+        <div class="bb-draw-area" id="mp-bb-draw-area"></div>
+        <div class="bb-last" id="mp-bb-last"></div>
+        <div class="action-line" id="mp-bb-action"></div>
+        <div class="bb-log" id="mp-bb-log"></div>
+      </div>
+      <div class="my-rank" id="mp-bb-my-rank"></div>
+      <div class="my-low" id="mp-bb-my-low" style="display:none;"></div>
+      <div class="hand-row" id="mp-bb-hand"></div>
+      <div class="coach" id="mp-bb-coach" style="margin-top:12px;"></div>
+      <button class="again-btn" id="mp-bb-skip" style="display:none;">⏩ 結果までスキップ</button>
+      <div class="panel result-panel" id="mp-bb-result" style="display:none; margin-top:12px;"></div>
+      <button class="again-btn" id="mp-bb-again" style="display:none;">🔄 もう1回（ホスト）</button>
+      <button class="again-btn" id="mp-bb-leave2" style="display:block;">🚪 部屋を出る</button>
+    </div>
+
     <div class="panel" id="mp-social" style="display:none;">
       <div class="field-label">💬 リアクション</div>
       <div class="mp-react-row" id="mp-react-row"></div>
@@ -2935,6 +2982,72 @@
 
     <div class="panel result-panel" id="dt-result" style="display:none; margin-top:12px;"></div>
     <button class="again-btn" id="dt-again">🔄 もう1回</button>
+  </section>
+
+  <!-- ============ BABA NUKI（ババ抜き／ジジ抜き） ============ -->
+  <section id="scr-baba" class="screen">
+    <button class="back-btn" data-back>← ゲーム選択</button>
+    <h1 style="font-size:26px;">🃏 ババ抜き</h1>
+    <p class="lead">隣の人の 手札から 1枚引いて、同じ数字の ペアを 捨てよう。手札が なくなった人から あがりだよ。</p>
+    <div class="toggle-row">
+      <button class="toggle-btn on" id="bb-mode-solo">👤 1人で遊ぶ</button>
+      <button class="toggle-btn" id="bb-mode-mp">👨‍👩‍👧 オンライン対戦</button>
+    </div>
+    <div class="toggle-row">
+      <button class="toggle-btn on" id="bb-opt-baba">🃏 ババ抜き</button>
+      <button class="toggle-btn" id="bb-opt-jiji">👴 ジジ抜き</button>
+    </div>
+
+    <div class="panel" id="bb-start-panel" style="text-align:center; padding:24px 14px;">
+      <div style="font-size:18px; font-weight:800; margin-bottom:6px;">🃏 準備は いい？</div>
+      <div style="font-size:14px; margin-bottom:12px;">ババ抜き／ジジ抜きを 選んで、ボタンを 押すと カードが 配られて 勝負が 始まるよ。</div>
+      <button class="btn-play" id="bb-start-btn" style="width:100%; font-size:20px;">▶️ ゲームスタート</button>
+    </div>
+
+    <div id="bb-game-area" style="display:none;">
+    <div class="cpu-row" id="bb-cpus"></div>
+    <div class="fx-banner" id="bb-fx-banner"></div>
+    <div class="panel">
+      <div class="field-label" id="bb-mode-label">🃏 ババ抜き</div>
+      <div class="bb-draw-label" id="bb-draw-label"></div>
+      <div class="bb-draw-area" id="bb-draw-area"></div>
+      <div class="bb-last" id="bb-last"></div>
+      <div class="action-line" id="bb-action"></div>
+      <div class="bb-log" id="bb-log"></div>
+    </div>
+    <div class="my-rank" id="bb-my-rank"></div>
+    <div class="my-low" id="bb-my-low" style="display:none;"></div>
+    <div class="hand-row" id="bb-hand"></div>
+    <div class="coach" id="bb-coach" style="margin-top:12px;"></div>
+    <button class="again-btn" id="bb-skip" style="display:none;">⏩ 結果までスキップ</button>
+    <div class="panel result-panel" id="bb-result" style="display:none; margin-top:12px;"></div>
+    <button class="again-btn" id="bb-again">🔄 もう1回</button>
+    </div>
+
+    <div class="howto-acc" data-howto="baba">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🃏 ババ抜き</h4>
+        <ul>
+          <li>ジョーカー1枚入りの53枚を4人に配るよ。</li>
+          <li>配られたら、同じ数字のペアは自動で捨てられるよ。</li>
+          <li>順番に、隣の人の手札（裏向きのカード）をタップして1枚引こう。ペアができたら自動で捨てるよ。</li>
+          <li>手札がなくなった人からあがり。最後にジョーカーを持っていた人が負けだよ。</li>
+        </ul>
+        <h4>👴 ジジ抜き</h4>
+        <ul>
+          <li>ジョーカーなしの52枚から、誰にも分からないように1枚を抜いて51枚で遊ぶよ。抜くカードは毎回ランダムだよ。</li>
+          <li>流れはババ抜きと同じ。最後にペアにならない1枚（ジジ）を持っていた人が負けだよ。</li>
+          <li>抜かれていたカードは、ゲームの終わりに発表されるよ。</li>
+        </ul>
+        <h4>💡 コツ</h4>
+        <ul>
+          <li>残り枚数が5枚以下になると「あと○枚！」と赤く目立つよ。あがりが近い人だよ。</li>
+          <li>ジョーカーを持っている人は、引かれやすい位置に置いたり、表情で誘ったりするのが本当のババ抜きのコツだよ。</li>
+          <li>ババ抜き／ジジ抜きを切り替えると、その設定で新しいゲームが始まるよ。</li>
+        </ul>
+      </div>
+    </div>
   </section>
 
   <!-- ============ USAGI JUMP（移植：元「もぐらジャンプ」をウサギに変更） ============ -->
@@ -3405,8 +3518,8 @@ function defaultSave(){
     tower: { cleared: {}, randomClears: 0 },
     village: null,
     arcade: { usagiBestKm: 0, moguraBest: {} }, /* 移植ゲーム（うさぎジャンプ／もぐらたたき）の自己ベスト */
-    cards: { daifugo: {wins:0, games:0, streak:0, series:{games:0, firsts:[0,0,0,0], lastRanks:null}}, sevens: {wins:0, games:0}, doubt: {wins:0, games:0},
-             settings: { df:{revolution:false, supe3:false, stairs:true, lock:false}, sv:{joker:1, tunnel:false}, audio:{sfx:true, bgm:false} },
+    cards: { daifugo: {wins:0, games:0, streak:0, series:{games:0, firsts:[0,0,0,0], lastRanks:null}}, sevens: {wins:0, games:0}, doubt: {wins:0, games:0}, baba: {wins:0, games:0},
+             settings: { df:{revolution:false, supe3:false, stairs:true, lock:false}, sv:{joker:1, tunnel:false}, bb:{mode:"baba"}, audio:{sfx:true, bgm:false} },
              mp: { name: "", roomCode: "", playerId: "" } },
     savedAt: Date.now()
   };
@@ -3432,12 +3545,15 @@ if(!save.cards) save.cards = { daifugo:{wins:0, games:0}, sevens:{wins:0, games:
 if(!save.cards.daifugo) save.cards.daifugo = {wins:0, games:0};
 if(!save.cards.sevens) save.cards.sevens = {wins:0, games:0};
 if(!save.cards.doubt) save.cards.doubt = {wins:0, games:0};
+if(!save.cards.baba) save.cards.baba = {wins:0, games:0}; /* ババ抜き記録（旧セーブ補完） */
 if(save.cards.daifugo.streak === undefined) save.cards.daifugo.streak = 0; /* 連勝数（旧セーブは0で補完） */
 if(!save.cards.daifugo.series) save.cards.daifugo.series = {games:0, firsts:[0,0,0,0], lastRanks:null};
 if(!save.cards.daifugo.series.firsts) save.cards.daifugo.series.firsts = [0,0,0,0];
 if(!save.cards.settings) save.cards.settings = { df:{revolution:false, supe3:false, stairs:true, lock:false}, sv:{joker:1, tunnel:false} };
 if(!save.cards.settings.df) save.cards.settings.df = {revolution:false, supe3:false, stairs:true, lock:false};
 if(!save.cards.settings.sv) save.cards.settings.sv = {joker:1, tunnel:false};
+if(!save.cards.settings.bb) save.cards.settings.bb = {mode:"baba"}; /* ババ抜き／ジジ抜き選択（旧セーブ補完） */
+if(save.cards.settings.bb.mode !== "jiji") save.cards.settings.bb.mode = "baba";
 /* 七並べジョーカーは旧形式の真偽値（ON/OFF）から枚数（0/1/2）へ移行する */
 if(save.cards.settings.sv.joker === true) save.cards.settings.sv.joker = 1;
 else if(save.cards.settings.sv.joker === false) save.cards.settings.sv.joker = 0;
@@ -5932,6 +6048,176 @@ function dtCpuShouldDoubt(st, p){
   if(st.pile.length > 20) prob *= 0.5; /* 引き取る量が多いと慎重に */
   return Math.random() < Math.max(0.003, Math.min(0.85, prob));
 }
+
+/* ---- ババ抜き／ジジ抜き ロジック ----
+   ババ抜き：ジョーカー1枚入りの53枚。ジジ抜き：52枚から1枚をランダムに抜いた51枚
+   （抜いたカードは st.removed に保持し、終了時に発表する。画面には終了まで出さない）。
+   配札後と引いた後に同じ数字のペアを自動で捨てる。順番に隣（次の現役プレイヤー）の
+   手札から1枚引き、手札がなくなった人からあがる。最後の1人が負け（ババはジョーカー、
+   ジジはペアにならない1枚を持っている）。
+   手札の並びは内部ではシャッフルしたまま持ち（引く位置から中身が読めないように）、
+   自分の手札だけ表示時に数字順へ並べ替える。引いた後は引いた人の手札を混ぜ直すので、
+   ジョーカーの位置も追えない。 */
+function bbModeOf(mode){ return mode === "jiji" ? "jiji" : "baba"; }
+function bbShuffleHand(hand){
+  for(var i=hand.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=hand[i]; hand[i]=hand[j]; hand[j]=t; }
+  return hand;
+}
+function bbSortedHand(hand){
+  return hand.slice().sort(function(a,b){
+    if(a.joker && b.joker) return 0;
+    if(a.joker) return 1;
+    if(b.joker) return -1;
+    return a.r !== b.r ? a.r - b.r : a.s - b.s;
+  });
+}
+function bbActiveCount(st){
+  var n=0;
+  for(var p=0;p<4;p++) if(!st.finished[p]) n++;
+  return n;
+}
+function bbNextActive(st, from){
+  for(var i=1;i<=4;i++){
+    var p=(from+i)%4;
+    if(!st.finished[p]) return p;
+  }
+  return from;
+}
+/* 引く相手＝隣の現役プレイヤー */
+function bbDrawTarget(st, p){
+  if(bbActiveCount(st) <= 1) return -1;
+  return bbNextActive(st, p);
+}
+/* 同じ数字のペアを捨てる（ジョーカーは捨てられない）。捨てた組数を返す */
+function bbDiscardPairs(st, p){
+  var counts={}, i, c;
+  for(i=0;i<st.hands[p].length;i++){ c=st.hands[p][i]; if(!c.joker) counts[c.r]=(counts[c.r]||0)+1; }
+  var discardN={}, pairs=0;
+  Object.keys(counts).forEach(function(r){
+    var n=Math.floor(counts[r]/2)*2;
+    discardN[r]=n;
+    pairs+=n/2;
+  });
+  if(!pairs) return 0;
+  var kept=[];
+  for(i=0;i<st.hands[p].length;i++){
+    c=st.hands[p][i];
+    if(!c.joker && discardN[c.r] > 0){ discardN[c.r]--; st.discard.push(c); }
+    else kept.push(c);
+  }
+  st.hands[p]=kept;
+  return pairs;
+}
+function bbLog(st, txt){
+  st.log.push(txt);
+  if(st.log.length > 30) st.log.splice(0, st.log.length - 30);
+  st.lastAction = txt;
+}
+function bbFinishIfEmpty(st, p, list){
+  if(!st.finished[p] && st.hands[p].length === 0){
+    st.finished[p]=true;
+    st.ranks.push(p);
+    if(list) list.push(p);
+    return true;
+  }
+  return false;
+}
+/* 現役が1人だけになったら、その人が負けで終了 */
+function bbCheckEnd(st){
+  if(st.over) return true;
+  if(bbActiveCount(st) > 1) return false;
+  for(var p=0;p<4;p++){
+    if(!st.finished[p]){
+      st.loser=p;
+      st.finished[p]=true;
+      st.ranks.push(p);
+      st.turn=p;
+    }
+  }
+  st.over=true;
+  return true;
+}
+function bbEndText(st){
+  var nm=dfName(st, st.loser);
+  if(st.mode === "jiji")
+    return "👴 " + nm + " が 最後の1枚（ジジ）を持っていたよ。負けだよ！" +
+      (st.removed ? "抜かれていたのは " + cardLabel(st.removed) + " だったよ！" : "");
+  return "🃏 " + nm + " が ジョーカーを持っていたよ。負けだよ！";
+}
+function bbNewGame(mode, names){
+  mode=bbModeOf(mode);
+  var deck=shuffledDeck(mode === "baba", mode === "baba" ? 1 : 0);
+  var removed=null;
+  if(mode === "jiji") removed=deck.pop(); /* シャッフル済みの山から1枚抜く＝毎回ランダム */
+  var hands=[[],[],[],[]];
+  deck.forEach(function(c,i){ hands[i%4].push(c); });
+  var st={
+    game:"baba", mode:mode, hands:hands, discard:[], removed:removed,
+    finished:[false,false,false,false], ranks:[], turn:0, over:false, loser:-1,
+    lastDraw:null, drawSeq:0, turns:0, log:[], lastAction:"",
+    names:(names && names.length === 4) ? names.slice() : null,
+    seatCpu:[false,false,false,false], lowWarn:true, recorded:false
+  };
+  var p;
+  for(p=0;p<4;p++){
+    var pairs=bbDiscardPairs(st, p);
+    if(pairs) bbLog(st, dfName(st,p) + " は さいしょに " + pairs + "組 ペアを捨てたよ。");
+  }
+  for(p=0;p<4;p++) bbFinishIfEmpty(st, p, null);
+  if(bbCheckEnd(st)){
+    bbLog(st, bbEndText(st));
+    return st;
+  }
+  var actives=[];
+  for(p=0;p<4;p++) if(!st.finished[p]) actives.push(p);
+  st.turn=actives[Math.floor(Math.random()*actives.length)];
+  bbLog(st, (mode === "jiji" ? "👴 ジジ抜き" : "🃏 ババ抜き") + "スタート！" +
+    dfName(st, st.turn) + " の番からだよ。隣の人から1枚引いてね。");
+  return st;
+}
+/* p が隣の手札の index 番目を引く。成功したら lastDraw 情報、失敗したら null */
+function bbDraw(st, p, index){
+  if(!st || st.over || st.turn !== p || st.finished[p]) return null;
+  var target=bbDrawTarget(st, p);
+  if(target < 0 || target === p) return null;
+  if(typeof index !== "number" || index < 0 || index >= st.hands[target].length) return null;
+  var card=st.hands[target].splice(index,1)[0];
+  var pairCard=null;
+  if(!card.joker){
+    for(var i=0;i<st.hands[p].length;i++){
+      if(!st.hands[p][i].joker && st.hands[p][i].r === card.r){ pairCard=st.hands[p][i]; break; }
+    }
+  }
+  if(pairCard){
+    st.hands[p]=st.hands[p].filter(function(c){ return c !== pairCard; });
+    st.discard.push(pairCard);
+    st.discard.push(card);
+  } else {
+    st.hands[p].push(card);
+    bbShuffleHand(st.hands[p]); /* 引いたカードの位置が分からないように混ぜる */
+  }
+  st.turns++;
+  st.drawSeq++;
+  var finishedNow=[];
+  bbFinishIfEmpty(st, target, finishedNow); /* 引かれてなくなった人が先にあがり */
+  bbFinishIfEmpty(st, p, finishedNow);
+  st.lastDraw={ seq:st.drawSeq, from:target, to:p, card:card, pairCard:pairCard,
+                paired:!!pairCard, finished:finishedNow.slice() };
+  var txt=dfName(st,p) + " は " + dfName(st,target) + " から1枚引いたよ。";
+  if(pairCard) txt += " ✨ペア（" + cardLabel(pairCard) + "と" + cardLabel(card) + "）がそろって捨てたよ！";
+  finishedNow.forEach(function(fp){
+    txt += " 🏁 " + dfName(st,fp) + " あがり！（" + (st.ranks.indexOf(fp)+1) + "位）";
+  });
+  bbLog(st, txt);
+  if(bbCheckEnd(st)) bbLog(st, bbEndText(st));
+  else st.turn=bbNextActive(st, p);
+  return st.lastDraw;
+}
+function bbCpuDrawIndex(st, p){
+  var target=bbDrawTarget(st, p);
+  if(target < 0) return -1;
+  return Math.floor(Math.random()*st.hands[target].length);
+}
 /*CARDS-LOGIC-END*/
 
 /* ---- カードUI共通 ---- */
@@ -6052,6 +6338,139 @@ function cpuBoxesHtml(st, p, subText){
   return '<span class="cpu-name">🤖 ' + dfName(st, p) + '</span>' + dfPrevRoleHtml(st, p) + rankTxt + lowBadge + outBadge +
     (subText ? '<span class="cpu-sub">' + subText + '</span>' : "") +
     (st.turn === p && !st.over ? '<span class="cpu-think">考え中…</span>' : "");
+}
+
+
+/* ---- ババ抜き／ジジ抜き 共通描画（ソロ／オンライン共用） ----
+   pre は要素idの接頭辞（"bb"／"mp-bb"）。引いたカードは、引いた本人・引かれた本人・
+   ペア成立時（捨て札は公開）・終了後だけ表向きに出し、他人同士の引き合いでは伏せる。 */
+var bbFxSeenSeq = {};
+function bbEsc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function bbName(st, p, seat){ return p === seat ? "あなた" : dfName(st, p); }
+function bbModeLabel(mode){ return mode === "jiji" ? "👴 ジジ抜き" : "🃏 ババ抜き"; }
+function bbCoachText(st, seat, isMp){
+  if(st.over) return isMp
+    ? (mp && mp.role === "host" ? "おつかれさま！ 「もう1回」で また 遊べるよ。" : "おつかれさま！ ホストが 「もう1回」を 押すと 次の勝負が 始まるよ。")
+    : "おつかれさま！ 「もう1回」で また 遊べるよ。";
+  if(st.finished[seat] && st.hands[seat].length === 0)
+    return "🏁 あがったよ！（" + (st.ranks.indexOf(seat)+1) + "位）残りの順位が 決まるのを 見ててね。";
+  if(st.turn === seat){
+    var target=bbDrawTarget(st, seat);
+    return "👉 あなたの番だよ。" + bbName(st, target, seat) + " の手札（裏向き）から 好きな1枚を タップして引いてね。";
+  }
+  return "👤 " + bbName(st, st.turn, seat) + " の番だよ。" +
+    bbName(st, bbDrawTarget(st, st.turn), seat) + " から引くよ。まっててね。";
+}
+function bbResultHtml(st, seat){
+  var html="<b>🏁 結果（" + bbModeLabel(st.mode) + "）</b><br>";
+  st.ranks.forEach(function(pp, i){
+    if(pp === st.loser)
+      html += '<span class="bb-loser-line">💀 ' + (i+1) + "位：" + bbEsc(bbName(st, pp, seat)) + "（負け）</span><br>";
+    else
+      html += (i+1) + "位：" + bbEsc(bbName(st, pp, seat)) + (i === 0 ? " 👑" : "") + (pp === seat ? " 🎉" : "") + "<br>";
+  });
+  if(st.mode === "jiji" && st.removed){
+    var lastCard=st.hands[st.loser] && st.hands[st.loser][0];
+    html += "👴 抜かれていたジジは <b>" + cardLabel(st.removed) + "</b> だったよ！" +
+      (lastCard ? "最後の1枚 " + cardLabel(lastCard) + " と ペアに なるはずだったよ。" : "") + "<br>";
+  } else if(st.mode === "baba"){
+    html += "🃏 ジョーカーを持っていたのは <b>" + bbEsc(bbName(st, st.loser, seat)) + "</b> だったよ。<br>";
+  }
+  return html;
+}
+function bbRenderCommon(pre, st, seat, opts){
+  if(!st) return;
+  opts=opts || {};
+  var box=$(pre+"-cpus"); box.innerHTML="";
+  for(var p=0;p<4;p++){
+    if(p === seat) continue;
+    var d=document.createElement("div");
+    d.className="cpu-box" + (st.turn === p && !st.over ? " turn" : "") +
+      (!st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5 ? " low" : "") +
+      (st.over && st.loser === p ? " bb-loser" : "") +
+      (gsRankOf(st, p) === 1 ? " rank1" : "");
+    d.innerHTML=opts.cpuHtml ? opts.cpuHtml(st, p) : cpuBoxesHtml(st, p, "");
+    box.appendChild(d);
+  }
+  $(pre+"-mode-label").textContent=bbModeLabel(st.mode) +
+    "　・　捨てたペア " + Math.floor(st.discard.length/2) + "組" +
+    (st.mode === "jiji" && !st.over ? "　・　ジジは どこかな？" : "");
+  var myTurn=!st.over && st.turn === seat && !st.finished[seat];
+  var target=st.over ? -1 : bbDrawTarget(st, st.turn);
+  var drawLabel=$(pre+"-draw-label"), drawArea=$(pre+"-draw-area");
+  drawArea.innerHTML="";
+  if(st.over){
+    drawLabel.textContent="🏁 ゲーム終了";
+  } else if(myTurn){
+    drawLabel.textContent="👉 " + bbName(st, target, seat) + " の手札から1枚引いてね（" + st.hands[target].length + "枚）";
+    st.hands[target].forEach(function(c, idx){
+      var b=document.createElement("button");
+      b.type="button";
+      b.className="pcard back bb-draw-card";
+      b.setAttribute("aria-label", (idx+1) + "枚目のカードを引く");
+      b.addEventListener("click", function(){ if(opts.onDraw) opts.onDraw(idx); });
+      drawArea.appendChild(b);
+    });
+  } else {
+    drawLabel.textContent=bbName(st, st.turn, seat) + " が " + bbName(st, target, seat) + " から引く番だよ";
+    if(target >= 0) st.hands[target].forEach(function(){ drawArea.appendChild(cardBackEl()); });
+  }
+  /* 直前の引き合い */
+  var lastEl=$(pre+"-last"); lastEl.innerHTML="";
+  var banner=$(pre+"-fx-banner");
+  var ld=st.lastDraw;
+  var isNewFx=!!(ld && bbFxSeenSeq[pre] !== ld.seq);
+  if(ld){
+    var reveal=ld.paired || ld.to === seat || ld.from === seat || st.over;
+    var txt=document.createElement("span");
+    txt.textContent=bbName(st, ld.to, seat) + " は " + bbName(st, ld.from, seat) + " から引いたよ" +
+      (ld.paired ? " → ✨ペア！捨てたよ" : (reveal && ld.card && ld.card.joker ? " → 🃏ジョーカーだ…！" : ""));
+    lastEl.appendChild(txt);
+    if(ld.paired && ld.pairCard) lastEl.appendChild(cardEl(ld.pairCard, "bb-pair" + (isNewFx ? " bb-pop" : ""), false));
+    if(reveal && ld.card) lastEl.appendChild(cardEl(ld.card, (ld.paired ? "bb-pair" : (ld.card.joker ? "bb-joker-hold" : "")) + (isNewFx ? " bb-pop" : ""), false));
+    else lastEl.appendChild(cardBackEl());
+    if(ld.paired){
+      banner.textContent="✨ " + bbName(st, ld.to, seat) + " ペアがそろった！";
+      banner.className="fx-banner show";
+    } else if(reveal && ld.card && ld.card.joker && ld.to === seat){
+      banner.textContent="🃏 ジョーカーを引いちゃった…！";
+      banner.className="fx-banner boom show";
+    } else if(ld.finished && ld.finished.length){
+      banner.textContent="🏁 " + ld.finished.map(function(fp){ return bbName(st, fp, seat); }).join(" と ") + " あがり！";
+      banner.className="fx-banner show";
+    } else { banner.textContent=""; banner.className="fx-banner"; }
+    bbFxSeenSeq[pre]=ld.seq;
+  } else { banner.textContent=""; banner.className="fx-banner"; }
+  $(pre+"-action").textContent=st.lastAction || "";
+  var logEl=$(pre+"-log");
+  logEl.innerHTML=(st.log || []).slice(-6).map(bbEsc).join("<br>");
+  logEl.style.display=(st.log && st.log.length) ? "block" : "none";
+  var myLow=$(pre+"-my-low");
+  if(!st.over && !st.finished[seat] && st.hands[seat].length >= 1 && st.hands[seat].length <= 5){
+    myLow.style.display="block";
+    myLow.className="my-low" + (st.hands[seat].length === 1 ? " critical" : "");
+    myLow.textContent="🔥 あと" + st.hands[seat].length + "枚！";
+  } else myLow.style.display="none";
+  setMyRank(pre+"-my-rank", st, seat);
+  var hb=$(pre+"-hand"); hb.innerHTML="";
+  if(st.hands[seat].length === 0){
+    var done=document.createElement("div");
+    done.className="dt-field-empty";
+    done.textContent=st.over && st.loser === seat ? "💀 負けちゃった…" : "🏁 あがり！手札は なくなったよ";
+    hb.appendChild(done);
+  } else {
+    bbSortedHand(st.hands[seat]).forEach(function(c){
+      hb.appendChild(cardEl(c, c.joker ? "bb-joker-hold" : "", false));
+    });
+  }
+  $(pre+"-coach").textContent=opts.coach || "";
+  var rp=$(pre+"-result");
+  if(st.over){
+    rp.style.display="block";
+    rp.innerHTML=bbResultHtml(st, seat) + (opts.resultSuffix || "");
+  } else rp.style.display="none";
+  $(pre+"-again").style.display=opts.againDisplay ? "block" : "none";
+  $(pre+"-skip").style.display=opts.skipDisplay ? "block" : "none";
 }
 
 /* ---- 大富豪UI ---- */
@@ -6892,13 +7311,17 @@ function fbPatch(path, body){ return fbReq("PATCH", path, body); }
 function fbDel(path){ return fbReq("DELETE", path); }
 
 var mp = null;
-var mpPendingGame = "daifugo"; /* 部屋作成時にホストが選ぶゲーム（"daifugo"／"sevens"／"shogi"） */
+var mpPendingGame = "daifugo"; /* 部屋作成時にホストが選ぶゲーム（"daifugo"／"sevens"／"baba"／"shogi"／"draw"） */
 /* 七並べ対戦のルール初期値（1人用の設定を引き継ぐ）。形は save.cards.settings.sv と同じ {joker:枚数, tunnel} */
 function mpDefaultSvSettings(){
   var ssv = (save.cards && save.cards.settings && save.cards.settings.sv) || {};
   return { joker: svJokerCount(ssv), tunnel: !!ssv.tunnel };
 }
-function mpGameLabel(game){ return game === "sevens" ? "🌈 七並べ" : (game === "shogi" ? "将棋" : (game === "draw" ? "🎨 お絵描き伝言ゲーム" : "🃏 大富豪")); }
+function mpDefaultBabaSettings(){
+  var sbb = (save.cards && save.cards.settings && save.cards.settings.bb) || {};
+  return { mode: sbb.mode === "jiji" ? "jiji" : "baba" };
+}
+function mpGameLabel(game){ return game === "sevens" ? "🌈 七並べ" : (game === "baba" ? "🃏 ババ抜き" : (game === "shogi" ? "将棋" : (game === "draw" ? "🎨 お絵描き伝言ゲーム" : "🃏 大富豪"))); }
 function mpNewId(){ return "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e9).toString(36); }
 function mpRoomPath(){ return "rooms/" + mp.code; }
 function mpError(msg){
@@ -7017,9 +7440,37 @@ function mpNormalizeSgState(st){
   if(st.dbActionId == null) st.dbActionId = st.appliedActionId || ""; /* 旧形式stateの移行 */
   return st;
 }
+/* ババ抜き state の正規化。空の手札・捨て札・ログは RTDB で null になって返るため必ず通す。
+   lastDraw.finished（あがった人の配列）もオブジェクト化し得るので配列に戻す。 */
+function mpNormalizeBabaState(st){
+  if(!st || typeof st !== "object") return st;
+  st.hands = mpAsArr(st.hands);
+  for(var p = 0; p < 4; p++) st.hands[p] = mpAsArr(st.hands[p]);
+  st.finished = mpAsArr(st.finished);
+  st.ranks = mpAsArr(st.ranks);
+  st.discard = mpAsArr(st.discard);
+  st.log = mpAsArr(st.log);
+  st.seatCpu = mpAsArr(st.seatCpu);
+  st.names = mpAsArr(st.names);
+  for(var w = 0; w < 4; w++){ st.finished[w] = !!st.finished[w]; st.seatCpu[w] = !!st.seatCpu[w]; }
+  st.mode = st.mode === "jiji" ? "jiji" : "baba";
+  if(!st.removed || typeof st.removed !== "object") st.removed = null;
+  if(st.lastDraw && typeof st.lastDraw === "object") st.lastDraw.finished = mpAsArr(st.lastDraw.finished);
+  else st.lastDraw = null;
+  if(typeof st.turn !== "number") st.turn = 0;
+  if(typeof st.loser !== "number") st.loser = -1;
+  if(typeof st.drawSeq !== "number") st.drawSeq = st.lastDraw ? (st.lastDraw.seq || 0) : 0;
+  if(typeof st.turns !== "number") st.turns = st.drawSeq;
+  st.over = !!st.over;
+  st.lowWarn = true;
+  if(typeof st.lastAction !== "string") st.lastAction = "";
+  if(st.dbActionId == null) st.dbActionId = st.appliedActionId || ""; /* 旧形式stateの移行 */
+  return st;
+}
 function mpNormalizeState(st){
   if(!st || typeof st !== "object") return st;
   if(st.game === "sevens") return mpNormalizeSvState(st);
+  if(st.game === "baba") return mpNormalizeBabaState(st);
   if(st.game === "shogi") return mpNormalizeSgState(st);
   if(st.game === "draw") return mpNormalizeDrawState(st);
   st.hands = mpAsArr(st.hands);
@@ -7091,11 +7542,13 @@ function mpShowPanel(which){
   $("mp-lobby").style.display = which === "lobby" ? "block" : "none";
   var inGame = which === "game";
   var isSv = !!(mp && mp.game === "sevens");
+  var isBb = !!(mp && mp.game === "baba");
   var isSg = !!(mp && mp.game === "shogi");
   var isDraw = !!(mp && mp.game === "draw");
   $("mp-game-common").style.display = inGame ? "block" : "none";
-  $("mp-game").style.display = inGame && !isSv && !isSg && !isDraw ? "block" : "none";
+  $("mp-game").style.display = inGame && !isSv && !isBb && !isSg && !isDraw ? "block" : "none";
   $("mp-sv-game").style.display = inGame && isSv ? "block" : "none";
+  var bbEl = $("mp-bb-game"); if(bbEl) bbEl.style.display = inGame && isBb ? "block" : "none";
   $("mp-sg-game").style.display = inGame && isSg ? "block" : "none";
   var drEl = $("mp-draw-game"); if(drEl) drEl.style.display = inGame && isDraw ? "block" : "none";
   var socEl = $("mp-social"); if(socEl) socEl.style.display = (which === "lobby" || inGame) ? "block" : "none";
@@ -7104,6 +7557,7 @@ function mpShowPanel(which){
 function mpRenderCurrent(){
   if(!mp) return;
   if(mp.game === "sevens") mpRenderSvGame();
+  else if(mp.game === "baba") mpRenderBbGame();
   else if(mp.game === "shogi") mpRenderSgGame();
   else if(mp.game === "draw") mpRenderDrawGame();
   else mpRenderGame();
@@ -7122,9 +7576,9 @@ function mpCreateRoom(){
       var sdf = save.cards.settings.df;
       mp = { role: "host", code: code, playerId: pid, name: name, seat: 0, game: mpPendingGame,
              settings: { revolution: !!sdf.revolution, supe3: !!sdf.supe3, stairs: sdf.stairs !== false, lock: !!sdf.lock },
-             svSettings: mpDefaultSvSettings(), drawSettings: mpDefaultDrawSettings(),
+             svSettings: mpDefaultSvSettings(), babaSettings: mpDefaultBabaSettings(), drawSettings: mpDefaultDrawSettings(),
              state: null, room: null, selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
-      var room = { createdAt: Date.now(), status: "lobby", hostId: pid, game: mp.game, settings: mp.settings, svSettings: mp.svSettings, drawSettings: mp.drawSettings, state: null, action: null, players: {} };
+      var room = { createdAt: Date.now(), status: "lobby", hostId: pid, game: mp.game, settings: mp.settings, svSettings: mp.svSettings, babaSettings: mp.babaSettings, drawSettings: mp.drawSettings, state: null, action: null, players: {} };
       room.players[pid] = { name: name, seat: 0, host: true, hb: Date.now() };
       mp.room = room;
       return fbPut("rooms/" + code, room).then(function(){
@@ -7139,7 +7593,7 @@ function mpEnterRoom(code, room, pid, note){
   mpSavedRoom = null;
   var pl = room.players[pid];
   mp = { role: room.hostId === pid ? "host" : "guest", code: code, playerId: pid,
-         name: pl.name, seat: pl.seat, game: room.game || "daifugo", settings: room.settings, svSettings: room.svSettings || mpDefaultSvSettings(), drawSettings: room.drawSettings || mpDefaultDrawSettings(), state: null, room: room,
+         name: pl.name, seat: pl.seat, game: room.game || "daifugo", settings: room.settings, svSettings: room.svSettings || mpDefaultSvSettings(), babaSettings: room.babaSettings || mpDefaultBabaSettings(), drawSettings: room.drawSettings || mpDefaultDrawSettings(), state: null, room: room,
          selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
   if(room.state){ mp.state = mpNormalizeState(room.state); if(room.state.ranks && room.state.over){ mp.seriesRanks = room.state.ranks; if(mp.state.winStreaks) mp.seriesStreaks = mp.state.winStreaks.slice(); } }
   mpPassFxId = (mp.state && mp.state.passEvent) ? mp.state.passEvent.id : 0; mpPassFxSeat = -1; mpPassFxUntil = 0;
@@ -7149,6 +7603,8 @@ function mpEnterRoom(code, room, pid, note){
   mpDealSeenTs = (mp.state && mp.state.dealTs) || 0;
   mpDealing = false;
   mpSvFxReset(mp.state);
+  bbFxSeenSeq["mp-bb"] = (mp.state && mp.state.lastDraw) ? mp.state.lastDraw.seq : 0;
+  mpBbOverSfxDone = !!(mp.state && mp.state.over);
   if(mp.game === "shogi"){ mpSgFxReset(mp.state); if(mp.state) mpSgEnsureLocal(mp.state); }
   mpSaveSession();
   mpSocialReset(); mpSocialSync(room);
@@ -7191,7 +7647,7 @@ function mpJoinRoom(code){
     var seat = 0; arr.forEach(function(pl){ if(pl.seat >= seat) seat = pl.seat + 1; });
     var pid = mpNewId();
     mp = { role: "guest", code: code, playerId: pid, name: name, seat: seat, game: room.game || "daifugo",
-           settings: room.settings, svSettings: room.svSettings || mpDefaultSvSettings(), drawSettings: room.drawSettings || mpDefaultDrawSettings(), state: null, room: room, selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
+           settings: room.settings, svSettings: room.svSettings || mpDefaultSvSettings(), babaSettings: room.babaSettings || mpDefaultBabaSettings(), drawSettings: room.drawSettings || mpDefaultDrawSettings(), state: null, room: room, selected: {}, sentActionId: "", seriesRanks: null, seriesStreaks: null, left: false, pollTimer: null, hbTimer: null, watchTimer: null, pendingAction: null, failCount: 0, tickBusy: false, lastTickAt: 0 };
     return fbPatch("rooms/" + code + "/players/" + pid, { name: name, seat: seat, host: false, hb: Date.now() }).then(function(){
       mpSaveSession(); mpSocialReset(); mpSocialSync(room); mpShowPanel("lobby"); mpRenderLobby(room); mpStartLoops();
       return true;
@@ -7469,6 +7925,96 @@ function mpHostStartSv(again){
   }).catch(function(e){ mpCommError(e); return false; });
 }
 
+
+/* ---------- ホスト：ババ抜き／ジジ抜き action の検証・適用 ---------- */
+function mpBbApplyAction(st, act, room){
+  if(!act || typeof act.seat !== "number" || st.over) return { ok: false, reason: "その操作は できなかったよ" };
+  var pl = room && room.players ? room.players[act.playerId] : null;
+  if(!pl || pl.seat !== act.seat) return { ok: false, reason: "席が 合っていないよ" };
+  var seat = act.seat;
+  if(act.type === "bbskip"){
+    if(!st.finished[seat] || st.hands[seat].length !== 0) return { ok: false, reason: "まだ あがっていないよ" };
+    return mpBbFastForward(st, room) ? { ok: true } : { ok: false, reason: "今は スキップできないよ" };
+  }
+  if(act.type !== "bbdraw") return { ok: false, reason: "その操作は できなかったよ" };
+  if(st.finished[seat]) return { ok: false, reason: "あなたは もう あがっているよ" };
+  if(st.turn !== seat) return { ok: false, reason: "今は あなたの番じゃ ないよ" };
+  var idx = act.index;
+  var target = bbDrawTarget(st, seat);
+  if(typeof idx !== "number" || idx < 0 || target < 0 || idx >= st.hands[target].length)
+    return { ok: false, reason: "そのカードは 引けないよ" };
+  var ld = bbDraw(st, seat, idx);
+  if(!ld) return { ok: false, reason: "そのカードは 引けないよ" };
+  if(typeof gsSfx === "function") gsSfx(ld.paired ? "place" : (ld.card && ld.card.joker ? "joker" : "play"));
+  mpSetLast(st, st.lastAction);
+  return { ok: true };
+}
+function mpBbCpuStep(st, room){
+  if(st.over) return false;
+  var p = st.turn;
+  if(!mpSeatIsCpu(room, p)) return false;
+  var ld = bbDraw(st, p, bbCpuDrawIndex(st, p));
+  if(!ld) return false;
+  if(typeof gsSfx === "function") gsSfx(ld.paired ? "place" : "play");
+  mpSetLast(st, st.lastAction);
+  return true;
+}
+function mpBbFastForward(st, room){
+  var guard = 0, moved = false;
+  gsMuteDepth++;
+  while(!st.over && guard++ < 100000){
+    if(!mpSeatIsCpu(room, st.turn)) break;
+    if(!mpBbCpuStep(st, room)) break;
+    moved = true;
+  }
+  gsMuteDepth--;
+  if(moved && !st.over) mpSetLast(st, "⏩ スキップしたよ。" + dfName(st, st.turn) + " の番だよ。");
+  return moved;
+}
+function mpBbStateSig(st, room){
+  if(!st) return "";
+  var cpu = [0, 1, 2, 3].map(function(x){ return mpSeatIsCpu(room, x) ? 1 : 0; }).join("");
+  return JSON.stringify([st.mode, st.turn,
+    st.hands.map(function(h){ return h ? h.map(function(c){ return c.id; }).join(",") : "-"; }).join("|"),
+    st.finished, st.ranks, st.over, st.loser, st.drawSeq, st.lastDraw, st.discard.length,
+    st.dbActionId, st.actionResult, cpu]);
+}
+function mpBbGuestSig(st){
+  if(!st) return "";
+  return JSON.stringify([st.mode, st.turn,
+    st.hands.map(function(h){ return h ? h.map(function(c){ return c.id; }).join(",") : "-"; }).join("|"),
+    st.finished, st.ranks, st.over, st.loser, st.drawSeq, st.lastDraw, st.discard.length,
+    st.lastAction, st.seatCpu, st.appliedActionId]);
+}
+/* ババ抜き対局開始（ホスト）。ババ／ジジは mp.babaSettings（ロビーで決めたもの）。 */
+function mpHostStartBaba(again){
+  if(!mp || mp.role !== "host") return Promise.resolve(false);
+  var room = mp.room;
+  if(!room) return Promise.resolve(false);
+  var names = [], humanSeats = [], ci = 1, s;
+  for(s = 0; s < 4; s++){
+    var pl = mpSeatPlayer(room, s);
+    if(pl){ names[s] = pl.name; humanSeats.push(s); }
+    else names[s] = "CPU " + (ci++);
+  }
+  var mode = (mp.babaSettings && mp.babaSettings.mode === "jiji") ? "jiji" : "baba";
+  var st = bbNewGame(mode, names);
+  st.game = "baba";
+  st.appliedActionId = room.action ? room.action.id : "";
+  st.dbActionId = st.appliedActionId;
+  st.seatCpu = [0, 1, 2, 3].map(function(x){ return humanSeats.indexOf(x) < 0; });
+  st.updatedAt = Date.now();
+  mp.state = st;
+  mpBbOverSfxDone = false;
+  bbFxSeenSeq["mp-bb"] = 0;
+  return fbPut(mpRoomPath() + "/state", st).then(function(){
+    return fbPatch(mpRoomPath(), { status: "playing" });
+  }).then(function(){
+    mpShowPanel("game"); mpRenderBbGame();
+    return true;
+  }).catch(function(e){ mpCommError(e); return false; });
+}
+
 function mpPublishState(){
   var st = mp.state;
   if(!st) return Promise.resolve();
@@ -7500,9 +8046,10 @@ function mpHostTick(){
     var st = mp.state;
     if(!st){ if(room.state){ mp.state = mpNormalizeState(room.state); if(mp.game === "shogi") mpSgEnsureLocal(mp.state); try{ mpRenderCurrent(); }catch(e){} } return; }
     var isSv = mp.game === "sevens";
+    var isBb = mp.game === "baba";
     var isSg = mp.game === "shogi";
     var isDraw = mp.game === "draw";
-    var sigBefore = isDraw ? mpDrawSig(st) : (isSg ? mpSgStateSig(st) : (isSv ? mpSvStateSig(st, room) : mpStateSig(st, room)));
+    var sigBefore = isDraw ? mpDrawSig(st) : (isSg ? mpSgStateSig(st) : (isSv ? mpSvStateSig(st, room) : (isBb ? mpBbStateSig(st, room) : mpStateSig(st, room))));
     var act = room.action;
     /* 二重適用防止は専用の dbActionId で行う。appliedActionId はホスト自身の
        ローカル操作でも上書きされるため、それを目印にすると「ゲストの前回の
@@ -7510,11 +8057,11 @@ function mpHostTick(){
     if(!isDraw && act && act.id && act.id !== st.dbActionId){
       st.dbActionId = act.id;
       st.appliedActionId = act.id;
-      var ar = isSg ? mpSgApplyAction(st, act, room) : (isSv ? mpSvApplyAction(st, act, room) : mpApplyAction(st, act, room));
+      var ar = isSg ? mpSgApplyAction(st, act, room) : (isSv ? mpSvApplyAction(st, act, room) : (isBb ? mpBbApplyAction(st, act, room) : mpApplyAction(st, act, room)));
       st.actionResult = { id: act.id, ok: !!(ar && ar.ok), reason: (ar && ar.reason) || "" };
     }
     if(isDraw){ mpDrawHostTick(st, room); }
-    else if(!st.over && !isSg){ if(isSv) mpSvCpuStep(st, room); else if(!mpDealing) mpCpuStep(st, room); } /* 大富豪：ホストの配札演出中はCPUを動かさない */
+    else if(!st.over && !isSg){ if(isSv) mpSvCpuStep(st, room); else if(isBb) mpBbCpuStep(st, room); else if(!mpDealing) mpCpuStep(st, room); } /* 大富豪：ホストの配札演出中はCPUを動かさない */
     if(isSg && !st.over && room.status === "playing"){
       /* 将棋はCPU代行なし：相手（ゲスト）の退出・切断を検出したら対局を終了する */
       var sgOpp = mpSeatPlayer(room, 1);
@@ -7530,7 +8077,7 @@ function mpHostTick(){
         fbPatch(mpRoomPath(), { status: "over" }).catch(function(){});
       } else {
         mp.seriesRanks = st.ranks.slice();
-        if(!isSv){
+        if(!isSv && !isBb){
           /* 連勝数の更新はホストが結果確定時に1回だけ行う（streakDone で二重更新を防ぐ）。
              更新後の winStreaks を state に残すので、結果画面は全端末で同じ表示になる。 */
           if(!st.streakDone){
@@ -7546,7 +8093,7 @@ function mpHostTick(){
     }
     /* 変化があったときだけ書き込む（毎秒の無変化な書き込みは、ゲスト側の手札再描画を
        常時発生させて実機のタップを壊すため）。ただし生存確認用に5秒に1回は書く。 */
-    var sigAfter = isDraw ? mpDrawSig(st) : (isSg ? mpSgStateSig(st) : (isSv ? mpSvStateSig(st, room) : mpStateSig(st, room)));
+    var sigAfter = isDraw ? mpDrawSig(st) : (isSg ? mpSgStateSig(st) : (isSv ? mpSvStateSig(st, room) : (isBb ? mpBbStateSig(st, room) : mpStateSig(st, room))));
     if(sigAfter !== sigBefore || (Date.now() - (st.updatedAt || 0)) > 5000) return isSg ? mpSgPublishState() : mpPublishState();
     return Promise.resolve();
   }).catch(function(e){ self.tickBusy = false; mpConnFail(); mpCommError(e); });
@@ -7554,6 +8101,7 @@ function mpHostTick(){
 function mpHostStart(again){
   if(!mp || mp.role !== "host") return Promise.resolve(false);
   if(mp.game === "sevens") return mpHostStartSv(again);
+  if(mp.game === "baba") return mpHostStartBaba(again);
   if(mp.game === "shogi") return mpHostStartSg(again);
   if(mp.game === "draw") return mpHostStartDraw(again);
   var room = mp.room;
@@ -7610,7 +8158,7 @@ function mpGuestPoll(){
     if(room.status === "lobby"){ mpShowPanel("lobby"); mpRenderLobby(room); return; }
     if(room.state){
       var inc = mpNormalizeState(room.state);
-      var isNew = !mp.state || mp.renderedSig !== (mp.game === "draw" ? mpDrawSig(inc) : (mp.game === "shogi" ? mpSgGuestSig(inc) : (mp.game === "sevens" ? mpSvGuestSig(inc) : mpGuestSig(inc))));
+      var isNew = !mp.state || mp.renderedSig !== (mp.game === "draw" ? mpDrawSig(inc) : (mp.game === "shogi" ? mpSgGuestSig(inc) : (mp.game === "sevens" ? mpSvGuestSig(inc) : (mp.game === "baba" ? mpBbGuestSig(inc) : mpGuestSig(inc)))));
       mp.state = inc;
       /* 送信した操作の結果（適用／拒否理由）をホストから受け取る */
       if(mp.pendingAction){
@@ -7974,17 +8522,27 @@ function mpSyncSvToggles(){
     tEl.disabled = mp.role !== "host";
   }
 }
+/* ババ抜き／ジジ抜き選択トグルの同期（ロビー）。ホストだけが変えられる。 */
+function mpSyncBbToggles(){
+  if(!mp) return;
+  var mode = (mp.babaSettings && mp.babaSettings.mode === "jiji") ? "jiji" : "baba";
+  var bEl = $("mp-bb-opt-baba"), jEl = $("mp-bb-opt-jiji");
+  if(bEl){ bEl.classList.toggle("on", mode === "baba"); bEl.disabled = mp.role !== "host"; }
+  if(jEl){ jEl.classList.toggle("on", mode === "jiji"); jEl.disabled = mp.role !== "host"; }
+}
 function mpRenderLobby(room){
   if(!mp) return;
   mp.settings = room.settings || mp.settings;
   mp.game = room.game || mp.game || "daifugo";
   mp.svSettings = room.svSettings || mp.svSettings || mpDefaultSvSettings();
+  mp.babaSettings = room.babaSettings || mp.babaSettings || mpDefaultBabaSettings();
   mp.drawSettings = room.drawSettings || mp.drawSettings || mpDefaultDrawSettings();
   $("mp-lobby-code").textContent = mp.code;
   $("mp-lobby-game").textContent = mpGameLabel(mp.game);
   var isSgLobby = mp.game === "shogi";
   $("mp-df-opts").style.display = mp.game === "daifugo" ? "" : "none";
   $("mp-sv-opts").style.display = mp.game === "sevens" ? "" : "none";
+  var bbOptsEl = $("mp-bb-opts"); if(bbOptsEl) bbOptsEl.style.display = mp.game === "baba" ? "" : "none";
   var drOptsEl = $("mp-draw-opts"); if(drOptsEl) drOptsEl.style.display = mp.game === "draw" ? "" : "none";
   var sgOptsEl = $("mp-sg-opts"); if(sgOptsEl) sgOptsEl.style.display = isSgLobby ? "" : "none";
   var optsLabelEl = $("mp-opts-label"); if(optsLabelEl) optsLabelEl.style.display = isSgLobby ? "none" : "";
@@ -8000,6 +8558,7 @@ function mpRenderLobby(room){
   $("mp-lobby-players").innerHTML = html;
   mpSyncToggles();
   mpSyncSvToggles();
+  mpSyncBbToggles();
   mpSyncDrawToggles();
   var humans = arr.length;
   var startBtn = $("mp-start");
@@ -8543,15 +9102,25 @@ $("mp-sv-opt-tunnel").addEventListener("click", function(){
   mp.svSettings.tunnel = !mp.svSettings.tunnel;
   fbPatch(mpRoomPath(), { svSettings: mp.svSettings }).then(function(){ mpSyncSvToggles(); }).catch(function(e){ mpCommError(e); });
 });
-/* 部屋作成時のゲーム選択（大富豪／七並べ／将棋） */
+$("mp-bb-opt-baba").addEventListener("click", function(){ mpBbSetMode("baba"); });
+$("mp-bb-opt-jiji").addEventListener("click", function(){ mpBbSetMode("jiji"); });
+function mpBbSetMode(mode){
+  if(!mp || mp.role !== "host" || !mp.room || mp.room.status !== "lobby") return;
+  if(!mp.babaSettings) mp.babaSettings = mpDefaultBabaSettings();
+  mp.babaSettings.mode = mode === "jiji" ? "jiji" : "baba";
+  fbPatch(mpRoomPath(), { babaSettings: mp.babaSettings }).then(function(){ mpSyncBbToggles(); }).catch(function(e){ mpCommError(e); });
+}
+/* 部屋作成時のゲーム選択（大富豪／七並べ／ババ抜き／将棋／お絵描き伝言） */
 function mpSyncGamePick(){
   $("mp-game-df").classList.toggle("on", mpPendingGame === "daifugo");
   $("mp-game-sv").classList.toggle("on", mpPendingGame === "sevens");
+  var bbBtn = $("mp-game-bb"); if(bbBtn) bbBtn.classList.toggle("on", mpPendingGame === "baba");
   var sgBtn = $("mp-game-sg"); if(sgBtn) sgBtn.classList.toggle("on", mpPendingGame === "shogi");
   var drBtn = $("mp-game-draw"); if(drBtn) drBtn.classList.toggle("on", mpPendingGame === "draw");
 }
 $("mp-game-df").addEventListener("click", function(){ mpPendingGame = "daifugo"; mpSyncGamePick(); });
 $("mp-game-sv").addEventListener("click", function(){ mpPendingGame = "sevens"; mpSyncGamePick(); });
+$("mp-game-bb").addEventListener("click", function(){ mpPendingGame = "baba"; mpSyncGamePick(); });
 $("mp-game-sg").addEventListener("click", function(){ mpPendingGame = "shogi"; mpSyncGamePick(); });
 $("mp-game-draw").addEventListener("click", function(){ mpPendingGame = "draw"; mpSyncGamePick(); });
 mpSyncGamePick();
@@ -9355,6 +9924,97 @@ $("mp-sv-again").addEventListener("click", function(){
   if(mp && mp.role === "host" && mp.state && mp.state.over) mpHostStart(true);
 });
 $("mp-sv-leave2").addEventListener("click", function(){ mpAskLeave(false); });
+
+
+/* ---------- ババ抜き／ジジ抜き 対人描画・操作 ---------- */
+var mpBbOverSfxDone = false;
+var mpBbPendingDrawSeq = -1; /* ゲスト送信済みの引き合い（drawSeq）。二重タップで2回送らない */
+function mpBbCpuHtml(st, p){
+  var room = mp.room;
+  var pl = room ? mpSeatPlayer(room, p) : null;
+  var isCpu = !pl || (st.seatCpu && st.seatCpu[p]);
+  var rankTxt;
+  var rk = gsRankOf(st, p);
+  if(rk > 0) rankTxt = rankBadgeHtml(rk);
+  else if(st.finished[p] && st.ranks.indexOf(p) >= 0 && (st.over || st.hands[p].length === 0))
+    rankTxt = '<span class="cpu-rank">' + (st.ranks.indexOf(p) + 1) + "位 🏁</span>";
+  else rankTxt = '<span class="cpu-count">🂠 ' + st.hands[p].length + "枚</span>";
+  var lowBadge = "";
+  if(!st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5)
+    lowBadge = '<span class="cpu-low">あと' + st.hands[p].length + '枚！</span>';
+  var sub = pl && st.seatCpu && st.seatCpu[p] ? '<span class="cpu-sub">CPU代行中</span>' : "";
+  var loserBadge = (st.over && st.loser === p) ? '<span class="cpu-out">💀 負け</span>' : "";
+  return '<span class="cpu-name">' + (isCpu ? "🤖 " : "👤 ") + bbEsc(dfName(st, p)) + '</span>' + rankTxt + lowBadge + loserBadge + sub +
+    (st.turn === p && !st.over ? '<span class="cpu-think">考え中…</span>' : "");
+}
+function mpRenderBbGame(){
+  var st = mp && mpNormalizeState(mp.state);
+  if(!st || st.game !== "baba") return;
+  var seat = mp.seat;
+  if(st.drawSeq !== mpBbPendingDrawSeq) mpBbPendingDrawSeq = -1;
+  var banner = $("mp-host-banner");
+  if(mp.role === "guest") banner.style.display = (st.updatedAt && (Date.now() - st.updatedAt) > 9000) ? "block" : "none";
+  else banner.style.display = "none";
+  var cpuBanner = $("mp-cpu-banner");
+  if(cpuBanner){
+    var dcNames = [];
+    if(mp.room && mp.room.players){
+      for(var dp = 0; dp < 4; dp++){
+        var dpl = mpSeatPlayer(mp.room, dp);
+        if(dpl && !st.finished[dp] && mpSeatIsCpu(mp.room, dp)) dcNames.push(dpl.name);
+      }
+    }
+    if(dcNames.length){ cpuBanner.textContent = "📡 " + dcNames.join("、") + " の接続が切れたので CPUが代行中だよ"; cpuBanner.style.display = "block"; }
+    else cpuBanner.style.display = "none";
+  }
+  /* ゲスト端末では新しい引き合いを音で知らせる（ホストはエンジン側で鳴る） */
+  if(mp.role === "guest" && st.lastDraw && bbFxSeenSeq["mp-bb"] !== st.lastDraw.seq && st.lastDraw.to !== seat)
+    gsSfx(st.lastDraw.paired ? "place" : "play");
+  bbRenderCommon("mp-bb", st, seat, {
+    cpuHtml: mpBbCpuHtml,
+    coach: bbCoachText(st, seat, true),
+    onDraw: mpBbDoDraw,
+    againDisplay: st.over && mp.role === "host",
+    skipDisplay: st.finished[seat] && st.hands[seat].length === 0 && !st.over
+  });
+  if(st.over){
+    if(!mpBbOverSfxDone){
+      mpBbOverSfxDone = true;
+      if(st.ranks[0] === seat) gsSfx("win");
+      gsCelebrate("🎉 " + dfName(st, st.ranks[0]) + " 1位！",
+        st.ranks[0] === seat ? "おめでとう！ 1位だよ！" : "",
+        { big: st.ranks[0] === seat });
+    }
+  } else mpBbOverSfxDone = false;
+  mpUpdateSendStatus();
+  if(mp) mp.renderedSig = mpBbGuestSig(st);
+}
+function mpBbDoDraw(idx){
+  var st = mp && mp.state;
+  if(!st || st.over || st.turn !== mp.seat || st.finished[mp.seat]) return;
+  if(mp.role === "host"){
+    var act = { id: "host-" + Date.now(), playerId: mp.playerId, seat: mp.seat, type: "bbdraw", cardIds: [], index: idx };
+    st.appliedActionId = act.id;
+    var ar = mpBbApplyAction(st, act, mp.room);
+    if(!ar.ok) mpShowActionError(ar.reason);
+    mpPublishState();
+  } else {
+    if(mpBbPendingDrawSeq === st.drawSeq) return;
+    mpBbPendingDrawSeq = st.drawSeq;
+    gsSfx("play");
+    mpSendAction("bbdraw", [], { index: idx });
+  }
+}
+$("mp-bb-skip").addEventListener("click", function(){
+  var st = mp && mp.state;
+  if(!st || st.over || !st.finished[mp.seat] || st.hands[mp.seat].length !== 0) return;
+  if(mp.role === "host"){ mpBbFastForward(st, mp.room); mpPublishState(); }
+  else mpSendAction("bbskip", []);
+});
+$("mp-bb-again").addEventListener("click", function(){
+  if(mp && mp.role === "host" && mp.state && mp.state.over) mpHostStart(true);
+});
+$("mp-bb-leave2").addEventListener("click", function(){ mpAskLeave(false); });
 
 /* ================= 将棋 対人 =================
    大富豪／七並べ対人と同じ基盤（部屋・ホスト権威・ハートビート）の上で、
@@ -10471,6 +11131,106 @@ $("dt-skip").addEventListener("click", function(){
   renderDoubt();
 });
 
+
+/* ---- ババ抜き／ジジ抜き UI（ソロ：自分＋CPU3人） ---- */
+var bbGame = null, bbTimers = [];
+var bbMode = (save.cards && save.cards.settings && save.cards.settings.bb && save.cards.settings.bb.mode === "jiji") ? "jiji" : "baba";
+function bbClearTimers(){ bbTimers.forEach(clearTimeout); bbTimers = []; }
+function bbLater(fn, ms){ bbTimers.push(setTimeout(fn, ms)); }
+function bbSyncModeToggles(){
+  $("bb-opt-baba").classList.toggle("on", bbMode === "baba");
+  $("bb-opt-jiji").classList.toggle("on", bbMode === "jiji");
+}
+function bbSetMode(mode){
+  bbMode = bbModeOf(mode);
+  if(!save.cards.settings.bb) save.cards.settings.bb = { mode: "baba" };
+  save.cards.settings.bb.mode = bbMode;
+  persist();
+  bbSyncModeToggles();
+  if(bbGame) startBaba(); /* 対局中・終了後の切り替えは新しいゲームを開始する */
+}
+function startBaba(){
+  bbClearTimers();
+  bbGame = bbNewGame(bbMode, null);
+  bbFxSeenSeq["bb"] = 0;
+  $("bb-start-panel").style.display = "none";
+  $("bb-game-area").style.display = "block";
+  renderBaba();
+  if(bbGame.over){ bbRecordIfOver(); renderBaba(); }
+  else driveBaba();
+}
+function bbRecordIfOver(){
+  var st = bbGame;
+  if(st && st.over && !st.recorded){
+    st.recorded = true;
+    if(!save.cards.baba) save.cards.baba = { wins: 0, games: 0 };
+    save.cards.baba.games++;
+    if(st.ranks[0] === 0) save.cards.baba.wins++;
+    persist(); refreshHome();
+    gsCelebrate(st.ranks[0] === 0 ? "🎉 1位！" : "🎉 " + bbName(st, st.ranks[0], 0) + " 1位！",
+      st.ranks[0] === 0 ? "おめでとう！ 1位だよ！" : (st.loser === 0 ? "ジョーカー／ジジは あなたのもとに…次は リベンジだよ！" : ""),
+      { big: st.ranks[0] === 0, sound: st.ranks[0] === 0 });
+  }
+}
+function renderBaba(){
+  var st = bbGame;
+  if(!st) return;
+  bbSyncModeToggles();
+  var rec = (save.cards && save.cards.baba) || { wins: 0, games: 0 };
+  bbRenderCommon("bb", st, 0, {
+    coach: bbCoachText(st, 0, false),
+    onDraw: bbDoDraw,
+    againDisplay: st.over,
+    skipDisplay: st.finished[0] && st.hands[0].length === 0 && !st.over,
+    resultSuffix: "通算 " + rec.wins + "勝 ／ " + rec.games + "ゲーム<br>"
+  });
+}
+function bbAfterDraw(ld){
+  if(ld && ld.paired) gsSfx("place");
+  else if(ld && ld.card && ld.card.joker) gsSfx("joker");
+  else gsSfx("play");
+  renderBaba();
+  if(bbGame.over){ bbRecordIfOver(); renderBaba(); }
+  else driveBaba();
+}
+function bbDoDraw(idx){
+  var st = bbGame;
+  if(!st || st.over || st.turn !== 0) return;
+  var ld = bbDraw(st, 0, idx);
+  if(ld) bbAfterDraw(ld);
+}
+function driveBaba(){
+  var st = bbGame;
+  if(!st || st.over) return;
+  if(st.turn === 0){ renderBaba(); return; }
+  var speed = st.finished[0] ? 500 : 1100; /* 自分があがった後は速く進める */
+  bbLater(function(){
+    if(!bbGame || bbGame.over || bbGame.turn === 0) return;
+    var ld = bbDraw(bbGame, bbGame.turn, bbCpuDrawIndex(bbGame, bbGame.turn));
+    if(ld) bbAfterDraw(ld);
+    else driveBaba();
+  }, speed);
+}
+$("bb-opt-baba").addEventListener("click", function(){ bbSetMode("baba"); });
+$("bb-opt-jiji").addEventListener("click", function(){ bbSetMode("jiji"); });
+$("bb-start-btn").addEventListener("click", startBaba);
+$("bb-again").addEventListener("click", startBaba);
+$("bb-mode-solo").addEventListener("click", function(){ /* 1人用画面にいるので何もしない */ });
+$("bb-mode-mp").addEventListener("click", function(){ mpPendingGame = "baba"; mpEnterScreen(); });
+/* 自分があがった後、残りの順位を一気に決める */
+$("bb-skip").addEventListener("click", function(){
+  var st = bbGame;
+  if(!st || !st.finished[0] || st.over) return;
+  bbClearTimers();
+  var guard = 0;
+  while(!st.over && guard++ < 100000){
+    if(!bbDraw(st, st.turn, bbCpuDrawIndex(st, st.turn))) break;
+  }
+  renderBaba();
+  bbRecordIfOver();
+  renderBaba();
+});
+
 /* ---- カードゲームへの入口 ---- */
 $("go-daifugo").addEventListener("click", function(){
   showScreen("scr-daifugo");
@@ -10485,9 +11245,15 @@ $("go-doubt").addEventListener("click", function(){
   showScreen("scr-doubt");
   if(!dtGame) startDoubt(); else { renderDoubt(); driveDoubt(); }
 });
+$("go-baba").addEventListener("click", function(){
+  showScreen("scr-baba");
+  bbSyncModeToggles();
+  if(!bbGame){ $("bb-start-panel").style.display = "block"; $("bb-game-area").style.display = "none"; }
+  else { $("bb-start-panel").style.display = "none"; $("bb-game-area").style.display = "block"; renderBaba(); driveBaba(); }
+});
 var cardBacks = document.querySelectorAll("[data-back]");
 for(var cb=0; cb<cardBacks.length; cb++){
-  cardBacks[cb].addEventListener("click", function(){ clearTimeout(dfTimer); clearTimeout(svTimer); dtClearTimers(); dfPrevRanks = null; });
+  cardBacks[cb].addEventListener("click", function(){ clearTimeout(dfTimer); clearTimeout(svTimer); dtClearTimers(); bbClearTimers(); dfPrevRanks = null; });
 }
 
 /* ================= うさぎジャンプ（移植） =================
@@ -24624,6 +25390,7 @@ var GS_GAME_UPDATED = {
   "go-jigsaw": "2026/12/12",    /* ジグソーパズル */
   "go-vision": "2026/12/13",    /* 動体視力タッチ */
   "go-doubt": "2026/12/13",     /* ダウト */
+  "go-baba": "2026/12/15",      /* ババ抜き */
   "go-draw": "2026/12/15",    /* お絵描き伝言ゲーム */
   "go-cube": "2026/12/13"       /* ルービックキューブ（cube.html） */
 };
@@ -24668,6 +25435,7 @@ var GS_GAME_VERSION = {
   "go-jigsaw": 1,    /* ジグソーパズル */
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
+  "go-baba": 1,      /* ババ抜き */
   "go-draw": 3       /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
@@ -24681,7 +25449,7 @@ var GS_SCREEN_GAME = {
   "scr-village": "go-village", "scr-daifugo": "go-daifugo",
   "scr-sevens": "go-sevens", "scr-usagi": "go-usagi",
   "scr-mogura": "go-mogura", "scr-shogi": "go-shogi", "scr-jigsaw": "go-jigsaw",
-  "scr-vision": "go-vision", "scr-doubt": "go-doubt"
+  "scr-vision": "go-vision", "scr-doubt": "go-doubt", "scr-baba": "go-baba"
 };
 var gsLatestVersions = null;   /* サーバー上の最新版の対応表（取得できたら入る） */
 var gsUpdateShown = {};        /* お知らせを出したゲーム（1セッションに1回まで） */
@@ -24855,6 +25623,8 @@ function refreshHome(){
   if(svSt && save.cards) svSt.textContent = save.cards.sevens.games ? "🏆 " + save.cards.sevens.wins + "勝 ／ " + save.cards.sevens.games + "ゲーム" : "まだ あそんでいないよ";
   var dtSt = $("home-doubt-status");
   if(dtSt && save.cards && save.cards.doubt) dtSt.textContent = save.cards.doubt.games ? "🏆 " + save.cards.doubt.wins + "勝 ／ " + save.cards.doubt.games + "ゲーム" : "まだ あそんでいないよ";
+  var bbSt = $("home-baba-status");
+  if(bbSt && save.cards && save.cards.baba) bbSt.textContent = save.cards.baba.games ? "🏆 " + save.cards.baba.wins + "勝 ／ " + save.cards.baba.games + "ゲーム" : "まだ あそんでいないよ";
   var ujSt = $("home-usagi-status");
   if(ujSt) ujSt.textContent = (save.arcade && save.arcade.usagiBestKm > 0) ? "🏆 さいこう " + Math.round(save.arcade.usagiBestKm * 1000) + "m" : "まだ あそんでいないよ";
   var jgSt = $("home-jigsaw-status");
