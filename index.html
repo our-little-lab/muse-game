@@ -2690,11 +2690,11 @@
         <h4>🎨 お絵描き伝言ゲーム</h4>
         <ul>
           <li>オンライン専用で 3〜8人で 遊ぶよ（CPUは 入らないよ）。</li>
-          <li>全員に 別々のお題が 配られるよ。お題の絵を 描いて 次の人に 渡そう。</li>
+          <li>全員に 別々のお題が 配られるよ。お題の絵を 描いて 次の人に 渡そう。ホストが「お題の決め方：自分で決める」にすると、最初のお題を 自分で 決めてから 描けるよ（空っぽのまま 提出すると ランダムなお題になるよ）。</li>
           <li>絵を 受け取った人は 何の絵か 答えて、その答えの絵を 描いて 次の人へ。</li>
           <li>描くのは 90秒、答えるのは 60秒（ホストが ロビーで「ながめ」にすると 描く180秒／答える120秒）。全員 提出したら 次へ 進むよ。</li>
           <li>最後に アルバム発表！ 最初のお題が どう化けたか 見てみよう。</li>
-          <li>お題は ホストが ロビーで「かんたん／ふつう」を、制限時間は「ふつう／ながめ」を 選べるよ。</li>
+          <li>お題は ホストが ロビーで「かんたん／ふつう」と「配られる／自分で決める」を、制限時間は「ふつう／ながめ」を 選べるよ。</li>
         </ul>
         <h4>💬 リアクションとチャット</h4>
         <ul>
@@ -2761,6 +2761,7 @@
       <div class="toggle-row" id="mp-draw-opts" style="display:none;">
         <button class="toggle-btn on" id="mp-draw-opt-level">🎨 お題：かんたん</button>
         <button class="toggle-btn" id="mp-draw-opt-time">⏰ 制限時間：ふつう</button>
+        <button class="toggle-btn" id="mp-draw-opt-prompt">✏️ お題の決め方：配られる</button>
       </div>
       <div id="mp-lobby-msg" style="font-size:14px; margin-top:8px;"></div>
       <button class="btn-play" id="mp-start" style="width:100%; margin-top:10px;">▶️ ゲーム開始</button>
@@ -2897,7 +2898,7 @@
         <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
         <div class="howto-body">
           <ul>
-            <li>全員に 別々のお題が 配られるよ。お題の絵を 描いて 次の人に 渡そう（90秒、「ながめ」設定では180秒）。</li>
+            <li>全員に 別々のお題が 配られるよ。お題の絵を 描いて 次の人に 渡そう（90秒、「ながめ」設定では180秒）。「自分で決める」設定では、最初に お題を 書いてから その絵を 描くよ（空っぽのまま 提出すると ランダムなお題になるよ）。</li>
             <li>絵を 受け取ったら 何の絵か 答えて（60秒、「ながめ」設定では120秒）、その答えの絵を 描いて 次の人へ。</li>
             <li>全員分 回ったら アルバム発表。最初のお題が どう化けたか 見てみよう。</li>
           </ul>
@@ -9653,7 +9654,7 @@ var DR_WIDTHS = [4, 9, 18];
 var DR_PROMPTS_EASY = ["りんご","バナナ","いちご","すいか","みかん","ぶどう","さくらんぼ","パイナップル","にんじん","とうもろこし","かぼちゃ","きのこ","たまご","ケーキ","アイスクリーム","ドーナツ","おにぎり","ラーメン","カレーライス","ハンバーガー","ねこ","いぬ","うさぎ","ぱんだ","ぞう","きりん","ライオン","さる","ぶた","ひつじ","うま","くま","ペンギン","ふくろう","かえる","かめ","さかな","たこ","かに","ちょうちょ","てんとうむし","はち","くじら","いるか","とり","ひよこ","へび","わに","かんがるー","こあら","くるま","バス","でんしゃ","ひこうき","ふね","じてんしゃ","ロケット","きゅうきゅうしゃ","しょうぼうしゃ","パトカー","トラック","ヘリコプター","たいよう","つき","ほし","にじ","くも","ゆきだるま","かさ","ふうせん","しゃぼんだま","はな","き","やま","うみ","しま","いえ","がっこう","おしろ","はし","とうだい","くつ","ぼうし","めがね","とけい","かばん","ほん","えんぴつ","はさみ","ギター","ピアノ","たいこ","ボール","こま","たこあげ","ロボット","おばけ","サンタクロース","にんじゃ","おひめさま","ゆうれい","ドラゴン","てんし","あくま","ピエロ"];
 var DR_PROMPTS_NORMAL = ["じてんしゃにのるねこ","かさをもったぱんだ","ケーキをたべるぞう","ロケットにのるうさぎ","つりをするくま","ギターをひくさる","ゆきだるまをつくるこども","にじのうえをあるくひつじ","ふうせんでとぶぶた","海でおよぐペンギン","山にのぼるきりん","パーティーをするおばけ","ドーナツのうきわでおよぐねこ","ひこうきをうんてんするいぬ","おしろにすむドラゴン","しゃぼんだまにとじこめられたさかな","たいこをたたくたこ","めがねをかけたふくろう","ぼうしをかぶったきのこ","くつをはいたへび","カレーライスのおふろにはいるぶた","すいかわりをするさる","花火をみるうさぎ","すべりだいであそぶぱんだ","ブランコにのるぞう","スケートをするペンギン","サッカーをするライオン","やきゅうをするくま","テニスをするかんがるー","すもうをするぶた","バレエをおどるひつじ","ピアノをひくねこ","トランペットをふくぞう","バイオリンをひくきりん","うたうかえるの合唱団","ダンスするロボット","まほうをつかうおひめさま","たからものをみつけたかいぞく","うちゅうをたびするねこ","つきでおもちをつくうさぎ","くものうえでねむるくま","にじをすべるペンギン","かみなりさまのたいこ","ゆきのなかでかまくらをつくるきつね","はなばたけでねむるねこ","きのうえのいえ","海のなかのおしろ","そらとぶバス","じかんをさかのぼる時計","おかしのいえ","チョコレートの川","アイスの山","プリンの船","ドーナツのタイヤの車","バナナの皮ですべるさる","たまごからうまれたドラゴン","にんじんのロケット","かぼちゃの馬車","きのこの傘をさすかえる","はっぱの船にのるあり","くもの綿あめをたべるひつじ","星をあつめるてんし","月をたべるねずみ","太陽とおはなしするひまわり","雨のなかで歌うかえる","風にのるたんぽぽの綿毛","波にのるサーファーのペンギン","雪山でスキーをするうさぎ","砂漠をあるくラクダ","ジャングルを探検するさる","北極で釣りをするしろくま","火山のうえで焼き芋をするドラゴン","滝のなかで修行するにんじゃ","虹色の羽の鳥","透明人間","三つ目の怪物","手が四本あるロボット","足が車輪の犬","羽のはえた象","角のはえた馬（ユニコーン）","人魚姫","ケンタウロス","スフィンクス","ミイラ男","吸血鬼","狼男","フランケンシュタイン","魔女のほうき","魔法のランプ","空飛ぶ絨毯","タイムマシン","どこでもドアみたいな扉","小さくなった人間と大きな蟻","巨人の靴のなかで暮らすねずみ","本のなかから飛び出すドラゴン","テレビのなかに入った猫","鏡のなかの自分と握手","影とダンスするこども","雲の上の運動会","海底の郵便局","星空のキャンプ","雪の女王のお城"];
 function drEsc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-function mpDefaultDrawSettings(){ return { level: "easy", time: "normal" }; }
+function mpDefaultDrawSettings(){ return { level: "easy", time: "normal", promptMode: "dealt" }; } /* promptMode: "dealt"=配られる / "own"=自分で決める */
 /* 制限時間設定："normal"=描く90秒/答える60秒、"long"=描く180秒/答える120秒（AI参加時など） */
 function drTimeMs(timeMode, kind){
   if(timeMode === "long") return kind === "draw" ? 180000 : 120000;
@@ -9687,27 +9688,29 @@ function mpNormalizeDrawState(st){
     });
   });
   if(st.timeMode !== "long") st.timeMode = "normal";
+  if(st.promptMode !== "own") st.promptMode = "dealt";
+  st.chains.forEach(function(ch){ if(ch && typeof ch === "object" && typeof ch.prompt !== "string") ch.prompt = ""; });
   if(typeof st.phase !== "number") st.phase = 0;
   if(typeof st.n !== "number") st.n = st.names.length;
   st.over = !!st.over;
   if(st.dbActionId == null) st.dbActionId = "";
   return st;
 }
-function drNewState(players, level, timeMode){
+function drNewState(players, level, timeMode, promptMode){
   var n = players.length;
   var pool = (level === "normal" ? DR_PROMPTS_NORMAL : DR_PROMPTS_EASY).slice();
   for(var i = pool.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   var chains = [];
-  for(var c = 0; c < n; c++) chains.push({ prompt: pool[c % pool.length], steps: [] });
+  for(var c = 0; c < n; c++) chains.push({ prompt: promptMode === "own" ? "" : pool[c % pool.length], steps: [] });
   return {
-    game: "draw", n: n, level: level || "easy", timeMode: timeMode === "long" ? "long" : "normal",
+    game: "draw", n: n, level: level || "easy", timeMode: timeMode === "long" ? "long" : "normal", promptMode: promptMode === "own" ? "own" : "dealt",
     names: players.map(function(p){ return p.name; }),
     seatOrder: players.map(function(p){ return p.seat; }),
     chains: chains, phase: 0, over: false,
     submitted: players.map(function(){ return false; }),
     deadline: Date.now() + drTimeMs(timeMode, "draw"),
     appliedActionId: "", dbActionId: "", actionResult: null,
-    lastAction: "お題が配られたよ。絵を描いてね！", updatedAt: Date.now(), seatCpu: []
+    lastAction: promptMode === "own" ? "最初のお題を自分で決めて、絵を描いてね！" : "お題が配られたよ。絵を描いてね！", updatedAt: Date.now(), seatCpu: []
   };
 }
 function mpHostStartDraw(again){
@@ -9719,7 +9722,8 @@ function mpHostStartDraw(again){
   if(players.length > 8) players = players.slice(0, 8);
   var level = (mp.drawSettings && mp.drawSettings.level) || "easy";
   var timeMode = (mp.drawSettings && mp.drawSettings.time) || "normal";
-  var st = drNewState(players, level, timeMode);
+  var promptMode = (mp.drawSettings && mp.drawSettings.promptMode) || "dealt";
+  var st = drNewState(players, level, timeMode, promptMode);
   mp.state = st;
   mpDrawLocalReset();
   return fbDel(mpRoomPath() + "/drawSub").catch(function(){}).then(function(){
@@ -9730,6 +9734,13 @@ function mpHostStartDraw(again){
     mpShowPanel("game"); mpRenderDrawGame();
     return true;
   }).catch(function(e){ mpCommError(e); return false; });
+}
+/* 「自分で決める」で未入力だったときのランダムお題（他のチェーンと重ならないものを選ぶ） */
+function drRandomPrompt(level, used){
+  var pool = (level === "normal" ? DR_PROMPTS_NORMAL : DR_PROMPTS_EASY).slice();
+  for(var i = pool.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+  for(var k = 0; k < pool.length; k++) if(used.indexOf(pool[k]) < 0) return pool[k];
+  return pool[0];
 }
 /* ホスト：提出を集計し、全員そろうか時間切れ・離脱で次フェーズへ進める。変化があれば true */
 function mpDrawHostTick(st, room){
@@ -9760,6 +9771,14 @@ function mpDrawHostTick(st, room){
     var sub = subs["p" + st.phase + "s" + i] || null;
     var chain = st.chains[drChainForSeat(st.n, i, st.phase)];
     if(kind === "draw"){
+      if(st.phase === 0 && st.promptMode === "own"){
+        var ownPrompt = sub && typeof sub.prompt === "string" ? sub.prompt.trim().slice(0, 30) : "";
+        if(!ownPrompt){
+          var usedPrompts = st.chains.map(function(ch){ return ch.prompt; }).filter(function(x){ return !!x; });
+          ownPrompt = drRandomPrompt(st.level, usedPrompts);
+        }
+        chain.prompt = ownPrompt;
+      }
       chain.steps.push({ kind: "draw", by: i, strokes: drSanitizeStrokes(sub && sub.strokes) });
     } else {
       var txt = sub && typeof sub.text === "string" ? sub.text.trim().slice(0, 30) : "";
@@ -9822,14 +9841,22 @@ function drPaintStrokes(cv, strokes){
     ctx.stroke();
   });
 }
-function drSubmit(){
+function drSubmit(manual){
   var st = mp && mp.state;
   if(!st || st.over || mpDrawLocal.submitted) return Promise.resolve(false);
   var my = drMyIndex(st);
   if(my < 0) return Promise.resolve(false);
   var kind = drPhaseKind(st.phase);
   var payload = { phase: st.phase, seat: my, kind: kind, ts: Date.now() };
-  if(kind === "draw") payload.strokes = drSanitizeStrokes(mpDrawLocal.strokes);
+  if(kind === "draw"){
+    payload.strokes = drSanitizeStrokes(mpDrawLocal.strokes);
+    if(st.phase === 0 && st.promptMode === "own"){
+      var pinp = $("mp-draw-prompt");
+      payload.prompt = pinp ? String(pinp.value || "").trim().slice(0, 30) : "";
+      if(manual && !payload.prompt && typeof confirm === "function" &&
+         !confirm("お題が空っぽだよ。ランダムなお題で提出する？")) return Promise.resolve(false);
+    }
+  }
   else {
     var inp = $("mp-draw-guess");
     payload.text = inp ? String(inp.value || "").trim().slice(0, 30) : "";
@@ -9888,8 +9915,14 @@ function mpRenderDrawGame(){
   if(mpDrawLocal.submitted){
     html += '<div class="panel" style="text-align:center; font-size:18px; font-weight:800;">✅ 提出したよ！<div style="font-size:14px; font-weight:400; margin-top:6px;">みんなが終わるのを待ってね</div></div>';
   } else if(kind === "draw"){
-    var prompt = st.phase === 0 ? chain.prompt : (chain.steps[st.phase - 1] ? chain.steps[st.phase - 1].text : "？");
-    html += '<div style="font-size:18px; font-weight:800; margin-bottom:8px;">✏️ お題：<span style="color:var(--accent);">' + drEsc(prompt) + "</span> の絵を描いてね</div>";
+    if(st.phase === 0 && st.promptMode === "own"){
+      html += '<div style="font-size:18px; font-weight:800; margin-bottom:8px;">✏️ 最初のお題を自分で決めてね</div>';
+      html += '<input class="mp-input" id="mp-draw-prompt" type="text" maxlength="30" placeholder="お題を書いてね（例：りんご）" style="margin-bottom:6px;">';
+      html += '<div style="font-size:13px; color:var(--sub); margin-bottom:8px;">決めたお題の絵を描いてね。空っぽのまま提出すると、ランダムなお題になるよ。</div>';
+    } else {
+      var prompt = st.phase === 0 ? chain.prompt : (chain.steps[st.phase - 1] ? chain.steps[st.phase - 1].text : "？");
+      html += '<div style="font-size:18px; font-weight:800; margin-bottom:8px;">✏️ お題：<span style="color:var(--accent);">' + drEsc(prompt) + "</span> の絵を描いてね</div>";
+    }
     html += '<canvas id="mp-draw-canvas" width="640" height="480" style="width:100%; aspect-ratio:4/3; background:#fff; border:2px solid var(--line); border-radius:12px; touch-action:none; display:block;"></canvas>';
     html += '<div id="mp-draw-tools" style="margin-top:8px;"></div>';
     html += '<div class="card-btns" style="margin-top:8px;"><button class="btn-pass" id="mp-draw-undo">↩️ 1手戻す</button><button class="btn-pass" id="mp-draw-clear">🗑️ 全部消す</button></div>';
@@ -9902,14 +9935,14 @@ function mpRenderDrawGame(){
     html += '<button class="btn-play" id="mp-draw-submit" style="width:100%; margin-top:10px;">✅ 答える</button>';
     main.innerHTML = html;
     drPaintStrokes($("mp-draw-view"), prev ? prev.strokes : []);
-    var sb = $("mp-draw-submit"); if(sb) sb.addEventListener("click", drSubmit);
+    var sb = $("mp-draw-submit"); if(sb) sb.addEventListener("click", function(){ drSubmit(true); });
     drUpdateDynamic(st, my);
     return;
   }
   main.innerHTML = html;
   if(kind === "draw" && !mpDrawLocal.submitted){
     drSetupCanvas();
-    var sb2 = $("mp-draw-submit"); if(sb2) sb2.addEventListener("click", drSubmit);
+    var sb2 = $("mp-draw-submit"); if(sb2) sb2.addEventListener("click", function(){ drSubmit(true); });
     var ub = $("mp-draw-undo"); if(ub) ub.addEventListener("click", function(){ mpDrawLocal.strokes.pop(); drPaintStrokes($("mp-draw-canvas"), mpDrawLocal.strokes); });
     var cb = $("mp-draw-clear"); if(cb) cb.addEventListener("click", function(){ mpDrawLocal.strokes = []; drPaintStrokes($("mp-draw-canvas"), []); });
   }
@@ -9988,7 +10021,7 @@ function drAlbumHtml(st){
   st.chains.forEach(function(ch, ci){
     html += '<div class="panel" style="margin-bottom:12px;"><div style="font-weight:800; margin-bottom:8px;">' + drEsc(st.names[ci]) + " のお題チェーン</div>";
     html += '<div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; align-items:stretch;">';
-    html += '<div style="min-width:110px; text-align:center; background:#fff3d6; border:2px solid var(--gold); border-radius:12px; padding:10px 6px;"><div style="font-size:12px; color:var(--sub);">最初のお題</div><div style="font-size:18px; font-weight:800;">' + drEsc(ch.prompt) + "</div></div>";
+    html += '<div style="min-width:110px; text-align:center; background:#fff3d6; border:2px solid var(--gold); border-radius:12px; padding:10px 6px;"><div style="font-size:12px; color:var(--sub);">最初のお題</div><div style="font-size:18px; font-weight:800;">' + drEsc(ch.prompt || "？") + "</div></div>";
     ch.steps.forEach(function(step, si){
       html += '<div style="align-self:center; font-size:18px;">➡️</div>';
       if(step.kind === "draw"){
@@ -10025,6 +10058,13 @@ function mpSyncDrawToggles(){
     te.textContent = "⏰ 制限時間：" + (tm === "long" ? "ながめ（描く180秒／答える120秒）" : "ふつう（描く90秒／答える60秒）");
     te.disabled = mp.role !== "host";
   }
+  var pe = $("mp-draw-opt-prompt");
+  if(pe){
+    var pm = (mp.drawSettings && mp.drawSettings.promptMode) || "dealt";
+    pe.classList.toggle("on", pm === "own");
+    pe.textContent = "✏️ お題の決め方：" + (pm === "own" ? "自分で決める" : "配られる");
+    pe.disabled = mp.role !== "host";
+  }
 }
 $("mp-draw-opt-level").addEventListener("click", function(){
   if(!mp || mp.role !== "host" || !mp.room || mp.room.status !== "lobby") return;
@@ -10036,6 +10076,12 @@ $("mp-draw-opt-time").addEventListener("click", function(){
   if(!mp || mp.role !== "host" || !mp.room || mp.room.status !== "lobby") return;
   if(!mp.drawSettings) mp.drawSettings = mpDefaultDrawSettings();
   mp.drawSettings.time = mp.drawSettings.time === "long" ? "normal" : "long";
+  fbPatch(mpRoomPath(), { drawSettings: mp.drawSettings }).then(function(){ mpSyncDrawToggles(); }).catch(function(e){ mpCommError(e); });
+});
+$("mp-draw-opt-prompt").addEventListener("click", function(){
+  if(!mp || mp.role !== "host" || !mp.room || mp.room.status !== "lobby") return;
+  if(!mp.drawSettings) mp.drawSettings = mpDefaultDrawSettings();
+  mp.drawSettings.promptMode = mp.drawSettings.promptMode === "own" ? "dealt" : "own";
   fbPatch(mpRoomPath(), { drawSettings: mp.drawSettings }).then(function(){ mpSyncDrawToggles(); }).catch(function(e){ mpCommError(e); });
 });
 $("mp-draw-again").addEventListener("click", function(){ if(mp && mp.role === "host") mpHostStart(true); });
@@ -25972,7 +26018,7 @@ var GS_GAME_VERSION = {
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
   "go-baba": 4,      /* ババ抜き */
-  "go-draw": 3       /* お絵描き伝言ゲーム */
+  "go-draw": 4       /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
