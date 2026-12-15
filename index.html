@@ -6892,10 +6892,12 @@ function bbFlyBetween(el, from, to, durMs, opts){
   return anim;
 }
 /* 直前の引き合いの出入り演出：
-   引かれたカードが「引かれた人の手札があった場所」から「引いた人の所」へ飛び、
-   表が見える場合は途中でフリップする。ペア成立時は、その後ペア2枚が
-   捨て札表示（モードラベル）へ飛んで消える。座標が取れない／アニメーション
-   非対応の環境では何もせず、従来のその場フリップ表示に任せる。 */
+   ペア不成立時は、引かれたカードが「引かれた人の手札があった場所」から
+   「引いた人の所」へ飛び、表が見える場合は途中でフリップする。
+   ペア成立時は上から落ちてくる／飛んでくる演出はせず、その場（自分の手札の
+   金枠／引いた人のパネル）で揃う演出だけにして、その後ペア2枚が捨て札表示
+   （モードラベル）へ飛んで消える。座標が取れない／アニメーション非対応の
+   環境では何もせず、従来のその場フリップ表示に任せる。 */
 function bbLaunchFlight(pre, st, seat, ld, reveal, myPair, prev){
   if(!ld || !ld.card || !document.body || !document.createElement) return false;
   var probe=document.createElement("span");
@@ -6907,7 +6909,7 @@ function bbLaunchFlight(pre, st, seat, ld, reveal, myPair, prev){
      中央の表示エリア（prev.draw）は起点にしない */
   else src=(prev && prev.panels && prev.panels[ld.from]) || bbAnchorRect(pre, seat, ld.from);
   var dst=null;
-  var otherPair=!!(ld.paired && ld.to !== seat && ld.from !== seat);
+  var otherPair=!!(ld.paired && ld.to !== seat); /* 自分から引いた他人も含む */
   if(myPair){
     var hb=$(pre+"-hand");
     dst=bbRectCenter(hb && hb.querySelector ? hb.querySelector(".bb-pair-group") : null) || bbAnchorRect(pre, seat, seat);
@@ -6922,16 +6924,19 @@ function bbLaunchFlight(pre, st, seat, ld, reveal, myPair, prev){
     var hb2=$(pre+"-hand");
     dst=bbRectCenter(hb2 && hb2.querySelector ? hb2.querySelector(".bb-just-drawn") : null) || bbAnchorRect(pre, seat, seat);
   } else dst=bbAnchorRect(pre, seat, ld.to);
-  if(!src || !dst) return false;
-  var fly=bbFlyClone(ld.card, reveal, ld.paired);
-  bbFlyBetween(fly.wrap, src, dst, 900, {});
-  if(reveal){
-    fly.inner.animate([
-      { transform:"rotateY(0deg)" },
-      { transform:"rotateY(0deg)", offset:.35 },
-      { transform:"rotateY(180deg)", offset:.78 },
-      { transform:"rotateY(180deg)" }
-    ], { duration:900, easing:"ease-in-out", fill:"forwards" });
+  if(!dst) return false;
+  if(!ld.paired){
+    if(!src) return false;
+    var fly=bbFlyClone(ld.card, reveal, ld.paired);
+    bbFlyBetween(fly.wrap, src, dst, 900, {});
+    if(reveal){
+      fly.inner.animate([
+        { transform:"rotateY(0deg)" },
+        { transform:"rotateY(0deg)", offset:.35 },
+        { transform:"rotateY(180deg)", offset:.78 },
+        { transform:"rotateY(180deg)" }
+      ], { duration:900, easing:"ease-in-out", fill:"forwards" });
+    }
   }
   if(ld.paired && ld.pairCard){
     /* ペア2枚を捨て札へ：自分のペアは金枠が縮み始める頃、他人のペアは
@@ -7247,9 +7252,12 @@ function bbRenderCommon(pre, st, seat, opts){
   /* 再描画（しかけ設定・オンライン同期など）があっても、演出時間内は結果表示を残す */
   var fxActive=!!(ld && fxStart && fxElapsed < fxMs);
   /* 新しい引き合いなら、カードが飛んでくる間（約0.9秒）はその場の
-     フリップ／チップを遅らせ、到着してから結果を見せる */
-  var bbCanFly=!!(isNewFx && ld && ld.card && fxElapsed < 400 &&
+     フリップ／チップを遅らせ、到着してから結果を見せる。
+     ただしペア成立時は飛んでくる／上から落ちてくる演出をせず、その場で
+     揃う演出だけにする（捨て札へ飛ぶ演出の起動だけは行う）。 */
+  var bbLaunchFx=!!(isNewFx && ld && ld.card && fxElapsed < 400 &&
     document.createElement && document.createElement("span").animate);
+  var bbCanFly=!!(bbLaunchFx && !ld.paired);
   var bbFlipDelayMs=bbCanFly ? 850 : 0;
   /* 自分の番（扇を差し出されている間）は、結果を見せ終わったら畳んで扇と手札を近づける */
   lastEl.style.display=(myTurn && !fxActive) ? "none" : "";
@@ -7272,9 +7280,10 @@ function bbRenderCommon(pre, st, seat, opts){
     var selfPlain=!!(!ld.paired && ld.to === seat);
     /* CPU同士／オンラインの他人同士：結果カードを中央に出さない。
        非ペアはパネル間を飛んで終わり、ペアは引いた人のパネル内で揃える。
-       自分が引いた／自分から引かれた場合は従来どおり中央の結果表示を使う。 */
+       自分から引いた他人がペアを揃えた場合も、中央ではなくその人の
+       パネル内で揃える。自分が引いた場合は手札の金枠で見せる。 */
     var otherDraw=!!(ld.to !== seat && ld.from !== seat);
-    var otherPair=!!(otherDraw && ld.paired && ld.pairCard && ld.card && bbPanelEls[ld.to]);
+    var otherPair=!!(ld.to !== seat && ld.paired && ld.pairCard && ld.card && bbPanelEls[ld.to]);
     var otherPlain=!!(otherDraw && !ld.paired);
     /* 結果のラベルだけ出す（「○○が引いたよ」のような説明文は出さない）。
        自分のペアは手札の並びの中で見せるので、ここではラベルだけ。 */
@@ -7324,7 +7333,7 @@ function bbRenderCommon(pre, st, seat, opts){
       if(fxActive) pairEl.style.animationDelay=(((bbCanFly ? 1600 : 1100) - fxElapsed) / 1000) + "s";
       lastEl.appendChild(pairEl);
     }
-    if(fxActive && ld.card && !myPair && !selfPlain && !otherDraw){
+    if(fxActive && ld.card && !myPair && !selfPlain && !otherDraw && !otherPair){
       /* 引いたカード：一回上に上がってからひっくり返る（表が見えるのは
          引いた本人・引かれた本人・ペア成立時・終了後だけ。他の人には裏のまま上がる） */
       var flip=document.createElement("span");
@@ -7344,7 +7353,8 @@ function bbRenderCommon(pre, st, seat, opts){
     }
     else if(myPair){ /* ペア2枚は手札側で並べて見せる */ }
     else if(selfPlain){ /* 引いたカードは手札の中で金色に光らせて見せる（結果欄には出さない） */ }
-    else if(otherDraw){ /* 他人同士は中央にカードを出さない（ペアは引いた人のパネル内、非ペアは飛行のみ） */ }
+    else if(otherPair){ /* 他人のペアは中央に出さない（引いた人のパネル内で揃える。自分から引かれた場合も同じ） */ }
+    else if(otherDraw){ /* 他人同士は中央にカードを出さない（非ペアは飛行のみ） */ }
     else if(reveal && ld.card) lastEl.appendChild(cardEl(ld.card, (ld.paired ? "bb-pair" : (ld.card.joker ? "bb-joker-hold" : "")), false));
     else lastEl.appendChild(cardBackEl());
     lastEl.appendChild(chip);
@@ -7542,11 +7552,11 @@ function bbRenderCommon(pre, st, seat, opts){
     if(!st.lastShuffle.ts || (Date.now() - st.lastShuffle.ts) < 20000)
       bbLaunchShuffleFx(pre, st, seat, st.lastShuffle);
   }
-  if(bbCanFly){
-    /* 自分／他人のペア成立時は、飛んでくるクローンではひっくり返さず、
-       手札／パネルの金枠グループで揃う演出（フリップ1回）だけにする */
+  if(bbLaunchFx){
+    /* ペア成立時は飛んでくるクローン自体を出さず、手札／パネルの
+       金枠グループで揃う演出（フリップ1回）と捨て札への飛行だけにする */
     var bbMyPairFly=!!(ld.paired && ld.to === seat && ld.pairCard);
-    var bbOtherPairFly=!!(ld.paired && ld.to !== seat && ld.from !== seat && ld.pairCard);
+    var bbOtherPairFly=!!(ld.paired && ld.to !== seat && ld.pairCard);
     var ldReveal=(ld.paired || ld.to === seat || ld.from === seat || st.over) && !bbMyPairFly && !bbOtherPairFly;
     bbLaunchFlight(pre, st, seat, ld, ldReveal,
       !!(ld.paired && ld.to === seat && ld.pairCard), bbPrevRects);
@@ -26916,7 +26926,7 @@ var GS_GAME_UPDATED = {
   "go-jigsaw": "2026/12/12",    /* ジグソーパズル */
   "go-vision": "2026/12/13",    /* 動体視力タッチ */
   "go-doubt": "2026/12/13",     /* ダウト */
-  "go-baba": "2026/12/15",      /* ババ抜き */
+  "go-baba": "2026/12/16",      /* ババ抜き */
   "go-draw": "2026/12/15",    /* お絵描き伝言ゲーム */
   "go-cube": "2026/12/15"       /* ルービックキューブ（cube.html） */
 };
@@ -26961,7 +26971,7 @@ var GS_GAME_VERSION = {
   "go-jigsaw": 1,    /* ジグソーパズル */
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
-  "go-baba": 12,     /* ババ抜き */
+  "go-baba": 13,     /* ババ抜き */
   "go-draw": 7       /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
