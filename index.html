@@ -166,7 +166,10 @@
     80%{opacity:1; transform:none; max-width:240px;}
     100%{opacity:0; transform:translateY(-24px) scale(.65); max-width:0; padding-left:0; padding-right:0; border-width:0;}
   }
-  .pcard.bb-just-drawn{border-color:var(--gold); box-shadow:0 0 0 3px #ffe082,0 0 14px var(--gold); animation:bbPop .65s ease both;}
+  /* 自分が引いて手札に入ったカード：飛んでくるクローンの着地に合わせて
+     フェードインするだけ（着地後にもう一度ポップさせない）。金色の強調は残す */
+  .pcard.bb-just-drawn{border-color:var(--gold); box-shadow:0 0 0 3px #ffe082,0 0 14px var(--gold); animation:bbLand .3s ease both;}
+  @keyframes bbLand{from{opacity:0;} to{opacity:1;}}
   .pcard.bb-pop{animation:bbPop .45s ease both;}
   @keyframes bbPop{0%{transform:scale(.4) rotate(-8deg); opacity:0;}60%{transform:scale(1.18) rotate(3deg); opacity:1;}100%{transform:scale(1) rotate(0); opacity:1;}}
   .pcard.bb-pair{border-color:var(--gold); box-shadow:0 0 0 3px #ffe082,0 0 14px var(--gold);}
@@ -6911,6 +6914,10 @@ function bbRenderCommon(pre, st, seat, opts){
   if(ld){
     var reveal=ld.paired || ld.to === seat || ld.from === seat || st.over;
     var myPair=!!(ld.paired && ld.to === seat && ld.pairCard && ld.card);
+    /* 自分が引いてペア不成立：カードは飛んできて手札に加わって終わり。
+       結果欄で同じカードをもう一度フリップ表示すると「引かれたわけでも
+       ないのに飛び出した」ように見えるので、ここではチップだけ出す */
+    var selfPlain=!!(!ld.paired && ld.to === seat);
     /* 結果のラベルだけ出す（「○○が引いたよ」のような説明文は出さない）。
        自分のペアは手札の並びの中で見せるので、ここではラベルだけ。 */
     var chip=document.createElement("span");
@@ -6927,7 +6934,7 @@ function bbRenderCommon(pre, st, seat, opts){
       if(fxActive) pairEl.style.animationDelay=(((bbCanFly ? 1600 : 1100) - fxElapsed) / 1000) + "s";
       lastEl.appendChild(pairEl);
     }
-    if(fxActive && ld.card && !myPair){
+    if(fxActive && ld.card && !myPair && !selfPlain){
       /* 引いたカード：一回上に上がってからひっくり返る（表が見えるのは
          引いた本人・引かれた本人・ペア成立時・終了後だけ。他の人には裏のまま上がる） */
       var flip=document.createElement("span");
@@ -6946,6 +6953,7 @@ function bbRenderCommon(pre, st, seat, opts){
       lastEl.appendChild(flip);
     }
     else if(myPair){ /* ペア2枚は手札側で並べて見せる */ }
+    else if(selfPlain){ /* 引いたカードは手札の中で金色に光らせて見せる（結果欄には出さない） */ }
     else if(reveal && ld.card) lastEl.appendChild(cardEl(ld.card, (ld.paired ? "bb-pair" : (ld.card.joker ? "bb-joker-hold" : "")), false));
     else lastEl.appendChild(cardBackEl());
     lastEl.appendChild(chip);
@@ -26214,7 +26222,7 @@ var GS_GAME_VERSION = {
   "go-jigsaw": 1,    /* ジグソーパズル */
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
-  "go-baba": 7,      /* ババ抜き */
+  "go-baba": 8,      /* ババ抜き */
   "go-draw": 5       /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
