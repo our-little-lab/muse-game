@@ -2770,7 +2770,7 @@
           <li>オンライン専用で 3〜8人で 遊ぶよ（CPUは 入らないよ）。</li>
           <li>全員に 別々のお題が 配られるよ。お題の絵を 描いて 次の人に 渡そう。ホストが「お題の決め方：自分で決める」にすると、最初のお題を 自分で 決めてから 描けるよ（空っぽのまま 提出すると ランダムなお題になるよ）。</li>
           <li>絵を 受け取った人は 何の絵か 答えて、その答えの絵を 描いて 次の人へ。</li>
-          <li>描くのは 90秒、答えるのは 60秒（ホストが ロビーで「ながめ」にすると 描く180秒／答える120秒）。全員 提出したら 次へ 進むよ。</li>
+          <li>描くのは 90秒、答えるのは 60秒（ホストが ロビーで「ながめ」にすると 描く180秒／答える120秒）。全員 提出したら 次へ 進むよ。提出したあとでも、制限時間内で みんなが 提出し終わる前なら「描き直す」「答えを直す」で 直して 再提出できるよ。</li>
           <li>最後に アルバム発表！ 最初のお題が どう化けたか 見てみよう。</li>
           <li>発表画面の「この端末に保存する」を 押すと、この端末に 保存できるよ（最大20件。超えると 古いものから 消えるよ）。「みんなで見れるように保存する」を 押すと、家族みんなの端末から 見返せる 共有アルバムに 保存できるよ（最大50件。超えると 古いものから 消えるよ）。どちらも、このオンライン画面の 入口の下で いつでも 見返せるよ。共有アルバムは、ホストが ロビーで「自動保存：オン」にしていると（最初はオン）、発表画面で 自動で 保存されるよ。</li>
           <li>お題は ホストが ロビーで「かんたん／ふつう」と「配られる／自分で決める」を、制限時間は「ふつう／ながめ」を 選べるよ。</li>
@@ -2992,7 +2992,7 @@
         <div class="howto-body">
           <ul>
             <li>全員に 別々のお題が 配られるよ。お題の絵を 描いて 次の人に 渡そう（90秒、「ながめ」設定では180秒）。「自分で決める」設定では、最初に お題を 書いてから その絵を 描くよ（空っぽのまま 提出すると ランダムなお題になるよ）。</li>
-            <li>絵を 受け取ったら 何の絵か 答えて（60秒、「ながめ」設定では120秒）、その答えの絵を 描いて 次の人へ。</li>
+            <li>絵を 受け取ったら 何の絵か 答えて（60秒、「ながめ」設定では120秒）、その答えの絵を 描いて 次の人へ。提出したあとでも、制限時間内で みんなが 提出し終わる前なら「描き直す」「答えを直す」で 直して 再提出できるよ。</li>
             <li>全員分 回ったら アルバム発表。最初のお題が どう化けたか 見てみよう。</li>
             <li>発表画面で「この端末に保存する」を 押すと この端末に（最大20件）、「みんなで見れるように保存する」を 押すと 家族みんなで見返せる 共有アルバムに（最大50件）保存できるよ。超えると 古いものから 消えるよ。オンライン画面の 入口の下で 見返せるよ。共有アルバムは自動保存がオン（最初はオン）だと、発表画面でホストの端末から自動で保存されるよ。</li>
           </ul>
@@ -10480,7 +10480,9 @@ function mpDrawHostTick(st, room){
   var i, key;
   for(i = 0; i < st.n; i++){
     key = "p" + st.phase + "s" + i;
-    if(subs[key] && !st.submitted[i]){ st.submitted[i] = true; changed = true; }
+    /* 描き直し中（withdrawn）は未提出扱い。再提出で上書きされた最新が採用される */
+    var isIn = !!(subs[key] && !subs[key].withdrawn);
+    if(!!st.submitted[i] !== isIn){ st.submitted[i] = isIn; changed = true; }
   }
   var allIn = st.submitted.every(function(x){ return !!x; });
   var now = Date.now();
@@ -10545,7 +10547,7 @@ function mpDrawSig(st){
 /* ---------- ローカル描画状態 ---------- */
 var mpDrawLocal = null;
 function mpDrawLocalReset(){
-  mpDrawLocal = { phase: -1, submitted: false, strokes: [], color: DR_COLORS[0], width: DR_WIDTHS[1], eraser: false, drawing: null, renderedKey: "", autoSavedAlbumId: "" };
+  mpDrawLocal = { phase: -1, submitted: false, editing: false, savedPrompt: "", savedGuess: "", strokes: [], color: DR_COLORS[0], width: DR_WIDTHS[1], eraser: false, drawing: null, renderedKey: "", autoSavedAlbumId: "" };
 }
 mpDrawLocalReset();
 function drCanvasPos(cv, ev){
@@ -10571,9 +10573,51 @@ function drPaintStrokes(cv, strokes){
     ctx.stroke();
   });
 }
+/* 提出後の描き直し可否：制限時間内かつ全員提出済みでない間だけ */
+function drCanEdit(st){
+  if(!st || st.over) return false;
+  if(Date.now() >= (st.deadline || 0)) return false;
+  return !st.submitted.every(function(x){ return !!x; });
+}
+/* 描き直し開始：提出を取り下げ（withdrawn）てキャンバス／入力に戻る。
+   取り下げ中は未提出扱いなのでフェーズは進まない。再提出で上書きされる。
+   時間切れのまま終わった場合は取り下げ前の内容が採用される。 */
+function drStartEdit(){
+  var st = mp && mp.state;
+  if(!st || !mpDrawLocal.submitted || !drCanEdit(st)) return Promise.resolve(false);
+  var my = drMyIndex(st);
+  if(my < 0) return Promise.resolve(false);
+  var key = mpRoomPath() + "/drawSub/p" + st.phase + "s" + my;
+  return fbGet(key).catch(function(){ return null; }).then(function(sub){
+    if(sub && typeof sub === "object"){
+      if(drPhaseKind(st.phase) === "draw"){
+        mpDrawLocal.strokes = drSanitizeStrokes(sub.strokes);
+        if(typeof sub.prompt === "string") mpDrawLocal.savedPrompt = sub.prompt;
+      } else if(typeof sub.text === "string"){
+        mpDrawLocal.savedGuess = sub.text;
+      }
+    }
+    var payload = { phase: st.phase, seat: my, kind: drPhaseKind(st.phase), ts: Date.now(), withdrawn: true };
+    if(payload.kind === "draw"){
+      payload.strokes = drSanitizeStrokes(mpDrawLocal.strokes);
+      if(st.phase === 0 && st.promptMode === "own") payload.prompt = mpDrawLocal.savedPrompt || "";
+    } else {
+      payload.text = mpDrawLocal.savedGuess || "";
+    }
+    return fbPut(key, payload).then(function(){
+      mpDrawLocal.editing = true;
+      mpDrawLocal.submitted = false;
+      mpDrawLocal.renderedKey = "";
+      mpHeartbeat();
+      if(mp && mp.role === "host") mpHostTick();
+      mpRenderDrawGame();
+      return true;
+    });
+  }).catch(function(e){ mpCommError(e); return false; });
+}
 function drSubmit(manual){
   var st = mp && mp.state;
-  if(!st || st.over || mpDrawLocal.submitted) return Promise.resolve(false);
+  if(!st || st.over || mpDrawLocal.submitted || mpDrawLocal.phase !== st.phase) return Promise.resolve(false);
   var my = drMyIndex(st);
   if(my < 0) return Promise.resolve(false);
   var kind = drPhaseKind(st.phase);
@@ -10583,6 +10627,7 @@ function drSubmit(manual){
     if(st.phase === 0 && st.promptMode === "own"){
       var pinp = $("mp-draw-prompt");
       payload.prompt = pinp ? String(pinp.value || "").trim().slice(0, 30) : "";
+      mpDrawLocal.savedPrompt = payload.prompt;
       if(manual && !payload.prompt && typeof confirm === "function" &&
          !confirm("お題が空っぽだよ。ランダムなお題で提出する？")) return Promise.resolve(false);
     }
@@ -10590,8 +10635,10 @@ function drSubmit(manual){
   else {
     var inp = $("mp-draw-guess");
     payload.text = inp ? String(inp.value || "").trim().slice(0, 30) : "";
+    mpDrawLocal.savedGuess = payload.text;
   }
   mpDrawLocal.submitted = true;
+  mpDrawLocal.editing = false;
   mpRenderDrawGame();
   return fbPut(mpRoomPath() + "/drawSub/p" + st.phase + "s" + my, payload).then(function(){
     mpHeartbeat();
@@ -10613,12 +10660,15 @@ function mpRenderDrawGame(){
   if(mpDrawLocal.phase !== st.phase){
     mpDrawLocal.phase = st.phase;
     mpDrawLocal.submitted = false;
+    mpDrawLocal.editing = false;
+    mpDrawLocal.savedPrompt = "";
+    mpDrawLocal.savedGuess = "";
     mpDrawLocal.strokes = [];
     mpDrawLocal.drawing = null;
     mpDrawLocal.renderedKey = "";
   }
-  if(my >= 0 && st.submitted[my]) mpDrawLocal.submitted = true;
-  var key = st.over ? "album" : ("phase" + st.phase + (mpDrawLocal.submitted ? "-done" : ""));
+  if(my >= 0 && st.submitted[my] && !mpDrawLocal.editing) mpDrawLocal.submitted = true;
+  var key = st.over ? "album" : ("phase" + st.phase + (mpDrawLocal.submitted ? "-done" : (mpDrawLocal.editing ? "-edit" : "")));
   $("mp-draw-status").textContent = st.lastAction || "";
   var againBtn = $("mp-draw-again");
   if(againBtn) againBtn.style.display = (st.over && mp.role === "host") ? "block" : "none";
@@ -10692,11 +10742,16 @@ function mpRenderDrawGame(){
   var html = "";
   html += '<div style="font-size:14px; color:var(--sub); margin-bottom:6px;">' + drProgressLabel(st.n, st.phase) + "</div>";
   if(mpDrawLocal.submitted){
-    html += '<div class="panel" style="text-align:center; font-size:18px; font-weight:800;">✅ 提出したよ！<div style="font-size:14px; font-weight:400; margin-top:6px;">みんなが終わるのを待ってね</div></div>';
+    html += '<div class="panel" style="text-align:center; font-size:18px; font-weight:800;">✅ 提出したよ！<div style="font-size:14px; font-weight:400; margin-top:6px;">みんなが終わるのを待ってね</div>';
+    if(drCanEdit(st)){
+      html += '<button class="btn-pass" id="mp-draw-edit" style="margin-top:10px;">' + (kind === "draw" ? "✏️ 描き直す" : "✏️ 答えを直す") + '</button>';
+      html += '<div style="font-size:13px; font-weight:400; color:var(--sub); margin-top:6px;">制限時間内で、みんなが提出し終わる前なら直せるよ</div>';
+    }
+    html += '</div>';
   } else if(kind === "draw"){
     if(st.phase === 0 && st.promptMode === "own"){
       html += '<div style="font-size:18px; font-weight:800; margin-bottom:8px;">✏️ 最初のお題を自分で決めてね</div>';
-      html += '<input class="mp-input" id="mp-draw-prompt" type="text" maxlength="30" placeholder="お題を書いてね（例：りんご）" style="margin-bottom:6px;">';
+      html += '<input class="mp-input" id="mp-draw-prompt" type="text" maxlength="30" placeholder="お題を書いてね（例：りんご）" value="' + drEsc(mpDrawLocal.savedPrompt) + '" style="margin-bottom:6px;">';
       html += '<div style="font-size:13px; color:var(--sub); margin-bottom:8px;">決めたお題の絵を描いてね。空っぽのまま提出すると、ランダムなお題になるよ。</div>';
     } else {
       var prompt = st.phase === 0 ? chain.prompt : (chain.steps[st.phase - 1] ? chain.steps[st.phase - 1].text : "？");
@@ -10705,13 +10760,13 @@ function mpRenderDrawGame(){
     html += '<canvas id="mp-draw-canvas" class="dr-canvas" draggable="false" width="640" height="480" style="width:100%; aspect-ratio:4/3; background:#fff; border:2px solid var(--line); border-radius:12px; display:block;"></canvas>';
     html += '<div id="mp-draw-tools" style="margin-top:8px;"></div>';
     html += '<div class="card-btns" style="margin-top:8px;"><button class="btn-pass" id="mp-draw-undo">↩️ 1手戻す</button><button class="btn-pass" id="mp-draw-clear">🗑️ 全部消す</button></div>';
-    html += '<button class="btn-play" id="mp-draw-submit" style="width:100%; margin-top:10px;">✅ できた！提出する</button>';
+    html += '<button class="btn-play" id="mp-draw-submit" style="width:100%; margin-top:10px;">' + (mpDrawLocal.editing ? "✅ 直した！再提出する" : "✅ できた！提出する") + '</button>';
   } else {
     var prev = chain.steps[st.phase - 1];
     html += '<div style="font-size:18px; font-weight:800; margin-bottom:8px;">🤔 この絵は何かな？</div>';
     html += '<canvas id="mp-draw-view" class="dr-canvas" draggable="false" width="640" height="480" style="width:100%; aspect-ratio:4/3; background:#fff; border:2px solid var(--line); border-radius:12px; display:block;"></canvas>';
-    html += '<input class="mp-input" id="mp-draw-guess" type="text" maxlength="30" placeholder="何の絵か書いてね" style="margin-top:10px;">';
-    html += '<button class="btn-play" id="mp-draw-submit" style="width:100%; margin-top:10px;">✅ 答える</button>';
+    html += '<input class="mp-input" id="mp-draw-guess" type="text" maxlength="30" placeholder="何の絵か書いてね" value="' + drEsc(mpDrawLocal.savedGuess) + '" style="margin-top:10px;">';
+    html += '<button class="btn-play" id="mp-draw-submit" style="width:100%; margin-top:10px;">' + (mpDrawLocal.editing ? "✅ 直した！答え直す" : "✅ 答える") + '</button>';
     main.innerHTML = html;
     drPaintStrokes($("mp-draw-view"), prev ? prev.strokes : []);
     var sb = $("mp-draw-submit"); if(sb) sb.addEventListener("click", function(){ drSubmit(true); });
@@ -10719,6 +10774,7 @@ function mpRenderDrawGame(){
     return;
   }
   main.innerHTML = html;
+  var eb = $("mp-draw-edit"); if(eb) eb.addEventListener("click", function(){ drStartEdit(); });
   if(kind === "draw" && !mpDrawLocal.submitted){
     drSetupCanvas();
     var sb2 = $("mp-draw-submit"); if(sb2) sb2.addEventListener("click", function(){ drSubmit(true); });
@@ -10728,6 +10784,8 @@ function mpRenderDrawGame(){
   drUpdateDynamic(st, my);
 }
 function drUpdateDynamic(st, my){
+  var eb = $("mp-draw-edit");
+  if(eb && !drCanEdit(st)){ mpDrawLocal.renderedKey = ""; mpRenderDrawGame(); return; }
   var wait = $("mp-draw-waiting");
   if(wait && !st.over){
     var names = [];
@@ -11189,6 +11247,10 @@ function drRenderSharedAlbums(){
 setInterval(function(){
   if(!mp || mp.game !== "draw" || !mp.state || mp.state.over) return;
   drUpdateTimer(mp.state);
+  if(mpDrawLocal.submitted && $("mp-draw-edit") && !drCanEdit(mp.state)){
+    mpDrawLocal.renderedKey = "";
+    mpRenderDrawGame();
+  }
   if(!mpDrawLocal.submitted && mpDrawLocal.phase === mp.state.phase && Date.now() >= (mp.state.deadline || 0)){
     drSubmit();
   }
@@ -27226,7 +27288,7 @@ var GS_GAME_VERSION = {
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
   "go-baba": 13,     /* ババ抜き */
-  "go-draw": 8       /* お絵描き伝言ゲーム */
+  "go-draw": 9       /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
