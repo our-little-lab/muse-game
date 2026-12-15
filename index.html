@@ -115,7 +115,10 @@
     box-shadow:0 3px 0 #8e1414; animation:lockPulse 0.7s ease-in-out infinite;
   }
   /* ---- ババ抜き／ジジ抜き ---- */
-  .bb-draw-area{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; min-height:64px; align-items:center; padding:6px 0;}
+  .bb-panel{padding:8px 10px 10px; margin-bottom:8px;}
+  .bb-panel .field-label{font-size:13px;}
+  .bb-draw-area{display:flex; flex-wrap:wrap; gap:5px; justify-content:center; min-height:56px; align-items:center; padding:2px 0;}
+  .bb-draw-area>.pcard{width:40px; height:56px; min-height:56px;}
   /* 自分の番：相手が手前に差し出しているように、大きなカードを扇状に並べる */
   .bb-draw-area.bb-fan-mode{display:block; padding:2px 0 4px;}
   .bb-fan{position:relative; margin:0 auto;}
@@ -133,15 +136,37 @@
     box-shadow:0 0 0 3px #ffe082, 0 14px 22px rgba(60,40,10,.45);
   }
   .bb-draw-confirm{
-    display:block; width:min(100%,340px); margin:8px auto 2px; padding:13px 10px;
+    display:block; width:min(100%,340px); margin:5px auto 0; padding:11px 10px;
     font-size:18px; font-weight:900; border-radius:14px;
     background:var(--accent); color:#fff; border:3px solid var(--accent);
     box-shadow:0 3px 0 rgba(0,0,0,.25); cursor:pointer;
   }
   .bb-draw-confirm:disabled{background:#efe7d6; color:var(--sub); border-color:var(--line); box-shadow:none; cursor:default;}
-  .bb-draw-hint{text-align:center; font-size:14px; font-weight:700; color:var(--sub); min-height:20px;}
-  .bb-draw-label{text-align:center; font-size:17px; font-weight:800; min-height:26px;}
-  .bb-last{display:flex; gap:6px; justify-content:center; align-items:center; flex-wrap:wrap; min-height:64px; padding:4px 0; font-weight:800; text-align:center;}
+  .bb-draw-hint{text-align:center; font-size:13px; font-weight:700; color:var(--sub); min-height:19px;}
+  .bb-draw-label{text-align:center; font-size:16px; font-weight:800; min-height:23px;}
+  .bb-last{display:flex; gap:8px; justify-content:center; align-items:center; flex-wrap:wrap; min-height:0; padding:2px 0 0; font-weight:800; text-align:center;}
+  .bb-fx-chip{
+    display:inline-block; padding:3px 12px; border-radius:999px; font-size:14px; font-weight:900;
+    background:#efe7d6; color:var(--ink); border:2px solid var(--line);
+    animation:bbChipIn .4s ease .5s both;
+  }
+  .bb-fx-chip.bb-chip-pair{background:#fff3c4; border-color:var(--gold); color:#7a5200;}
+  @keyframes bbChipIn{from{opacity:0; transform:translateY(6px) scale(.85);} to{opacity:1; transform:none;}}
+  /* 自分が引いてペア成立：手札の並びの中にペアを並べて見せてから捨てる */
+  .bb-pair-group{
+    display:inline-flex; gap:6px; align-items:center; flex:none; overflow:hidden;
+    padding:6px 9px; border:3px solid var(--gold); border-radius:14px; background:#fff8e6;
+    box-shadow:0 0 14px rgba(212,160,32,.55);
+    animation:bbPairGroup 1.75s ease both;
+  }
+  .bb-pair-group .bb-pair-word{font-size:15px; font-weight:900; color:#7a5200; white-space:nowrap;}
+  @keyframes bbPairGroup{
+    0%{opacity:0; transform:translateY(-16px) scale(.85); max-width:240px;}
+    16%{opacity:1; transform:none; max-width:240px;}
+    74%{opacity:1; transform:none; max-width:240px;}
+    100%{opacity:0; transform:translateY(-24px) scale(.65); max-width:0; padding-left:0; padding-right:0; border-width:0;}
+  }
+  .pcard.bb-just-drawn{border-color:var(--gold); box-shadow:0 0 0 3px #ffe082,0 0 14px var(--gold); animation:bbPop .5s ease both;}
   .pcard.bb-pop{animation:bbPop .45s ease both;}
   @keyframes bbPop{0%{transform:scale(.4) rotate(-8deg); opacity:0;}60%{transform:scale(1.18) rotate(3deg); opacity:1;}100%{transform:scale(1) rotate(0); opacity:1;}}
   .pcard.bb-pair{border-color:var(--gold); box-shadow:0 0 0 3px #ffe082,0 0 14px var(--gold);}
@@ -159,11 +184,14 @@
     68%{transform:translateY(-36px) scale(1.18) rotateY(180deg); opacity:1;}
     100%{transform:translateY(0) scale(1) rotateY(180deg); opacity:1;}
   }
+  /* 表を伏せたまま上がり、そのまま手札へ入っていく（ペア不成立） */
   @keyframes bbRiseOnly{
     0%{transform:translateY(26px) scale(.8); opacity:0;}
-    45%{transform:translateY(-30px) scale(1.12); opacity:1;}
-    100%{transform:translateY(0) scale(1); opacity:1;}
+    38%{transform:translateY(-30px) scale(1.12); opacity:1;}
+    68%{transform:translateY(-30px) scale(1.12); opacity:1;}
+    100%{transform:translateY(22px) scale(.78); opacity:0;}
   }
+  .bb-flip-inner.bb-rise-only{animation-duration:1.05s;}
   .bb-flip-face{position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;}
   .bb-flip-front{transform:rotateY(180deg);}
   .pcard.bb-pair-delay{animation-delay:.85s;}
@@ -2886,18 +2914,18 @@
     <div id="mp-bb-game" style="display:none;">
       <div class="cpu-row" id="mp-bb-cpus"></div>
       <div class="fx-banner" id="mp-bb-fx-banner"></div>
-      <div class="panel">
+      <div class="panel bb-panel">
         <div class="field-label" id="mp-bb-mode-label">🃏 ババ抜き</div>
         <div class="bb-draw-label" id="mp-bb-draw-label"></div>
         <div class="bb-draw-area" id="mp-bb-draw-area"></div>
         <div class="bb-last" id="mp-bb-last"></div>
-        <div class="action-line" id="mp-bb-action"></div>
-        <div class="bb-log" id="mp-bb-log"></div>
+        <div class="action-line" id="mp-bb-action" style="min-height:0; margin-top:0;"></div>
+        <div class="my-rank" id="mp-bb-my-rank"></div>
+        <div class="my-low" id="mp-bb-my-low" style="display:none;"></div>
+        <div class="hand-row" id="mp-bb-hand" style="margin-top:4px;"></div>
       </div>
-      <div class="my-rank" id="mp-bb-my-rank"></div>
-      <div class="my-low" id="mp-bb-my-low" style="display:none;"></div>
-      <div class="hand-row" id="mp-bb-hand"></div>
-      <div class="coach" id="mp-bb-coach" style="margin-top:12px;"></div>
+      <div class="coach" id="mp-bb-coach" style="margin-top:6px;"></div>
+      <div class="bb-log" id="mp-bb-log"></div>
       <button class="again-btn" id="mp-bb-skip" style="display:none;">⏩ 結果までスキップ</button>
       <div class="panel result-panel" id="mp-bb-result" style="display:none; margin-top:12px;"></div>
       <button class="again-btn" id="mp-bb-again" style="display:none;">🔄 もう1回（ホスト）</button>
@@ -3078,18 +3106,18 @@
     <div id="bb-game-area" style="display:none;">
     <div class="cpu-row" id="bb-cpus"></div>
     <div class="fx-banner" id="bb-fx-banner"></div>
-    <div class="panel">
+    <div class="panel bb-panel">
       <div class="field-label" id="bb-mode-label">🃏 ババ抜き</div>
       <div class="bb-draw-label" id="bb-draw-label"></div>
       <div class="bb-draw-area" id="bb-draw-area"></div>
       <div class="bb-last" id="bb-last"></div>
-      <div class="action-line" id="bb-action"></div>
-      <div class="bb-log" id="bb-log"></div>
+      <div class="action-line" id="bb-action" style="min-height:0; margin-top:0;"></div>
+      <div class="my-rank" id="bb-my-rank"></div>
+      <div class="my-low" id="bb-my-low" style="display:none;"></div>
+      <div class="hand-row" id="bb-hand" style="margin-top:4px;"></div>
     </div>
-    <div class="my-rank" id="bb-my-rank"></div>
-    <div class="my-low" id="bb-my-low" style="display:none;"></div>
-    <div class="hand-row" id="bb-hand"></div>
-    <div class="coach" id="bb-coach" style="margin-top:12px;"></div>
+    <div class="coach" id="bb-coach" style="margin-top:6px;"></div>
+    <div class="bb-log" id="bb-log"></div>
     <button class="again-btn" id="bb-skip" style="display:none;">⏩ 結果までスキップ</button>
     <div class="panel result-panel" id="bb-result" style="display:none; margin-top:12px;"></div>
     <button class="again-btn" id="bb-again">🔄 もう1回</button>
@@ -6528,8 +6556,7 @@ function bbCoachText(st, seat, isMp){
     var target=bbDrawTarget(st, seat);
     return "👉 あなたの番だよ。" + bbName(st, target, seat) + " が 手札を 差し出してるよ。好きな1枚を タップして 選んで、もう1回タップか「引く」ボタンで 引いてね。";
   }
-  return "👤 " + bbName(st, st.turn, seat) + " の番だよ。" +
-    bbName(st, bbDrawTarget(st, st.turn), seat) + " から引くよ。まっててね。";
+  return "👤 " + bbName(st, st.turn, seat) + " の番だよ。";
 }
 function bbResultHtml(st, seat){
   var html="<b>🏁 結果（" + bbModeLabel(st.mode) + "）</b><br>";
@@ -6568,7 +6595,7 @@ function bbFanLayout(n, availW){
   var totalW = cardW + step * Math.max(0, n - 1);
   var spread = Math.min(32, Math.max(0, (n - 1) * 3.6)); /* 扇の開き（度） */
   return { cardW: cardW, cardH: cardH, step: step, totalW: totalW, spread: spread,
-           fanH: cardH + 44 }; /* 持ち上がり分の余白込み */
+           fanH: cardH + 36 }; /* 持ち上がり分の余白込み */
 }
 function bbRenderCommon(pre, st, seat, opts){
   if(!st) return;
@@ -6631,7 +6658,7 @@ function bbRenderCommon(pre, st, seat, opts){
         var isSel=(i === sel.idx);
         cards[i].classList.toggle("bb-sel", isSel);
         cards[i].style.transform=cards[i].getAttribute("data-base-transform") +
-          (isSel ? " translateY(-30px) scale(1.13)" : "");
+          (isSel ? " translateY(-26px) scale(1.13)" : "");
         cards[i].style.zIndex=isSel ? 60 : i;
       }
       confirmBtn.disabled=sel.idx < 0 || !!sel.asking;
@@ -6720,14 +6747,22 @@ function bbRenderCommon(pre, st, seat, opts){
   var banner=$(pre+"-fx-banner");
   var ld=st.lastDraw;
   var isNewFx=!!(ld && bbFxSeenSeq[pre] !== ld.seq);
+  /* 自分の番（扇を差し出されている間）は直前の結果表示を畳んで、扇と手札を近づける */
+  lastEl.style.display=(myTurn && !isNewFx) ? "none" : "";
   if(ld){
     var reveal=ld.paired || ld.to === seat || ld.from === seat || st.over;
-    var txt=document.createElement("span");
-    txt.textContent=bbName(st, ld.to, seat) + " は " + bbName(st, ld.from, seat) + " から引いたよ" +
-      (ld.paired ? " → ✨ペア！捨てたよ" : (reveal && ld.card && ld.card.joker ? " → 🃏ジョーカーだ…！" : ""));
-    lastEl.appendChild(txt);
-    if(ld.paired && ld.pairCard) lastEl.appendChild(cardEl(ld.pairCard, "bb-pair" + (isNewFx ? " bb-pop bb-pair-delay" : ""), false));
-    if(isNewFx && ld.card){
+    var myPair=!!(ld.paired && ld.to === seat && ld.pairCard && ld.card);
+    /* 結果のラベルだけ出す（「○○が引いたよ」のような説明文は出さない）。
+       自分のペアは手札の並びの中で見せるので、ここではラベルだけ。 */
+    var chip=document.createElement("span");
+    chip.className="bb-fx-chip" + (ld.paired ? " bb-chip-pair" : "");
+    chip.textContent=ld.paired ? "✨ ペア！捨て札へ"
+      : (reveal && ld.card && ld.card.joker && ld.to === seat) ? "🃏 ジョーカー…！"
+      : (ld.to === seat) ? "🂠 手札に入ったよ"
+      : (ld.from === seat) ? "👋 引かれたよ"
+      : "🂠 そのまま手札へ";
+    if(ld.paired && ld.pairCard && !myPair) lastEl.appendChild(cardEl(ld.pairCard, "bb-pair" + (isNewFx ? " bb-pop bb-pair-delay" : ""), false));
+    if(isNewFx && ld.card && !myPair){
       /* 引いたカード：一回上に上がってからひっくり返る（表が見えるのは
          引いた本人・引かれた本人・ペア成立時・終了後だけ。他の人には裏のまま上がる） */
       var flip=document.createElement("span");
@@ -6744,8 +6779,10 @@ function bbRenderCommon(pre, st, seat, opts){
       flip.appendChild(inner);
       lastEl.appendChild(flip);
     }
+    else if(myPair){ /* ペア2枚は手札側で並べて見せる */ }
     else if(reveal && ld.card) lastEl.appendChild(cardEl(ld.card, (ld.paired ? "bb-pair" : (ld.card.joker ? "bb-joker-hold" : "")), false));
     else lastEl.appendChild(cardBackEl());
+    lastEl.appendChild(chip);
     if(ld.paired){
       banner.textContent="✨ " + bbName(st, ld.to, seat) + " ペアがそろった！";
       banner.className="fx-banner show";
@@ -6778,8 +6815,10 @@ function bbRenderCommon(pre, st, seat, opts){
   } else { banner.textContent=""; banner.className="fx-banner"; }
   $(pre+"-action").textContent=st.lastAction || "";
   var logEl=$(pre+"-log");
-  logEl.innerHTML=(st.log || []).slice(-6).map(bbEsc).join("<br>");
-  logEl.style.display=(st.log && st.log.length) ? "block" : "none";
+  /* 「○○は△△から1枚引いたよ。」だけの行は表示しない（ペア・あがり等は残す） */
+  var bbLogLines=(st.log || []).filter(function(t){ return !/から1枚引いたよ。$/.test(t); });
+  logEl.innerHTML=bbLogLines.slice(-6).map(bbEsc).join("<br>");
+  logEl.style.display=bbLogLines.length ? "block" : "none";
   var myLow=$(pre+"-my-low");
   if(!st.over && !st.finished[seat] && st.hands[seat].length >= 1 && st.hands[seat].length <= 5){
     myLow.style.display="block";
@@ -6788,6 +6827,27 @@ function bbRenderCommon(pre, st, seat, opts){
   } else myLow.style.display="none";
   setMyRank(pre+"-my-rank", st, seat);
   var hb=$(pre+"-hand"); hb.innerHTML="";
+  /* 自分が引いてペア成立：引いたカード（フリップ）と手札の相手カードを
+     手札の並びの中で並べて見せてから、捨て札へ消えていく */
+  if(ld && ld.paired && ld.to === seat && ld.pairCard && ld.card && isNewFx){
+    var pg=document.createElement("span");
+    pg.className="bb-pair-group";
+    var pw=document.createElement("span");
+    pw.className="bb-pair-word";
+    pw.textContent="✨ペア！";
+    pg.appendChild(pw);
+    pg.appendChild(cardEl(ld.pairCard, "bb-pair", false));
+    var pflip=document.createElement("span");
+    pflip.className="bb-flip";
+    var pinner=document.createElement("span");
+    pinner.className="bb-flip-inner bb-do-flip";
+    var pback=cardBackEl(); pback.className += " bb-flip-face";
+    pinner.appendChild(pback);
+    pinner.appendChild(cardEl(ld.card, "bb-pair bb-flip-face bb-flip-front", false));
+    pflip.appendChild(pinner);
+    pg.appendChild(pflip);
+    hb.appendChild(pg);
+  }
   if(st.hands[seat].length === 0){
     var done=document.createElement("div");
     done.className="dt-field-empty";
@@ -6797,7 +6857,8 @@ function bbRenderCommon(pre, st, seat, opts){
     var myTrapId=(st.trap && !st.over && !st.finished[seat] && st.trap[seat] != null && st.trap[seat] !== -1) ? st.trap[seat] : null;
     bbSortedHand(st.hands[seat]).forEach(function(c){
       var isTrap=(myTrapId != null && c.id === myTrapId);
-      var el=cardEl(c, (c.joker ? "bb-joker-hold" : "") + (isTrap ? " bb-trap" : "") +
+      var justDrawn=!!(ld && !ld.paired && ld.to === seat && ld.card && c.id === ld.card.id && isNewFx);
+      var el=cardEl(c, (c.joker ? "bb-joker-hold" : "") + (justDrawn ? " bb-just-drawn" : "") + (isTrap ? " bb-trap" : "") +
         (opts.onSetTrap && !st.over && !st.finished[seat] ? " bb-my-card" : ""), !!(opts.onSetTrap && !st.over && !st.finished[seat]));
       if(isTrap){
         var badge=document.createElement("span");
@@ -11678,7 +11739,7 @@ function driveBaba(){
   var st = bbGame;
   if(!st || st.over) return;
   if(st.turn === 0){ renderBaba(); return; }
-  var speed = st.finished[0] ? 500 : 1100; /* 自分があがった後は速く進める */
+  var speed = st.finished[0] ? 500 : ((st.lastDraw && st.lastDraw.paired) ? 1750 : 1100); /* 自分があがった後は速く、ペア演出の後は少し待つ */
   bbLater(function(){
     if(!bbGame || bbGame.over || bbGame.turn === 0) return;
     var ld = bbDraw(bbGame, bbGame.turn, bbCpuPickDraw(bbGame, bbGame.turn).index);
@@ -25910,7 +25971,7 @@ var GS_GAME_VERSION = {
   "go-jigsaw": 1,    /* ジグソーパズル */
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
-  "go-baba": 3,      /* ババ抜き */
+  "go-baba": 4,      /* ババ抜き */
   "go-draw": 3       /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
