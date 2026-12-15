@@ -116,8 +116,30 @@
   }
   /* ---- ババ抜き／ジジ抜き ---- */
   .bb-draw-area{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; min-height:64px; align-items:center; padding:6px 0;}
-  button.pcard.bb-draw-card{cursor:pointer; transition:transform .12s ease;}
-  button.pcard.bb-draw-card:hover,button.pcard.bb-draw-card:active{transform:translateY(-8px);}
+  /* 自分の番：相手が手前に差し出しているように、大きなカードを扇状に並べる */
+  .bb-draw-area.bb-fan-mode{display:block; padding:2px 0 4px;}
+  .bb-fan{position:relative; margin:0 auto;}
+  button.pcard.bb-draw-card{
+    position:absolute; bottom:0; cursor:pointer; padding:0;
+    transform-origin:50% 115%;
+    transition:transform .16s ease, box-shadow .16s ease;
+    box-shadow:0 3px 8px rgba(60,40,10,.35);
+    animation:bbFanIn .38s ease both;
+    -webkit-tap-highlight-color:transparent;
+  }
+  @keyframes bbFanIn{from{opacity:0; margin-bottom:-34px;} to{opacity:1; margin-bottom:0;}}
+  button.pcard.bb-draw-card.bb-sel{
+    border-color:var(--gold);
+    box-shadow:0 0 0 3px #ffe082, 0 14px 22px rgba(60,40,10,.45);
+  }
+  .bb-draw-confirm{
+    display:block; width:min(100%,340px); margin:8px auto 2px; padding:13px 10px;
+    font-size:18px; font-weight:900; border-radius:14px;
+    background:var(--accent); color:#fff; border:3px solid var(--accent);
+    box-shadow:0 3px 0 rgba(0,0,0,.25); cursor:pointer;
+  }
+  .bb-draw-confirm:disabled{background:#efe7d6; color:var(--sub); border-color:var(--line); box-shadow:none; cursor:default;}
+  .bb-draw-hint{text-align:center; font-size:14px; font-weight:700; color:var(--sub); min-height:20px;}
   .bb-draw-label{text-align:center; font-size:17px; font-weight:800; min-height:26px;}
   .bb-last{display:flex; gap:6px; justify-content:center; align-items:center; flex-wrap:wrap; min-height:64px; padding:4px 0; font-weight:800; text-align:center;}
   .pcard.bb-pop{animation:bbPop .45s ease both;}
@@ -3031,7 +3053,7 @@
         <ul>
           <li>ジョーカー1枚入りの53枚を4人に配るよ。</li>
           <li>配られたら、同じ数字のペアは自動で捨てられるよ。</li>
-          <li>順番に、隣の人の手札（裏向きのカード）をタップして1枚引こう。ペアができたら自動で捨てるよ。</li>
+          <li>自分の番になると、隣の人が手札を大きく差し出してくれるよ。好きなカードをタップして選んで、もう1回タップか「引く」ボタンで1枚引こう。ペアができたら自動で捨てるよ。</li>
           <li>手札がなくなった人からあがり。最後にジョーカーを持っていた人が負けだよ。</li>
         </ul>
         <h4>👴 ジジ抜き</h4>
@@ -6356,7 +6378,7 @@ function bbCoachText(st, seat, isMp){
     return "🏁 あがったよ！（" + (st.ranks.indexOf(seat)+1) + "位）残りの順位が 決まるのを 見ててね。";
   if(st.turn === seat){
     var target=bbDrawTarget(st, seat);
-    return "👉 あなたの番だよ。" + bbName(st, target, seat) + " の手札（裏向き）から 好きな1枚を タップして引いてね。";
+    return "👉 あなたの番だよ。" + bbName(st, target, seat) + " が 手札を 差し出してるよ。好きな1枚を タップして 選んで、もう1回タップか「引く」ボタンで 引いてね。";
   }
   return "👤 " + bbName(st, st.turn, seat) + " の番だよ。" +
     bbName(st, bbDrawTarget(st, st.turn), seat) + " から引くよ。まっててね。";
@@ -6377,6 +6399,27 @@ function bbResultHtml(st, seat){
     html += "🃏 ジョーカーを持っていたのは <b>" + bbEsc(bbName(st, st.loser, seat)) + "</b> だったよ。<br>";
   }
   return html;
+}
+/* 引くカードの選択状態（preごと）。key が変わったら（番・相手・枚数が変わったら）選択をリセット */
+var bbDrawSel = {};
+function bbFanLayout(n, availW){
+  /* 枚数に応じてカード幅を決め、画面幅に収まる重なり幅（step）を計算する。
+     step はタップできる幅として最低22pxを確保し、それでも収まらない極小画面では
+     カード自体を少し小さくする。 */
+  var cardW = n <= 4 ? 76 : (n <= 6 ? 70 : (n <= 8 ? 64 : (n <= 11 ? 58 : 50)));
+  var avail = Math.max(230, Math.min(availW || 340, 580) - 30); /* 扇の両端が回転ではみ出す分を差し引く */
+  if(n > 1){
+    var step = Math.min(cardW * 0.66, (avail - cardW) / (n - 1));
+    if(step < 22){
+      cardW = Math.max(42, avail - 22 * (n - 1));
+      step = Math.min(cardW * 0.66, (avail - cardW) / (n - 1));
+    }
+  } else step = 0;
+  var cardH = Math.round(cardW * 1.42);
+  var totalW = cardW + step * Math.max(0, n - 1);
+  var spread = Math.min(32, Math.max(0, (n - 1) * 3.6)); /* 扇の開き（度） */
+  return { cardW: cardW, cardH: cardH, step: step, totalW: totalW, spread: spread,
+           fanH: cardH + 44 }; /* 持ち上がり分の余白込み */
 }
 function bbRenderCommon(pre, st, seat, opts){
   if(!st) return;
@@ -6399,19 +6442,83 @@ function bbRenderCommon(pre, st, seat, opts){
   var target=st.over ? -1 : bbDrawTarget(st, st.turn);
   var drawLabel=$(pre+"-draw-label"), drawArea=$(pre+"-draw-area");
   drawArea.innerHTML="";
+  drawArea.classList.remove("bb-fan-mode");
   if(st.over){
     drawLabel.textContent="🏁 ゲーム終了";
+    bbDrawSel[pre]=null;
   } else if(myTurn){
-    drawLabel.textContent="👉 " + bbName(st, target, seat) + " の手札から1枚引いてね（" + st.hands[target].length + "枚）";
+    var nCards=st.hands[target].length;
+    var selKey=(st.drawSeq||0) + ":" + target + ":" + nCards;
+    if(!bbDrawSel[pre] || bbDrawSel[pre].key !== selKey) bbDrawSel[pre]={ key:selKey, idx:-1 };
+    var sel=bbDrawSel[pre];
+    drawLabel.textContent="👉 " + bbName(st, target, seat) + " が 手札を 差し出してるよ（" + nCards + "枚）";
+    drawArea.classList.add("bb-fan-mode");
+    var lay=bbFanLayout(nCards, drawArea.clientWidth || 340);
+    var fan=document.createElement("div");
+    fan.className="bb-fan";
+    fan.style.width=lay.totalW + "px";
+    fan.style.height=lay.fanH + "px";
+    var hint=document.createElement("div");
+    hint.className="bb-draw-hint";
+    var confirmBtn=document.createElement("button");
+    confirmBtn.type="button";
+    confirmBtn.className="bb-draw-confirm";
+    function bbSyncSelUi(){
+      var cards=fan.children;
+      for(var i=0;i<cards.length;i++){
+        var isSel=(i === sel.idx);
+        cards[i].classList.toggle("bb-sel", isSel);
+        cards[i].style.transform=cards[i].getAttribute("data-base-transform") +
+          (isSel ? " translateY(-30px) scale(1.13)" : "");
+        cards[i].style.zIndex=isSel ? 60 : i;
+      }
+      confirmBtn.disabled=sel.idx < 0;
+      confirmBtn.textContent=sel.idx < 0 ? "カードを 選んでね" : "🃏 このカードを引く";
+      hint.textContent=sel.idx < 0
+        ? "好きなカードを タップして 選んでね"
+        : "もう1回タップするか、下のボタンで 引くよ。ほかのカードも 選び直せるよ";
+    }
     st.hands[target].forEach(function(c, idx){
       var b=document.createElement("button");
       b.type="button";
       b.className="pcard back bb-draw-card";
-      b.setAttribute("aria-label", (idx+1) + "枚目のカードを引く");
-      b.addEventListener("click", function(){ if(opts.onDraw) opts.onDraw(idx); });
-      drawArea.appendChild(b);
+      b.style.width=lay.cardW + "px";
+      b.style.height=lay.cardH + "px";
+      b.style.minHeight=lay.cardH + "px";
+      b.style.left=(idx * lay.step) + "px";
+      var t=nCards > 1 ? (idx / (nCards - 1) - 0.5) : 0; /* -0.5〜0.5 */
+      var rot=t * lay.spread;
+      var arcY=Math.abs(t) * 16; /* 両端を少し下げて扇らしく */
+      var base="rotate(" + rot.toFixed(1) + "deg) translateY(" + arcY.toFixed(1) + "px)";
+      b.setAttribute("data-base-transform", base);
+      b.style.transform=base;
+      b.style.zIndex=idx;
+      b.style.animationDelay=(idx * 0.035) + "s";
+      b.setAttribute("aria-label", (idx+1) + "枚目のカードを選ぶ");
+      b.addEventListener("click", function(){
+        if(sel.idx === idx){ /* 選択済みをもう1回タップ＝確定 */
+          bbDrawSel[pre]=null;
+          if(opts.onDraw) opts.onDraw(idx);
+          return;
+        }
+        sel.idx=idx;
+        if(typeof gsSfx === "function") gsSfx("place");
+        bbSyncSelUi();
+      });
+      fan.appendChild(b);
     });
+    confirmBtn.addEventListener("click", function(){
+      if(sel.idx < 0) return;
+      var idx=sel.idx;
+      bbDrawSel[pre]=null;
+      if(opts.onDraw) opts.onDraw(idx);
+    });
+    drawArea.appendChild(fan);
+    drawArea.appendChild(hint);
+    drawArea.appendChild(confirmBtn);
+    bbSyncSelUi();
   } else {
+    bbDrawSel[pre]=null;
     drawLabel.textContent=bbName(st, st.turn, seat) + " が " + bbName(st, target, seat) + " から引く番だよ";
     if(target >= 0) st.hands[target].forEach(function(){ drawArea.appendChild(cardBackEl()); });
   }
@@ -25435,7 +25542,7 @@ var GS_GAME_VERSION = {
   "go-jigsaw": 1,    /* ジグソーパズル */
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
-  "go-baba": 1,      /* ババ抜き */
+  "go-baba": 2,      /* ババ抜き */
   "go-draw": 3       /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
