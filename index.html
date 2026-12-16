@@ -6794,17 +6794,21 @@ function setMyRank(elId, st, seat){
   if(r > 0){ el.innerHTML = rankBadgeHtml(r); el.classList.add("show"); }
   else { el.innerHTML = ""; el.classList.remove("show"); }
 }
-function cpuBoxesHtml(st, p, subText){
+function cpuBoxesHtml(st, p, subText, hideRank){
   var rankTxt;
-  var rk = gsRankOf(st, p);
-  if(rk > 0)
+  var rk = hideRank ? 0 : gsRankOf(st, p);
+  if(hideRank)
+    rankTxt = '<span class="cpu-count">🂠 1枚</span>'; /* 順位を伏せている間は、カードが場に出る前の枚数で見せる */
+  else if(rk > 0)
     rankTxt = rankBadgeHtml(rk);
   else if(st.finished[p] && st.ranks.indexOf(p) >= 0 && (st.over || st.hands[p].length === 0))
     rankTxt = '<span class="cpu-rank">' + (st.ranks.indexOf(p)+1) + "位 🏁</span>";
   else
     rankTxt = '<span class="cpu-count">🂠 ' + st.hands[p].length + "枚</span>";
   var lowBadge = "";
-  if(st.lowWarn && !st.finished[p] && !(st.dropped && st.dropped[p]) && st.hands[p].length >= 1 && st.hands[p].length <= 5)
+  if(hideRank)
+    lowBadge = '<span class="cpu-low">あと1枚！</span>';
+  else if(st.lowWarn && !st.finished[p] && !(st.dropped && st.dropped[p]) && st.hands[p].length >= 1 && st.hands[p].length <= 5)
     lowBadge = '<span class="cpu-low">あと' + st.hands[p].length + '枚！</span>';
   var outBadge = (st.foulOut && st.foulOut.indexOf(p) >= 0) ? '<span class="cpu-out">🚫 反則で脱落</span>' : "";
   return '<span class="cpu-name">🤖 ' + dfName(st, p) + '</span>' + dfPrevRoleHtml(st, p) + rankTxt + lowBadge + outBadge +
@@ -6829,6 +6833,7 @@ var BB_TIMING = {
   flipMs: 1250, riseMs: 1400, flyMs: 900, revealMs: 820,
   pairGroupMs: 2080, chipDelayMs: 1150,
   fxPairMs: 2900, fxPlainMs: 2300,
+  rankPairMs: 2900, rankPlainMs: 2300, /* 順位・あがり表示はペアを場に出し終わってから */
   cpuPairMs: 3000, cpuPlainMs: 2400,
   cpuPairFastMs: 1600, cpuPlainFastMs: 1200, cpuFirstMs: 900
 };
@@ -6836,6 +6841,23 @@ var bbFxStart = {};      /* pre -> {seq, at} 直前の引き合い演出の開�
 var bbFxFoldTimers = {}; /* pre -> 自分の番で直前の結果表示を畳むタイマー */
 var bbFxRevealTimers = {}; /* pre -> {seq, timer} ため演出後に結果表示を出すタイマー */
 var bbFxRevealSoundSeq = {}; /* pre -> 結果の音を鳴らした引き合い seq */
+var bbFxRankTimers = {}; /* pre -> {seq, timer} 順位表示を出すタイマー */
+/* 直前の引き合いであがった人の順位を、ペアのカードが場（捨て札）に出るまで伏せる。
+   伏せている間は {players, over, remainMs} を返し、演出が終わっていれば null。 */
+function bbRankHoldInfo(pre, st){
+  var ld = st && st.lastDraw;
+  if(!ld || !ld.finished || !ld.finished.length) return null;
+  var start = (bbFxStart[pre] && bbFxStart[pre].seq === ld.seq) ? bbFxStart[pre].at : 0;
+  if(!start) return null;
+  var rankMs = ld.paired ? BB_TIMING.rankPairMs : BB_TIMING.rankPlainMs;
+  var remain = rankMs - (Date.now() - start);
+  if(remain <= 0) return null;
+  return { players: ld.finished.slice(), over: !!st.over, remainMs: remain, seq: ld.seq };
+}
+function bbStripRankText(txt){
+  /* アクション／ログ文から「🏁 ○○ あがり！（n位）」だけを取り除く */
+  return String(txt == null ? "" : txt).replace(/ 🏁 \S+ あがり！（\d+位）/g, "");
+}
 function bbEsc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function bbName(st, p, seat){ return p === seat ? "あなた" : dfName(st, p); }
 function bbModeLabel(mode){ return mode === "jiji" ? "👴 ジジ抜き" : "🃏 ババ抜き"; }
@@ -7136,6 +7158,14 @@ function bbRenderCommon(pre, st, seat, opts){
       if(bpSeat != null) bbPrevRects.panels[bpSeat]=bbRectCenter(bbPrevPanels[bpi]);
     }
   }
+  /* 直前の引き合いの演出時刻と、順位を伏せる対象を先に決める
+     （パネル・バッジ・結果など、順位が見える場所すべてに効かせるため） */
+  var ld0=st.lastDraw;
+  var fxNow0=Date.now();
+  if(ld0 && bbFxSeenSeq[pre] !== ld0.seq) bbFxStart[pre]={ seq:ld0.seq, at:fxNow0 };
+  var bbHold=bbRankHoldInfo(pre, st);
+  var bbHoldSeat=!!(bbHold && bbHold.players.indexOf(seat) >= 0);
+  var bbHoldOver=!!(bbHold && bbHold.over);
   var box=$(pre+"-cpus"); box.innerHTML="";
   var bbPanelEls={};
   /* パネルは座る順番に並べる（自分の次＝引く相手が先頭、最後＝自分から引く人） */
@@ -7146,12 +7176,13 @@ function bbRenderCommon(pre, st, seat, opts){
     var p=bbCircle[bci];
     if(p === seat) continue;
     var d=document.createElement("div");
+    var bbHoldP=!!(bbHold && (bbHoldOver || bbHold.players.indexOf(p) >= 0));
     d.className="cpu-box" + (st.turn === p && !st.over ? " turn" : "") +
-      (!st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5 ? " low" : "") +
-      (st.over && st.loser === p ? " bb-loser" : "") +
-      (gsRankOf(st, p) === 1 ? " rank1" : "");
+      ((bbHoldP || (!st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5)) ? " low" : "") +
+      (st.over && st.loser === p && !bbHoldOver ? " bb-loser" : "") +
+      (gsRankOf(st, p) === 1 && !bbHoldP ? " rank1" : "");
     d.setAttribute("data-bb-seat", p);
-    d.innerHTML=opts.cpuHtml ? opts.cpuHtml(st, p) : cpuBoxesHtml(st, p, "");
+    d.innerHTML=opts.cpuHtml ? opts.cpuHtml(st, p, bbHoldP) : cpuBoxesHtml(st, p, "", bbHoldP);
     bbPanelEls[p]=d;
     box.appendChild(d);
   }
@@ -7164,7 +7195,7 @@ function bbRenderCommon(pre, st, seat, opts){
   drawArea.innerHTML="";
   drawArea.classList.remove("bb-fan-mode");
   if(st.over){
-    drawLabel.textContent="🏁 ゲーム終了";
+    drawLabel.textContent=bbHoldOver ? "🃏 …" : "🏁 ゲーム終了";
     bbDrawSel[pre]=null;
   } else if(myTurn){
     var nCards=st.hands[target].length;
@@ -7317,6 +7348,7 @@ function bbRenderCommon(pre, st, seat, opts){
     })(ld.seq, fxMs - fxElapsed);
   }
   var bbSuspenseBanner=null; /* ため演出の間は隠し、フリップ後に出す結果バナー */
+  var bbRankBanner=null; /* ペアを場に出したあとに出すあがりバナー */
   if(ld){
     var reveal=ld.paired || ld.to === seat || ld.from === seat || st.over;
     var myPair=!!(ld.paired && ld.to === seat && ld.pairCard && ld.card);
@@ -7410,9 +7442,12 @@ function bbRenderCommon(pre, st, seat, opts){
         : "🤔 " + bbName(st, st.trapFx.drawer, seat) + " は そのまま引くよ！";
       banner.className="fx-banner show";
     } else { banner.textContent=""; banner.className="fx-banner"; }
-    if(ld.paired || (reveal && ld.card && ld.card.joker && ld.to === seat) ||
-       (ld.finished && ld.finished.length))
+    if(ld.paired || (reveal && ld.card && ld.card.joker && ld.to === seat))
       bbSuspenseBanner={ text:banner.textContent, cls:banner.className };
+    if(ld.finished && ld.finished.length)
+      bbRankBanner={ text:"🏁 " + ld.finished.map(function(fp){ return bbName(st, fp, seat); }).join(" と ") + " あがり！",
+                     cls:"fx-banner show" };
+    if(bbHold && !ld.paired && bbRankBanner){ banner.textContent=""; banner.className="fx-banner"; }
     bbFxSeenSeq[pre]=ld.seq;
     if(st.trapFx) bbTrapFxSeenSeq[pre]=st.trapFx.seq;
   } else if(st.trapFx && bbTrapFxSeenSeq[pre] !== st.trapFx.seq &&
@@ -7426,10 +7461,21 @@ function bbRenderCommon(pre, st, seat, opts){
     banner.className="fx-banner show";
     bbTrapFxSeenSeq[pre]=st.trapFx.seq;
   } else { banner.textContent=""; banner.className="fx-banner"; }
-  $(pre+"-action").textContent=st.lastAction || "";
+  var bbFullActionText=st.lastAction || "";
+  if(bbHold){
+    /* 順位を伏せている間は、あがり・順位・終了の文を出さない */
+    var bbDrawLine=(st.log || []).filter(function(t){ return t.indexOf("から1枚引いたよ。") >= 0; }).slice(-1)[0];
+    bbFullActionText=bbStripRankText(bbHoldOver && bbDrawLine ? bbDrawLine : bbFullActionText);
+  }
+  $(pre+"-action").textContent=bbFullActionText;
   var logEl=$(pre+"-log");
   /* 「○○は△△から1枚引いたよ。」だけの行は表示しない（ペア・あがり等は残す） */
   var bbLogLines=(st.log || []).filter(function(t){ return !/から1枚引いたよ。$/.test(t); });
+  if(bbHold){
+    bbLogLines=bbLogLines.map(bbStripRankText).filter(function(t){
+      return !(bbHoldOver && st.loser >= 0 && t === bbEndText(st));
+    });
+  }
   logEl.innerHTML=bbLogLines.slice(-6).map(bbEsc).join("<br>");
   logEl.style.display=bbLogLines.length ? "block" : "none";
   /* ため演出：フリップが終わるまでは結果文・バナー・結果の音を出さない。
@@ -7477,12 +7523,19 @@ function bbRenderCommon(pre, st, seat, opts){
     bbPlayRevealSound();
   }
   var myLow=$(pre+"-my-low");
-  if(!st.over && !st.finished[seat] && st.hands[seat].length >= 1 && st.hands[seat].length <= 5){
+  if(bbHoldSeat){
+    myLow.style.display="block";
+    myLow.className="my-low critical";
+    myLow.textContent="🔥 あと1枚！";
+  } else if(!st.over && !st.finished[seat] && st.hands[seat].length >= 1 && st.hands[seat].length <= 5){
     myLow.style.display="block";
     myLow.className="my-low" + (st.hands[seat].length === 1 ? " critical" : "");
     myLow.textContent="🔥 あと" + st.hands[seat].length + "枚！";
   } else myLow.style.display="none";
-  setMyRank(pre+"-my-rank", st, seat);
+  if(bbHoldSeat || bbHoldOver){
+    var bbMyRankEl=$(pre+"-my-rank");
+    if(bbMyRankEl){ bbMyRankEl.innerHTML=""; bbMyRankEl.classList.remove("show"); }
+  } else setMyRank(pre+"-my-rank", st, seat);
   var hb=$(pre+"-hand"); hb.innerHTML="";
   /* 自分が引いてペア成立：引いたカードと手札の相手カードを
      手札の並びの中で最初から並べて見せてから、捨て札へ消えていく */
@@ -7502,7 +7555,8 @@ function bbRenderCommon(pre, st, seat, opts){
   if(st.hands[seat].length === 0){
     var done=document.createElement("div");
     done.className="dt-field-empty";
-    done.textContent=st.over && st.loser === seat ? "💀 負けちゃった…" : "🏁 あがり！手札は なくなったよ";
+    done.textContent=(bbHoldSeat || bbHoldOver) ? "🃏 …"
+      : (st.over && st.loser === seat ? "💀 負けちゃった…" : "🏁 あがり！手札は なくなったよ");
     hb.appendChild(done);
   } else {
     var myTrapId=(st.trap && !st.over && !st.finished[seat] && st.trap[seat] != null && st.trap[seat] !== -1) ? st.trap[seat] : null;
@@ -7568,16 +7622,16 @@ function bbRenderCommon(pre, st, seat, opts){
       }
     }
   }
-  $(pre+"-coach").textContent=opts.coach || "";
+  $(pre+"-coach").textContent=(bbHoldSeat || bbHoldOver) ? "🃏 カードを 引いたよ…" : (opts.coach || "");
   var rp=$(pre+"-result");
-  if(st.over){
+  if(st.over && !bbHoldOver){
     rp.style.display="block";
     rp.innerHTML=bbResultHtml(st, seat) + (opts.resultSuffix || "");
     rp.style.animation=(ld && fxActive)
       ? "bbLand .3s ease " + ((BB_TIMING.revealMs - fxElapsed) / 1000) + "s both" : "";
   } else rp.style.display="none";
-  $(pre+"-again").style.display=opts.againDisplay ? "block" : "none";
-  $(pre+"-skip").style.display=opts.skipDisplay ? "block" : "none";
+  $(pre+"-again").style.display=(opts.againDisplay && !bbHoldOver) ? "block" : "none";
+  $(pre+"-skip").style.display=(opts.skipDisplay && !bbHoldSeat && !bbHoldOver) ? "block" : "none";
   /* シャッフルタイムのボタン・状態・直前の結果 */
   var shArea=$(pre+"-shuffle-area");
   if(shArea){
@@ -7627,6 +7681,26 @@ function bbRenderCommon(pre, st, seat, opts){
     /* 途中参加・再入室で古い結果を再生しない */
     if(!st.lastShuffle.ts || (Date.now() - st.lastShuffle.ts) < 20000)
       bbLaunchShuffleFx(pre, st, seat, st.lastShuffle);
+  }
+  /* 順位表示の解禁：ペアを場に出し終わる頃に描き直して、順位・結果を出す */
+  if(bbHold){
+    if(!bbFxRankTimers[pre] || bbFxRankTimers[pre].seq !== bbHold.seq){
+      if(bbFxRankTimers[pre]) clearTimeout(bbFxRankTimers[pre].timer);
+      (function(seq, wait, rankBanner){
+        bbFxRankTimers[pre]={ seq:seq, timer:setTimeout(function(){
+          if(bbFxRankTimers[pre] && bbFxRankTimers[pre].seq === seq) bbFxRankTimers[pre]=null;
+          var le=$(pre+"-last");
+          if(!le || le.getAttribute("data-fx-seq") !== String(seq)) return;
+          if(opts.onRankReveal) opts.onRankReveal();
+          if(rankBanner){
+            var bn=$(pre+"-fx-banner");
+            if(bn){ bn.textContent=rankBanner.text; bn.className=rankBanner.cls; }
+          }
+        }, wait) };
+      })(bbHold.seq, bbHold.remainMs, bbRankBanner);
+    }
+  } else if(bbFxRankTimers[pre] && (!ld || bbFxRankTimers[pre].seq !== ld.seq)){
+    clearTimeout(bbFxRankTimers[pre].timer); bbFxRankTimers[pre]=null;
   }
   if(bbLaunchFx){
     /* ペアでも非ペアでも同じ飛行＋ため＋フリップ。他人同士の非ペアだけ
@@ -11952,21 +12026,23 @@ $("mp-sv-leave2").addEventListener("click", function(){ mpAskLeave(false); });
 /* ---------- ババ抜き／ジジ抜き 対人描画・操作 ---------- */
 var mpBbOverSfxDone = false;
 var mpBbPendingDrawSeq = -1; /* ゲスト送信済みの引き合い（drawSeq）。二重タップで2回送らない */
-function mpBbCpuHtml(st, p){
+function mpBbCpuHtml(st, p, hideRank){
   var room = mp.room;
   var pl = room ? mpSeatPlayer(room, p) : null;
   var isCpu = !pl || (st.seatCpu && st.seatCpu[p]);
   var rankTxt;
-  var rk = gsRankOf(st, p);
-  if(rk > 0) rankTxt = rankBadgeHtml(rk);
+  var rk = hideRank ? 0 : gsRankOf(st, p);
+  if(hideRank) rankTxt = '<span class="cpu-count">🂠 1枚</span>';
+  else if(rk > 0) rankTxt = rankBadgeHtml(rk);
   else if(st.finished[p] && st.ranks.indexOf(p) >= 0 && (st.over || st.hands[p].length === 0))
     rankTxt = '<span class="cpu-rank">' + (st.ranks.indexOf(p) + 1) + "位 🏁</span>";
   else rankTxt = '<span class="cpu-count">🂠 ' + st.hands[p].length + "枚</span>";
   var lowBadge = "";
-  if(!st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5)
+  if(hideRank) lowBadge = '<span class="cpu-low">あと1枚！</span>';
+  else if(!st.finished[p] && st.hands[p].length >= 1 && st.hands[p].length <= 5)
     lowBadge = '<span class="cpu-low">あと' + st.hands[p].length + '枚！</span>';
   var sub = pl && st.seatCpu && st.seatCpu[p] ? '<span class="cpu-sub">CPU代行中</span>' : "";
-  var loserBadge = (st.over && st.loser === p) ? '<span class="cpu-out">💀 負け</span>' : "";
+  var loserBadge = (st.over && st.loser === p && !hideRank) ? '<span class="cpu-out">💀 負け</span>' : "";
   return '<span class="cpu-name">' + (isCpu ? "🤖 " : "👤 ") + bbEsc(dfName(st, p)) + '</span>' + rankTxt + lowBadge + loserBadge + sub +
     (st.turn === p && !st.over ? '<span class="cpu-think">考え中…</span>' : "");
 }
@@ -12006,9 +12082,10 @@ function mpRenderBbGame(){
       if(!confirm) mpBbSendSimple("bbaskcancel", {});
     },
     againDisplay: st.over && mp.role === "host",
-    skipDisplay: st.finished[seat] && st.hands[seat].length === 0 && !st.over
+    skipDisplay: st.finished[seat] && st.hands[seat].length === 0 && !st.over,
+    onRankReveal: function(){ mpRenderBbGame(); }
   });
-  if(st.over){
+  if(st.over && !bbRankHoldInfo("mp-bb", st)){
     if(!mpBbOverSfxDone){
       mpBbOverSfxDone = true;
       if(st.ranks[0] === seat) gsSfx("win");
@@ -13237,9 +13314,14 @@ function bbRecordIfOver(){
     save.cards.baba.games++;
     if(st.ranks[0] === 0) save.cards.baba.wins++;
     persist(); refreshHome();
-    gsCelebrate(st.ranks[0] === 0 ? "🎉 1位！" : "🎉 " + bbName(st, st.ranks[0], 0) + " 1位！",
-      st.ranks[0] === 0 ? "おめでとう！ 1位だよ！" : (st.loser === 0 ? "ジョーカー／ジジは あなたのもとに…次は リベンジだよ！" : ""),
-      { big: st.ranks[0] === 0, sound: st.ranks[0] === 0 });
+    var bbCelebrate=function(){
+      gsCelebrate(st.ranks[0] === 0 ? "🎉 1位！" : "🎉 " + bbName(st, st.ranks[0], 0) + " 1位！",
+        st.ranks[0] === 0 ? "おめでとう！ 1位だよ！" : (st.loser === 0 ? "ジョーカー／ジジは あなたのもとに…次は リベンジだよ！" : ""),
+        { big: st.ranks[0] === 0, sound: st.ranks[0] === 0 });
+    };
+    var bbHoldInfo=bbRankHoldInfo("bb", st);
+    if(bbHoldInfo) setTimeout(bbCelebrate, bbHoldInfo.remainMs + 60); /* お祝いもペアを場に出したあとに */
+    else bbCelebrate();
   }
 }
 function renderBaba(){
@@ -13274,6 +13356,7 @@ function renderBaba(){
       if(!confirm) renderBaba();
     },
     againDisplay: st.over,
+    onRankReveal: function(){ renderBaba(); },
     skipDisplay: st.finished[0] && st.hands[0].length === 0 && !st.over,
     resultSuffix: "通算 " + rec.wins + "勝 ／ " + rec.games + "ゲーム<br>"
   });
@@ -13297,6 +13380,8 @@ function driveBaba(){
   /* 直前の結果を目で追える間隔にする。自分があがった後は少し速め（スキップもできる）。
      対局開始直後（まだ誰も引いていない）だけ短め。 */
   var speed = !st.lastDraw ? BB_TIMING.cpuFirstMs
+    : (st.lastDraw.finished && st.lastDraw.finished.length)
+      ? (st.lastDraw.paired ? BB_TIMING.cpuPairMs : BB_TIMING.cpuPlainMs) /* あがりの順位を見せてから次へ */
     : st.finished[0] ? (st.lastDraw.paired ? BB_TIMING.cpuPairFastMs : BB_TIMING.cpuPlainFastMs)
     : (st.lastDraw.paired ? BB_TIMING.cpuPairMs : BB_TIMING.cpuPlainMs);
   bbLater(function(){
@@ -27542,7 +27627,7 @@ var GS_GAME_VERSION = {
   "go-jigsaw": 1,    /* ジグソーパズル */
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
-  "go-baba": 15,     /* ババ抜き */
+  "go-baba": 16,     /* ババ抜き */
   "go-draw": 13      /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
