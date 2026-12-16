@@ -2769,7 +2769,7 @@
           <li>絵を 受け取った人は 何の絵か 答えて、その答えの絵を 描いて 次の人へ。</li>
           <li>描くのは 90秒、答えるのは 60秒（ホストが ロビーで「ながめ」にすると 描く180秒／答える120秒）。全員 提出したら 次へ 進むよ。提出したあとでも、制限時間内で みんなが 提出し終わる前なら「描き直す」「答えを直す」で 直して 再提出できるよ。</li>
           <li>最後に アルバム発表！ 最初のお題が どう化けたか 見てみよう。</li>
-          <li>発表画面の「この端末に保存する」を 押すと、この端末に 保存できるよ（最大20件。超えると 古いものから 消えるよ）。「みんなで見れるように保存する」を 押すと、家族みんなの端末から 見返せる 共有アルバムに 保存できるよ（最大50件。超えると 古いものから 消えるよ）。どちらも、このオンライン画面の 入口の下で いつでも 見返せるよ。共有アルバムは、ホストが ロビーで「自動保存：オン」にしていると（最初はオン）、発表画面で 自動で 保存されるよ。</li>
+          <li>発表画面の「ギャラリー（この端末）に保存する」を 押すと、この端末の ギャラリーに 保存できるよ（最大20件。超えると 古いものから 消えるよ）。「ギャラリー（みんなで見れる）に保存する」を 押すと、家族みんなの端末から 見返せる ギャラリーに 保存できるよ（最大50件。超えると 古いものから 消えるよ）。どちらも、このオンライン画面の 入口の下の「ギャラリー」で いつでも 見返せるよ。みんなで見れるギャラリーは、ホストが ロビーで「自動保存：オン」にしていると（最初はオン）、発表画面で 自動で 保存されるよ。</li>
           <li>お題は ホストが ロビーで「かんたん／ふつう」と「配られる／自分で決める」を、制限時間は「ふつう／ながめ」を 選べるよ。</li>
         </ul>
         <h4>💬 リアクションとチャット</h4>
@@ -2811,13 +2811,13 @@
     </div>
 
     <div class="panel" id="mp-draw-albums" style="display:none; margin-top:14px;">
-      <div class="field-label">🎨 保存したお絵描きアルバム（この端末）</div>
+      <div class="field-label">🖼️ ギャラリー（この端末）</div>
       <div id="mp-draw-album-list"></div>
       <div id="mp-draw-album-view" style="margin-top:10px;"></div>
     </div>
 
     <div class="panel" id="mp-draw-shared-albums" style="display:none; margin-top:14px;">
-      <div class="field-label">👨‍👩‍👧 みんなで見れる共有アルバム</div>
+      <div class="field-label">🖼️ ギャラリー（みんなで見れる）</div>
       <div id="mp-draw-shared-list"></div>
       <div id="mp-draw-shared-view" style="margin-top:10px;"></div>
     </div>
@@ -2851,7 +2851,7 @@
         <button class="toggle-btn on" id="mp-draw-opt-level">🎨 お題：かんたん</button>
         <button class="toggle-btn" id="mp-draw-opt-time">⏰ 制限時間：ふつう</button>
         <button class="toggle-btn" id="mp-draw-opt-prompt">✏️ お題の決め方：配られる</button>
-        <button class="toggle-btn on" id="mp-draw-opt-autosave">👨‍👩‍👧 共有アルバム自動保存：オン</button>
+        <button class="toggle-btn on" id="mp-draw-opt-autosave">👨‍👩‍👧 ギャラリー自動保存（みんなで見れる）：オン</button>
       </div>
       <div id="mp-lobby-msg" style="font-size:14px; margin-top:8px;"></div>
       <button class="btn-play" id="mp-start" style="width:100%; margin-top:10px;">▶️ ゲーム開始</button>
@@ -2991,7 +2991,7 @@
             <li>全員に 別々のお題が 配られるよ。お題の絵を 描いて 次の人に 渡そう（90秒、「ながめ」設定では180秒）。「自分で決める」設定では、最初に お題を 書いてから その絵を 描くよ（空っぽのまま 提出すると ランダムなお題になるよ）。</li>
             <li>絵を 受け取ったら 何の絵か 答えて（60秒、「ながめ」設定では120秒）、その答えの絵を 描いて 次の人へ。提出したあとでも、制限時間内で みんなが 提出し終わる前なら「描き直す」「答えを直す」で 直して 再提出できるよ。</li>
             <li>全員分 回ったら アルバム発表。最初のお題が どう化けたか 見てみよう。</li>
-            <li>発表画面で「この端末に保存する」を 押すと この端末に（最大20件）、「みんなで見れるように保存する」を 押すと 家族みんなで見返せる 共有アルバムに（最大50件）保存できるよ。超えると 古いものから 消えるよ。オンライン画面の 入口の下で 見返せるよ。共有アルバムは自動保存がオン（最初はオン）だと、発表画面でホストの端末から自動で保存されるよ。</li>
+            <li>発表画面で「ギャラリー（この端末）に保存する」を 押すと この端末のギャラリーに（最大20件）、「ギャラリー（みんなで見れる）に保存する」を 押すと 家族みんなで見返せる ギャラリーに（最大50件）保存できるよ。超えると 古いものから 消えるよ。オンライン画面の 入口の下の「ギャラリー」で 見返せるよ。みんなで見れるギャラリーは自動保存がオン（最初はオン）だと、発表画面でホストの端末から自動で保存されるよ。</li>
           </ul>
         </div>
       </div>
@@ -10668,10 +10668,10 @@ function mpRenderDrawGame(){
       if(res.ok){
         saveBtn.disabled = true;
         saveBtn.textContent = res.exists ? "✅ 保存済みだよ" : "✅ 保存したよ";
-        if(note) note.textContent = "保存したアルバムは " + res.count + " / " + DR_ALBUM_MAX + " 件だよ。オンライン画面の入口の下で見返せるよ。" +
-          (res.removed > 0 ? "（上限を超えたので、古いアルバムを " + res.removed + " 件消したよ）" : "");
+        if(note) note.textContent = "ギャラリー（この端末）は " + res.count + " / " + DR_ALBUM_MAX + " 件だよ。オンライン画面の入口の下の「ギャラリー」で見返せるよ。" +
+          (res.removed > 0 ? "（上限を超えたので、古い絵を " + res.removed + " 件消したよ）" : "");
       } else {
-        if(note) note.textContent = "保存できなかったよ。端末の空き容量を確認して、古いアルバムを削除してからもう一度試してね。";
+        if(note) note.textContent = "保存できなかったよ。端末の空き容量を確認して、ギャラリーの古い絵を削除してからもう一度試してね。";
       }
     });
     var sharedBtn = $("mp-draw-save-shared");
@@ -10680,38 +10680,38 @@ function mpRenderDrawGame(){
       sharedBtn.disabled = true;
       sharedBtn.textContent = "⏳ 保存中…";
       drSaveSharedAlbum(st).then(function(res){
-        sharedBtn.textContent = res.exists ? "✅ 共有アルバムに保存済みだよ" : "✅ 共有アルバムに保存したよ";
-        if(note2) note2.textContent = "共有アルバムは " + res.count + " / " + DR_SHARED_ALBUM_MAX + " 件だよ。家族みんなの端末で、オンライン画面の入口の下から見返せるよ。" +
-          (res.removed > 0 ? "（上限を超えたので、古いアルバムを " + res.removed + " 件消したよ）" : "");
+        sharedBtn.textContent = res.exists ? "✅ ギャラリー（みんなで見れる）に保存済みだよ" : "✅ ギャラリー（みんなで見れる）に保存したよ";
+        if(note2) note2.textContent = "ギャラリー（みんなで見れる）は " + res.count + " / " + DR_SHARED_ALBUM_MAX + " 件だよ。家族みんなの端末で、オンライン画面の入口の下の「ギャラリー」から見返せるよ。" +
+          (res.removed > 0 ? "（上限を超えたので、古い絵を " + res.removed + " 件消したよ）" : "");
       }).catch(function(e){
         sharedBtn.disabled = false;
-        sharedBtn.textContent = "👨‍👩‍👧 みんなで見れるように保存する";
-        if(note2) note2.textContent = "通信できなくて共有アルバムに保存できなかったよ。電波のいいところでもう一度試してね（「この端末に保存する」は使えるよ）。";
+        sharedBtn.textContent = "👨‍👩‍👧 ギャラリー（みんなで見れる）に保存する";
+        if(note2) note2.textContent = "通信できなくてギャラリー（みんなで見れる）に保存できなかったよ。電波のいいところでもう一度試してね（「ギャラリー（この端末）に保存する」は使えるよ）。";
       });
     });
     /* 共有アルバム自動保存：ホストの端末から1回だけ（設定オフなら手動のみ） */
     var autoSaveOn = !mp.drawSettings || mp.drawSettings.autoSaveShared !== false;
     var sharedNote = $("mp-draw-shared-save-note");
     if(autoSaveOn && mp.role !== "host" && sharedNote){
-      sharedNote.textContent = "ホストが自動で共有アルバムに保存する設定だよ。保存されなかったら、このボタンでも保存できるよ。";
+      sharedNote.textContent = "ホストが自動でギャラリー（みんなで見れる）に保存する設定だよ。保存されなかったら、このボタンでも保存できるよ。";
     }
     if(autoSaveOn && mp.role === "host" && sharedBtn){
       var autoRecId = drAlbumRecord(st).id;
       if(mpDrawLocal.autoSavedAlbumId !== autoRecId){
         mpDrawLocal.autoSavedAlbumId = autoRecId;
         sharedBtn.disabled = true;
-        sharedBtn.textContent = "⏳ 共有アルバムに自動保存中…";
-        if(sharedNote) sharedNote.textContent = "みんなで見れる共有アルバムに自動で保存しているよ…";
+        sharedBtn.textContent = "⏳ ギャラリーに自動保存中…";
+        if(sharedNote) sharedNote.textContent = "みんなで見れるギャラリーに自動で保存しているよ…";
         drSaveSharedAlbum(st).then(function(res){
-          sharedBtn.textContent = "✅ みんなのアルバムに保存済みだよ";
-          if(sharedNote) sharedNote.textContent = (res.exists ? "みんなのアルバムに保存済みだったよ" : "みんなのアルバムに自動で保存したよ") +
-            "（共有アルバム " + res.count + " / " + DR_SHARED_ALBUM_MAX + " 件）。家族みんなの端末で、オンライン画面の入口の下から見返せるよ。" +
-            (res.removed > 0 ? "（上限を超えたので、古いアルバムを " + res.removed + " 件消したよ）" : "");
+          sharedBtn.textContent = "✅ みんなのギャラリーに保存済みだよ";
+          if(sharedNote) sharedNote.textContent = (res.exists ? "みんなのギャラリーに保存済みだったよ" : "みんなのギャラリーに自動で保存したよ") +
+            "（ギャラリー " + res.count + " / " + DR_SHARED_ALBUM_MAX + " 件）。家族みんなの端末で、オンライン画面の入口の下の「ギャラリー」から見返せるよ。" +
+            (res.removed > 0 ? "（上限を超えたので、古い絵を " + res.removed + " 件消したよ）" : "");
         }).catch(function(e){
           mpDrawLocal.autoSavedAlbumId = "";
           sharedBtn.disabled = false;
-          sharedBtn.textContent = "👨‍👩‍👧 みんなで見れるように保存する";
-          if(sharedNote) sharedNote.textContent = "通信できなくて自動保存できなかったよ。電波のいいところで、上のボタンから手動で保存してね（「この端末に保存する」も使えるよ）。";
+          sharedBtn.textContent = "👨‍👩‍👧 ギャラリー（みんなで見れる）に保存する";
+          if(sharedNote) sharedNote.textContent = "通信できなくて自動保存できなかったよ。電波のいいところで、上のボタンから手動で保存してね（「ギャラリー（この端末）に保存する」も使えるよ）。";
         });
       }
     }
@@ -10860,10 +10860,10 @@ function drAlbumHtml(st, opts){
     html += "</div></div>";
   });
   if(opts.save){
-    html += '<button class="btn-play" id="mp-draw-save-album" style="width:100%; margin-top:4px;">💾 この端末に保存する</button>';
-    html += '<div id="mp-draw-save-note" style="font-size:13px; color:var(--sub); margin-top:6px;">この端末だけに保存して、あとで見返せるよ（最大' + DR_ALBUM_MAX + '件。超えると古いものから消えるよ）。</div>';
-    html += '<button class="btn-play" id="mp-draw-save-shared" style="width:100%; margin-top:10px;">👨‍👩‍👧 みんなで見れるように保存する</button>';
-    html += '<div id="mp-draw-shared-save-note" style="font-size:13px; color:var(--sub); margin-top:6px;">家族みんなの端末から見返せる共有アルバムに保存するよ（最大' + DR_SHARED_ALBUM_MAX + '件。超えると古いものから消えるよ）。</div>';
+    html += '<button class="btn-play" id="mp-draw-save-album" style="width:100%; margin-top:4px;">💾 ギャラリー（この端末）に保存する</button>';
+    html += '<div id="mp-draw-save-note" style="font-size:13px; color:var(--sub); margin-top:6px;">この端末だけのギャラリーに保存して、あとで見返せるよ（最大' + DR_ALBUM_MAX + '件。超えると古いものから消えるよ）。</div>';
+    html += '<button class="btn-play" id="mp-draw-save-shared" style="width:100%; margin-top:10px;">👨‍👩‍👧 ギャラリー（みんなで見れる）に保存する</button>';
+    html += '<div id="mp-draw-shared-save-note" style="font-size:13px; color:var(--sub); margin-top:6px;">家族みんなの端末から見返せるギャラリーに保存するよ（最大' + DR_SHARED_ALBUM_MAX + '件。超えると古いものから消えるよ）。</div>';
   }
   return html;
 }
@@ -10990,7 +10990,7 @@ function drRenderSavedAlbums(){
   var list = drSavedAlbums();
   var view = $("mp-draw-album-view");
   if(!list.length){
-    box.innerHTML = '<div style="font-size:14px; color:var(--sub);">まだ保存したアルバムはないよ。発表画面で「この端末に保存する」を押すと、ここに残るよ。</div>';
+    box.innerHTML = '<div style="font-size:14px; color:var(--sub);">まだギャラリーに絵はないよ。発表画面で「ギャラリー（この端末）に保存する」を押すと、ここに残るよ。</div>';
     if(view) view.innerHTML = "";
     drViewingAlbumId = "";
     return;
@@ -11018,7 +11018,7 @@ function drRenderSavedAlbums(){
   box.querySelectorAll("[data-dr-album-del]").forEach(function(b){
     b.addEventListener("click", function(){
       var id = b.getAttribute("data-dr-album-del");
-      if(typeof confirm === "function" && !confirm("このアルバムを削除する？")) return;
+      if(typeof confirm === "function" && !confirm("この絵をギャラリーから削除する？")) return;
       if(drViewingAlbumId === id) drViewingAlbumId = "";
       drDeleteAlbum(id);
       drRenderSavedAlbums();
@@ -11154,7 +11154,7 @@ function drRenderSharedAlbums(){
   drFetchSharedAlbumMetas().then(function(list){
     if(!$("mp-draw-shared-list")) return;
     if(!list.length){
-      box.innerHTML = '<div style="font-size:14px; color:var(--sub);">まだ共有アルバムはないよ。発表画面で「みんなで見れるように保存する」を押すと、ここに残るよ。</div>';
+      box.innerHTML = '<div style="font-size:14px; color:var(--sub);">まだギャラリーに絵はないよ。発表画面で「ギャラリー（みんなで見れる）に保存する」を押すと、ここに残るよ。</div>';
       if(view) view.innerHTML = "";
       drViewingSharedId = "";
       return;
@@ -11183,7 +11183,7 @@ function drRenderSharedAlbums(){
     box.querySelectorAll("[data-dr-shared-del]").forEach(function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-dr-shared-del");
-        if(typeof confirm === "function" && !confirm("この共有アルバムを削除する？みんなの端末から見れなくなるよ。")) return;
+        if(typeof confirm === "function" && !confirm("この絵をギャラリーから削除する？みんなの端末から見れなくなるよ。")) return;
         b.disabled = true;
         drDeleteSharedAlbum(id).then(function(){
           delete drSharedAlbumCache[id];
@@ -11208,7 +11208,7 @@ function drRenderSharedAlbums(){
       fbGet("albums/" + wantId).then(function(j){
         if(drViewingSharedId !== wantId || !$("mp-draw-shared-view")) return;
         var rec = drNormalizeAlbumRecord(j);
-        if(!rec){ view.innerHTML = '<div style="font-size:14px; color:#d90429;">このアルバムは読み込めなかったよ。</div>'; return; }
+        if(!rec){ view.innerHTML = '<div style="font-size:14px; color:#d90429;">この絵は読み込めなかったよ。</div>'; return; }
         drSharedAlbumCache[wantId] = rec;
         showRec(rec);
       }).catch(function(){
@@ -11218,7 +11218,7 @@ function drRenderSharedAlbums(){
     }
   }).catch(function(){
     if(!$("mp-draw-shared-list")) return;
-    box.innerHTML = '<div style="font-size:14px; color:#d90429;">通信できなくて共有アルバムを読み込めなかったよ。</div>' +
+    box.innerHTML = '<div style="font-size:14px; color:#d90429;">通信できなくてギャラリーを読み込めなかったよ。</div>' +
       '<button class="btn-pass" id="mp-draw-shared-refresh" style="margin-top:8px;">🔄 もう一度読み込む</button>';
     var rb2 = $("mp-draw-shared-refresh");
     if(rb2) rb2.addEventListener("click", function(){ drRenderSharedAlbums(); });
@@ -11264,7 +11264,7 @@ function mpSyncDrawToggles(){
   if(ae){
     var autoOn = !mp.drawSettings || mp.drawSettings.autoSaveShared !== false;
     ae.classList.toggle("on", autoOn);
-    ae.textContent = "👨‍👩‍👧 共有アルバム自動保存：" + (autoOn ? "オン" : "オフ");
+    ae.textContent = "👨‍👩‍👧 ギャラリー自動保存（みんなで見れる）：" + (autoOn ? "オン" : "オフ");
     ae.disabled = mp.role !== "host";
   }
 }
@@ -27270,7 +27270,7 @@ var GS_GAME_VERSION = {
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
   "go-baba": 14,     /* ババ抜き */
-  "go-draw": 9       /* お絵描き伝言ゲーム */
+  "go-draw": 10      /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
