@@ -319,6 +319,13 @@
   .banner.warn{background:#ffe9d6; border:2px solid var(--accent2); color:#8a4a12;}
   .banner.good{background:#e2f6e8; border:2px solid var(--accent); color:#14632f;}
   .banner.clear{background:#fff3c4; border:3px solid var(--gold); color:#7a5200;}
+  /* オンラインの通信警告は画面下部に固定表示する（絵の下に出る）。
+     出入りでキャンバスや操作部分の位置がずれないようにするため、
+     レイアウトの流れには入れない。 */
+  #mp-warn-stack{position:fixed; left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom, 0px)); z-index:55; pointer-events:none;}
+  #mp-warn-stack .banner{margin:0 0 8px; box-shadow:0 4px 16px rgba(0,0,0,.18);}
+  #mp-warn-stack .banner:last-child{margin-bottom:0;}
+  #mp-warn-stack button{pointer-events:auto;}
   /* ---- sort ---- */
   .stage-row{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;}
   .stage-btn{
@@ -2784,8 +2791,10 @@
         </ul>
       </div>
     </div>
-    <div class="banner warn" id="mp-error" style="display:none; margin-top:10px;"></div>
-    <div class="banner warn" id="mp-conn-banner" style="display:none; margin-top:10px;">📡 接続が切れています。再接続中…</div>
+    <div id="mp-warn-stack">
+      <div class="banner warn" id="mp-conn-banner" style="display:none;">📡 接続が切れています。再接続中…</div>
+      <div class="banner warn" id="mp-error" style="display:none;"></div>
+    </div>
 
     <div class="panel" id="mp-home">
       <div class="banner" id="mp-rejoin-choice" style="display:none; background:#fff3d6; border:2px solid var(--gold); margin-bottom:12px;">
@@ -2999,6 +3008,15 @@
       <div id="mp-draw-timer" style="font-size:16px; font-weight:800; margin-bottom:8px;"></div>
       <div id="mp-draw-main"></div>
       <div id="mp-draw-waiting" style="font-size:14px; margin-top:10px; line-height:1.9;"></div>
+      <div class="modal-bg" id="mp-draw-clear-modal">
+        <div class="modal">
+          <p><b>🗑️ 本当に全部消す？</b><br>描いた絵が ぜんぶ消えちゃうよ。</p>
+          <div class="row">
+            <button class="btn-cancel" id="mp-draw-clear-no">やめる</button>
+            <button class="btn-danger" id="mp-draw-clear-yes">全部消す</button>
+          </div>
+        </div>
+      </div>
       <button class="again-btn" id="mp-draw-again" style="display:none;">🔄 もう1回（ホスト）</button>
       <button class="again-btn" id="mp-draw-leave2" style="display:block;">🚪 部屋を出る</button>
     </div>
@@ -8647,6 +8665,7 @@ function mpShowPanel(which){
   var isSg = !!(mp && mp.game === "shogi");
   var isDraw = !!(mp && mp.game === "draw");
   $("mp-game-common").style.display = inGame ? "block" : "none";
+  if(!inGame){ ["mp-host-banner","mp-cpu-banner","mp-send-status"].forEach(function(id){ var el = $(id); if(el) el.style.display = "none"; }); }
   $("mp-game").style.display = inGame && !isSv && !isBb && !isSg && !isDraw ? "block" : "none";
   $("mp-sv-game").style.display = inGame && isSv ? "block" : "none";
   var bbEl = $("mp-bb-game"); if(bbEl) bbEl.style.display = inGame && isBb ? "block" : "none";
@@ -10761,7 +10780,10 @@ function mpRenderDrawGame(){
     drSetupCanvas();
     var sb2 = $("mp-draw-submit"); if(sb2) sb2.addEventListener("click", function(){ drSubmit(true); });
     var ub = $("mp-draw-undo"); if(ub) ub.addEventListener("click", function(){ mpDrawLocal.strokes.pop(); drPaintStrokes($("mp-draw-canvas"), mpDrawLocal.strokes); });
-    var cb = $("mp-draw-clear"); if(cb) cb.addEventListener("click", function(){ mpDrawLocal.strokes = []; drPaintStrokes($("mp-draw-canvas"), []); });
+    var cb = $("mp-draw-clear"); if(cb) cb.addEventListener("click", function(){
+      if(!mpDrawLocal.strokes.length) return;
+      var m = $("mp-draw-clear-modal"); if(m) m.classList.add("show");
+    });
   }
   drUpdateDynamic(st, my);
 }
@@ -10785,7 +10807,20 @@ function drUpdateTimer(st){
   el.textContent = "⏰ のこり " + left + " 秒";
   el.style.color = left <= 10 ? "#d90429" : "";
 }
+function drSetupClearModal(){
+  var m = $("mp-draw-clear-modal"); if(!m || m.dataset.wired) return;
+  m.dataset.wired = "1";
+  var no = $("mp-draw-clear-no"), yes = $("mp-draw-clear-yes");
+  if(no) no.addEventListener("click", function(){ m.classList.remove("show"); });
+  if(yes) yes.addEventListener("click", function(){
+    m.classList.remove("show");
+    mpDrawLocal.strokes = [];
+    drPaintStrokes($("mp-draw-canvas"), []);
+  });
+  m.addEventListener("click", function(e){ if(e.target === m) m.classList.remove("show"); });
+}
 function drSetupCanvas(){
+  drSetupClearModal();
   var cv = $("mp-draw-canvas");
   if(!cv) return;
   drPaintStrokes(cv, mpDrawLocal.strokes);
@@ -27270,7 +27305,7 @@ var GS_GAME_VERSION = {
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
   "go-baba": 14,     /* ババ抜き */
-  "go-draw": 10      /* お絵描き伝言ゲーム */
+  "go-draw": 11      /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
