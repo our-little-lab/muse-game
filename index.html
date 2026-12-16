@@ -162,7 +162,7 @@
     display:inline-flex; flex-wrap:nowrap; gap:6px; align-items:center; flex:none; overflow:hidden;
     padding:6px 9px; border:3px solid var(--gold); border-radius:14px; background:#fff8e6;
     box-shadow:0 0 14px rgba(212,160,32,.55);
-    animation:bbPairGroup 2.9s ease both;
+    animation:bbPairGroup 2.08s ease both;
   }
   .bb-pair-group .bb-pair-word{font-size:15px; font-weight:900; color:#7a5200; white-space:nowrap;}
   /* CPU（他人）がペアを揃えたとき：中央ではなく、その人のパネル内で揃えて見せる */
@@ -170,11 +170,14 @@
     display:flex; flex-direction:column; align-items:center; gap:3px; overflow:hidden;
     margin-top:6px; padding:5px 4px 6px; border:3px solid var(--gold); border-radius:12px;
     background:#fff8e6; box-shadow:0 0 12px rgba(212,160,32,.55);
-    animation:bbPanelPairGroup 2.9s ease both;
+    animation:bbPanelPairGroup 2.08s ease both;
   }
+  /* ため演出の間は畳んで隠しておき、フリップ後に金枠が現れる */
   @keyframes bbPanelPairGroup{
-    0%{opacity:1; transform:none; max-height:120px;}
-    80%{opacity:1; transform:none; max-height:120px;}
+    0%{opacity:0; transform:scale(.7); max-height:0; margin-top:0; padding-top:0; padding-bottom:0; border-width:0;}
+    9%{opacity:1; transform:scale(1.05); max-height:120px; margin-top:6px; padding-top:5px; padding-bottom:6px; border-width:3px;}
+    15%{opacity:1; transform:none; max-height:120px; margin-top:6px; padding-top:5px; padding-bottom:6px; border-width:3px;}
+    82%{opacity:1; transform:none; max-height:120px; margin-top:6px; padding-top:5px; padding-bottom:6px; border-width:3px;}
     100%{opacity:0; transform:scale(.7); max-height:0; margin-top:0; padding-top:0; padding-bottom:0; border-width:0;}
   }
   .bb-panel-pair-word{font-size:13px; font-weight:900; color:#7a5200; white-space:nowrap; line-height:1.1;}
@@ -183,9 +186,12 @@
   .bb-panel-pair .pcard .c-rank{font-size:17px;}
   .bb-panel-pair .pcard .c-sub{font-size:8px;}
   .bb-panel-pair .bb-flip{width:36px; height:50px;}
+  /* ため演出の間は畳んで隠しておき、フリップ後に金枠が現れる */
   @keyframes bbPairGroup{
-    0%{opacity:1; transform:none; max-width:240px;}
-    80%{opacity:1; transform:none; max-width:240px;}
+    0%{opacity:0; transform:scale(.65); max-width:0; padding-left:0; padding-right:0; border-width:0;}
+    9%{opacity:1; transform:scale(1.05); max-width:240px; padding-left:9px; padding-right:9px; border-width:3px;}
+    15%{opacity:1; transform:none; max-width:240px; padding-left:9px; padding-right:9px; border-width:3px;}
+    82%{opacity:1; transform:none; max-width:240px; padding-left:9px; padding-right:9px; border-width:3px;}
     100%{opacity:0; transform:scale(.65); max-width:0; padding-left:0; padding-right:0; border-width:0;}
   }
   /* 自分が引いて手札に入ったカード：飛んでくるクローンの着地に合わせて
@@ -6812,18 +6818,24 @@ function cpuBoxesHtml(st, p, subText){
    ペア成立時（捨て札は公開）・終了後だけ表向きに出し、他人同士の引き合いでは伏せる。 */
 var bbFxSeenSeq = {};
 var bbTrapFxSeenSeq = {};
-/* 演出テンポ（ソロ／オンライン共通）。CSS側の duration/delay と対応させること：
-   フリップ1.25s・伏せたまま上がる1.4s・ペア金枠2.9s・チップは0.9s遅れて出る。
+/* 演出テンポ（ソロ／オンライン共通）。CSS側の duration/delay と対応させること。
+   引いたカードはペアでも非ペアでも同じ飛行（flyMs）で、裏のままためてから
+   フリップし、revealMs の時点で結果が分かる。金枠・チップ・バナー・結果文・
+   ペアの音は revealMs より前に出さない（結果が先に分からないように）。
+   ペア金枠は revealMs から pairGroupMs 表示され、全体は fxPairMs に収まる。
    CPUの次の一手は、直前の結果を目で追えるようペア時3.0s／非ペア時2.4s待つ
    （オンラインはホストの1秒tickで判定するため、実際は最大1秒ほど長くなる）。 */
 var BB_TIMING = {
-  flipMs: 1250, riseMs: 1400, pairGroupMs: 2900, chipDelayMs: 900,
+  flipMs: 1250, riseMs: 1400, flyMs: 900, revealMs: 820,
+  pairGroupMs: 2080, chipDelayMs: 1150,
   fxPairMs: 2900, fxPlainMs: 2300,
   cpuPairMs: 3000, cpuPlainMs: 2400,
   cpuPairFastMs: 1600, cpuPlainFastMs: 1200, cpuFirstMs: 900
 };
 var bbFxStart = {};      /* pre -> {seq, at} 直前の引き合い演出の開始時刻 */
 var bbFxFoldTimers = {}; /* pre -> 自分の番で直前の結果表示を畳むタイマー */
+var bbFxRevealTimers = {}; /* pre -> {seq, timer} ため演出後に結果表示を出すタイマー */
+var bbFxRevealSoundSeq = {}; /* pre -> 結果の音を鳴らした引き合い seq */
 function bbEsc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function bbName(st, p, seat){ return p === seat ? "あなた" : dfName(st, p); }
 function bbModeLabel(mode){ return mode === "jiji" ? "👴 ジジ抜き" : "🃏 ババ抜き"; }
@@ -6925,12 +6937,13 @@ function bbFlyBetween(el, from, to, durMs, opts){
   return anim;
 }
 /* 直前の引き合いの出入り演出：
-   ペア不成立時は、引かれたカードが「引かれた人の手札があった場所」から
-   「引いた人の所」へ飛び、表が見える場合は途中でフリップする。
-   ペア成立時は上から落ちてくる／飛んでくる演出はせず、その場（自分の手札の
-   金枠／引いた人のパネル）で揃う演出だけにして、その後ペア2枚が捨て札表示
-   （モードラベル）へ飛んで消える。座標が取れない／アニメーション非対応の
-   環境では何もせず、従来のその場フリップ表示に任せる。 */
+   ペアでも非ペアでも、引かれたカードが「引かれた人の手札があった場所」から
+   「引いた人の所」へ同じ飛行をし、裏のままためてからフリップする
+   （フリップが終わる revealMs までは結果が分からない）。
+   ペア成立時はフリップ後に金枠（自分の手札／引いた人のパネル）が現れ、
+   その後ペア2枚が捨て札表示（モードラベル）へ飛んで消える。
+   座標が取れない／アニメーション非対応の環境では飛行を出さず、
+   金枠・チップ等の遅延表示だけでためを作る。 */
 function bbLaunchFlight(pre, st, seat, ld, reveal, myPair, prev){
   if(!ld || !ld.card || !document.body || !document.createElement) return false;
   var probe=document.createElement("span");
@@ -6958,17 +6971,18 @@ function bbLaunchFlight(pre, st, seat, ld, reveal, myPair, prev){
     dst=bbRectCenter(hb2 && hb2.querySelector ? hb2.querySelector(".bb-just-drawn") : null) || bbAnchorRect(pre, seat, seat);
   } else dst=bbAnchorRect(pre, seat, ld.to);
   if(!dst) return false;
-  if(!ld.paired){
-    if(!src) return false;
-    var fly=bbFlyClone(ld.card, reveal, ld.paired);
-    bbFlyBetween(fly.wrap, src, dst, 900, {});
+  if(src){
+    /* フリップ前はペアでも金枠を付けない（結果が先に分からないように） */
+    var fly=bbFlyClone(ld.card, reveal, false);
+    bbFlyBetween(fly.wrap, src, dst, BB_TIMING.flyMs, {});
     if(reveal){
+      /* 裏のままためて（offset .55 まで）、そこからひっくり返す */
       fly.inner.animate([
         { transform:"rotateY(0deg)" },
-        { transform:"rotateY(0deg)", offset:.35 },
-        { transform:"rotateY(180deg)", offset:.78 },
+        { transform:"rotateY(0deg)", offset:.55 },
+        { transform:"rotateY(180deg)", offset:.88 },
         { transform:"rotateY(180deg)" }
-      ], { duration:900, easing:"ease-in-out", fill:"forwards" });
+      ], { duration:BB_TIMING.flyMs, easing:"ease-in-out", fill:"forwards" });
     }
   }
   if(ld.paired && ld.pairCard){
@@ -7284,13 +7298,11 @@ function bbRenderCommon(pre, st, seat, opts){
   var fxElapsed=fxStart ? fxNow - fxStart : fxMs;
   /* 再描画（しかけ設定・オンライン同期など）があっても、演出時間内は結果表示を残す */
   var fxActive=!!(ld && fxStart && fxElapsed < fxMs);
-  /* 新しい引き合いなら、カードが飛んでくる間（約0.9秒）はその場の
-     フリップ／チップを遅らせ、到着してから結果を見せる。
-     ただしペア成立時は飛んでくる／上から落ちてくる演出をせず、その場で
-     揃う演出だけにする（捨て札へ飛ぶ演出の起動だけは行う）。 */
+  /* 新しい引き合いなら、ペアでも非ペアでも同じ飛行＋ため＋フリップにし、
+     フリップが終わる revealMs までは金枠・チップ・バナー・結果文を出さない。 */
   var bbLaunchFx=!!(isNewFx && ld && ld.card && fxElapsed < 400 &&
     document.createElement && document.createElement("span").animate);
-  var bbCanFly=!!(bbLaunchFx && !ld.paired);
+  var bbCanFly=bbLaunchFx;
   var bbFlipDelayMs=bbCanFly ? 850 : 0;
   /* 自分の番（扇を差し出されている間）は、結果を見せ終わったら畳んで扇と手札を近づける */
   lastEl.style.display=(myTurn && !fxActive) ? "none" : "";
@@ -7304,6 +7316,7 @@ function bbRenderCommon(pre, st, seat, opts){
       }, wait);
     })(ld.seq, fxMs - fxElapsed);
   }
+  var bbSuspenseBanner=null; /* ため演出の間は隠し、フリップ後に出す結果バナー */
   if(ld){
     var reveal=ld.paired || ld.to === seat || ld.from === seat || st.over;
     var myPair=!!(ld.paired && ld.to === seat && ld.pairCard && ld.card);
@@ -7322,7 +7335,7 @@ function bbRenderCommon(pre, st, seat, opts){
        自分のペアは手札の並びの中で見せるので、ここではラベルだけ。 */
     var chip=document.createElement("span");
     chip.className="bb-fx-chip" + (ld.paired ? " bb-chip-pair" : "");
-    if(fxActive) chip.style.animationDelay=(((ld.paired ? 150 : (bbCanFly ? 1500 : BB_TIMING.chipDelayMs)) - fxElapsed) / 1000) + "s";
+    if(fxActive) chip.style.animationDelay=((BB_TIMING.chipDelayMs - fxElapsed) / 1000) + "s";
     else chip.style.animation="none";
     chip.textContent=ld.paired ? "✨ ペア！捨て札へ"
       : (reveal && ld.card && ld.card.joker && ld.to === seat) ? "🃏 ジョーカー…！"
@@ -7332,7 +7345,7 @@ function bbRenderCommon(pre, st, seat, opts){
     if(otherPair){
       var panelPair=document.createElement("div");
       panelPair.className="bb-panel-pair";
-      if(fxActive) panelPair.style.animationDelay=(-fxElapsed / 1000) + "s";
+      if(fxActive) panelPair.style.animationDelay=((BB_TIMING.revealMs - fxElapsed) / 1000) + "s";
       else panelPair.style.animation="none";
       var panelPairWord=document.createElement("span");
       panelPairWord.className="bb-panel-pair-word";
@@ -7348,7 +7361,9 @@ function bbRenderCommon(pre, st, seat, opts){
       bbPanelEls[ld.to].appendChild(panelPair);
     }
     if(ld.paired && ld.pairCard && !myPair && !otherPair){
-      lastEl.appendChild(cardEl(ld.pairCard, "bb-pair", false));
+      var pairCardEl=cardEl(ld.pairCard, "bb-pair", false);
+      if(fxActive) pairCardEl.style.animation="bbLand .3s ease " + ((BB_TIMING.revealMs - fxElapsed) / 1000) + "s both";
+      lastEl.appendChild(pairCardEl);
     }
     if(fxActive && ld.card && !ld.paired && !myPair && !selfPlain && !otherDraw && !otherPair){
       /* 引いたカード：一回上に上がってからひっくり返る（表が見えるのは
@@ -7395,6 +7410,9 @@ function bbRenderCommon(pre, st, seat, opts){
         : "🤔 " + bbName(st, st.trapFx.drawer, seat) + " は そのまま引くよ！";
       banner.className="fx-banner show";
     } else { banner.textContent=""; banner.className="fx-banner"; }
+    if(ld.paired || (reveal && ld.card && ld.card.joker && ld.to === seat) ||
+       (ld.finished && ld.finished.length))
+      bbSuspenseBanner={ text:banner.textContent, cls:banner.className };
     bbFxSeenSeq[pre]=ld.seq;
     if(st.trapFx) bbTrapFxSeenSeq[pre]=st.trapFx.seq;
   } else if(st.trapFx && bbTrapFxSeenSeq[pre] !== st.trapFx.seq &&
@@ -7414,6 +7432,50 @@ function bbRenderCommon(pre, st, seat, opts){
   var bbLogLines=(st.log || []).filter(function(t){ return !/から1枚引いたよ。$/.test(t); });
   logEl.innerHTML=bbLogLines.slice(-6).map(bbEsc).join("<br>");
   logEl.style.display=bbLogLines.length ? "block" : "none";
+  /* ため演出：フリップが終わるまでは結果文・バナー・結果の音を出さない。
+     引いたこと自体は分かるよう、汎用の文だけ先に出す。 */
+  var bbRevealWait=(ld && fxActive) ? BB_TIMING.revealMs - fxElapsed : 0;
+  var bbPlayRevealSound=function(){
+    if(!ld || bbFxRevealSoundSeq[pre] === ld.seq) return;
+    bbFxRevealSoundSeq[pre]=ld.seq;
+    if(typeof gsSfx !== "function") return;
+    if(ld.paired) gsSfx("place");
+    else if(ld.card && ld.card.joker && ld.to === seat) gsSfx("joker");
+  };
+  if(ld && fxActive && bbRevealWait > 0){
+    var bbGenericAction=dfName(st, ld.to) + " は " + dfName(st, ld.from) + " から1枚引いたよ。";
+    var bbFullAction=$(pre+"-action").textContent;
+    var bbFullLog=logEl.innerHTML;
+    if(bbFullAction.indexOf(bbGenericAction) === 0) $(pre+"-action").textContent=bbGenericAction;
+    var bbGenericLog=bbLogLines.slice(-6).map(function(t){
+      return t.indexOf(bbGenericAction) === 0 ? bbGenericAction : t;
+    });
+    logEl.innerHTML=bbGenericLog.map(bbEsc).join("<br>");
+    logEl.style.display=bbGenericLog.length ? "block" : "none";
+    if(bbSuspenseBanner){ banner.textContent=""; banner.className="fx-banner"; }
+    if(!bbFxRevealTimers[pre] || bbFxRevealTimers[pre].seq !== ld.seq){
+      if(bbFxRevealTimers[pre]) clearTimeout(bbFxRevealTimers[pre].timer);
+      (function(seq, wait, fullAction, fullLog, suspBanner){
+        bbFxRevealTimers[pre]={ seq:seq, timer:setTimeout(function(){
+          if(bbFxRevealTimers[pre] && bbFxRevealTimers[pre].seq === seq) bbFxRevealTimers[pre]=null;
+          var le=$(pre+"-last");
+          if(!le || le.getAttribute("data-fx-seq") !== String(seq)) return;
+          if(suspBanner){
+            var bn=$(pre+"-fx-banner");
+            if(bn){ bn.textContent=suspBanner.text; bn.className=suspBanner.cls; }
+          }
+          var ac=$(pre+"-action"); if(ac) ac.textContent=fullAction;
+          var lg=$(pre+"-log");
+          if(lg){ lg.innerHTML=fullLog; lg.style.display=fullLog ? "block" : "none"; }
+          bbPlayRevealSound();
+        }, wait) };
+      })(ld.seq, bbRevealWait, bbFullAction, bbFullLog, bbSuspenseBanner);
+    }
+  } else if(ld && fxActive &&
+            (isNewFx || (bbFxRevealTimers[pre] && bbFxRevealTimers[pre].seq === ld.seq))){
+    if(bbFxRevealTimers[pre]){ clearTimeout(bbFxRevealTimers[pre].timer); bbFxRevealTimers[pre]=null; }
+    bbPlayRevealSound();
+  }
   var myLow=$(pre+"-my-low");
   if(!st.over && !st.finished[seat] && st.hands[seat].length >= 1 && st.hands[seat].length <= 5){
     myLow.style.display="block";
@@ -7427,7 +7489,7 @@ function bbRenderCommon(pre, st, seat, opts){
   if(ld && ld.paired && ld.to === seat && ld.pairCard && ld.card && fxActive){
     var pg=document.createElement("span");
     pg.className="bb-pair-group";
-    pg.style.animationDelay=(-fxElapsed / 1000) + "s";
+    pg.style.animationDelay=((BB_TIMING.revealMs - fxElapsed) / 1000) + "s";
     var pw=document.createElement("span");
     pw.className="bb-pair-word";
     pw.textContent="✨ペア！";
@@ -7449,7 +7511,7 @@ function bbRenderCommon(pre, st, seat, opts){
       var justDrawn=!!(ld && !ld.paired && ld.to === seat && ld.card && c.id === ld.card.id && fxActive);
       var el=cardEl(c, (c.joker ? "bb-joker-hold" : "") + (justDrawn ? " bb-just-drawn" : "") + (isTrap ? " bb-trap" : "") +
         (opts.onSetTrap && !st.over && !st.finished[seat] ? " bb-my-card" : ""), !!(opts.onSetTrap && !st.over && !st.finished[seat]));
-      if(justDrawn) el.style.animationDelay=(((bbCanFly ? 800 : 0) - fxElapsed) / 1000) + "s";
+      if(justDrawn) el.style.animationDelay=((BB_TIMING.revealMs - fxElapsed) / 1000) + "s";
       if(isTrap){
         var badge=document.createElement("span");
         badge.className="bb-trap-badge";
@@ -7511,6 +7573,8 @@ function bbRenderCommon(pre, st, seat, opts){
   if(st.over){
     rp.style.display="block";
     rp.innerHTML=bbResultHtml(st, seat) + (opts.resultSuffix || "");
+    rp.style.animation=(ld && fxActive)
+      ? "bbLand .3s ease " + ((BB_TIMING.revealMs - fxElapsed) / 1000) + "s both" : "";
   } else rp.style.display="none";
   $(pre+"-again").style.display=opts.againDisplay ? "block" : "none";
   $(pre+"-skip").style.display=opts.skipDisplay ? "block" : "none";
@@ -7565,11 +7629,9 @@ function bbRenderCommon(pre, st, seat, opts){
       bbLaunchShuffleFx(pre, st, seat, st.lastShuffle);
   }
   if(bbLaunchFx){
-    /* ペア成立時は飛んでくるクローン自体を出さず、手札／パネルの
-       金枠グループで揃う演出（フリップ1回）と捨て札への飛行だけにする */
-    var bbMyPairFly=!!(ld.paired && ld.to === seat && ld.pairCard);
-    var bbOtherPairFly=!!(ld.paired && ld.to !== seat && ld.pairCard);
-    var ldReveal=(ld.paired || ld.to === seat || ld.from === seat || st.over) && !bbMyPairFly && !bbOtherPairFly;
+    /* ペアでも非ペアでも同じ飛行＋ため＋フリップ。他人同士の非ペアだけ
+       表を伏せたまま（ペアは捨て札が公開されるのでフリップで見せる） */
+    var ldReveal=!!(ld.paired || ld.to === seat || ld.from === seat || st.over);
     bbLaunchFlight(pre, st, seat, ld, ldReveal,
       !!(ld.paired && ld.to === seat && ld.pairCard), bbPrevRects);
   }
@@ -9113,7 +9175,7 @@ function mpBbApplyAction(st, act, room){
   var ld = bbDraw(st, seat, idx);
   if(!ld) return { ok: false, reason: "そのカードは 引けないよ" };
   mpBbNoteDraw(ld); /* 人が引いた直後も、結果を見せてからCPUを動かす */
-  if(typeof gsSfx === "function") gsSfx(ld.paired ? "place" : (ld.card && ld.card.joker ? "joker" : "play"));
+  if(typeof gsSfx === "function") gsSfx("play"); /* 結果の音はフリップ後に描画側で鳴らす */
   mpSetLast(st, st.lastAction);
   return { ok: true };
 }
@@ -9140,7 +9202,7 @@ function mpBbCpuStep(st, room, force){
   var ld = bbDraw(st, p, bbCpuPickDraw(st, p).index);
   if(!ld) return false;
   mpBbNoteDraw(ld);
-  if(typeof gsSfx === "function") gsSfx(ld.paired ? "place" : "play");
+  if(typeof gsSfx === "function") gsSfx("play"); /* 結果の音はフリップ後に描画側で鳴らす */
   mpSetLast(st, st.lastAction);
   return true;
 }
@@ -10882,10 +10944,152 @@ function drSetupCanvas(){
   cv.addEventListener("pointerup", endDraw);
   cv.addEventListener("pointercancel", endDraw);
 }
-/* お題と答えの比較用にそろえる（前後・途中の空白を除き、カタカナをひらがなに寄せる） */
+/* 漢字→かな読みの紐付け辞書（「帽子」と「ぼうし」を同じと判定するため。
+   お題プールの語と、子どもが自分で決めるお題にしそうな一般的な語を中心に用意。
+   複合語の中の漢字も、長い語から順に置換して対応する） */
+var DR_KANJI_READINGS = {
+  "救急車":"きゅうきゅうしゃ","消防車":"しょうぼうしゃ","自転車":"じてんしゃ",
+  "飛行機":"ひこうき","雪だるま":"ゆきだるま","合唱団":"がっしょうだん",
+  "御握り":"おにぎり","玉蜀黍":"とうもろこし","透明人間":"とうめいにんげん",
+  "人魚姫":"にんぎょひめ","吸血鬼":"きゅうけつき","運動会":"うんどうかい",
+  "郵便局":"ゆうびんきょく","絨毯":"じゅうたん","海豚":"いるか","林檎":"りんご",
+  "西瓜":"すいか","蜜柑":"みかん","葡萄":"ぶどう","南瓜":"かぼちゃ","人参":"にんじん",
+  "眼鏡":"めがね","鞄":"かばん","鉛筆":"えんぴつ","鋏":"はさみ","帽子":"ぼうし",
+  "電車":"でんしゃ","太陽":"たいよう","風船":"ふうせん","学校":"がっこう",
+  "灯台":"とうだい","時計":"とけい","太鼓":"たいこ","花火":"はなび","忍者":"にんじゃ",
+  "幽霊":"ゆうれい","天使":"てんし","悪魔":"あくま","梟":"ふくろう","鯨":"くじら",
+  "雛":"ひよこ","鰐":"わに","兎":"うさぎ","蛙":"かえる","亀":"かめ","魚":"さかな",
+  "蛇":"へび","車":"くるま","船":"ふね","月":"つき","星":"ほし","虹":"にじ","雲":"くも",
+  "傘":"かさ","花":"はな","木":"き","山":"やま","海":"うみ","島":"しま","家":"いえ",
+  "城":"おしろ","橋":"はし","靴":"くつ","本":"ほん","苺":"いちご","茸":"きのこ",
+  "卵":"たまご","猿":"さる","豚":"ぶた","羊":"ひつじ","蟹":"かに","蝶":"ちょうちょ",
+  "蜂":"はち","姫":"ひめ","猫":"ねこ","犬":"いぬ","象":"ぞう","馬":"うま","熊":"くま",
+  "鳥":"とり",
+  /* お題プール（ふつう）の複合語に出てくる漢字 */
+  "虹色":"にじいろ","雪山":"ゆきやま","砂漠":"さばく","北極":"ほっきょく",
+  "火山":"かざん","焼き芋":"やきいも","怪物":"かいぶつ","車輪":"しゃりん",
+  "狼男":"おおかみおとこ","魔女":"まじょ","魔法":"まほう","巨人":"きょじん",
+  "握手":"あくしゅ","海底":"かいてい","星空":"ほしぞら","女王":"じょおう",
+  "お城":"おしろ","子供":"こども","子ども":"こども","自分":"じぶん","鏡":"かがみ",
+  "影":"かげ","扉":"とびら","蟻":"あり","人間":"にんげん","羽":"はね","角":"つの",
+  "手":"て","足":"あし","目":"め","川":"かわ","雨":"あめ","風":"かぜ","波":"なみ",
+  "滝":"たき","中":"なか","上":"うえ","下":"した","前":"まえ","後ろ":"うしろ",
+  "右":"みぎ","左":"ひだり","三つ":"みっつ","四本":"よんほん","一":"いち","二":"に",
+  "三":"さん","四":"よん","五":"ご","六":"ろく","七":"なな","八":"はち","九":"きゅう",
+  "十":"じゅう","百":"ひゃく","千":"せん","万":"まん",
+  /* 動き・様子（複合お題や自分で決めるお題用） */
+  "入った":"はいった","入る":"はいる","出た":"でた","出る":"でる","乗った":"のった",
+  "乗る":"のる","食べた":"たべた","食べる":"たべる","見た":"みた","見る":"みる",
+  "泳ぐ":"およぐ","走る":"はしる","飛ぶ":"とぶ","寝る":"ねる","眠る":"ねむる",
+  "遊ぶ":"あそぶ","作る":"つくる","歩く":"あるく","登る":"のぼる","歌う":"うたう",
+  "踊る":"おどる","笑う":"わらう","泣く":"なく","釣り":"つり","探検":"たんけん",
+  "修行":"しゅぎょう","暮らす":"くらす","飛び出す":"とびだす","小さく":"ちいさく",
+  "大きく":"おおきく","大きい":"おおきい","小さい":"ちいさい","新しい":"あたらしい",
+  "古い":"ふるい","暑い":"あつい","寒い":"さむい","冷たい":"つめたい","甘い":"あまい",
+  "辛い":"からい","強い":"つよい","弱い":"よわい","速い":"はやい","遅い":"おそい",
+  "高い":"たかい","低い":"ひくい","明るい":"あかるい","暗い":"くらい",
+  "楽しい":"たのしい","嬉しい":"うれしい","怖い":"こわい","可愛い":"かわいい",
+  "丸い":"まるい","四角い":"しかくい","長い":"ながい","短い":"みじかい",
+  "太い":"ふとい","細い":"ほそい","重い":"おもい","軽い":"かるい",
+  /* 一般的な名詞（動物・食べ物・自然・身の回り） */
+  "狐":"きつね","狸":"たぬき","鹿":"しか","猪":"いのしし","鼠":"ねずみ","牛":"うし",
+  "鶏":"にわとり","鴨":"かも","鷲":"わし","烏":"からす","雀":"すずめ","燕":"つばめ",
+  "鯛":"たい","鮭":"さけ","鰻":"うなぎ","蛸":"たこ","烏賊":"いか","海老":"えび",
+  "貝":"かい","蜘蛛":"くも","蟻んこ":"ありんこ","蜻蛉":"とんぼ","蝉":"せみ",
+  "蛍":"ほたる","蚊":"か","蝙蝠":"こうもり","恐竜":"きょうりゅう","竜":"りゅう",
+  "桜":"さくら","向日葵":"ひまわり","朝顔":"あさがお","薔薇":"ばら","菊":"きく",
+  "桃":"もも","梨":"なし","柿":"かき","栗":"くり","檸檬":"れもん","梅":"うめ",
+  "茄子":"なす","胡瓜":"きゅうり","大根":"だいこん","玉葱":"たまねぎ",
+  "馬鈴薯":"じゃがいも","薩摩芋":"さつまいも","葱":"ねぎ","白菜":"はくさい",
+  "ほうれん草":"ほうれんそう","牛乳":"ぎゅうにゅう","味噌汁":"みそしる",
+  "寿司":"すし","天婦羅":"てんぷら","餃子":"ぎょうざ","焼きそば":"やきそば",
+  "炒飯":"ちゃーはん","味噌":"みそ","醤油":"しょうゆ","砂糖":"さとう","塩":"しお",
+  "お茶":"おちゃ","珈琲":"こーひー","紅茶":"こうちゃ","麦茶":"むぎちゃ",
+  "雪":"ゆき","氷":"こおり","雷":"かみなり","稲妻":"いなずま","台風":"たいふう",
+  "地震":"じしん","火事":"かじ","森":"もり","林":"はやし","野原":"のはら",
+  "畑":"はたけ","田んぼ":"たんぼ","池":"いけ","湖":"みずうみ","泉":"いずみ",
+  "温泉":"おんせん","砂浜":"すなはま","洞窟":"どうくつ","崖":"がけ","谷":"たに",
+  "丘":"おか","原っぱ":"はらっぱ","庭":"にわ","公園":"こうえん","駅":"えき",
+  "病院":"びょういん","店":"みせ","市場":"いちば","図書館":"としょかん",
+  "美術館":"びじゅつかん","動物園":"どうぶつえん","水族館":"すいぞくかん",
+  "遊園地":"ゆうえんち","映画館":"えいがかん","温泉旅館":"おんせんりょかん",
+  "部屋":"へや","台所":"だいどころ","風呂":"ふろ","玄関":"げんかん","屋根":"やね",
+  "窓":"まど","壁":"かべ","床":"ゆか","階段":"かいだん","机":"つくえ","椅子":"いす",
+  "布団":"ふとん","枕":"まくら","毛布":"もうふ","鏡台":"きょうだい","箪笥":"たんす",
+  "冷蔵庫":"れいぞうこ","洗濯機":"せんたくき","掃除機":"そうじき","扇風機":"せんぷうき",
+  "携帯":"けいたい","電話":"でんわ","写真":"しゃしん","絵":"え","歌":"うた",
+  "音楽":"おんがく","映画":"えいが","物語":"ものがたり","手紙":"てがみ",
+  "新聞":"しんぶん","雑誌":"ざっし","切手":"きって","鍵":"かぎ","財布":"さいふ",
+  "傘立て":"かさたて","手袋":"てぶくろ","靴下":"くつした","洋服":"ようふく",
+  "着物":"きもの","帽子屋":"ぼうしや","眼鏡屋":"めがねや","指輪":"ゆびわ",
+  "首飾り":"くびかざり","腕時計":"うでどけい","目覚まし":"めざまし",
+  "鉛筆削り":"えんぴつけずり","消しゴム":"けしごむ","定規":"じょうぎ",
+  "分度器":"ぶんどき","地球儀":"ちきゅうぎ","望遠鏡":"ぼうえんきょう",
+  "顕微鏡":"けんびきょう","虫眼鏡":"むしめがね","双眼鏡":"そうがんきょう",
+  "父":"ちち","母":"はは","兄":"あに","姉":"あね","弟":"おとうと","妹":"いもうと",
+  "祖父":"そふ","祖母":"そぼ","赤ちゃん":"あかちゃん","友達":"ともだち",
+  "先生":"せんせい","生徒":"せいと","医者":"いしゃ","看護師":"かんごし",
+  "警察官":"けいさつかん","消防士":"しょうぼうし","運転手":"うんてんしゅ",
+  "料理人":"りょうりにん","歌手":"かしゅ","選手":"せんしゅ","王様":"おうさま",
+  "女王様":"じょおうさま","王子":"おうじ","騎士":"きし","海賊":"かいぞく",
+  "探偵":"たんてい","怪盗":"かいとう","宇宙人":"うちゅうじん","妖精":"ようせい",
+  "小人":"こびと","鬼":"おに","河童":"かっぱ","天狗":"てんぐ","狸小路":"たぬきこうじ",
+  "心臓":"しんぞう","頭":"あたま","顔":"かお","鼻":"はな","口":"くち","耳":"みみ",
+  "髪":"かみ","首":"くび","肩":"かた","腕":"うで","指":"ゆび","爪":"つめ",
+  "背中":"せなか","腹":"はら","腰":"こし","膝":"ひざ","踵":"かかと","尻尾":"しっぽ",
+  "翼":"つばさ","牙":"きば","鱗":"うろこ","髭":"ひげ",
+  "朝":"あさ","昼":"ひる","夜":"よる","夕方":"ゆうがた","今日":"きょう",
+  "明日":"あした","昨日":"きのう","誕生日":"たんじょうび","祭り":"まつり",
+  "花見":"はなみ","紅葉":"もみじ","初雪":"はつゆき","七夕":"たなばた",
+  "運動":"うんどう","野球":"やきゅう","相撲":"すもう","柔道":"じゅうどう",
+  "剣道":"けんどう","水泳":"すいえい","体操":"たいそう","縄跳び":"なわとび",
+  "凧揚げ":"たこあげ","独楽":"こま","毬":"まり","積み木":"つみき","人形":"にんぎょう",
+  "玩具":"おもちゃ","風船ガム":"ふうせんがむ","線香花火":"せんこうはなび",
+  "打ち上げ花火":"うちあげはなび","雪合戦":"ゆきがっせん","雪像":"せつぞう",
+  "宝物":"たからもの","宝箱":"たからばこ","宝石":"ほうせき","金貨":"きんか",
+  "王冠":"おうかん","剣":"けん","盾":"たて","弓矢":"ゆみや","大砲":"たいほう",
+  "戦車":"せんしゃ","潜水艦":"せんすいかん","気球":"ききゅう","飛行船":"ひこうせん",
+  "馬車":"ばしゃ","人力車":"じんりきしゃ","三輪車":"さんりんしゃ","一輪車":"いちりんしゃ",
+  "船乗り":"ふなのり","港":"みなと","灯り":"あかり","蝋燭":"ろうそく",
+  "提灯":"ちょうちん","行灯":"あんどん","炬燵":"こたつ","火鉢":"ひばち",
+  "箒":"ほうき","塵取り":"ちりとり","雑巾":"ぞうきん","洗濯物":"せんたくもの"
+};
+var DR_KANJI_KEYS = Object.keys(DR_KANJI_READINGS).sort(function(a, b){ return b.length - a.length; });
+/* お題と答えの比較用にそろえる。
+   ひらがな／カタカナ（半角カナ含む）、全角／半角、空白、長音・小さい文字、
+   濁点の付け違いなどの表記ゆらぎを無視し、漢字は辞書でかなに寄せる。 */
 function drNormalizeAnswerText(s){
-  return String(s == null ? "" : s).trim().replace(/[\s　]+/g, "")
-    .replace(/[ァ-ヶ]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0x60); });
+  var t = String(s == null ? "" : s);
+  if(t.normalize) t = t.normalize("NFKC"); /* 半角カナ・全角英数などをそろえる */
+  t = t.toLowerCase().replace(/[\s　]+/g, "");
+  /* 漢字→かな（長い語から置換。複合語の中の漢字にも対応） */
+  for(var i = 0; i < DR_KANJI_KEYS.length; i++){
+    var k = DR_KANJI_KEYS[i];
+    if(t.indexOf(k) >= 0) t = t.split(k).join(DR_KANJI_READINGS[k]);
+  }
+  /* カタカナ→ひらがな */
+  t = t.replace(/[ァ-ヶヰヱヲ]/g, function(ch){
+    if(ch === "ヰ") return "い";
+    if(ch === "ヱ") return "え";
+    if(ch === "ヲ") return "を";
+    return String.fromCharCode(ch.charCodeAt(0) - 0x60);
+  });
+  /* 小さい文字→大きい文字、ぢ・づ・をのゆらぎ */
+  var small = {"ぁ":"あ","ぃ":"い","ぅ":"う","ぇ":"え","ぉ":"お","っ":"つ",
+    "ゃ":"や","ゅ":"ゆ","ょ":"よ","ゎ":"わ","ぢ":"じ","づ":"ず","を":"お","ゐ":"い","ゑ":"え"};
+  t = t.replace(/[ぁぃぅぇぉっゃゅょゎぢづをゐゑ]/g, function(ch){ return small[ch] || ch; });
+  /* 長音のゆらぎ：ー・〜を除き、「おう」「えい」の伸ばしも落とす */
+  t = t.replace(/[ー〜~・]/g, "");
+  t = t.replace(/([おこごそぞとどのはぼぽもよろを])う/g, "$1");
+  t = t.replace(/([うくぐすずつづぬふぶぷむゆる])う/g, "$1");
+  t = t.replace(/([えけげせぜてでねへべぺめれ])い/g, "$1");
+  t = t.replace(/([あかさたなはまやらわ])あ/g, "$1");
+  t = t.replace(/([いきしちにひみり])い/g, "$1");
+  t = t.replace(/([えけせてねへめれ])え/g, "$1");
+  t = t.replace(/([おこそとのほもよろ])お/g, "$1");
+  /* 記号・句読点は無視（英数字・かな・残った漢字だけ残す） */
+  t = t.replace(/[^0-9a-zぁ-ん一-鿿]/g, "");
+  return t;
 }
 /* 最後の答えが最初のお題と一致していれば「ちゃんと伝わった」。
    途中で変わっていても、最後に戻っていればよい。 */
@@ -11788,7 +11992,7 @@ function mpRenderBbGame(){
   }
   /* ゲスト端末では新しい引き合いを音で知らせる（ホストはエンジン側で鳴る） */
   if(mp.role === "guest" && st.lastDraw && bbFxSeenSeq["mp-bb"] !== st.lastDraw.seq && st.lastDraw.to !== seat)
-    gsSfx(st.lastDraw.paired ? "place" : "play");
+    gsSfx("play");
   bbRenderCommon("mp-bb", st, seat, {
     cpuHtml: mpBbCpuHtml,
     coach: bbCoachText(st, seat, true),
@@ -13075,9 +13279,7 @@ function renderBaba(){
   });
 }
 function bbAfterDraw(ld){
-  if(ld && ld.paired) gsSfx("place");
-  else if(ld && ld.card && ld.card.joker) gsSfx("joker");
-  else gsSfx("play");
+  gsSfx("play"); /* 結果の音はフリップ後に描画側で鳴らす */
   renderBaba();
   if(bbGame.over){ bbRecordIfOver(); renderBaba(); }
   else driveBaba();
@@ -27340,8 +27542,8 @@ var GS_GAME_VERSION = {
   "go-jigsaw": 1,    /* ジグソーパズル */
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
-  "go-baba": 14,     /* ババ抜き */
-  "go-draw": 12      /* お絵描き伝言ゲーム */
+  "go-baba": 15,     /* ババ抜き */
+  "go-draw": 13      /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
