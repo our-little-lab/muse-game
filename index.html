@@ -1568,6 +1568,13 @@
   .mt-diff-btn small{ display:block; font-size:10px; font-weight:700; opacity:.9; margin-top:2px; }
   @media (prefers-reduced-motion: reduce){ .mt-hole .mt-mole, .mt-big-btn, .mt-pop-score{ transition:none; animation:none; } }
   .dr-swatch{min-width:36px;}
+  /* ---- お絵描き伝言ギャラリー ---- */
+  .dr-gallery-card{border:2px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; background:#fffdf8;}
+  .dr-gallery-card.dr-gallery-open{background:#fff3c4; border:3px solid var(--gold); border-radius:12px 12px 0 0; margin-bottom:0; box-shadow:0 0 0 3px #ffe082, 0 4px 14px rgba(244,185,66,.35);}
+  .dr-gallery-detail{margin:0 0 12px; padding:10px; border:3px solid var(--gold); border-top:none; border-radius:0 0 14px 14px; background:#fffaf0;}
+  .dr-chain-clear{border:3px solid var(--gold) !important; background:linear-gradient(180deg,#fff8dc,#fff3c4); box-shadow:0 0 0 3px #ffe082, 0 6px 18px rgba(244,185,66,.35);}
+  .dr-clear-banner{text-align:center; font-size:19px; font-weight:900; color:#7a5200; background:rgba(255,255,255,.55); border:2px dashed var(--gold); border-radius:12px; padding:8px 6px; margin-bottom:10px;}
+  .dr-clear-confetti{font-size:16px; letter-spacing:4px; margin-top:2px;}
 </style>
 </head>
 <body>
@@ -2822,13 +2829,11 @@
     <div class="panel" id="mp-draw-albums" style="display:none; margin-top:14px;">
       <div class="field-label">🖼️ ギャラリー（この端末）</div>
       <div id="mp-draw-album-list"></div>
-      <div id="mp-draw-album-view" style="margin-top:10px;"></div>
     </div>
 
     <div class="panel" id="mp-draw-shared-albums" style="display:none; margin-top:14px;">
       <div class="field-label">🖼️ ギャラリー（みんなで見れる）</div>
       <div id="mp-draw-shared-list"></div>
-      <div id="mp-draw-shared-view" style="margin-top:10px;"></div>
     </div>
 
     <div class="panel" id="mp-lobby" style="display:none;">
@@ -10877,11 +10882,32 @@ function drSetupCanvas(){
   cv.addEventListener("pointerup", endDraw);
   cv.addEventListener("pointercancel", endDraw);
 }
+/* お題と答えの比較用にそろえる（前後・途中の空白を除き、カタカナをひらがなに寄せる） */
+function drNormalizeAnswerText(s){
+  return String(s == null ? "" : s).trim().replace(/[\s　]+/g, "")
+    .replace(/[ァ-ヶ]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0x60); });
+}
+/* 最後の答えが最初のお題と一致していれば「ちゃんと伝わった」。
+   途中で変わっていても、最後に戻っていればよい。 */
+function drChainDelivered(ch){
+  if(!ch || !Array.isArray(ch.steps)) return false;
+  var lastGuess = null;
+  ch.steps.forEach(function(step){ if(step && step.kind === "guess") lastGuess = step.text; });
+  if(lastGuess == null) return false;
+  var prompt = drNormalizeAnswerText(ch.prompt);
+  return !!prompt && prompt === drNormalizeAnswerText(lastGuess);
+}
 function drAlbumHtml(st, opts){
   opts = opts || {};
   var html = '<div style="font-size:20px; font-weight:800; margin-bottom:10px;">🎨 発表タイム</div>';
   st.chains.forEach(function(ch, ci){
-    html += '<div class="panel" style="margin-bottom:12px;"><div style="font-weight:800; margin-bottom:8px;">' + drEsc(st.names[ci]) + " のお題チェーン</div>";
+    var delivered = drChainDelivered(ch);
+    var lastGuessIdx = -1;
+    ch.steps.forEach(function(step, si){ if(step.kind === "guess") lastGuessIdx = si; });
+    html += '<div class="panel' + (delivered ? " dr-chain-clear" : "") + '" style="margin-bottom:12px;"><div style="font-weight:800; margin-bottom:8px;">' + drEsc(st.names[ci]) + " のお題チェーン</div>";
+    if(delivered){
+      html += '<div class="dr-clear-banner">🎉✨ ちゃんと伝わった！ ✨🎉<div class="dr-clear-confetti">🎊 🎈 ⭐ 🎊 🎈</div></div>';
+    }
     html += '<div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; align-items:stretch;">';
     html += '<div style="min-width:110px; text-align:center; background:#fff3d6; border:2px solid var(--gold); border-radius:12px; padding:10px 6px;"><div style="font-size:12px; color:var(--sub);">最初のお題</div><div style="font-size:18px; font-weight:800;">' + drEsc(ch.prompt || "？") + "</div></div>";
     ch.steps.forEach(function(step, si){
@@ -10889,7 +10915,8 @@ function drAlbumHtml(st, opts){
       if(step.kind === "draw"){
         html += '<div style="min-width:150px; text-align:center;"><canvas width="300" height="225" data-dr-strokes="' + ci + "-" + si + '" style="width:150px; aspect-ratio:4/3; background:#fff; border:2px solid var(--line); border-radius:10px;"></canvas><div style="font-size:12px; color:var(--sub);">🎨 ' + drEsc(st.names[step.by]) + " の絵</div></div>";
       } else {
-        html += '<div style="min-width:110px; text-align:center; background:#e8f4ff; border:2px solid #7db8e8; border-radius:12px; padding:10px 6px;"><div style="font-size:18px; font-weight:800;">' + drEsc(step.text) + '</div><div style="font-size:12px; color:var(--sub);">💬 ' + drEsc(st.names[step.by]) + " の答え</div></div>";
+        var isLastGuess = delivered && si === lastGuessIdx;
+        html += '<div style="min-width:110px; text-align:center; background:' + (isLastGuess ? "#fff3c4" : "#e8f4ff") + '; border:' + (isLastGuess ? "3px solid var(--gold)" : "2px solid #7db8e8") + '; border-radius:12px; padding:10px 6px;"><div style="font-size:18px; font-weight:800;">' + (isLastGuess ? "🎉 " : "") + drEsc(step.text) + '</div><div style="font-size:12px; color:var(--sub);">💬 ' + drEsc(st.names[step.by]) + " の答え</div></div>";
       }
     });
     html += "</div></div>";
@@ -11023,24 +11050,24 @@ function drRenderSavedAlbums(){
   var box = $("mp-draw-album-list");
   if(!box) return;
   var list = drSavedAlbums();
-  var view = $("mp-draw-album-view");
   if(!list.length){
     box.innerHTML = '<div style="font-size:14px; color:var(--sub);">まだギャラリーに絵はないよ。発表画面で「ギャラリー（この端末）に保存する」を押すと、ここに残るよ。</div>';
-    if(view) view.innerHTML = "";
     drViewingAlbumId = "";
     return;
   }
   var html = '<div style="font-size:13px; color:var(--sub); margin-bottom:8px;">' + list.length + " / " + DR_ALBUM_MAX + " 件</div>";
   list.forEach(function(rec){
     var prompts = rec.chains.map(function(ch){ return ch.prompt || "？"; }).join("・");
-    html += '<div style="border:2px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px;">';
-    html += '<div style="font-weight:800;">' + drEsc(drAlbumDateLabel(rec.savedAt)) + "</div>";
+    var open = drViewingAlbumId === rec.id;
+    html += '<div class="dr-gallery-card' + (open ? " dr-gallery-open" : "") + '" data-dr-album-card="' + drEsc(rec.id) + '">';
+    html += '<div style="font-weight:800;">' + (open ? "🖼️ 表示中　" : "") + drEsc(drAlbumDateLabel(rec.savedAt)) + "</div>";
     html += '<div style="font-size:14px;">👥 ' + drEsc(rec.names.join("、")) + "</div>";
     html += '<div style="font-size:14px; color:var(--sub);">お題：' + drEsc(prompts) + "</div>";
     html += '<div class="card-btns" style="margin-top:8px;">';
-    html += '<button class="btn-pass" data-dr-album-view="' + drEsc(rec.id) + '">' + (drViewingAlbumId === rec.id ? "🙈 とじる" : "👀 見る") + "</button>";
+    html += '<button class="btn-pass" data-dr-album-view="' + drEsc(rec.id) + '">' + (open ? "🙈 とじる" : "👀 見る") + "</button>";
     html += '<button class="btn-pass" data-dr-album-del="' + drEsc(rec.id) + '">🗑️ 削除</button>';
     html += "</div></div>";
+    if(open) html += '<div class="dr-gallery-detail" data-dr-album-detail="' + drEsc(rec.id) + '"></div>';
   });
   box.innerHTML = html;
   box.querySelectorAll("[data-dr-album-view]").forEach(function(b){
@@ -11059,15 +11086,14 @@ function drRenderSavedAlbums(){
       drRenderSavedAlbums();
     });
   });
-  if(view){
+  var detail = box.querySelector("[data-dr-album-detail]");
+  if(detail){
     var rec = null;
     list.forEach(function(a){ if(a.id === drViewingAlbumId) rec = a; });
     if(rec){
       var stLike = drAlbumToState(rec);
-      view.innerHTML = drAlbumHtml(stLike);
-      drPaintAlbumCanvases(view, stLike);
-    } else {
-      view.innerHTML = "";
+      detail.innerHTML = drAlbumHtml(stLike);
+      drPaintAlbumCanvases(detail, stLike);
     }
   }
 }
@@ -11184,26 +11210,26 @@ var drSharedAlbumCache = {};
 function drRenderSharedAlbums(){
   var box = $("mp-draw-shared-list");
   if(!box) return;
-  var view = $("mp-draw-shared-view");
   box.innerHTML = '<div style="font-size:14px; color:var(--sub);">読み込み中…</div>';
   drFetchSharedAlbumMetas().then(function(list){
     if(!$("mp-draw-shared-list")) return;
     if(!list.length){
       box.innerHTML = '<div style="font-size:14px; color:var(--sub);">まだギャラリーに絵はないよ。発表画面で「ギャラリー（みんなで見れる）に保存する」を押すと、ここに残るよ。</div>';
-      if(view) view.innerHTML = "";
       drViewingSharedId = "";
       return;
     }
     var html = '<div style="font-size:13px; color:var(--sub); margin-bottom:8px;">' + list.length + " / " + DR_SHARED_ALBUM_MAX + ' 件　<button class="btn-pass" id="mp-draw-shared-refresh" style="min-height:32px; padding:0 12px;">🔄 更新</button></div>';
     list.forEach(function(rec){
-      html += '<div style="border:2px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px;">';
-      html += '<div style="font-weight:800;">' + drEsc(drAlbumDateLabel(rec.savedAt)) + "</div>";
+      var open = drViewingSharedId === rec.id;
+      html += '<div class="dr-gallery-card' + (open ? " dr-gallery-open" : "") + '" data-dr-shared-card="' + drEsc(rec.id) + '">';
+      html += '<div style="font-weight:800;">' + (open ? "🖼️ 表示中　" : "") + drEsc(drAlbumDateLabel(rec.savedAt)) + "</div>";
       html += '<div style="font-size:14px;">👥 ' + drEsc(rec.names.join("、")) + "</div>";
       html += '<div style="font-size:14px; color:var(--sub);">お題：' + drEsc(rec.prompts.join("・")) + "</div>";
       html += '<div class="card-btns" style="margin-top:8px;">';
-      html += '<button class="btn-pass" data-dr-shared-view="' + drEsc(rec.id) + '">' + (drViewingSharedId === rec.id ? "🙈 とじる" : "👀 見る") + "</button>";
+      html += '<button class="btn-pass" data-dr-shared-view="' + drEsc(rec.id) + '">' + (open ? "🙈 とじる" : "👀 見る") + "</button>";
       html += '<button class="btn-pass" data-dr-shared-del="' + drEsc(rec.id) + '">🗑️ 削除</button>';
       html += "</div></div>";
+      if(open) html += '<div class="dr-gallery-detail" data-dr-shared-detail="' + drEsc(rec.id) + '"></div>';
     });
     box.innerHTML = html;
     var rb = $("mp-draw-shared-refresh");
@@ -11226,29 +11252,40 @@ function drRenderSharedAlbums(){
           drRenderSharedAlbums();
         }).catch(function(){
           b.disabled = false;
-          if(view) view.innerHTML = '<div style="font-size:14px; color:#d90429;">通信できなくて削除できなかったよ。もう一度試してね。</div>';
+          var card = box.querySelector('[data-dr-shared-card="' + id + '"]');
+          if(card && !box.querySelector("[data-dr-shared-detail]")){
+            var err = document.createElement("div");
+            err.className = "dr-gallery-detail";
+            err.innerHTML = '<div style="font-size:14px; color:#d90429;">通信できなくて削除できなかったよ。もう一度試してね。</div>';
+            card.parentNode.insertBefore(err, card.nextSibling);
+          }
         });
       });
     });
-    if(view){
-      if(!drViewingSharedId){ view.innerHTML = ""; return; }
+    var detail = box.querySelector("[data-dr-shared-detail]");
+    if(detail && drViewingSharedId){
       var showRec = function(rec){
+        var el = box.querySelector("[data-dr-shared-detail]");
+        if(!el) return;
         var stLike = drAlbumToState(rec);
-        view.innerHTML = drAlbumHtml(stLike);
-        drPaintAlbumCanvases(view, stLike);
+        el.innerHTML = drAlbumHtml(stLike);
+        drPaintAlbumCanvases(el, stLike);
       };
       if(drSharedAlbumCache[drViewingSharedId]){ showRec(drSharedAlbumCache[drViewingSharedId]); return; }
-      view.innerHTML = '<div style="font-size:14px; color:var(--sub);">絵を読み込み中…</div>';
+      detail.innerHTML = '<div style="font-size:14px; color:var(--sub);">絵を読み込み中…</div>';
       var wantId = drViewingSharedId;
       fbGet("albums/" + wantId).then(function(j){
-        if(drViewingSharedId !== wantId || !$("mp-draw-shared-view")) return;
+        if(drViewingSharedId !== wantId || !$("mp-draw-shared-list")) return;
+        var el = box.querySelector("[data-dr-shared-detail]");
+        if(!el) return;
         var rec = drNormalizeAlbumRecord(j);
-        if(!rec){ view.innerHTML = '<div style="font-size:14px; color:#d90429;">この絵は読み込めなかったよ。</div>'; return; }
+        if(!rec){ el.innerHTML = '<div style="font-size:14px; color:#d90429;">この絵は読み込めなかったよ。</div>'; return; }
         drSharedAlbumCache[wantId] = rec;
         showRec(rec);
       }).catch(function(){
-        if(drViewingSharedId !== wantId || !$("mp-draw-shared-view")) return;
-        view.innerHTML = '<div style="font-size:14px; color:#d90429;">通信できなくて読み込めなかったよ。もう一度試してね。</div>';
+        if(drViewingSharedId !== wantId || !$("mp-draw-shared-list")) return;
+        var el = box.querySelector("[data-dr-shared-detail]");
+        if(el) el.innerHTML = '<div style="font-size:14px; color:#d90429;">通信できなくて読み込めなかったよ。もう一度試してね。</div>';
       });
     }
   }).catch(function(){
@@ -11257,7 +11294,6 @@ function drRenderSharedAlbums(){
       '<button class="btn-pass" id="mp-draw-shared-refresh" style="margin-top:8px;">🔄 もう一度読み込む</button>';
     var rb2 = $("mp-draw-shared-refresh");
     if(rb2) rb2.addEventListener("click", function(){ drRenderSharedAlbums(); });
-    if(view) view.innerHTML = "";
   });
 }
 /* タイマー表示と時間切れ自動提出（自分の分だけ） */
@@ -27305,7 +27341,7 @@ var GS_GAME_VERSION = {
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
   "go-baba": 14,     /* ババ抜き */
-  "go-draw": 11      /* お絵描き伝言ゲーム */
+  "go-draw": 12      /* お絵描き伝言ゲーム */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
