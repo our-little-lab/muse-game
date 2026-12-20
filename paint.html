@@ -57,6 +57,14 @@ select{width:100%;padding:7px;font-size:14px;font-family:inherit;border-radius:8
 .workRow img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#fff;-webkit-flex:none;flex:none;}
 .workRow .info{-webkit-flex:1;flex:1;margin:0 8px;min-width:0;}
 .workRow .wn{font-weight:bold;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.workRow.sel1{border-color:#007aff;background:#e8f2ff;}
+.workRow.sel2{border-color:#ff2d55;background:#ffeef3;}
+.mergeBadge{display:inline-block;color:#fff;font-weight:bold;font-size:12px;border-radius:10px;padding:2px 9px;margin-top:3px;}
+.mergeBadge.b1{background:#007aff;}
+.mergeBadge.b2{background:#ff2d55;}
+.wide:disabled{opacity:.35;}
+#mergeBar{background:#fff3d6;border:2px solid #ffb020;border-radius:12px;padding:10px;margin:10px 0;}
+#mergeHint{margin:0 0 4px;font-size:14px;font-weight:bold;color:#5a3a00;}
 #passInput{width:100%;box-sizing:border-box;padding:11px;font-size:16px;border:2px solid #ccd;border-radius:10px;font-family:inherit;}
 #zoomLabel{color:#cfd3ee;font-size:13px;margin:0 4px;white-space:nowrap;}
 @media (max-width:760px){
@@ -184,6 +192,13 @@ select{width:100%;padding:7px;font-size:14px;font-family:inherit;border-radius:8
       <button class="wide" id="changePassBtn" style="background:#999">🔑 あいことばを変える</button>
     </div>
     <h3 style="margin:12px 0 6px">保存した作品</h3>
+    <div class="row"><button class="wide" id="mergeModeBtn" style="background:#ff8c42;font-weight:bold">🧩 2つの絵を合体する</button></div>
+    <div id="mergeBar" style="display:none">
+      <p id="mergeHint"></p>
+      <p class="small" style="margin:0 0 6px">1つ目に選んだ絵が「下」、2つ目が「上」に重なるよ。元の絵は消えないよ。上の絵に背景の色があると、下の絵がかくれることがあるよ。</p>
+      <button class="wide" id="mergeGoBtn" disabled>✨ 合体する！</button>
+      <button class="wide" id="mergeCancelBtn" style="background:#999">やめる</button>
+    </div>
     <div id="worksList"><p class="small">読み込み中…</p></div>
   </div>
   <div class="row"><button class="wide" id="cloudClose" style="background:#999">とじる</button></div>
@@ -205,6 +220,7 @@ var undoStack=[], redoStack=[];
 var recentColors=[];
 var workId=null, workName="", workUpdated=0;
 var cloudPass="", cloudTimer=null, cloudSaving=false, cloudDirty=false;
+var mergeMode=false, mergeSel=[], lastMeta=null;
 var TOOLS=[
  ["pen","🖊️","ペン"],["pencil","✏️","鉛筆"],["water","🖌️","水彩"],["air","💨","エア"],
  ["blur","👆","ぼかし"],["eraser","🧽","消しゴム"],["fill","🪣","ぬる"],["eyedrop","💧","スポイト"],
@@ -948,6 +964,9 @@ function cloudLoadCurrent(){
   });
 }
 function openCloudModal(){
+  mergeMode=false;mergeSel=[];
+  $("mergeBar").style.display="none";
+  $("mergeModeBtn").style.display="block";
   $("cloudModal").style.display="block";
   if(cloudPass){
     $("passArea").style.display="none";
@@ -970,26 +989,47 @@ function loadWorksList(){
   var base="/rooms/"+passKey(cloudPass);
   fbReq("GET",base+"/meta",null,function(err,meta){
     if(err){box.innerHTML="<p class='small'>読み込めなかったよ。ネットを確認してね。</p>";return;}
-    box.innerHTML="";
-    if(!meta){box.innerHTML="<p class='small'>まだ作品がないよ。描くと自動で保存されるよ。</p>";return;}
-    var ids=[],id;
-    for(id in meta)if(meta.hasOwnProperty(id))ids.push(id);
-    ids.sort(function(a,b){return (meta[b].updated||0)-(meta[a].updated||0);});
-    ids.forEach(function(wid){
-      var m=meta[wid];
-      var row=document.createElement("div");
-      row.className="workRow"+(wid===workId?" on":"");
-      var img=document.createElement("img");
-      if(m.thumb)img.src=m.thumb;
-      row.appendChild(img);
-      var info=document.createElement("div");info.className="info";
-      var wn=document.createElement("div");wn.className="wn";
-      wn.textContent=(wid===workId?"▶ ":"")+(m.name||"名前のない絵");
-      info.appendChild(wn);
-      var sub=document.createElement("div");sub.className="small";
-      sub.textContent=fmtDate(m.updated);
-      info.appendChild(sub);
-      row.appendChild(info);
+    lastMeta=meta;
+    renderWorksList();
+  });
+}
+function renderWorksList(){
+  var box=$("worksList"),meta=lastMeta;
+  box.innerHTML="";
+  if(!meta){box.innerHTML="<p class='small'>まだ作品がないよ。描くと自動で保存されるよ。</p>";return;}
+  var ids=[],id;
+  for(id in meta)if(meta.hasOwnProperty(id))ids.push(id);
+  ids.sort(function(a,b){return (meta[b].updated||0)-(meta[a].updated||0);});
+  ids.forEach(function(wid){
+    var m=meta[wid];
+    var selIdx=mergeSel.indexOf(wid);
+    var row=document.createElement("div");
+    row.className="workRow"+(wid===workId?" on":"")+(selIdx===0?" sel1":(selIdx===1?" sel2":""));
+    var img=document.createElement("img");
+    if(m.thumb)img.src=m.thumb;
+    row.appendChild(img);
+    var info=document.createElement("div");info.className="info";
+    var wn=document.createElement("div");wn.className="wn";
+    wn.textContent=(wid===workId?"▶ ":"")+(m.name||"名前のない絵");
+    info.appendChild(wn);
+    var sub=document.createElement("div");sub.className="small";
+    sub.textContent=fmtDate(m.updated);
+    info.appendChild(sub);
+    if(mergeMode&&selIdx>=0){
+      var badge=document.createElement("span");
+      badge.className="mergeBadge "+(selIdx===0?"b1":"b2");
+      badge.textContent=selIdx===0?"① 下になる絵":"② 上に重なる絵";
+      info.appendChild(badge);
+    }
+    row.appendChild(info);
+    if(mergeMode){
+      var pickBtn=document.createElement("button");
+      pickBtn.className="lbtn"+(selIdx>=0?" on":"");
+      pickBtn.textContent=selIdx>=0?"えらんだ！":"えらぶ";
+      pickBtn.style.minHeight="44px";pickBtn.style.fontSize="14px";
+      row.appendChild(pickBtn);
+      row.onclick=function(){toggleMergeSel(wid);};
+    }else{
       var openBtn=document.createElement("button");
       openBtn.className="lbtn";openBtn.textContent="開く";
       openBtn.onclick=function(){openWork(wid);};
@@ -998,9 +1038,152 @@ function loadWorksList(){
       delBtn.className="lbtn";delBtn.textContent="🗑️";
       delBtn.onclick=function(){deleteWork(wid,m.name);};
       row.appendChild(delBtn);
-      box.appendChild(row);
+    }
+    box.appendChild(row);
+  });
+}
+/* ---------- 2つの絵を合体 ---------- */
+function mergeName(wid){
+  var m=lastMeta&&lastMeta[wid];
+  return (m&&m.name)||"名前のない絵";
+}
+function updateMergeUI(){
+  var hint=$("mergeHint");
+  if(mergeSel.length===0)hint.textContent="① まず「下」になる絵をタップしてね";
+  else if(mergeSel.length===1)hint.textContent="② 次に「上」に重ねる絵をタップしてね（下："+mergeName(mergeSel[0])+"）";
+  else hint.textContent="下：「"+mergeName(mergeSel[0])+"」＋ 上：「"+mergeName(mergeSel[1])+"」→「合体する！」を押してね";
+  $("mergeGoBtn").disabled=mergeSel.length!==2;
+}
+function setMergeMode(on){
+  mergeMode=on;mergeSel=[];
+  $("mergeBar").style.display=on?"block":"none";
+  $("mergeModeBtn").style.display=on?"none":"block";
+  if(on)updateMergeUI();
+  renderWorksList();
+}
+function toggleMergeSel(wid){
+  var i=mergeSel.indexOf(wid);
+  if(i>=0)mergeSel.splice(i,1);
+  else if(mergeSel.length<2)mergeSel.push(wid);
+  else{msg("選べるのは2つまでだよ。選び直すときは、選んだ絵をもう一度タップしてね");return;}
+  updateMergeUI();
+  renderWorksList();
+}
+/* レイヤー上限の扱い：合計が上限を超えたら、まず下の絵を1枚にまとめ、
+   それでも超えたら上の絵も1枚にまとめる（結果が予測できる形） */
+function mergePlan(bottomCount,topCount){
+  if(bottomCount+topCount<=MAX_LAYERS)return {flatBottom:false,flatTop:false};
+  if(1+topCount<=MAX_LAYERS)return {flatBottom:true,flatTop:false};
+  return {flatBottom:true,flatTop:true};
+}
+function fetchWorkData(wid,cb){
+  if(wid===workId){cb(null,collectData());return;}
+  var base="/rooms/"+passKey(cloudPass);
+  fbReq("GET",base+"/works/"+wid,null,function(err,data){
+    if(err||!data||!data.layers)cb(new Error("load"));
+    else cb(null,data);
+  });
+}
+/* 作品のレイヤー群を1枚のcanvasにまとめる（表示・濃さ・合成を反映、中央配置） */
+function flattenWork(data,nw,nh,imgs){
+  var c=makeCanvas(nw,nh),ctx=c.getContext("2d");
+  var ox=Math.round((nw-(data.w||nw))/2),oy=Math.round((nh-(data.h||nh))/2);
+  for(var i=0;i<data.layers.length;i++){
+    var ld=data.layers[i];
+    if(ld.visible===false||!imgs[i])continue;
+    var tmp=makeCanvas(nw,nh),tctx=tmp.getContext("2d");
+    tctx.drawImage(imgs[i],ox,oy);
+    if(ld.clip&&i>0){
+      tctx.globalCompositeOperation="destination-in";
+      tctx.drawImage(c,0,0);
+    }
+    ctx.save();
+    ctx.globalAlpha=ld.opacity===undefined?1:ld.opacity;
+    ctx.globalCompositeOperation=blendOp(ld.blend||"normal");
+    ctx.drawImage(tmp,0,0);
+    ctx.restore();
+  }
+  return c;
+}
+function loadLayerImages(data,cb){
+  var imgs=[],pending=data.layers.length;
+  if(!pending){cb(imgs);return;}
+  data.layers.forEach(function(ld,i){
+    var img=new Image();
+    img.onload=function(){imgs[i]=img;if(--pending===0)cb(imgs);};
+    img.onerror=function(){imgs[i]=null;if(--pending===0)cb(imgs);};
+    img.src=ld.img;
+  });
+}
+function doMerge(){
+  if(mergeSel.length!==2)return;
+  var bottomId=mergeSel[0],topId=mergeSel[1];
+  var goBtn=$("mergeGoBtn");
+  goBtn.disabled=true;goBtn.textContent="合体中…";
+  autoSave(); /* いまの絵を先に保存しておく */
+  fetchWorkData(bottomId,function(err1,bottom){
+    if(err1){mergeFail();return;}
+    fetchWorkData(topId,function(err2,top){
+      if(err2){mergeFail();return;}
+      var plan=mergePlan(bottom.layers.length,top.layers.length);
+      if(plan.flatBottom){
+        var note=plan.flatTop
+          ?"レイヤーが多いので、下の絵も上の絵も、それぞれ1枚にまとめて合体するよ。元の絵はそのまま残るよ。いい？"
+          :"レイヤーが多いので、下の絵は1枚にまとめて合体するよ（上の絵のレイヤーはそのまま）。元の絵はそのまま残るよ。いい？";
+        if(!confirm(note)){goBtn.disabled=false;goBtn.textContent="✨ 合体する！";return;}
+      }
+      loadLayerImages(bottom,function(bImgs){
+        loadLayerImages(top,function(tImgs){
+          finishMerge(bottom,top,bImgs,tImgs,plan);
+        });
+      });
     });
   });
+}
+function mergeFail(){
+  var goBtn=$("mergeGoBtn");
+  goBtn.disabled=false;goBtn.textContent="✨ 合体する！";
+  msg("読み込めなかったよ。ネットを確認してね");
+}
+function finishMerge(bottom,top,bImgs,tImgs,plan){
+  var nw=Math.max(bottom.w||768,top.w||768);
+  var nh=Math.max(bottom.h||768,top.h||768);
+  W=nw;H=nh;
+  var newLayers=[];
+  function addGroup(data,imgs,flat,groupName){
+    if(flat){
+      var L=newLayer(groupName+"（まとめた）");
+      L.ctx.drawImage(flattenWork(data,nw,nh,imgs),0,0);
+      newLayers.push(L);
+      return;
+    }
+    var ox=Math.round((nw-(data.w||nw))/2),oy=Math.round((nh-(data.h||nh))/2);
+    for(var i=0;i<data.layers.length;i++){
+      var ld=data.layers[i];
+      var L=newLayer(ld.name);
+      L.visible=ld.visible!==false;
+      L.opacity=ld.opacity===undefined?1:ld.opacity;
+      L.blend=ld.blend||"normal";
+      /* グループ先頭のクリッピングは相手の絵に掛かってしまうので外す */
+      L.clip=i===0?false:!!ld.clip;
+      if(imgs[i])L.ctx.drawImage(imgs[i],ox,oy);
+      newLayers.push(L);
+    }
+  }
+  addGroup(bottom,bImgs,plan.flatBottom,mergeName(mergeSel[0]));
+  addGroup(top,tImgs,plan.flatTop,mergeName(mergeSel[1]));
+  layers=newLayers;
+  active=layers.length-1;
+  undoStack=[];redoStack=[];
+  workId="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
+  workName=mergeName(mergeSel[0])+"＋"+mergeName(mergeSel[1])+"（合体）";
+  workUpdated=Date.now();
+  ensureStrokeCanvas();strokeCtx.clearRect(0,0,W,H);
+  rebuildBoard();renderLayerList();fitView();syncUndoBtns();
+  setMergeMode(false);
+  $("cloudModal").style.display="none";
+  autoSave(); /* ローカル＋Firebase自動保存 */
+  msg("合体できたよ！「"+workName+"」🎉");
 }
 function openWork(wid){
   if(wid===workId){$("cloudModal").style.display="none";return;}
@@ -1056,6 +1239,15 @@ function bindCloud(){
     scheduleSave();
     msg("名前を「"+workName+"」にしたよ");
   };
+  $("mergeModeBtn").onclick=function(){
+    if(!lastMeta){msg("作品を読み込んでからね");return;}
+    var count=0,id;
+    for(id in lastMeta)if(lastMeta.hasOwnProperty(id))count++;
+    if(count<2){msg("合体するには絵が2つ以上いるよ");return;}
+    setMergeMode(true);
+  };
+  $("mergeCancelBtn").onclick=function(){setMergeMode(false);};
+  $("mergeGoBtn").onclick=doMerge;
   window.addEventListener("online",function(){if(cloudDirty||cloudPass)scheduleCloudSave();},false);
 }
 function newArtwork(w,h,bg){
