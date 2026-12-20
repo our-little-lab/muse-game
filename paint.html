@@ -185,8 +185,12 @@ select{width:100%;padding:7px;font-size:14px;font-family:inherit;border-radius:8
 
 <div class="modal" id="cloudModal"><div class="box">
   <h2>☁️ クラウドの作品</h2>
+  <div class="row">
+    <button class="wide" id="showPassBtn" style="background:#7a6fd0">👀 あいことばを見る</button>
+    <p id="passShow" style="display:none;background:#f0edff;border:2px solid #b8b0e8;border-radius:12px;padding:10px;margin:6px 0;font-size:16px;font-weight:bold;text-align:center;word-break:break-all;white-space:pre-wrap"></p>
+  </div>
   <div id="passArea">
-    <p class="small">家族だけの「あいことば」を入れてね。同じあいことばなら、ほかの端末でも絵を開けるよ。あいことば自体は保存されないよ。</p>
+    <p class="small">家族だけの「あいことば」を入れてね。同じあいことばなら、ほかの端末でも絵を開けるよ。あいことば自体はクラウドには保存されないよ（この端末の中だけに覚えておくよ）。</p>
     <input type="text" id="passInput" placeholder="あいことば（例：ひみつのことば）" autocomplete="off" autocapitalize="off">
     <div class="row"><button class="wide" id="passOk">このあいことばで使う</button></div>
   </div>
@@ -973,7 +977,14 @@ function cloudLoadCurrent(){
     });
   });
 }
+function hidePassShow(){
+  var box=$("passShow");
+  if(box){box.style.display="none";box.textContent="";}
+  var btn=$("showPassBtn");
+  if(btn)btn.textContent="👀 あいことばを見る";
+}
 function openCloudModal(){
+  hidePassShow();
   mergeMode=false;mergeSel=[];
   $("mergeBar").style.display="none";
   $("mergeModeBtn").style.display="block";
@@ -1279,7 +1290,16 @@ function deleteWork(wid,name){
 function bindCloud(){
   try{cloudPass=localStorage.getItem("naviPaintPass")||"";}catch(e){cloudPass="";}
   $("cloudBtn").onclick=openCloudModal;
-  $("cloudClose").onclick=function(){$("cloudModal").style.display="none";};
+  $("cloudClose").onclick=function(){hidePassShow();$("cloudModal").style.display="none";};
+  $("showPassBtn").onclick=function(){
+    var box=$("passShow");
+    if(box.style.display!=="none"){hidePassShow();return;}
+    var v=cloudPass;
+    if(!v){try{v=localStorage.getItem("naviPaintPass")||"";}catch(e){v="";}}
+    box.textContent=v?("いまのあいことば：「"+v+"」\nわすれないようにメモしておいてね"):"あいことばはまだ設定されていないよ";
+    box.style.display="block";
+    $("showPassBtn").textContent="🙈 あいことばをかくす";
+  };
   $("passOk").onclick=function(){
     var v=$("passInput").value.replace(/^\s+|\s+$/g,"");
     if(!v){msg("あいことばを入れてね");return;}
