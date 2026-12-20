@@ -396,10 +396,10 @@
   /* ---- ヒット＆ボール ---- */
   .hb-msg{min-height:26px;font-weight:900;text-align:center;margin:4px 0 8px;font-size:16px;line-height:1.5;}
   .hb-slots{display:flex;justify-content:center;gap:8px;margin:6px 0 10px;}
-  .hb-slot{width:52px;height:60px;border:3px solid var(--line);border-radius:12px;background:#fffdf4;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;box-sizing:border-box;}
+  .hb-slot{width:50px;height:54px;border:3px solid var(--line);border-radius:12px;background:#fffdf4;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;box-sizing:border-box;}
   .hb-slot.cur{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,0,0,.08);}
   .hb-pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px;}
-  .hb-key{font-size:24px;font-weight:900;padding:12px 0;border-radius:12px;border:2px solid var(--line);background:#fffdf4;color:var(--ink);cursor:pointer;}
+  .hb-key{font-size:23px;font-weight:900;padding:9px 0;border-radius:12px;border:2px solid var(--line);background:#fffdf4;color:var(--ink);cursor:pointer;}
   .hb-key:disabled{opacity:.35;}
   .hb-memo{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
   .hb-memo-key{font-size:17px;font-weight:900;padding:5px 0 3px;border-radius:10px;border:2px solid var(--line);background:#fffdf4;color:var(--ink);cursor:pointer;line-height:1.15;}
@@ -407,11 +407,22 @@
   .hb-memo-key.yes{background:#d9f2e2;border-color:#2f9e5f;color:#14632f;}
   .hb-memo-key.no{background:#f1f1f1;color:#999;text-decoration:line-through;}
   .hb-memo-key.maybe{background:#fff3c4;border-color:var(--gold);color:#7a5200;}
-  .hb-history{max-height:168px;overflow-y:auto;border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:#fffdf4;}
-  .hb-hist-row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line);font-size:15px;}
+  .hb-history{max-height:min(48vh,440px);overflow-y:auto;border:2px solid var(--line);border-radius:12px;padding:6px 8px;background:#fffdf4;-webkit-overflow-scrolling:touch;}
+  .hb-hist-row{display:flex;justify-content:space-between;gap:8px;padding:3px 2px;border-bottom:1px dashed var(--line);font-size:15px;line-height:1.35;}
   .hb-hist-row:last-child{border-bottom:none;}
   .hb-hist-res{font-weight:900;white-space:nowrap;}
   .hb-hist-res.win{color:#b8860b;}
+  .hb-hist-head,.hb-hist-pair{display:grid;grid-template-columns:28px 1fr 1fr;gap:6px;align-items:stretch;}
+  .hb-hist-head{position:sticky;top:-6px;background:#fffdf4;padding:4px 0 5px;font-size:13px;font-weight:900;text-align:center;z-index:1;}
+  .hb-hist-pair{padding:3px 0;border-bottom:1px dashed var(--line);}
+  .hb-hist-pair:last-child{border-bottom:none;}
+  .hb-hist-num{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:var(--sub);}
+  .hb-hist-cell{border-radius:9px;padding:3px 7px;line-height:1.3;min-width:0;}
+  .hb-hist-cell.me{background:#e7f4ff;}
+  .hb-hist-cell.opp{background:#ffeef2;}
+  .hb-hist-cell.empty{background:transparent;}
+  .hb-hist-guess{font-size:17px;font-weight:900;letter-spacing:2px;}
+  .hb-hist-cell .hb-hist-res{display:block;font-size:12px;}
   .hb-result{display:none;background:#fff3c4;border:3px solid var(--gold);border-radius:16px;padding:12px;text-align:center;font-weight:800;margin-top:10px;line-height:1.7;}
   .hb-result.show{display:block;}
   .hb-input{width:100%;box-sizing:border-box;font-size:17px;font-weight:700;padding:11px 12px;border:2px solid var(--line);border-radius:12px;background:#fffdf4;color:var(--ink);}
@@ -3752,10 +3763,10 @@
           <button class="btn-new" id="hb-decide" type="button">✅ 決定</button>
         </div>
         <div class="hb-result" id="hb-result"></div>
+        <div style="font-weight:800;margin-top:10px;">📜 予想の記録</div>
+        <div class="hb-history" id="hb-history"></div>
         <div style="font-weight:800;margin-top:10px;">📝 数字メモ <span style="font-size:12px;color:var(--sub);font-weight:700;">（タップで ○ある／✕ない／？ を切り替え）</span></div>
         <div class="hb-memo" id="hb-memo"></div>
-        <div style="font-weight:800;margin-top:8px;">📜 予想の記録</div>
-        <div class="hb-history" id="hb-history"></div>
         <div id="hb-social" style="display:none;">
           <div class="hb-reacts" id="hb-reacts"></div>
           <div class="hb-chatlog" id="hb-chatlog"></div>
@@ -28744,16 +28755,45 @@ function hbRenderPlay(){
     b.addEventListener("click", function(){ hb.memo[d] = (st + 1) % 4; hbRenderPlay(); });
     memo.appendChild(b);
   });
-  /* 履歴 */
+  /* 履歴（対戦は自分／相手の2列で、同じ回が横に並ぶ） */
   var hist = $("hb-history"); hist.innerHTML = "";
-  if(!hb.history.length) hist.innerHTML = "<div class=\"hb-hist-row\">まだ予想はないよ</div>";
-  hb.history.forEach(function(h, idx){
-    var row = document.createElement("div"); row.className = "hb-hist-row";
-    row.innerHTML = "<span>" + (idx + 1) + ". " + hbEsc(h.who || "") + " <b>" + hbEsc(h.guess) + "</b></span>" +
-      "<span class=\"hb-hist-res" + (h.hit === hb.digits ? " win" : "") + "\">" +
+  function histRes(h){
+    return "<span class=\"hb-hist-res" + (h.hit === hb.digits ? " win" : "") + "\">" +
       (h.hit === hb.digits ? "🎉 全部ヒット！" : h.hit + "ヒット " + h.ball + "ボール") + "</span>";
-    hist.appendChild(row);
-  });
+  }
+  function histCell(h, side){
+    if(!h) return "<div class=\"hb-hist-cell empty\"></div>";
+    return "<div class=\"hb-hist-cell " + side + "\"><span class=\"hb-hist-guess\">" +
+      hbEsc(h.guess) + "</span>" + histRes(h) + "</div>";
+  }
+  if(hb.mode === "cpu" || hb.mode === "online"){
+    var oppLabel = "あいて";
+    if(hb.mode === "cpu") oppLabel = "🤖 CPU";
+    else if(hb.online && hb.online.room){
+      var ps = hbOnlinePlayers(hb.online.room), op = ps[1 - hb.online.seat];
+      if(op && op.name) oppLabel = "👤 " + op.name;
+    }
+    var head = document.createElement("div"); head.className = "hb-hist-head";
+    head.innerHTML = "<span>回</span><span>🧑 あなた</span><span>" + hbEsc(oppLabel) + "</span>";
+    hist.appendChild(head);
+    var mine = hb.history.filter(function(h){ return h.side === "me"; });
+    var theirs = hb.history.filter(function(h){ return h.side === "opp"; });
+    var rounds = Math.max(mine.length, theirs.length);
+    if(!rounds) hist.innerHTML += "<div class=\"hb-hist-row\">まだ予想はないよ</div>";
+    for(var ri = 0; ri < rounds; ri++){
+      var pair = document.createElement("div"); pair.className = "hb-hist-pair";
+      pair.innerHTML = "<span class=\"hb-hist-num\">" + (ri + 1) + "</span>" +
+        histCell(mine[ri], "me") + histCell(theirs[ri], "opp");
+      hist.appendChild(pair);
+    }
+  }else{
+    if(!hb.history.length) hist.innerHTML = "<div class=\"hb-hist-row\">まだ予想はないよ</div>";
+    hb.history.forEach(function(h, idx){
+      var row = document.createElement("div"); row.className = "hb-hist-row";
+      row.innerHTML = "<span>" + (idx + 1) + ". <b class=\"hb-hist-guess\">" + hbEsc(h.guess) + "</b></span>" + histRes(h);
+      hist.appendChild(row);
+    });
+  }
   hist.scrollTop = hist.scrollHeight;
 }
 function hbStart(){
@@ -28810,7 +28850,7 @@ function hbDecide(){
   hb.input = [];
   var target = hb.mode === "cpu" ? hb.cpuSecret : hb.secret;
   var r = hbJudge(target, val);
-  hb.history.push({ who: hb.mode === "cpu" ? "🧑 君" : "", guess: val, hit: r.hit, ball: r.ball });
+  hb.history.push({ who: hb.mode === "cpu" ? "🧑 君" : "", side: "me", guess: val, hit: r.hit, ball: r.ball });
   if(r.hit === hb.digits){
     if(hb.mode === "cpu"){
       hbMsg("🎉 当たり！");
@@ -28840,7 +28880,7 @@ function hbCpuTurn(){
   if(hb.mode !== "cpu" || hb.phase !== "guess") return;
   var g = hbCpuGuess();
   var r = hbJudge(hb.mySecret, g);
-  hb.history.push({ who: "🤖 CPU", guess: g, hit: r.hit, ball: r.ball });
+  hb.history.push({ who: "🤖 CPU", side: "opp", guess: g, hit: r.hit, ball: r.ball });
   hb.cpuCandidates = (hb.cpuCandidates || []).filter(function(c){
     var x = hbJudge(c, g); return x.hit === r.hit && x.ball === r.ball;
   });
@@ -28983,7 +29023,8 @@ function hbOnlinePoll(){
     if(room.guesses) Object.keys(room.guesses).forEach(function(k){ gs[parseInt(k, 10)] = room.guesses[k]; });
     hb.history = gs.filter(Boolean).map(function(g){
       var p = players[g.seat];
-      return { who: g.seat === o.seat ? "🧑 君" : "👤 " + (p ? p.name : "相手"), guess: g.guess, hit: g.hit, ball: g.ball };
+      return { who: g.seat === o.seat ? "🧑 君" : "👤 " + (p ? p.name : "相手"),
+               side: g.seat === o.seat ? "me" : "opp", guess: g.guess, hit: g.hit, ball: g.ball };
     });
     /* 両者準備できたら開始（ホストが status を進める） */
     if(room.status === "lobby" && players.length === 2 && players[0].ready && players[1].ready && o.seat === 0){
@@ -29197,7 +29238,7 @@ var GS_GAME_VERSION = {
   "go-baba": 16,     /* ババ抜き */
   "go-draw": 13,     /* お絵描き伝言ゲーム */
   "go-rhythm": 4,    /* リズムタップ */
-  "go-hitball": 1    /* ヒット＆ボール */
+  "go-hitball": 2    /* ヒット＆ボール */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
