@@ -65,6 +65,10 @@ select{width:100%;padding:7px;font-size:14px;font-family:inherit;border-radius:8
 .wide:disabled{opacity:.35;}
 #mergeBar{background:#fff3d6;border:2px solid #ffb020;border-radius:12px;padding:10px;margin:10px 0;}
 #mergeHint{margin:0 0 4px;font-size:14px;font-weight:bold;color:#5a3a00;}
+.mergeStyles{display:-webkit-flex;display:flex;margin:6px 0;}
+.mergeStyleBtn{-webkit-flex:1;flex:1;background:#fff;border:3px solid #e3ddcc;border-radius:12px;padding:8px 4px;margin:0 3px;font-size:15px;font-weight:bold;font-family:inherit;color:#444;min-height:64px;}
+.mergeStyleBtn.on{border-color:#ff8c42;background:#fff0e0;color:#8a4200;}
+.mergeStyleBtn .diagram{display:block;font-size:20px;line-height:1.25;letter-spacing:2px;}
 #passInput{width:100%;box-sizing:border-box;padding:11px;font-size:16px;border:2px solid #ccd;border-radius:10px;font-family:inherit;}
 #zoomLabel{color:#cfd3ee;font-size:13px;margin:0 4px;white-space:nowrap;}
 @media (max-width:760px){
@@ -195,7 +199,12 @@ select{width:100%;padding:7px;font-size:14px;font-family:inherit;border-radius:8
     <div class="row"><button class="wide" id="mergeModeBtn" style="background:#ff8c42;font-weight:bold">🧩 2つの絵を合体する</button></div>
     <div id="mergeBar" style="display:none">
       <p id="mergeHint"></p>
-      <p class="small" style="margin:0 0 6px">1つ目に選んだ絵が「下」、2つ目が「上」に重なるよ。元の絵は消えないよ。上の絵に背景の色があると、下の絵がかくれることがあるよ。</p>
+      <div class="mergeStyles">
+        <button class="mergeStyleBtn on" id="mergeStyleStack"><span class="diagram">🟦<br>🟥</span>重ねる</button>
+        <button class="mergeStyleBtn" id="mergeStyleSide"><span class="diagram">🟦🟥</span>左右に並べる</button>
+      </div>
+      <p class="small" id="mergeNote" style="margin:0 0 6px"></p>
+      <button class="wide" id="mergeSwapBtn" style="display:none;background:#7a6fd0">🔀 順番を入れ替える</button>
       <button class="wide" id="mergeGoBtn" disabled>✨ 合体する！</button>
       <button class="wide" id="mergeCancelBtn" style="background:#999">やめる</button>
     </div>
@@ -220,7 +229,7 @@ var undoStack=[], redoStack=[];
 var recentColors=[];
 var workId=null, workName="", workUpdated=0;
 var cloudPass="", cloudTimer=null, cloudSaving=false, cloudDirty=false;
-var mergeMode=false, mergeSel=[], lastMeta=null;
+var mergeMode=false, mergeSel=[], mergeStyle="stack", lastMeta=null;
 var TOOLS=[
  ["pen","🖊️","ペン"],["pencil","✏️","鉛筆"],["water","🖌️","水彩"],["air","💨","エア"],
  ["blur","👆","ぼかし"],["eraser","🧽","消しゴム"],["fill","🪣","ぬる"],["eyedrop","💧","スポイト"],
@@ -1018,7 +1027,9 @@ function renderWorksList(){
     if(mergeMode&&selIdx>=0){
       var badge=document.createElement("span");
       badge.className="mergeBadge "+(selIdx===0?"b1":"b2");
-      badge.textContent=selIdx===0?"① 下になる絵":"② 上に重なる絵";
+      badge.textContent=mergeStyle==="side"
+        ?(selIdx===0?"① 左の絵":"② 右の絵")
+        :(selIdx===0?"① 下になる絵":"② 上に重なる絵");
       info.appendChild(badge);
     }
     row.appendChild(info);
@@ -1047,12 +1058,26 @@ function mergeName(wid){
   var m=lastMeta&&lastMeta[wid];
   return (m&&m.name)||"名前のない絵";
 }
+function mergeLabels(){
+  return mergeStyle==="side"?["左","右"]:["下","上"];
+}
 function updateMergeUI(){
-  var hint=$("mergeHint");
-  if(mergeSel.length===0)hint.textContent="① まず「下」になる絵をタップしてね";
-  else if(mergeSel.length===1)hint.textContent="② 次に「上」に重ねる絵をタップしてね（下："+mergeName(mergeSel[0])+"）";
-  else hint.textContent="下：「"+mergeName(mergeSel[0])+"」＋ 上：「"+mergeName(mergeSel[1])+"」→「合体する！」を押してね";
+  var hint=$("mergeHint"),lb=mergeLabels();
+  if(mergeSel.length===0)hint.textContent="① まず「"+lb[0]+"」になる絵をタップしてね";
+  else if(mergeSel.length===1)hint.textContent="② 次に「"+lb[1]+"」になる絵をタップしてね（"+lb[0]+"："+mergeName(mergeSel[0])+"）";
+  else hint.textContent=lb[0]+"：「"+mergeName(mergeSel[0])+"」＋ "+lb[1]+"：「"+mergeName(mergeSel[1])+"」→「合体する！」を押してね";
+  $("mergeNote").textContent=mergeStyle==="side"
+    ?"1つ目に選んだ絵が「左」、2つ目が「右」に並ぶよ。元の絵は消えないよ。横に長くなるので、大きすぎるときは少し小さくして合体するよ。"
+    :"1つ目に選んだ絵が「下」、2つ目が「上」に重なるよ。元の絵は消えないよ。上の絵に背景の色があると、下の絵がかくれることがあるよ。";
+  $("mergeStyleStack").className="mergeStyleBtn"+(mergeStyle==="stack"?" on":"");
+  $("mergeStyleSide").className="mergeStyleBtn"+(mergeStyle==="side"?" on":"");
+  $("mergeSwapBtn").style.display=mergeSel.length===2?"block":"none";
   $("mergeGoBtn").disabled=mergeSel.length!==2;
+}
+function setMergeStyle(style){
+  mergeStyle=style;
+  updateMergeUI();
+  renderWorksList();
 }
 function setMergeMode(on){
   mergeMode=on;mergeSel=[];
@@ -1084,15 +1109,15 @@ function fetchWorkData(wid,cb){
     else cb(null,data);
   });
 }
-/* 作品のレイヤー群を1枚のcanvasにまとめる（表示・濃さ・合成を反映、中央配置） */
-function flattenWork(data,nw,nh,imgs){
+/* 作品のレイヤー群を1枚のcanvasにまとめる（表示・濃さ・合成を反映、ox,oyにscale倍で配置） */
+function flattenWork(data,nw,nh,imgs,ox,oy,scale){
   var c=makeCanvas(nw,nh),ctx=c.getContext("2d");
-  var ox=Math.round((nw-(data.w||nw))/2),oy=Math.round((nh-(data.h||nh))/2);
+  var dw=Math.round((data.w||nw)*scale),dh=Math.round((data.h||nh)*scale);
   for(var i=0;i<data.layers.length;i++){
     var ld=data.layers[i];
     if(ld.visible===false||!imgs[i])continue;
     var tmp=makeCanvas(nw,nh),tctx=tmp.getContext("2d");
-    tctx.drawImage(imgs[i],ox,oy);
+    tctx.drawImage(imgs[i],ox,oy,dw,dh);
     if(ld.clip&&i>0){
       tctx.globalCompositeOperation="destination-in";
       tctx.drawImage(c,0,0);
@@ -1126,11 +1151,17 @@ function doMerge(){
     fetchWorkData(topId,function(err2,top){
       if(err2){mergeFail();return;}
       var plan=mergePlan(bottom.layers.length,top.layers.length);
+      var geo=mergeGeometry(bottom,top);
+      var notes=[],lb=mergeLabels();
       if(plan.flatBottom){
-        var note=plan.flatTop
-          ?"レイヤーが多いので、下の絵も上の絵も、それぞれ1枚にまとめて合体するよ。元の絵はそのまま残るよ。いい？"
-          :"レイヤーが多いので、下の絵は1枚にまとめて合体するよ（上の絵のレイヤーはそのまま）。元の絵はそのまま残るよ。いい？";
-        if(!confirm(note)){goBtn.disabled=false;goBtn.textContent="✨ 合体する！";return;}
+        notes.push(plan.flatTop
+          ?"レイヤーが多いので、"+lb[0]+"の絵も"+lb[1]+"の絵も、それぞれ1枚にまとめて合体するよ。"
+          :"レイヤーが多いので、"+lb[0]+"の絵は1枚にまとめて合体するよ（"+lb[1]+"の絵のレイヤーはそのまま）。");
+      }
+      if(geo.scale<1)notes.push("横に長くなるので、絵を少し小さくして合体するよ。");
+      if(notes.length){
+        notes.push("元の絵はそのまま残るよ。いい？");
+        if(!confirm(notes.join("\n"))){goBtn.disabled=false;goBtn.textContent="✨ 合体する！";return;}
       }
       loadLayerImages(bottom,function(bImgs){
         loadLayerImages(top,function(tImgs){
@@ -1145,19 +1176,36 @@ function mergeFail(){
   goBtn.disabled=false;goBtn.textContent="✨ 合体する！";
   msg("読み込めなかったよ。ネットを確認してね");
 }
+/* 合体の配置計算：重ねる=大きい方に合わせ中央配置／左右=幅の合計・高さは大きい方で縦中央。
+   左右で幅合計が1024を超えたら、全体を縮小して収める（旧iPadのメモリ配慮） */
+function mergeGeometry(a,b){
+  var aw=a.w||768,ah=a.h||768,bw=b.w||768,bh=b.h||768;
+  if(mergeStyle==="side"){
+    var rawW=aw+bw,rawH=Math.max(ah,bh);
+    var scale=Math.min(1,1024/rawW,1024/rawH);
+    var nw=Math.max(1,Math.round(rawW*scale)),nh=Math.max(1,Math.round(rawH*scale));
+    return {nw:nw,nh:nh,scale:scale,
+      ax:0,ay:Math.round((nh-ah*scale)/2),
+      bx:Math.round(aw*scale),by:Math.round((nh-bh*scale)/2)};
+  }
+  var nw2=Math.max(aw,bw),nh2=Math.max(ah,bh);
+  return {nw:nw2,nh:nh2,scale:1,
+    ax:Math.round((nw2-aw)/2),ay:Math.round((nh2-ah)/2),
+    bx:Math.round((nw2-bw)/2),by:Math.round((nh2-bh)/2)};
+}
 function finishMerge(bottom,top,bImgs,tImgs,plan){
-  var nw=Math.max(bottom.w||768,top.w||768);
-  var nh=Math.max(bottom.h||768,top.h||768);
+  var geo=mergeGeometry(bottom,top);
+  var nw=geo.nw,nh=geo.nh;
   W=nw;H=nh;
   var newLayers=[];
-  function addGroup(data,imgs,flat,groupName){
+  function addGroup(data,imgs,flat,groupName,ox,oy){
     if(flat){
       var L=newLayer(groupName+"（まとめた）");
-      L.ctx.drawImage(flattenWork(data,nw,nh,imgs),0,0);
+      L.ctx.drawImage(flattenWork(data,nw,nh,imgs,ox,oy,geo.scale),0,0);
       newLayers.push(L);
       return;
     }
-    var ox=Math.round((nw-(data.w||nw))/2),oy=Math.round((nh-(data.h||nh))/2);
+    var dw=Math.round((data.w||nw)*geo.scale),dh=Math.round((data.h||nh)*geo.scale);
     for(var i=0;i<data.layers.length;i++){
       var ld=data.layers[i];
       var L=newLayer(ld.name);
@@ -1166,12 +1214,12 @@ function finishMerge(bottom,top,bImgs,tImgs,plan){
       L.blend=ld.blend||"normal";
       /* グループ先頭のクリッピングは相手の絵に掛かってしまうので外す */
       L.clip=i===0?false:!!ld.clip;
-      if(imgs[i])L.ctx.drawImage(imgs[i],ox,oy);
+      if(imgs[i])L.ctx.drawImage(imgs[i],ox,oy,dw,dh);
       newLayers.push(L);
     }
   }
-  addGroup(bottom,bImgs,plan.flatBottom,mergeName(mergeSel[0]));
-  addGroup(top,tImgs,plan.flatTop,mergeName(mergeSel[1]));
+  addGroup(bottom,bImgs,plan.flatBottom,mergeName(mergeSel[0]),geo.ax,geo.ay);
+  addGroup(top,tImgs,plan.flatTop,mergeName(mergeSel[1]),geo.bx,geo.by);
   layers=newLayers;
   active=layers.length-1;
   undoStack=[];redoStack=[];
@@ -1248,6 +1296,12 @@ function bindCloud(){
   };
   $("mergeCancelBtn").onclick=function(){setMergeMode(false);};
   $("mergeGoBtn").onclick=doMerge;
+  $("mergeStyleStack").onclick=function(){setMergeStyle("stack");};
+  $("mergeStyleSide").onclick=function(){setMergeStyle("side");};
+  $("mergeSwapBtn").onclick=function(){
+    if(mergeSel.length===2){var t=mergeSel[0];mergeSel[0]=mergeSel[1];mergeSel[1]=t;}
+    updateMergeUI();renderWorksList();
+  };
   window.addEventListener("online",function(){if(cloudDirty||cloudPass)scheduleCloudSave();},false);
 }
 function newArtwork(w,h,bg){
