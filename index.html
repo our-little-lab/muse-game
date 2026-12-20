@@ -28274,10 +28274,10 @@ function rtDraw(now){
         ctx.fillRect(x - r * 0.45, top, r * 0.9, Math.max(0, bot - top));
         /* しっぽの先（ここまで押し続ける） */
         if(yEnd > -40 && yEnd < h + 40 && !n.done){
-          ctx.beginPath(); ctx.arc(x, yEnd, r * 0.55, 0, Math.PI * 2);
+          ctx.beginPath(); ctx.arc(x, yEnd, r, 0, Math.PI * 2);
           ctx.fillStyle = RT_LANE_COLORS[n.lane]; ctx.fill();
           ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
-          ctx.fillStyle = "#fff"; ctx.font = "900 " + Math.round(r * 0.62) + "px sans-serif";
+          ctx.fillStyle = "#fff"; ctx.font = "900 " + Math.round(r * 0.95) + "px sans-serif";
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
           ctx.fillText("👆", x, yEnd + 1);
         }
@@ -28407,8 +28407,8 @@ function rtDraw(now){
   if(rtState.judgeText && performance.now() - rtState.judgeAt < 650){
     var jAge = (performance.now() - rtState.judgeAt) / 650;
     var isPerfect = rtState.judgeKind === "perfect";
-    var jScale = isPerfect ? (1 + Math.sin(Math.min(1, jAge * 2.2) * Math.PI) * 0.45) : 1;
-    var jSize = Math.round((isPerfect ? 34 + Math.min(rtState.perfectStreak, 10) * 1.6 : 30) * jScale);
+    var jScale = isPerfect ? (1 + Math.sin(Math.min(1, jAge * 2.2) * Math.PI) * 0.22) : 1;
+    var jSize = Math.round((isPerfect ? 32 + Math.min(rtState.perfectStreak, 5) * 1.2 : 30) * jScale);
     ctx.save();
     ctx.translate(w / 2, h * 0.30);
     if(isPerfect) ctx.rotate(Math.sin(jAge * Math.PI * 3) * 0.045);
@@ -28418,7 +28418,13 @@ function rtDraw(now){
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.shadowColor = isPerfect ? "rgba(255,160,0,0.95)" : "rgba(0,0,0,0.6)";
     ctx.shadowBlur = isPerfect ? 22 : 6;
-    ctx.fillText(rtState.judgeText + (isPerfect && rtState.perfectStreak >= 3 ? " ×" + rtState.perfectStreak : ""), 0, 0);
+    var jText = rtState.judgeText + (isPerfect && rtState.perfectStreak >= 3 ? " ×" + rtState.perfectStreak : "");
+    var jWidth = ctx.measureText(jText).width;
+    if(jWidth > w - 24){
+      jSize = Math.max(18, Math.floor(jSize * (w - 24) / jWidth));
+      ctx.font = "900 " + jSize + "px sans-serif";
+    }
+    ctx.fillText(jText, 0, 0);
     ctx.shadowBlur = 0;
     ctx.restore();
     if(rtState.combo >= 2){
@@ -28564,7 +28570,7 @@ var GS_GAME_VERSION = {
   "go-doubt": 2,     /* ダウト */
   "go-baba": 16,     /* ババ抜き */
   "go-draw": 13,     /* お絵描き伝言ゲーム */
-  "go-rhythm": 3     /* リズムタップ */
+  "go-rhythm": 4     /* リズムタップ */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
