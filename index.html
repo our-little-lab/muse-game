@@ -393,6 +393,31 @@
   .rt-msg{min-height:26px;font-weight:900;text-align:center;margin:6px 0 0;font-size:17px;}
   .rt-result{display:none;background:#fff3c4;border:3px solid var(--gold);border-radius:16px;padding:12px;text-align:center;font-weight:800;margin-top:10px;line-height:1.7;}
   .rt-result.show{display:block;}
+  /* ---- ヒット＆ボール ---- */
+  .hb-msg{min-height:26px;font-weight:900;text-align:center;margin:4px 0 8px;font-size:16px;line-height:1.5;}
+  .hb-slots{display:flex;justify-content:center;gap:8px;margin:6px 0 10px;}
+  .hb-slot{width:52px;height:60px;border:3px solid var(--line);border-radius:12px;background:#fffdf4;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;box-sizing:border-box;}
+  .hb-slot.cur{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,0,0,.08);}
+  .hb-pad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px;}
+  .hb-key{font-size:24px;font-weight:900;padding:12px 0;border-radius:12px;border:2px solid var(--line);background:#fffdf4;color:var(--ink);cursor:pointer;}
+  .hb-key:disabled{opacity:.35;}
+  .hb-memo{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
+  .hb-memo-key{font-size:17px;font-weight:900;padding:5px 0 3px;border-radius:10px;border:2px solid var(--line);background:#fffdf4;color:var(--ink);cursor:pointer;line-height:1.15;}
+  .hb-memo-key small{display:block;font-size:10px;font-weight:800;}
+  .hb-memo-key.yes{background:#d9f2e2;border-color:#2f9e5f;color:#14632f;}
+  .hb-memo-key.no{background:#f1f1f1;color:#999;text-decoration:line-through;}
+  .hb-memo-key.maybe{background:#fff3c4;border-color:var(--gold);color:#7a5200;}
+  .hb-history{max-height:168px;overflow-y:auto;border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:#fffdf4;}
+  .hb-hist-row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line);font-size:15px;}
+  .hb-hist-row:last-child{border-bottom:none;}
+  .hb-hist-res{font-weight:900;white-space:nowrap;}
+  .hb-hist-res.win{color:#b8860b;}
+  .hb-result{display:none;background:#fff3c4;border:3px solid var(--gold);border-radius:16px;padding:12px;text-align:center;font-weight:800;margin-top:10px;line-height:1.7;}
+  .hb-result.show{display:block;}
+  .hb-input{width:100%;box-sizing:border-box;font-size:17px;font-weight:700;padding:11px 12px;border:2px solid var(--line);border-radius:12px;background:#fffdf4;color:var(--ink);}
+  .hb-reacts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px;}
+  .hb-react-btn{flex:1 1 30%;font-size:13px;font-weight:800;padding:8px 2px;border-radius:10px;border:2px solid var(--line);background:#fffdf4;color:var(--ink);cursor:pointer;}
+  .hb-chatlog{max-height:110px;overflow-y:auto;font-size:14px;border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:#fffdf4;margin-bottom:8px;line-height:1.6;}
   .rt-rank{font-size:52px;font-weight:900;line-height:1.1;color:#b8860b;text-shadow:0 2px 0 #ffe9a8;}
   /* ---- pipe (パイプつなぎ) ---- */
   .pf-board{
@@ -1637,7 +1662,7 @@
     </div>
 
     <div class="cat-acc" data-cat="puzzle">
-    <button class="cat-head" type="button" aria-expanded="false"><span>🧩 パズル</span><span class="cat-meta"><span class="cat-count">11こ</span><span class="cat-arrow">▽ ひらく</span></span></button>
+    <button class="cat-head" type="button" aria-expanded="false"><span>🧩 パズル</span><span class="cat-meta"><span class="cat-count">12こ</span><span class="cat-arrow">▽ ひらく</span></span></button>
     <div class="cat-body">
 
     <button class="game-card" id="go-sort">
@@ -1698,6 +1723,12 @@
       <span class="gc-title">🧩 ジグソーパズル</span>
       <span class="gc-desc">さくやくんの 写真で ジグソーパズル！ ピースを ドラッグして、正しい 場所の 近くで 離すと カチッと はまるよ。</span>
       <span class="gc-status" id="home-jigsaw-status"></span>
+    </button>
+
+    <button class="game-card" id="go-hitball">
+      <span class="gc-title">🔢 ヒット＆ボール</span>
+      <span class="gc-desc">秘密の数字を当てる推理ゲーム。「1ヒット1ボール」のヒントで絞り込もう。CPU対戦・みんなで・オンライン対戦もあるよ。</span>
+      <span class="gc-status" id="home-hitball-status"></span>
     </button>
 
     <a class="game-card" id="go-cube" href="cube.html">
@@ -3685,6 +3716,73 @@
       </div>
     </div>
   </section>
+  <section id="scr-hitball" class="screen">
+    <button class="back-btn" data-back id="hb-back">← ゲーム選択</button>
+    <h1 style="font-size:26px;">🔢 ヒット＆ボール</h1>
+    <p class="lead">秘密の数字を当てよう！ 数字も場所も合えば「ヒット」、数字だけ合えば「ボール」だよ。</p>
+    <div class="panel">
+      <div id="hb-setup">
+        <div style="font-weight:800;">🎮 あそび方</div>
+        <div class="vt-mode-row" id="hb-mode-row"></div>
+        <div style="font-weight:800;">🔢 桁数</div>
+        <div class="vt-mode-row" id="hb-digit-row"></div>
+        <div id="hb-online-setup" style="display:none;">
+          <div style="font-weight:800;">🌐 オンライン対戦</div>
+          <input id="hb-name" class="hb-input" type="text" maxlength="10" placeholder="名前を入れてね">
+          <div class="sort-btns" style="margin-top:8px;">
+            <button class="btn-new" id="hb-create" type="button">🏠 部屋を作る</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <input id="hb-code" class="hb-input" type="tel" inputmode="numeric" maxlength="4" placeholder="4桁の番号" style="flex:1;">
+            <button class="btn-undo" id="hb-join" type="button" style="flex:0 0 42%;">🚪 部屋に入る</button>
+          </div>
+          <p style="font-size:12px;color:var(--sub);margin:6px 0 0;">部屋を作る人が桁数を決めるよ。番号を相手に教えてね。</p>
+        </div>
+        <div class="sort-btns" id="hb-start-row">
+          <button class="btn-new" id="hb-start" type="button">▶️ スタート</button>
+        </div>
+        <p class="hb-msg" id="hb-setup-msg"></p>
+      </div>
+      <div id="hb-play" style="display:none;">
+        <p class="hb-msg" id="hb-msg"></p>
+        <div class="hb-slots" id="hb-slots"></div>
+        <div class="hb-pad" id="hb-pad"></div>
+        <div class="sort-btns">
+          <button class="btn-undo" id="hb-del" type="button">⌫ けす</button>
+          <button class="btn-new" id="hb-decide" type="button">✅ 決定</button>
+        </div>
+        <div class="hb-result" id="hb-result"></div>
+        <div style="font-weight:800;margin-top:10px;">📝 数字メモ <span style="font-size:12px;color:var(--sub);font-weight:700;">（タップで ○ある／✕ない／？ を切り替え）</span></div>
+        <div class="hb-memo" id="hb-memo"></div>
+        <div style="font-weight:800;margin-top:8px;">📜 予想の記録</div>
+        <div class="hb-history" id="hb-history"></div>
+        <div id="hb-social" style="display:none;">
+          <div class="hb-reacts" id="hb-reacts"></div>
+          <div class="hb-chatlog" id="hb-chatlog"></div>
+          <div style="display:flex;gap:8px;">
+            <input id="hb-chat-input" class="hb-input" type="text" maxlength="40" placeholder="メッセージ" style="flex:1;">
+            <button class="btn-undo" id="hb-chat-send" type="button" style="flex:0 0 30%;">送る</button>
+          </div>
+        </div>
+        <div class="sort-btns" style="margin-top:10px;">
+          <button class="btn-restart" id="hb-again" type="button" style="display:none;">🔄 もう一度</button>
+          <button class="btn-undo" id="hb-quit" type="button">やめる</button>
+        </div>
+      </div>
+    </div>
+    <div class="howto-acc" data-howto="hitball">
+      <button class="howto-head" type="button">📖 遊び方・ルール <span class="howto-arrow">▽ ひらく</span></button>
+      <div class="howto-body">
+        <h4>🔢 遊び方</h4>
+        <ul>
+          <li>秘密の数字は、同じ数字を使わない3〜5桁だよ（0から始まってもOK）。</li>
+          <li>予想すると「1ヒット1ボール」のように教えてくれるよ。ヒットは数字も場所も合っている数、ボールは数字はあるけど場所がちがう数だよ。</li>
+          <li>全部ヒットになったら当たり！ 少ない回数で当てるほどすごいよ。</li>
+          <li>CPU対戦とオンライン対戦は交互に予想し合うよ。先に当てた人の勝ち。先攻が当てたときは、後攻にもう1回だけ予想のチャンスがあって、そこで当てれば引き分けだよ。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 </div>
 
 <div class="lvup" id="lvup-banner">🎉 村レベルアップ！<br><span id="lvup-text" style="font-size:20px;"></span></div>
@@ -3805,6 +3903,7 @@ function defaultSave(){
     jigsaw: { clears: 0, best: {}, records: {} },
     vision: { best: {} },
     rhythm: { best: {} },
+    hitball: { best: {} },
     parking: { cleared: {} },
     cblocks: { cleared: {} },
     tower: { cleared: {}, randomClears: 0 },
@@ -3836,6 +3935,8 @@ if(!save.vision || typeof save.vision !== "object") save.vision = { best: {} };
 if(!save.vision.best || typeof save.vision.best !== "object") save.vision.best = {};
 if(!save.rhythm || typeof save.rhythm !== "object") save.rhythm = { best: {} }; /* リズムタップ記録（旧セーブ補完） */
 if(!save.rhythm.best || typeof save.rhythm.best !== "object") save.rhythm.best = {};
+if(!save.hitball || typeof save.hitball !== "object") save.hitball = { best: {} }; /* ヒット＆ボール記録（旧セーブ補完） */
+if(!save.hitball.best || typeof save.hitball.best !== "object") save.hitball.best = {};
 if(!save.cards) save.cards = { daifugo:{wins:0, games:0}, sevens:{wins:0, games:0} };
 if(!save.cards.daifugo) save.cards.daifugo = {wins:0, games:0};
 if(!save.cards.sevens) save.cards.sevens = {wins:0, games:0};
@@ -28496,6 +28597,530 @@ function rtLaneFromEvent(e){
   });
 })();
 
+
+/* ================= ヒット＆ボール =================
+   秘密の数字（重ならない数字）を当てる推理ゲーム。
+   モード: solo（CPUが決める）/ pass（1人が決めて渡す）/ cpu（交互対戦）/
+           online（Firebase rooms/hb<4桁>、2人対戦・ホスト先攻）。
+   オンラインの公平処理: 先攻が当てたら後攻に同ターンの最終予想を与え、
+   当てれば引き分け、外せば先攻の勝ち。後攻が先に当てたらそのまま勝ち。 */
+var hb = {
+  mode: "solo", digits: 4, phase: "setup", /* setup|secret|guess|over|wait */
+  secret: "", mySecret: "", input: [], history: [], memo: {},
+  cpuCandidates: null, cpuSecret: "", turn: "me", lastChance: false,
+  online: null /* {code, pid, seat, name, room, timer, lastReactId} */
+};
+var HB_MODES = [
+  { id: "solo", label: "🙂 ひとりで当てる" },
+  { id: "pass", label: "👨‍👩‍👧 みんなで遊ぶ" },
+  { id: "cpu", label: "🤖 CPU対戦" },
+  { id: "online", label: "🌐 オンライン対戦" }
+];
+function hbJudge(secret, guess){
+  var hit = 0, ball = 0;
+  for(var i = 0; i < secret.length; i++){
+    if(guess[i] === secret[i]) hit++;
+    else if(secret.indexOf(guess[i]) >= 0) ball++;
+  }
+  return { hit: hit, ball: ball };
+}
+function hbRandomSecret(digits){
+  var pool = "0123456789".split(""), out = "";
+  for(var i = 0; i < digits; i++){
+    var j = Math.floor(Math.random() * pool.length);
+    out += pool[j]; pool.splice(j, 1);
+  }
+  return out;
+}
+function hbAllCandidates(digits){
+  var out = [];
+  (function rec(cur, used){
+    if(cur.length === digits){ out.push(cur); return; }
+    for(var d = 0; d <= 9; d++){
+      if(used[d]) continue;
+      used[d] = 1; rec(cur + d, used); used[d] = 0;
+    }
+  })("", {});
+  return out;
+}
+/* CPUの推理: 候補を絞り込み、残り候補の中で一番悪くても絞れる予想を選ぶ */
+function hbCpuGuess(){
+  var cands = hb.cpuCandidates;
+  if(!cands || !cands.length) return hbRandomSecret(hb.digits);
+  if(cands.length === 1) return cands[0];
+  var step = Math.max(1, Math.floor(cands.length / 160));
+  var evalStep = Math.max(1, Math.floor(cands.length / 1500));
+  var best = cands[0], bestScore = Infinity;
+  for(var i = 0; i < cands.length; i += step){
+    var g = cands[i], buckets = {}, worst = 0;
+    for(var j = 0; j < cands.length; j += evalStep){
+      var r = hbJudge(cands[j], g), k = r.hit + "-" + r.ball;
+      buckets[k] = (buckets[k] || 0) + 1;
+      if(buckets[k] > worst) worst = buckets[k];
+      if(worst >= bestScore) break;
+    }
+    if(worst < bestScore){ bestScore = worst; best = g; }
+  }
+  return best;
+}
+function hbEsc(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function hbMsg(t){ var e = $("hb-msg"); if(e) e.textContent = t; }
+function hbSetupMsg(t){ var e = $("hb-setup-msg"); if(e) e.textContent = t || ""; }
+function hbRenderSetup(){
+  var mr = $("hb-mode-row"); mr.innerHTML = "";
+  HB_MODES.forEach(function(m){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "vt-mode-btn" + (hb.mode === m.id ? " sel" : "");
+    b.style.flex = "1 1 45%"; b.textContent = m.label;
+    b.addEventListener("click", function(){ hb.mode = m.id; hbRenderSetup(); });
+    mr.appendChild(b);
+  });
+  var dr = $("hb-digit-row"); dr.innerHTML = "";
+  [3, 4, 5].forEach(function(d){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "vt-mode-btn" + (hb.digits === d ? " sel" : "");
+    var best = save.hitball && save.hitball.best ? save.hitball.best[d] : null;
+    b.innerHTML = d + "桁" + (best ? "<small>ベスト " + best + "回</small>" : "");
+    b.addEventListener("click", function(){ hb.digits = d; hbRenderSetup(); });
+    dr.appendChild(b);
+  });
+  $("hb-online-setup").style.display = hb.mode === "online" ? "block" : "none";
+  $("hb-start-row").style.display = hb.mode === "online" ? "none" : "flex";
+  var nameEl = $("hb-name");
+  if(nameEl && !nameEl.value && save.cards && save.cards.mp && save.cards.mp.name) nameEl.value = save.cards.mp.name;
+}
+function hbOpen(){
+  hbStopOnline();
+  hb.phase = "setup"; hb.input = []; hb.history = []; hb.memo = {};
+  $("hb-setup").style.display = "block";
+  $("hb-play").style.display = "none";
+  hbSetupMsg("");
+  hbRenderSetup();
+  showScreen("scr-hitball");
+}
+function hbShowPlay(){
+  $("hb-setup").style.display = "none";
+  $("hb-play").style.display = "block";
+  $("hb-result").className = "hb-result"; $("hb-result").innerHTML = "";
+  $("hb-again").style.display = "none";
+  hbRenderPlay();
+}
+function hbRenderPlay(){
+  /* 入力スロット（秘密入力中は ● で隠す） */
+  var slots = $("hb-slots"); slots.innerHTML = "";
+  for(var i = 0; i < hb.digits; i++){
+    var s = document.createElement("span"); s.className = "hb-slot";
+    var v = hb.input[i];
+    s.textContent = v === undefined ? "" : (hb.phase === "secret" ? "●" : v);
+    if(i === hb.input.length && hb.phase !== "over") s.className += " cur";
+    slots.appendChild(s);
+  }
+  /* 数字パッド */
+  var pad = $("hb-pad"); pad.innerHTML = "";
+  var canInput = (hb.phase === "secret" || hb.phase === "guess") &&
+    (hb.mode !== "online" || hbOnlineMyTurn()) &&
+    !(hb.mode === "cpu" && hb.turn !== "me");
+  "1234567890".split("").forEach(function(d){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "hb-key"; b.textContent = d;
+    b.disabled = !canInput || hb.input.indexOf(d) >= 0 || hb.input.length >= hb.digits;
+    b.addEventListener("click", function(){
+      if(hb.input.length < hb.digits && hb.input.indexOf(d) < 0){ hb.input.push(d); hbRenderPlay(); }
+    });
+    pad.appendChild(b);
+  });
+  $("hb-del").disabled = !canInput || !hb.input.length;
+  var dec = $("hb-decide");
+  dec.disabled = !canInput || hb.input.length !== hb.digits;
+  dec.textContent = hb.phase === "secret" ? "🤫 この数字に決める" : "🎯 予想する";
+  /* メモ */
+  var memo = $("hb-memo"); memo.innerHTML = "";
+  "0123456789".split("").forEach(function(d){
+    var st = hb.memo[d] || 0;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "hb-memo-key" + (st === 1 ? " yes" : st === 2 ? " no" : st === 3 ? " maybe" : "");
+    b.innerHTML = d + "<small>" + (st === 1 ? "○ある" : st === 2 ? "✕ない" : st === 3 ? "？" : "　") + "</small>";
+    b.addEventListener("click", function(){ hb.memo[d] = (st + 1) % 4; hbRenderPlay(); });
+    memo.appendChild(b);
+  });
+  /* 履歴 */
+  var hist = $("hb-history"); hist.innerHTML = "";
+  if(!hb.history.length) hist.innerHTML = "<div class=\"hb-hist-row\">まだ予想はないよ</div>";
+  hb.history.forEach(function(h, idx){
+    var row = document.createElement("div"); row.className = "hb-hist-row";
+    row.innerHTML = "<span>" + (idx + 1) + ". " + hbEsc(h.who || "") + " <b>" + hbEsc(h.guess) + "</b></span>" +
+      "<span class=\"hb-hist-res" + (h.hit === hb.digits ? " win" : "") + "\">" +
+      (h.hit === hb.digits ? "🎉 全部ヒット！" : h.hit + "ヒット " + h.ball + "ボール") + "</span>";
+    hist.appendChild(row);
+  });
+  hist.scrollTop = hist.scrollHeight;
+}
+function hbStart(){
+  hb.input = []; hb.history = []; hb.memo = {}; hb.lastChance = false; hb.turn = "me";
+  hbShowPlay();
+  if(hb.mode === "solo"){
+    hb.secret = hbRandomSecret(hb.digits); hb.phase = "guess";
+    hbMsg("コンピューターが " + hb.digits + "桁の数字を決めたよ。当ててみよう！");
+  }else if(hb.mode === "pass"){
+    hb.phase = "secret";
+    hbMsg("秘密の数字を決める人が入力してね（相手に見せないでね）");
+  }else if(hb.mode === "cpu"){
+    hb.phase = "secret";
+    hbMsg("まず自分の秘密の数字を決めてね。CPUも決めるよ");
+  }
+  hbRenderPlay();
+}
+function hbFinish(html){
+  hb.phase = "over";
+  var r = $("hb-result"); r.className = "hb-result show"; r.innerHTML = html;
+  $("hb-again").style.display = (hb.mode === "online" && hb.online && hb.online.seat !== 0) ? "none" : "block";
+  hbRenderPlay();
+}
+function hbGrade(n){
+  var base = hb.digits === 3 ? [3, 5, 7] : hb.digits === 4 ? [4, 6, 8] : [5, 7, 10];
+  if(n <= base[0]) return "🌟 すごい！ 名探偵だね";
+  if(n <= base[1]) return "👍 いい推理だったね";
+  if(n <= base[2]) return "😊 よく当てたね";
+  return "💪 粘り勝ちだね";
+}
+function hbDecide(){
+  if(hb.input.length !== hb.digits) return;
+  var val = hb.input.join("");
+  if(hb.phase === "secret"){
+    hb.input = [];
+    if(hb.mode === "pass"){
+      hb.secret = val; hb.phase = "guess";
+      hbMsg("決まったよ！ スマホを相手に渡して、当ててもらおう");
+      hbRenderPlay();
+    }else if(hb.mode === "cpu"){
+      hb.mySecret = val;
+      hb.cpuSecret = hbRandomSecret(hb.digits);
+      hb.cpuCandidates = hbAllCandidates(hb.digits);
+      hb.phase = "guess"; hb.turn = "me";
+      hbMsg("スタート！ まず君の番だよ。CPUの数字を当てよう");
+      hbRenderPlay();
+    }else if(hb.mode === "online"){
+      hbOnlineSetSecret(val);
+    }
+    return;
+  }
+  if(hb.phase !== "guess") return;
+  if(hb.mode === "online"){ hbOnlineGuess(val); return; }
+  hb.input = [];
+  var target = hb.mode === "cpu" ? hb.cpuSecret : hb.secret;
+  var r = hbJudge(target, val);
+  hb.history.push({ who: hb.mode === "cpu" ? "🧑 君" : "", guess: val, hit: r.hit, ball: r.ball });
+  if(r.hit === hb.digits){
+    if(hb.mode === "cpu"){
+      hbMsg("🎉 当たり！");
+      hbFinish("🎉 君の勝ち！<br>CPUの数字は <b>" + hb.cpuSecret + "</b>、君の数字は <b>" + hb.mySecret + "</b> だったよ");
+    }else{
+      var n = hb.history.length;
+      var bestNote = "";
+      if(hb.mode === "solo"){
+        if(!save.hitball) save.hitball = { best: {} };
+        if(!save.hitball.best[hb.digits] || n < save.hitball.best[hb.digits]){
+          save.hitball.best[hb.digits] = n; persist(); bestNote = "<br>🏆 ベスト記録更新！";
+        }
+      }
+      hbMsg("🎉 当たり！");
+      hbFinish("🎉 " + n + "回で当てたよ！<br>" + hbGrade(n) + bestNote);
+    }
+    return;
+  }
+  hbMsg(r.hit + "ヒット " + r.ball + "ボール");
+  hbRenderPlay();
+  if(hb.mode === "cpu"){
+    hb.turn = "cpu"; hbRenderPlay();
+    setTimeout(hbCpuTurn, 900);
+  }
+}
+function hbCpuTurn(){
+  if(hb.mode !== "cpu" || hb.phase !== "guess") return;
+  var g = hbCpuGuess();
+  var r = hbJudge(hb.mySecret, g);
+  hb.history.push({ who: "🤖 CPU", guess: g, hit: r.hit, ball: r.ball });
+  hb.cpuCandidates = (hb.cpuCandidates || []).filter(function(c){
+    var x = hbJudge(c, g); return x.hit === r.hit && x.ball === r.ball;
+  });
+  if(r.hit === hb.digits){
+    hbMsg("🤖 CPUに当てられちゃった！");
+    hbFinish("🤖 CPUの勝ち…<br>君の数字は <b>" + hb.mySecret + "</b>、CPUの数字は <b>" + hb.cpuSecret + "</b> だったよ");
+    return;
+  }
+  hb.turn = "me";
+  hbMsg("CPUの予想は " + g + " で " + r.hit + "ヒット " + r.ball + "ボール。君の番だよ");
+  hbRenderPlay();
+}
+/* ---- オンライン対戦 ---- */
+function hbOnlinePath(){ return "rooms/hb" + hb.online.code; }
+function hbOnlineMyTurn(){
+  var o = hb.online;
+  if(!o || !o.room) return hb.phase === "secret";
+  if(hb.phase === "secret") return true;
+  return o.room.status === "playing" && o.room.turn === o.seat;
+}
+function hbOnlineName(){
+  var v = ($("hb-name").value || "").trim();
+  if(v && save.cards && save.cards.mp){ save.cards.mp.name = v; persist(); }
+  return v;
+}
+function hbOnlineCreate(){
+  var name = hbOnlineName();
+  if(!name){ hbSetupMsg("名前を入れてね"); return; }
+  hbSetupMsg("部屋を作っているよ…");
+  (function attempt(n){
+    var code = String(1000 + Math.floor(Math.random() * 9000));
+    fbGet("rooms/hb" + code).then(function(ex){
+      if(ex){ if(n < 8) attempt(n + 1); else hbSetupMsg("部屋が作れなかったよ。もう一度試してね"); return; }
+      var pid = mpNewId();
+      var room = { game: "hitball", digits: hb.digits, status: "lobby", turn: 0, winner: -1, round: 1,
+                   createdAt: Date.now(), players: {}, guesses: {}, social: {} };
+      room.players[pid] = { name: name, seat: 0, host: true, secret: "", ready: false, hb: Date.now() };
+      fbPut("rooms/hb" + code, room).then(function(){
+        hbOnlineEnter(code, pid, 0, name, room);
+      }).catch(function(){ hbSetupMsg("通信エラーだよ。電波の良いところで試してね"); });
+    }).catch(function(){ hbSetupMsg("通信エラーだよ。電波の良いところで試してね"); });
+  })(0);
+}
+function hbOnlineJoin(){
+  var name = hbOnlineName();
+  if(!name){ hbSetupMsg("名前を入れてね"); return; }
+  var code = ($("hb-code").value || "").trim();
+  if(!/^\d{4}$/.test(code)){ hbSetupMsg("4桁の番号を入れてね"); return; }
+  hbSetupMsg("部屋に入っているよ…");
+  fbGet("rooms/hb" + code).then(function(room){
+    if(!room || room.game !== "hitball"){ hbSetupMsg("その番号の部屋はないよ。番号を確かめてね"); return; }
+    var players = room.players || {}, pids = Object.keys(players);
+    if(pids.length >= 2){ hbSetupMsg("その部屋はもう2人いるよ"); return; }
+    var pid = mpNewId();
+    fbPatch("rooms/hb" + code + "/players/" + pid,
+      { name: name, seat: 1, host: false, secret: "", ready: false, hb: Date.now() }).then(function(){
+      room.players[pid] = { name: name, seat: 1, host: false, secret: "", ready: false, hb: Date.now() };
+      hbOnlineEnter(code, pid, 1, name, room);
+    }).catch(function(){ hbSetupMsg("通信エラーだよ。電波の良いところで試してね"); });
+  }).catch(function(){ hbSetupMsg("通信エラーだよ。電波の良いところで試してね"); });
+}
+function hbOnlineEnter(code, pid, seat, name, room){
+  hb.mode = "online"; hb.digits = room.digits || 4;
+  hb.online = { code: code, pid: pid, seat: seat, name: name, room: room, timer: null, lastReactId: "", busy: false };
+  hb.input = []; hb.history = []; hb.memo = {}; hb.phase = "secret";
+  hbShowPlay();
+  $("hb-social").style.display = "block";
+  hbRenderReacts();
+  hbMsg("部屋の番号は " + code + " だよ。自分の秘密の数字（" + hb.digits + "桁）を決めてね");
+  hbRenderPlay();
+  hb.online.timer = setInterval(hbOnlinePoll, 1200);
+  hbOnlinePoll();
+}
+function hbStopOnline(){
+  if(hb.online && hb.online.timer) clearInterval(hb.online.timer);
+  hb.online = null;
+  var s = $("hb-social"); if(s) s.style.display = "none";
+}
+function hbOnlinePlayers(room){
+  var arr = [];
+  if(room && room.players) Object.keys(room.players).forEach(function(pid){
+    var p = room.players[pid];
+    arr.push({ pid: pid, name: p.name, seat: p.seat, secret: p.secret || "", ready: !!p.ready });
+  });
+  arr.sort(function(a, b){ return a.seat - b.seat; });
+  return arr;
+}
+function hbOnlineSetSecret(val){
+  var o = hb.online; if(!o) return;
+  hb.phase = "wait";
+  hbMsg("相手が数字を決めるのを待っているよ…（部屋の番号 " + o.code + "）");
+  hbRenderPlay();
+  fbPatch(hbOnlinePath() + "/players/" + o.pid, { secret: val, ready: true, hb: Date.now() })
+    .then(hbOnlinePoll)
+    .catch(function(){ hbMsg("通信エラーだよ。もう一度「決定」を押してね"); hb.phase = "secret"; hbRenderPlay(); });
+}
+function hbOnlineGuess(val){
+  var o = hb.online; if(!o || o.busy) return;
+  var room = o.room;
+  if(!room || room.status !== "playing" || room.turn !== o.seat) return;
+  var players = hbOnlinePlayers(room);
+  var opp = players[1 - o.seat];
+  if(!opp || !opp.secret) return;
+  o.busy = true;
+  var r = hbJudge(opp.secret, val);
+  var count = room.guesses ? Object.keys(room.guesses).length : 0;
+  var entry = { seat: o.seat, guess: val, hit: r.hit, ball: r.ball, ts: Date.now() };
+  var patch = {};
+  if(r.hit === hb.digits){
+    if(o.seat === 0){
+      /* 先攻が当てた: 後攻に同ターンの最終予想を与える */
+      patch = { turn: 1, lastChance: true };
+    }else{
+      patch = { status: "over", winner: room.lastChance ? -2 : 1, turn: -1 };
+    }
+  }else if(room.lastChance){
+    patch = { status: "over", winner: 0, turn: -1 };
+  }else{
+    patch = { turn: 1 - o.seat };
+  }
+  hb.input = [];
+  fbPut(hbOnlinePath() + "/guesses/" + count, entry).then(function(){
+    return fbPatch(hbOnlinePath(), patch);
+  }).then(function(){
+    o.busy = false; hbOnlinePoll();
+  }).catch(function(){
+    o.busy = false; hbMsg("通信エラーだよ。もう一度予想してね"); hbRenderPlay();
+  });
+}
+function hbOnlinePoll(){
+  var o = hb.online; if(!o) return;
+  fbGet(hbOnlinePath()).then(function(room){
+    if(!hb.online || hb.online !== o) return;
+    if(!room){ hbMsg("部屋がなくなっちゃったよ"); hbStopOnline(); return; }
+    o.room = room; hb.digits = room.digits || hb.digits;
+    var players = hbOnlinePlayers(room);
+    var me = players[o.seat], opp = players[1 - o.seat];
+    /* 履歴を同期 */
+    var gs = [];
+    if(room.guesses) Object.keys(room.guesses).forEach(function(k){ gs[parseInt(k, 10)] = room.guesses[k]; });
+    hb.history = gs.filter(Boolean).map(function(g){
+      var p = players[g.seat];
+      return { who: g.seat === o.seat ? "🧑 君" : "👤 " + (p ? p.name : "相手"), guess: g.guess, hit: g.hit, ball: g.ball };
+    });
+    /* 両者準備できたら開始（ホストが status を進める） */
+    if(room.status === "lobby" && players.length === 2 && players[0].ready && players[1].ready && o.seat === 0){
+      fbPatch(hbOnlinePath(), { status: "playing", turn: 0, lastChance: false }).catch(function(){});
+    }
+    if(room.status === "over"){
+      if(hb.phase !== "over"){
+        var myName = me ? me.name : "君", oppName = opp ? opp.name : "相手";
+        var head = room.winner === -2 ? "🤝 引き分け！ 両方当てたよ"
+          : room.winner === o.seat ? "🎉 君の勝ち！" : "👤 " + hbEsc(oppName) + " の勝ち…";
+        hbMsg(head.replace(/<[^>]*>/g, ""));
+        hbFinish(head + "<br>君の数字は <b>" + (me ? me.secret : "?") + "</b>、" +
+          hbEsc(oppName) + " の数字は <b>" + (opp ? opp.secret : "?") + "</b> だったよ" +
+          (o.seat === 0 ? "" : "<br>もう一度遊ぶときは、部屋を作った人に「もう一度」を押してもらってね"));
+      }
+    }else if(room.status === "playing"){
+      if(hb.phase === "wait" || hb.phase === "secret"){
+        if(me && me.ready){ hb.phase = "guess"; }
+      }
+      if(hb.phase === "guess"){
+        if(room.turn === o.seat)
+          hbMsg(room.lastChance ? "⚡ 最後のチャンス！ 当てれば引き分けだよ" : "君の番だよ。" + (opp ? opp.name : "相手") + " の数字を当てよう");
+        else
+          hbMsg((opp ? opp.name : "相手") + " の番だよ。待っててね…");
+      }
+    }else if(hb.phase === "over" && me && !me.ready){
+      /* ホストが「もう一度」を押した: 新しい秘密の数字入力へ */
+      hb.phase = "secret"; hb.input = []; hb.memo = {};
+      $("hb-result").className = "hb-result"; $("hb-result").innerHTML = "";
+      $("hb-again").style.display = "none";
+      hbMsg("新しい対戦だよ。自分の秘密の数字を決めてね");
+    }else if(hb.phase === "wait"){
+      hbMsg(players.length < 2
+        ? "相手が入るのを待っているよ…（部屋の番号 " + o.code + " を教えてね）"
+        : "相手が数字を決めるのを待っているよ…（部屋の番号 " + o.code + "）");
+    }
+    hbRenderSocial(room);
+    hbRenderPlay();
+    fbPatch(hbOnlinePath() + "/players/" + o.pid, { hb: Date.now() }).catch(function(){});
+  }).catch(function(){});
+}
+function hbOnlineRematch(){
+  var o = hb.online; if(!o || o.seat !== 0) return;
+  var room = o.room; if(!room) return;
+  var players = hbOnlinePlayers(room);
+  var patch = { status: "lobby", turn: 0, winner: -1, lastChance: false, round: (room.round || 1) + 1, guesses: {} };
+  fbPatch(hbOnlinePath(), patch).then(function(){
+    players.forEach(function(p){
+      fbPatch(hbOnlinePath() + "/players/" + p.pid, { secret: "", ready: false }).catch(function(){});
+    });
+    hb.phase = "secret"; hb.input = []; hb.history = []; hb.memo = {};
+    $("hb-result").className = "hb-result"; $("hb-result").innerHTML = "";
+    $("hb-again").style.display = "none";
+    hbMsg("新しい対戦だよ。自分の秘密の数字を決めてね");
+    hbRenderPlay();
+  }).catch(function(){ hbMsg("通信エラーだよ。もう一度試してね"); });
+}
+/* オンライン用リアクション＆チャット（2人なのでささやきは不要） */
+var HB_REACTS = ["👏 おめでとう", "😲 すごい", "🤔 むずかしい", "😆 やった", "💪 がんばれ", "🙏 おつかれさま"];
+function hbRenderReacts(){
+  var row = $("hb-reacts"); row.innerHTML = "";
+  HB_REACTS.forEach(function(label){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "hb-react-btn"; b.textContent = label;
+    b.addEventListener("click", function(){
+      var o = hb.online; if(!o) return;
+      var id = "r" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+      fbPut(hbOnlinePath() + "/social/reactions/" + id,
+        { from: o.name, seat: o.seat, text: label, ts: Date.now() }).catch(function(){});
+    });
+    row.appendChild(b);
+  });
+}
+function hbRenderSocial(room){
+  var o = hb.online; if(!o) return;
+  var social = (room.social && typeof room.social === "object") ? room.social : {};
+  function entries(obj){
+    var arr = [];
+    if(obj) Object.keys(obj).forEach(function(k){ var e = obj[k]; e.id = k; arr.push(e); });
+    arr.sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); });
+    return arr;
+  }
+  var reacts = entries(social.reactions);
+  var last = reacts[reacts.length - 1];
+  if(last && last.id !== o.lastReactId){
+    o.lastReactId = last.id;
+    if(last.seat !== o.seat) hbMsg("💬 " + last.from + "：「" + last.text + "」");
+  }
+  var chat = entries(social.chat).slice(-8);
+  var log = $("hb-chatlog");
+  log.innerHTML = chat.map(function(c){
+    return "<div><b>" + hbEsc(c.from) + "</b>：" + hbEsc(c.text) + "</div>";
+  }).join("");
+  log.scrollTop = log.scrollHeight;
+}
+function hbChatSend(){
+  var o = hb.online; if(!o) return;
+  var input = $("hb-chat-input"), text = (input.value || "").trim();
+  if(!text) return;
+  input.value = "";
+  var id = "c" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+  fbPut(hbOnlinePath() + "/social/chat/" + id,
+    { from: o.name, seat: o.seat, text: text, ts: Date.now() })
+    .then(hbOnlinePoll).catch(function(){});
+}
+(function hbBind(){
+  var go = $("go-hitball");
+  if(go) go.addEventListener("click", hbOpen);
+  $("hb-start").addEventListener("click", hbStart);
+  $("hb-decide").addEventListener("click", hbDecide);
+  $("hb-del").addEventListener("click", function(){ hb.input.pop(); hbRenderPlay(); });
+  $("hb-quit").addEventListener("click", function(){
+    hbStopOnline(); hb.phase = "setup";
+    $("hb-play").style.display = "none"; $("hb-setup").style.display = "block";
+    hbRenderSetup();
+  });
+  $("hb-again").addEventListener("click", function(){
+    if(hb.mode === "online") hbOnlineRematch();
+    else hbStart();
+  });
+  $("hb-create").addEventListener("click", hbOnlineCreate);
+  $("hb-join").addEventListener("click", hbOnlineJoin);
+  $("hb-chat-send").addEventListener("click", hbChatSend);
+  $("hb-back").addEventListener("click", hbStopOnline);
+  document.addEventListener("keydown", function(e){
+    if(gsCurrentScreen !== "scr-hitball") return;
+    if(/^[0-9]$/.test(e.key)){
+      if((hb.phase === "secret" || hb.phase === "guess") && hb.input.length < hb.digits &&
+         hb.input.indexOf(e.key) < 0 && (hb.mode !== "online" || hbOnlineMyTurn()) &&
+         !(hb.mode === "cpu" && hb.turn !== "me")){
+        hb.input.push(e.key); hbRenderPlay();
+      }
+    }else if(e.key === "Backspace"){ hb.input.pop(); hbRenderPlay(); }
+    else if(e.key === "Enter" && hb.input.length === hb.digits) hbDecide();
+  });
+})();
+
 /* ================= NAV / HOME ================= */
 /* ホームの各ゲームカードに出す最終更新日（そのゲーム自体を最後に変更した日）。
    ゲームを更新したら、ここの日付も書き換えること。キーはカード要素の id。
@@ -28525,6 +29150,7 @@ var GS_GAME_UPDATED = {
   "go-baba": "2026/12/16",      /* ババ抜き */
   "go-draw": "2026/12/16",    /* お絵描き伝言ゲーム */
   "go-rhythm": "2026/12/20",  /* リズムタップ */
+  "go-hitball": "2026/12/20", /* ヒット＆ボール */
   "go-cube": "2026/12/15"       /* ルービックキューブ（cube.html） */
 };
 function gsApplyUpdatedDates(){
@@ -28570,7 +29196,8 @@ var GS_GAME_VERSION = {
   "go-doubt": 2,     /* ダウト */
   "go-baba": 16,     /* ババ抜き */
   "go-draw": 13,     /* お絵描き伝言ゲーム */
-  "go-rhythm": 4     /* リズムタップ */
+  "go-rhythm": 4,    /* リズムタップ */
+  "go-hitball": 1    /* ヒット＆ボール */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
@@ -28584,7 +29211,8 @@ var GS_SCREEN_GAME = {
   "scr-sevens": "go-sevens", "scr-usagi": "go-usagi",
   "scr-mogura": "go-mogura", "scr-shogi": "go-shogi", "scr-jigsaw": "go-jigsaw",
   "scr-vision": "go-vision", "scr-doubt": "go-doubt", "scr-baba": "go-baba",
-  "scr-rhythm": "go-rhythm"
+  "scr-rhythm": "go-rhythm",
+  "scr-hitball": "go-hitball"
 };
 var gsLatestVersions = null;   /* サーバー上の最新版の対応表（取得できたら入る） */
 var gsUpdateShown = {};        /* お知らせを出したゲーム（1セッションに1回まで） */
