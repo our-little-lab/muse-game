@@ -3675,7 +3675,8 @@
         <ul>
           <li>4つのレーンを音符が落ちてくるよ。下の判定ライン（丸）に重なったタイミングで、そのレーンをタップしよう。</li>
           <li>判定は「ぴったり！」「いいね」「おしい」「ミス」の4段階。続けて成功するとコンボが増えて、スコアも少しずつ上がるよ。</li>
-          <li><b>長押しノーツ</b>（しっぽのある音符）は、頭をタップしたら終わりまで押し続けてね。途中で離すと判定が下がっちゃうよ。</li>
+          <li><b>線でつながった音符は長押し</b>だよ。頭が判定ラインに来たらタップして、線の終わり（しっぽの先）が判定ラインを通り過ぎるまで、そのレーンを押し続けてね。途中で離すと判定が下がっちゃうよ。</li>
+          <li>コンボが10・20・30…と増えると、さくやくんが応援に来てくれるよ。「ぴったり！」を続けると演出もどんどん派手になるよ。</li>
           <li>難易度が上がると音符が増えて、落ちる速さも速くなるよ。</li>
         </ul>
         <h4>🏆 記録</h4>
@@ -27782,7 +27783,9 @@ var rtState = {
   startAt:0, raf:0, schedTimer:0, schedIdx:0, accompBeat:0,
   score:0, combo:0, maxCombo:0,
   counts:{ perfect:0, good:0, ok:0, miss:0 },
-  pressed:{}, pointerLane:{}, flash:[0,0,0,0], judgeText:"", judgeAt:0,
+  pressed:{}, pointerLane:{}, flash:[0,0,0,0], judgeText:"", judgeAt:0, judgeKind:"",
+  perfectStreak:0, fx:[], rings:[],
+  sakuyaUntil:0, sakuyaIdx:-1, sakuyaLine:"", sakuyaCombo:0, sakuyaHalf:false,
   gain:null, finished:false
 };
 function rtSong(){ return RT_SONGS[rtState.songIdx]; }
@@ -27834,6 +27837,10 @@ function rtIdle(){
   rtSetSelectorsVisible(true);
   var sc = $("rt-score"); if(sc) sc.textContent = "🎯 0";
   var cb = $("rt-combo"); if(cb) cb.textContent = "";
+  if(!rtState.sakuyaHalf && rtState.built && now > rtState.built.duration * 0.5){
+    rtState.sakuyaHalf = true;
+    if(performance.now() > rtState.sakuyaUntil) rtShowSakuya("半分きたよ！ がんばれー！");
+  }
   var bar = $("rt-progress-bar"); if(bar) bar.style.width = "0%";
   var res = $("rt-result"); if(res){ res.className = "rt-result"; res.innerHTML = ""; }
   rtSetMsg("「" + rtSong().name + "」" + rtDiff().name + "。スタートを押してね");
@@ -27918,7 +27925,9 @@ function rtStart(){
   rtState.score = 0; rtState.combo = 0; rtState.maxCombo = 0;
   rtState.counts = { perfect:0, good:0, ok:0, miss:0 };
   rtState.pressed = {}; rtState.pointerLane = {};
-  rtState.judgeText = ""; rtState.finished = false;
+  rtState.judgeText = ""; rtState.judgeKind = ""; rtState.finished = false;
+  rtState.perfectStreak = 0; rtState.fx = []; rtState.rings = [];
+  rtState.sakuyaUntil = 0; rtState.sakuyaCombo = 0; rtState.sakuyaHalf = false;
   rtState.schedIdx = 0; rtState.accompBeat = 0;
   if(!rtState.gain){ rtState.gain = ac.createGain(); rtState.gain.gain.value = 0.9; rtState.gain.connect(ac.destination); }
   /* 4拍カウントインしてから曲開始 */
@@ -27951,9 +27960,81 @@ function rtNow(){
   if(!gsAC) return 0;
   return gsAC.currentTime - rtState.startAt;
 }
-function rtShowJudge(judge){
+/* ---- さくやくんの応援（シューティングの味方写真 ally-assets.js を丸枠で） ---- */
+var RT_SAKUYA_LINES = ["がんばれー！", "いい調子！", "その調子だよ！", "すごいすごい！", "リズムにのってるね！"];
+var rtSakuyaCache = {};
+function rtSakuyaSrcs(){
+  try{ if(typeof window !== "undefined" && window.ALLY_IMGS && window.ALLY_IMGS.length) return window.ALLY_IMGS; }catch(e){}
+  try{ if(typeof ALLY_IMGS !== "undefined" && ALLY_IMGS && ALLY_IMGS.length) return ALLY_IMGS; }catch(e){}
+  return [];
+}
+function rtSakuyaImg(idx){
+  if(idx < 0) return null;
+  if(rtSakuyaCache[idx]) return rtSakuyaCache[idx];
+  var srcs = rtSakuyaSrcs();
+  if(!srcs[idx]) return null;
+  var rec = { img:null, ok:false };
+  try{
+    if(typeof Image !== "undefined"){
+      var im = new Image();
+      im.onload = function(){ rec.ok = true; };
+      im.onerror = function(){ rec.ok = false; };
+      im.src = srcs[idx];
+      rec.img = im;
+      if(im.complete && (im.naturalWidth || 0) > 0) rec.ok = true;
+    }
+  }catch(e){}
+  rtSakuyaCache[idx] = rec;
+  return rec;
+}
+function rtShowSakuya(line){
+  var srcs = rtSakuyaSrcs();
+  if(!srcs.length) return;
+  var idx = Math.floor(Math.random() * srcs.length);
+  if(srcs.length > 1 && idx === rtState.sakuyaIdx) idx = (idx + 1) % srcs.length;
+  rtState.sakuyaIdx = idx;
+  rtSakuyaImg(idx);
+  rtState.sakuyaLine = line || RT_SAKUYA_LINES[Math.floor(Math.random() * RT_SAKUYA_LINES.length)];
+  rtState.sakuyaUntil = performance.now() + 2600;
+}
+/* ぴったり演出：光の輪＋星の粒子。連続ぴったりで増える */
+function rtSpawnPerfectFx(lane){
+  var cv = $("rt-canvas");
+  var w = cv && cv.clientWidth ? cv.clientWidth : 360;
+  var h = cv && cv.clientHeight ? cv.clientHeight : 380;
+  var x = (lane + 0.5) * (w / 4), y = h * 0.84;
+  var streak = rtState.perfectStreak;
+  var now = performance.now();
+  var ringCount = streak >= 5 ? 3 : (streak >= 3 ? 2 : 1);
+  for(var i = 0; i < ringCount; i++)
+    rtState.rings.push({ x:x, y:y, at:now + i * 90, lane:lane });
+  var n = Math.min(14 + streak * 4, 42);
+  var colors = ["#ffd60a", "#fff3b0", "#fb6f92", "#3a86ff", "#2a9d8f", "#8338ec"];
+  for(var k = 0; k < n; k++){
+    var ang = Math.random() * Math.PI * 2;
+    var spd = 60 + Math.random() * (streak >= 5 ? 240 : 170);
+    rtState.fx.push({ x:x, y:y, vx:Math.cos(ang) * spd, vy:Math.sin(ang) * spd - 70,
+      at:now, life:520 + Math.random() * 380,
+      color:colors[Math.floor(Math.random() * colors.length)],
+      size:3 + Math.random() * (streak >= 5 ? 6 : 4), star:Math.random() < 0.45 });
+  }
+  if(rtState.fx.length > 260) rtState.fx.splice(0, rtState.fx.length - 260);
+}
+function rtShowJudge(judge, lane, countStreak){
   rtState.judgeText = RT_JUDGE_LABEL[judge];
+  rtState.judgeKind = judge;
   rtState.judgeAt = performance.now();
+  if(judge === "perfect"){
+    if(countStreak !== false) rtState.perfectStreak++;
+    if(typeof lane === "number") rtSpawnPerfectFx(lane);
+  }else if(countStreak !== false){
+    rtState.perfectStreak = 0;
+  }
+  /* コンボの節目でさくやくんが応援に来る */
+  if(rtState.combo >= 10 && Math.floor(rtState.combo / 10) > Math.floor(rtState.sakuyaCombo / 10)){
+    rtState.sakuyaCombo = rtState.combo;
+    rtShowSakuya(rtState.combo + "コンボ！ すごい！");
+  }
   if(gsAudioSettings().sfx){
     if(judge === "perfect") gsTone(1568, 0, 0.09, "sine", 0.10);
     else if(judge === "good") gsTone(1175, 0, 0.08, "sine", 0.08);
@@ -27981,11 +28062,11 @@ function rtPressLane(lane){
     best.headJudge = judge;
     if(best.long){
       best.holding = true;
-      rtShowJudge(judge);
+      rtShowJudge(judge, lane, false);
     }else{
       best.done = true;
       rtApplyJudge(rtState, judge);
-      rtShowJudge(judge);
+      rtShowJudge(judge, lane);
       rtUpdateHud();
     }
   }
@@ -28002,7 +28083,7 @@ function rtLoop(){
     if(!n.judged && now - n.time > RT_JUDGE.ok){
       n.judged = true; n.headJudge = "miss"; n.done = true;
       rtApplyJudge(rtState, "miss");
-      rtShowJudge("miss");
+      rtShowJudge("miss", n.lane);
       rtUpdateHud();
       return;
     }
@@ -28017,7 +28098,7 @@ function rtLoop(){
         var ratio = Math.min(1, n.heldTime / Math.max(0.01, n.endTime - n.time));
         var finalJudge = rtFinalizeLong(n.headJudge, ratio);
         rtApplyJudge(rtState, finalJudge);
-        rtShowJudge(finalJudge);
+        rtShowJudge(finalJudge, n.lane);
         rtUpdateHud();
       }
     }
@@ -28107,6 +28188,49 @@ function rtDraw(now){
     ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = RT_LANE_COLORS[j]; ctx.stroke();
   }
+  /* さくやくんの応援（金色の丸枠＋吹き出し。ノーツより下に描いて邪魔しない） */
+  if(rtState.sakuyaUntil && performance.now() < rtState.sakuyaUntil){
+    var sAge = rtState.sakuyaUntil - performance.now();
+    var sAlpha = Math.min(1, sAge / 350, (2600 - sAge) / 250 + 0.2);
+    var sr = Math.min(34, w * 0.095), sx = sr + 10, sy = sr + 12 + Math.sin(performance.now() / 180) * 3;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, sAlpha));
+    ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffe5ec"; ctx.fill();
+    var srec = rtSakuyaImg(rtState.sakuyaIdx);
+    if(srec && srec.ok && srec.img){
+      ctx.save();
+      ctx.beginPath(); ctx.arc(sx, sy, sr - 2, 0, Math.PI * 2); ctx.clip();
+      var iw = srec.img.naturalWidth || 1, ih = srec.img.naturalHeight || 1;
+      var sc = Math.max((sr * 2) / iw, (sr * 2) / ih);
+      ctx.drawImage(srec.img, sx - iw * sc / 2, sy - ih * sc / 2, iw * sc, ih * sc);
+      ctx.restore();
+    }else{
+      ctx.font = Math.round(sr) + "px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("👶", sx, sy + 2);
+    }
+    ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.lineWidth = 4; ctx.strokeStyle = "#f5b301"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(sx, sy, sr + 4, 0, Math.PI * 2);
+    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,214,10,0.55)"; ctx.stroke();
+    /* 吹き出し */
+    ctx.font = "900 15px sans-serif";
+    var tw = ctx.measureText(rtState.sakuyaLine).width;
+    var bx = sx + sr + 12, by = sy - 16, bw = tw + 22, bh = 32;
+    if(bx + bw > w - 4) bw = w - 4 - bx;
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 12); else ctx.rect(bx, by, bw, bh);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(bx + 2, by + bh * 0.55); ctx.lineTo(bx - 9, by + bh * 0.72); ctx.lineTo(bx + 2, by + bh * 0.85);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#5a3a00";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(rtState.sakuyaLine, bx + bw / 2, by + bh / 2 + 1);
+    ctx.restore();
+  }
   /* ノーツ */
   if(rtState.playing || rtState.notes.length){
     rtState.notes.forEach(function(n){
@@ -28124,6 +28248,23 @@ function rtDraw(now){
         var top = Math.min(y, yEnd), bot = Math.max(y, yEnd);
         if(n.judged && rtState.pressed[n.lane]) bot = judgeY;
         ctx.fillRect(x - r * 0.45, top, r * 0.9, Math.max(0, bot - top));
+        /* しっぽの先（ここまで押し続ける） */
+        if(yEnd > -40 && yEnd < h + 40 && !n.done){
+          ctx.beginPath(); ctx.arc(x, yEnd, r * 0.55, 0, Math.PI * 2);
+          ctx.fillStyle = RT_LANE_COLORS[n.lane]; ctx.fill();
+          ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.font = "900 " + Math.round(r * 0.62) + "px sans-serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("👆", x, yEnd + 1);
+        }
+        if(bot - top > 90 && !n.done){
+          ctx.save();
+          ctx.translate(x, (top + bot) / 2); ctx.rotate(-Math.PI / 2);
+          ctx.fillStyle = "rgba(255,255,255,0.95)";
+          ctx.font = "900 14px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("ながおし〜", 0, 0);
+          ctx.restore();
+        }
       }
       if(y > h + 50) return;
       if(n.done) return;
@@ -28149,17 +28290,86 @@ function rtDraw(now){
       ctx.fillText(String(cnt), w / 2, h * 0.42);
     }
   }
-  /* 判定テキスト */
+  /* ぴったり演出：光の輪と星の粒子 */
+  var fxNow = performance.now();
+  rtState.rings = rtState.rings.filter(function(rg){ return fxNow - rg.at < 560; });
+  rtState.rings.forEach(function(rg){
+    var age = fxNow - rg.at; if(age < 0) return;
+    var t = age / 560;
+    ctx.beginPath();
+    ctx.arc(rg.x, rg.y, 18 + t * (rtState.perfectStreak >= 5 ? 120 : 86), 0, Math.PI * 2);
+    ctx.lineWidth = 5 * (1 - t) + 1;
+    ctx.strokeStyle = "rgba(255,214,10," + (0.9 * (1 - t)) + ")";
+    ctx.stroke();
+  });
+  rtState.fx = rtState.fx.filter(function(pt){ return fxNow - pt.at < pt.life; });
+  rtState.fx.forEach(function(pt){
+    var age = (fxNow - pt.at) / 1000;
+    var px = pt.x + pt.vx * age, py = pt.y + pt.vy * age + 260 * age * age;
+    var alpha = 1 - (fxNow - pt.at) / pt.life;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, alpha);
+    ctx.fillStyle = pt.color;
+    if(pt.star){
+      ctx.translate(px, py); ctx.rotate(age * 6);
+      ctx.beginPath();
+      for(var si = 0; si < 10; si++){
+        var rr = si % 2 ? pt.size * 0.45 : pt.size;
+        var aa = si * Math.PI / 5 - Math.PI / 2;
+        if(si === 0) ctx.moveTo(Math.cos(aa) * rr, Math.sin(aa) * rr);
+        else ctx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr);
+      }
+      ctx.closePath(); ctx.fill();
+    }else{
+      ctx.beginPath(); ctx.arc(px, py, pt.size * 0.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  });
+  /* 長押し案内：最初の長押しノーツが近づいたら知らせる */
+  if(rtState.playing){
+    var firstLong = null;
+    for(var li = 0; li < rtState.notes.length; li++){
+      if(rtState.notes[li].long){ firstLong = rtState.notes[li]; break; }
+    }
+    if(firstLong && !firstLong.done && now > firstLong.time - fall && now < firstLong.endTime){
+      var hint = (now < firstLong.time)
+        ? "👆 線でつながった音符は長押し！ しっぽの先まで押し続けてね"
+        : "👆 そのまま押し続けて…！";
+      ctx.font = "900 15px sans-serif";
+      var hw = Math.min(w - 16, ctx.measureText(hint).width + 24);
+      ctx.fillStyle = "rgba(255,243,196,0.96)";
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect((w - hw) / 2, h - 40, hw, 30, 15);
+      else ctx.rect((w - hw) / 2, h - 40, hw, 30);
+      ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = "#f5b301"; ctx.stroke();
+      ctx.fillStyle = "#5a3a00"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(hint, w / 2, h - 24);
+    }
+  }
+  /* 判定テキスト（ぴったりは金色で弾む。連続で大きく） */
   if(rtState.judgeText && performance.now() - rtState.judgeAt < 650){
-    ctx.fillStyle = "#fff";
-    ctx.font = "900 30px sans-serif";
+    var jAge = (performance.now() - rtState.judgeAt) / 650;
+    var isPerfect = rtState.judgeKind === "perfect";
+    var jScale = isPerfect ? (1 + Math.sin(Math.min(1, jAge * 2.2) * Math.PI) * 0.45) : 1;
+    var jSize = Math.round((isPerfect ? 34 + Math.min(rtState.perfectStreak, 10) * 1.6 : 30) * jScale);
+    ctx.save();
+    ctx.translate(w / 2, h * 0.30);
+    if(isPerfect) ctx.rotate(Math.sin(jAge * Math.PI * 3) * 0.045);
+    ctx.globalAlpha = jAge > 0.75 ? 1 - (jAge - 0.75) / 0.25 : 1;
+    ctx.fillStyle = isPerfect ? "#ffd60a" : "#fff";
+    ctx.font = "900 " + jSize + "px sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 6;
-    ctx.fillText(rtState.judgeText, w / 2, h * 0.30);
+    ctx.shadowColor = isPerfect ? "rgba(255,160,0,0.95)" : "rgba(0,0,0,0.6)";
+    ctx.shadowBlur = isPerfect ? 22 : 6;
+    ctx.fillText(rtState.judgeText + (isPerfect && rtState.perfectStreak >= 3 ? " ×" + rtState.perfectStreak : ""), 0, 0);
     ctx.shadowBlur = 0;
+    ctx.restore();
     if(rtState.combo >= 2){
+      ctx.fillStyle = "#fff";
       ctx.font = "900 22px sans-serif";
-      ctx.fillText(rtState.combo + " コンボ", w / 2, h * 0.30 + 36);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(rtState.combo + " コンボ", w / 2, h * 0.30 + 40);
     }
   }
 }
@@ -28298,7 +28508,7 @@ var GS_GAME_VERSION = {
   "go-doubt": 2,     /* ダウト */
   "go-baba": 16,     /* ババ抜き */
   "go-draw": 13,     /* お絵描き伝言ゲーム */
-  "go-rhythm": 1     /* リズムタップ */
+  "go-rhythm": 2     /* リズムタップ */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
