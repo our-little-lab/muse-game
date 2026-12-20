@@ -200,8 +200,9 @@ select{width:100%;padding:7px;font-size:14px;font-family:inherit;border-radius:8
     <div id="mergeBar" style="display:none">
       <p id="mergeHint"></p>
       <div class="mergeStyles">
-        <button class="mergeStyleBtn on" id="mergeStyleStack"><span class="diagram">🟦<br>🟥</span>重ねる</button>
+        <button class="mergeStyleBtn on" id="mergeStyleStack"><span class="diagram">🟦<span style="margin-left:-16px;position:relative;top:6px">🟥</span></span>重ねる</button>
         <button class="mergeStyleBtn" id="mergeStyleSide"><span class="diagram">🟦🟥</span>左右に並べる</button>
+        <button class="mergeStyleBtn" id="mergeStyleVert"><span class="diagram">🟦<br>🟥</span>上下に並べる</button>
       </div>
       <p class="small" id="mergeNote" style="margin:0 0 6px"></p>
       <button class="wide" id="mergeSwapBtn" style="display:none;background:#7a6fd0">🔀 順番を入れ替える</button>
@@ -1029,6 +1030,8 @@ function renderWorksList(){
       badge.className="mergeBadge "+(selIdx===0?"b1":"b2");
       badge.textContent=mergeStyle==="side"
         ?(selIdx===0?"① 左の絵":"② 右の絵")
+        :mergeStyle==="vert"
+        ?(selIdx===0?"① 上の絵":"② 下の絵")
         :(selIdx===0?"① 下になる絵":"② 上に重なる絵");
       info.appendChild(badge);
     }
@@ -1059,7 +1062,9 @@ function mergeName(wid){
   return (m&&m.name)||"名前のない絵";
 }
 function mergeLabels(){
-  return mergeStyle==="side"?["左","右"]:["下","上"];
+  if(mergeStyle==="side")return ["左","右"];
+  if(mergeStyle==="vert")return ["上","下"];
+  return ["下","上"];
 }
 function updateMergeUI(){
   var hint=$("mergeHint"),lb=mergeLabels();
@@ -1068,9 +1073,12 @@ function updateMergeUI(){
   else hint.textContent=lb[0]+"：「"+mergeName(mergeSel[0])+"」＋ "+lb[1]+"：「"+mergeName(mergeSel[1])+"」→「合体する！」を押してね";
   $("mergeNote").textContent=mergeStyle==="side"
     ?"1つ目に選んだ絵が「左」、2つ目が「右」に並ぶよ。元の絵は消えないよ。横に長くなるので、大きすぎるときは少し小さくして合体するよ。"
+    :mergeStyle==="vert"
+    ?"1つ目に選んだ絵が「上」、2つ目が「下」に並ぶよ。元の絵は消えないよ。縦に長くなるので、大きすぎるときは少し小さくして合体するよ。"
     :"1つ目に選んだ絵が「下」、2つ目が「上」に重なるよ。元の絵は消えないよ。上の絵に背景の色があると、下の絵がかくれることがあるよ。";
   $("mergeStyleStack").className="mergeStyleBtn"+(mergeStyle==="stack"?" on":"");
   $("mergeStyleSide").className="mergeStyleBtn"+(mergeStyle==="side"?" on":"");
+  $("mergeStyleVert").className="mergeStyleBtn"+(mergeStyle==="vert"?" on":"");
   $("mergeSwapBtn").style.display=mergeSel.length===2?"block":"none";
   $("mergeGoBtn").disabled=mergeSel.length!==2;
 }
@@ -1158,7 +1166,7 @@ function doMerge(){
           ?"レイヤーが多いので、"+lb[0]+"の絵も"+lb[1]+"の絵も、それぞれ1枚にまとめて合体するよ。"
           :"レイヤーが多いので、"+lb[0]+"の絵は1枚にまとめて合体するよ（"+lb[1]+"の絵のレイヤーはそのまま）。");
       }
-      if(geo.scale<1)notes.push("横に長くなるので、絵を少し小さくして合体するよ。");
+      if(geo.scale<1)notes.push((mergeStyle==="vert"?"縦":"横")+"に長くなるので、絵を少し小さくして合体するよ。");
       if(notes.length){
         notes.push("元の絵はそのまま残るよ。いい？");
         if(!confirm(notes.join("\n"))){goBtn.disabled=false;goBtn.textContent="✨ 合体する！";return;}
@@ -1176,8 +1184,9 @@ function mergeFail(){
   goBtn.disabled=false;goBtn.textContent="✨ 合体する！";
   msg("読み込めなかったよ。ネットを確認してね");
 }
-/* 合体の配置計算：重ねる=大きい方に合わせ中央配置／左右=幅の合計・高さは大きい方で縦中央。
-   左右で幅合計が1024を超えたら、全体を縮小して収める（旧iPadのメモリ配慮） */
+/* 合体の配置計算：重ねる=大きい方に合わせ中央配置／左右=幅の合計・高さは大きい方で縦中央／
+   上下=高さの合計・幅は大きい方で横中央。
+   並べる合体で合計が1024を超えたら、全体を縮小して収める（旧iPadのメモリ配慮） */
 function mergeGeometry(a,b){
   var aw=a.w||768,ah=a.h||768,bw=b.w||768,bh=b.h||768;
   if(mergeStyle==="side"){
@@ -1187,6 +1196,14 @@ function mergeGeometry(a,b){
     return {nw:nw,nh:nh,scale:scale,
       ax:0,ay:Math.round((nh-ah*scale)/2),
       bx:Math.round(aw*scale),by:Math.round((nh-bh*scale)/2)};
+  }
+  if(mergeStyle==="vert"){
+    var rawW2=Math.max(aw,bw),rawH2=ah+bh;
+    var scale2=Math.min(1,1024/rawW2,1024/rawH2);
+    var nw3=Math.max(1,Math.round(rawW2*scale2)),nh3=Math.max(1,Math.round(rawH2*scale2));
+    return {nw:nw3,nh:nh3,scale:scale2,
+      ax:Math.round((nw3-aw*scale2)/2),ay:0,
+      bx:Math.round((nw3-bw*scale2)/2),by:Math.round(ah*scale2)};
   }
   var nw2=Math.max(aw,bw),nh2=Math.max(ah,bh);
   return {nw:nw2,nh:nh2,scale:1,
@@ -1298,6 +1315,7 @@ function bindCloud(){
   $("mergeGoBtn").onclick=doMerge;
   $("mergeStyleStack").onclick=function(){setMergeStyle("stack");};
   $("mergeStyleSide").onclick=function(){setMergeStyle("side");};
+  $("mergeStyleVert").onclick=function(){setMergeStyle("vert");};
   $("mergeSwapBtn").onclick=function(){
     if(mergeSel.length===2){var t=mergeSel[0];mergeSel[0]=mergeSel[1];mergeSel[1]=t;}
     updateMergeUI();renderWorksList();
