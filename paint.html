@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ナビィペイント</title>
+<style>
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#2b2f4a;font-family:-apple-system,"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+#app{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;height:100%;}
+#topbar{background:#3a3f63;color:#fff;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:4px 6px;-webkit-flex:none;flex:none;}
+#topbar .title{font-weight:bold;font-size:16px;margin-right:8px;white-space:nowrap;}
+.tbtn{background:#565d8f;color:#fff;border:none;border-radius:10px;padding:8px 10px;margin:2px;font-size:14px;font-family:inherit;min-height:38px;}
+.tbtn:active{background:#7982b8;}
+.tbtn:disabled{opacity:.35;}
+.tbtn.on{background:#ffb020;color:#5a3a00;font-weight:bold;}
+#main{display:-webkit-flex;display:flex;-webkit-flex:1;flex:1;min-height:0;}
+#tools{background:#3a3f63;width:76px;-webkit-flex:none;flex:none;overflow-y:auto;padding:4px 2px;-webkit-overflow-scrolling:touch;}
+.tool{display:block;width:100%;background:#4a5078;color:#fff;border:2px solid transparent;border-radius:12px;padding:7px 0 5px;margin:0 0 5px;font-size:11px;font-family:inherit;text-align:center;}
+.tool .ic{display:block;font-size:21px;line-height:1.15;}
+.tool.on{background:#fff3d6;color:#5a3a00;border-color:#ffb020;font-weight:bold;}
+#stage{-webkit-flex:1;flex:1;position:relative;overflow:hidden;background:#22253d;touch-action:none;}
+#board{position:absolute;left:0;top:0;-webkit-transform-origin:0 0;transform-origin:0 0;box-shadow:0 4px 24px rgba(0,0,0,.55);}
+#board canvas{position:absolute;left:0;top:0;}
+#checker{background-color:#fff;background-image:-webkit-linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%),-webkit-linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%);background-image:linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%),linear-gradient(45deg,#ddd 25%,transparent 25%,transparent 75%,#ddd 75%);background-size:24px 24px;background-position:0 0,12px 12px;}
+#side{background:#f4f1e8;width:196px;-webkit-flex:none;flex:none;overflow-y:auto;padding:8px;-webkit-overflow-scrolling:touch;font-size:13px;color:#333;}
+#side h3{margin:10px 0 5px;font-size:13px;color:#555;}
+#side h3:first-child{margin-top:0;}
+#curColor{width:44px;height:44px;border-radius:12px;border:3px solid #fff;box-shadow:0 0 0 2px #999;display:inline-block;vertical-align:middle;}
+#colorName{display:inline-block;vertical-align:middle;margin-left:6px;font-size:12px;color:#555;}
+.sw{display:inline-block;width:30px;height:30px;border-radius:8px;margin:2px;border:2px solid rgba(0,0,0,.15);padding:0;}
+#pickerBtn{width:100%;background:#ffb020;border:none;border-radius:10px;padding:9px;font-size:14px;font-weight:bold;color:#5a3a00;font-family:inherit;margin-top:5px;}
+label.sl{display:block;margin:7px 0 2px;font-size:12px;color:#555;}
+input[type=range]{width:100%;height:30px;margin:0;}
+select{width:100%;padding:7px;font-size:14px;font-family:inherit;border-radius:8px;border:1px solid #bbb;background:#fff;}
+.layerRow{background:#fff;border:2px solid #ddd;border-radius:10px;padding:5px 6px;margin:0 0 5px;}
+.layerRow.on{border-color:#ffb020;background:#fff8e6;}
+.layerRow .nm{font-size:13px;font-weight:bold;white-space:nowrap;overflow:hidden;}
+.layerRow .sub{font-size:11px;color:#888;}
+.lbtn{background:#e8e4d8;border:none;border-radius:7px;padding:5px 7px;margin:2px 1px;font-size:12px;font-family:inherit;min-height:30px;}
+.lbtn.on{background:#ffb020;color:#5a3a00;font-weight:bold;}
+.wide{width:100%;background:#565d8f;color:#fff;border:none;border-radius:10px;padding:10px;font-size:14px;font-family:inherit;margin:3px 0;}
+.wide.warn{background:#c0392b;}
+#msg{position:absolute;left:50%;bottom:14px;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:rgba(20,20,35,.88);color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;display:none;z-index:50;max-width:88%;text-align:center;pointer-events:none;}
+.modal{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(15,15,30,.62);display:none;z-index:100;}
+.modal .box{background:#fff;border-radius:18px;width:88%;max-width:430px;margin:5% auto;padding:16px;max-height:86%;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.modal h2{margin:0 0 10px;font-size:18px;}
+.modal .row{margin:10px 0;}
+.choice{display:inline-block;background:#eef;border:2px solid #ccd;border-radius:12px;padding:10px 12px;margin:3px;font-size:14px;font-family:inherit;}
+.choice.on{border-color:#ffb020;background:#fff3d6;font-weight:bold;}
+#svCanvas{width:100%;height:190px;border-radius:12px;display:block;touch-action:none;}
+#hueCanvas{width:100%;height:34px;border-radius:10px;display:block;margin-top:8px;touch-action:none;}
+#saveImg{width:100%;border:1px solid #ccc;border-radius:10px;}
+.small{font-size:12px;color:#777;}
+#zoomLabel{color:#cfd3ee;font-size:13px;margin:0 4px;white-space:nowrap;}
+@media (max-width:760px){
+  #tools{width:60px;}
+  .tool{font-size:10px;}
+  .tool .ic{font-size:18px;}
+  #side{width:150px;padding:6px;}
+  #topbar .title{display:none;}
+  .tbtn{padding:7px 6px;font-size:13px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <span class="title">🎨 ナビィペイント</span>
+    <button class="tbtn" id="undoBtn">↩️ もどす</button>
+    <button class="tbtn" id="redoBtn">↪️ やりなおす</button>
+    <button class="tbtn" id="symBtn">🦋 対称</button>
+    <button class="tbtn" id="fitBtn">🔍 全体</button>
+    <span id="zoomLabel">100%</span>
+    <span style="-webkit-flex:1;flex:1"></span>
+    <button class="tbtn" id="photoBtn">🖼️ 写真</button>
+    <button class="tbtn" id="saveBtn">💾 保存</button>
+    <button class="tbtn" id="newBtn">📄 新規</button>
+  </div>
+  <div id="main">
+    <div id="tools"></div>
+    <div id="stage">
+      <div id="board"><div id="checker"></div></div>
+      <div id="msg"></div>
+    </div>
+    <div id="side">
+      <h3>いろ</h3>
+      <div><span id="curColor"></span><span id="colorName"></span></div>
+      <div id="palette"></div>
+      <div class="small">さいきん使った色</div>
+      <div id="recent"></div>
+      <button id="pickerBtn">🌈 色をつくる</button>
+      <h3>ブラシ</h3>
+      <label class="sl">太さ <span id="sizeVal"></span></label>
+      <input type="range" id="sizeRange" min="1" max="90" value="8">
+      <label class="sl">濃さ <span id="alphaVal"></span></label>
+      <input type="range" id="alphaRange" min="5" max="100" value="100">
+      <label class="sl">手ぶれ補正 <span id="smoothVal"></span></label>
+      <input type="range" id="smoothRange" min="0" max="90" value="35">
+      <div id="fillOpt" style="display:none">
+        <label class="sl">ぬりつぶしの許容値 <span id="tolVal"></span></label>
+        <input type="range" id="tolRange" min="0" max="120" value="32">
+      </div>
+      <div id="textOpt" style="display:none">
+        <label class="sl">文字の大きさ <span id="textSizeVal"></span></label>
+        <input type="range" id="textSizeRange" min="16" max="140" value="48">
+      </div>
+      <h3>レイヤー</h3>
+      <div id="layerList"></div>
+      <button class="wide" id="addLayerBtn">＋ レイヤーを追加</button>
+      <label class="sl">このレイヤーの濃さ <span id="layerAlphaVal"></span></label>
+      <input type="range" id="layerAlphaRange" min="5" max="100" value="100">
+      <label class="sl">重ね方</label>
+      <select id="blendSel">
+        <option value="normal">通常</option>
+        <option value="multiply">乗算（影に）</option>
+        <option value="screen">スクリーン（光に）</option>
+        <option value="add">加算（光る）</option>
+      </select>
+      <p class="small">2本指で拡大・移動できるよ。スポイトは長押しでも使えるよ。絵は自動で保存されるよ。</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="colorModal"><div class="box">
+  <h2>🌈 色をつくる</h2>
+  <canvas id="svCanvas" width="360" height="190"></canvas>
+  <canvas id="hueCanvas" width="360" height="34"></canvas>
+  <div class="row"><span id="pickPreview" style="display:inline-block;width:44px;height:44px;border-radius:12px;border:2px solid #999;vertical-align:middle"></span>
+  <span id="pickHex" style="margin-left:8px;font-size:15px"></span></div>
+  <div class="row">
+    <button class="wide" id="pickOk">この色にする</button>
+    <button class="wide" id="pickCancel" style="background:#999">やめる</button>
+  </div>
+</div></div>
+
+<div class="modal" id="newModal"><div class="box">
+  <h2>📄 あたらしい絵</h2>
+  <div class="row"><b>かたち</b><br>
+    <button class="choice shapeChoice on" data-w="768" data-h="768">⬜ 正方形</button>
+    <button class="choice shapeChoice" data-w="1024" data-h="768">▭ 横長</button>
+    <button class="choice shapeChoice" data-w="768" data-h="1024">▯ 縦長</button>
+  </div>
+  <div class="row"><b>背景</b><br>
+    <button class="choice bgChoice on" data-bg="#ffffff">白</button>
+    <button class="choice bgChoice" data-bg="transparent">透明</button>
+    <button class="choice bgChoice" data-bg="current">いまの色</button>
+  </div>
+  <p class="small">いまの絵は消えちゃうよ。残したいときは先に「💾 保存」してね。</p>
+  <div class="row">
+    <button class="wide warn" id="newOk">あたらしく始める</button>
+    <button class="wide" id="newCancel" style="background:#999">やめる</button>
+  </div>
+</div></div>
+
+<div class="modal" id="saveModal"><div class="box">
+  <h2>💾 絵を保存</h2>
+  <img id="saveImg" alt="作品">
+  <p class="small">画像を長押しして「写真に追加」／「イメージを保存」を選ぶと、写真アプリに保存できるよ。</p>
+  <div class="row">
+    <a id="saveLink" class="wide" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" download="navi-paint.png">⬇️ ダウンロード</a>
+    <button class="wide" id="saveClose" style="background:#999">とじる</button>
+  </div>
+</div></div>
+
+<input type="file" id="photoInput" accept="image/*" style="display:none">
+<script>
+"use strict";
+function $(id){return document.getElementById(id);}
+var MAX_LAYERS=12, MAX_HISTORY=20;
+var W=768,H=768;
+var layers=[], active=0; /* {canvas,ctx,name,visible,opacity,blend,clip} 下から上 */
+var tool="pen";
+var color={r:40,g:40,b:60};
+var brushSize=8, brushAlpha=1, smoothing=0.35, fillTol=32, textSize=48;
+var symmetry=false;
+var view={scale:1,x:0,y:0};
+var undoStack=[], redoStack=[];
+var recentColors=[];
+var TOOLS=[
+ ["pen","🖊️","ペン"],["pencil","✏️","鉛筆"],["water","🖌️","水彩"],["air","💨","エア"],
+ ["blur","👆","ぼかし"],["eraser","🧽","消しゴム"],["fill","🪣","ぬる"],["eyedrop","💧","スポイト"],
+ ["line","📏","直線"],["rect","⬜","四角"],["circle","⭕","丸"],["text","🔤","文字"],["move","✋","移動"]
+];
+var PALETTE=["#000000","#404040","#808080","#c0c0c0","#ffffff","#ff3b30","#ff9500","#ffcc00","#34c759","#00c7be","#007aff","#5856d6","#af52de","#ff2d55","#ff9fb2","#ffd6a5","#fff3b0","#caffbf","#9bf6ff","#a0c4ff","#ffc6ff","#8b5a2b","#d9a066","#f2c9a0","#7a4a21","#2e7d32","#0b3d66","#5b2a86"];
+function msg(t){var m=$("msg");m.textContent=t;m.style.display="block";clearTimeout(msg._t);msg._t=setTimeout(function(){m.style.display="none";},2400);}
+function hex2(c){var s=c.toString(16);return s.length<2?"0"+s:s;}
+function colorCss(c,a){return "rgba("+c.r+","+c.g+","+c.b+","+(a===undefined?1:a)+")";}
+function colorHex(c){return "#"+hex2(c.r)+hex2(c.g)+hex2(c.b);}
+function parseHex(h){return {r:parseInt(h.substr(1,2),16),g:parseInt(h.substr(3,2),16),b:parseInt(h.substr(5,2),16)};}
+/* ---------- レイヤー ---------- */
+function makeCanvas(w,h){var c=document.createElement("canvas");c.width=w;c.height=h;return c;}
+function newLayer(name){
+  var c=makeCanvas(W,H);
+  return {canvas:c,ctx:c.getContext("2d"),name:name||("レイヤー"+(layers.length+1)),visible:true,opacity:1,blend:"normal",clip:false};
+}
+function blendCss(b){return b==="multiply"?"multiply":(b==="screen"?"screen":(b==="add"?"plus-lighter":"normal"));}
+function blendOp(b){return b==="multiply"?"multiply":(b==="screen"?"screen":(b==="add"?"lighter":"source-over"));}
+function rebuildBoard(){
+  var board=$("board");
+  board.style.width=W+"px";board.style.height=H+"px";
+  var chk=$("checker");chk.style.position="absolute";chk.style.left="0";chk.style.top="0";chk.style.width=W+"px";chk.style.height=H+"px";
+  var olds=board.getElementsByTagName("canvas");
+  while(olds.length)board.removeChild(olds[0]);
+  var i;
+  for(i=0;i<layers.length;i++){
+    var L=layers[i],c=L.canvas;
+    c.style.width=W+"px";c.style.height=H+"px";
+    c.style.display=L.visible?"block":"none";
+    c.style.opacity=String(L.opacity);
+    c.style.mixBlendMode=blendCss(L.blend);
+    board.appendChild(c);
+  }
+  if(strokeCanvas){strokeCanvas.style.width=W+"px";strokeCanvas.style.height=H+"px";board.appendChild(strokeCanvas);}
+  applyView();
+}
+function applyView(){
+  var b=$("board");
+  b.style.webkitTransform="translate("+view.x+"px,"+view.y+"px) scale("+view.scale+")";
+  b.style.transform="translate("+view.x+"px,"+view.y+"px) scale("+view.scale+")";
+  $("zoomLabel").textContent=Math.round(view.scale*100)+"%";
+}
+function fitView(){
+  var st=$("stage"),sw=st.clientWidth,sh=st.clientHeight;
+  var s=Math.min(sw/W,sh/H)*0.96;
+  view.scale=s;view.x=(sw-W*s)/2;view.y=(sh-H*s)/2;
+  applyView();
+}
+function renderLayerList(){
+  var box=$("layerList");box.innerHTML="";
+  var i;
+  for(i=layers.length-1;i>=0;i--){
+    (function(idx){
+      var L=layers[idx];
+      var row=document.createElement("div");
+      row.className="layerRow"+(idx===active?" on":"");
+      var nm=document.createElement("div");nm.className="nm";
+      nm.textContent=(idx===active?"▶ ":"")+L.name;
+      row.appendChild(nm);
+      var sub=document.createElement("div");sub.className="sub";
+      sub.textContent=(L.clip?"クリッピング中 ":"")+(L.blend!=="normal"?$("blendSel").options[blendIndex(L.blend)].text:"");
+      row.appendChild(sub);
+      function btn(label,fn,on){
+        var b=document.createElement("button");b.className="lbtn"+(on?" on":"");b.textContent=label;
+        b.onclick=function(ev){ev.stopPropagation();fn();};
+        row.appendChild(b);return b;
+      }
+      btn(L.visible?"👁️":"🚫",function(){L.visible=!L.visible;rebuildBoard();renderLayerList();scheduleSave();},L.visible);
+      btn("⬆️",function(){if(idx<layers.length-1){var t=layers[idx];layers[idx]=layers[idx+1];layers[idx+1]=t;active=idx+1;rebuildBoard();renderLayerList();scheduleSave();}});
+      btn("⬇️",function(){if(idx>0){var t=layers[idx];layers[idx]=layers[idx-1];layers[idx-1]=t;active=idx-1;rebuildBoard();renderLayerList();scheduleSave();}});
+      btn("📋",function(){duplicateLayer(idx);});
+      btn("✂️",function(){
+        if(idx===0){msg("一番下のレイヤーはクリッピングできないよ");return;}
+        L.clip=!L.clip;renderLayerList();scheduleSave();
+        msg(L.clip?"下の絵の上だけに描けるよ":"クリッピングをやめたよ");
+      },L.clip);
+      btn("🗑️",function(){deleteLayer(idx);});
+      row.onclick=function(){active=idx;renderLayerList();syncLayerControls();};
+      box.appendChild(row);
+    })(i);
+  }
+  syncLayerControls();
+}
+function blendIndex(b){var o=["normal","multiply","screen","add"];var i=o.indexOf(b);return i<0?0:i;}
+function syncLayerControls(){
+  var L=layers[active];if(!L)return;
+  $("layerAlphaRange").value=Math.round(L.opacity*100);
+  $("layerAlphaVal").textContent=Math.round(L.opacity*100)+"%";
+  $("blendSel").selectedIndex=blendIndex(L.blend);
+}
+function addLayer(above){
+  if(layers.length>=MAX_LAYERS){msg("レイヤーは"+MAX_LAYERS+"枚までだよ");return null;}
+  var L=newLayer();
+  var pos=(above===undefined)?active+1:above;
+  layers.splice(pos,0,L);active=pos;
+  rebuildBoard();renderLayerList();scheduleSave();
+  return L;
+}
+function duplicateLayer(idx){
+  if(layers.length>=MAX_LAYERS){msg("レイヤーは"+MAX_LAYERS+"枚までだよ");return;}
+  var src=layers[idx],L=newLayer(src.name+" のコピー");
+  L.ctx.drawImage(src.canvas,0,0);
+  L.opacity=src.opacity;L.blend=src.blend;L.clip=src.clip;L.visible=src.visible;
+  layers.splice(idx+1,0,L);active=idx+1;
+  rebuildBoard();renderLayerList();scheduleSave();
+}
+function deleteLayer(idx){
+  if(layers.length<=1){msg("最後の1枚は消せないよ");return;}
+  if(!confirm("「"+layers[idx].name+"」を消す？"))return;
+  layers.splice(idx,1);
+  if(active>=layers.length)active=layers.length-1;
+  rebuildBoard();renderLayerList();scheduleSave();
+}
+/* ---------- 履歴 ---------- */
+function pushHistory(){
+  try{
+    undoStack.push({idx:active,data:layers[active].canvas.toDataURL()});
+    if(undoStack.length>MAX_HISTORY)undoStack.shift();
+    redoStack.length=0;
+  }catch(e){}
+  syncUndoBtns();
+}
+function restoreSnap(snap,done){
+  var L=layers[snap.idx];if(!L){done();return;}
+  var img=new Image();
+  img.onload=function(){
+    L.ctx.save();L.ctx.globalCompositeOperation="source-over";
+    L.ctx.clearRect(0,0,W,H);L.ctx.drawImage(img,0,0);L.ctx.restore();
+    scheduleSave();done();
+  };
+  img.onerror=function(){done();};
+  img.src=snap.data;
+}
+function doUndo(){
+  if(!undoStack.length)return;
+  var snap=undoStack.pop();
+  redoStack.push({idx:snap.idx,data:layers[snap.idx].canvas.toDataURL()});
+  restoreSnap(snap,syncUndoBtns);syncUndoBtns();
+}
+function doRedo(){
+  if(!redoStack.length)return;
+  var snap=redoStack.pop();
+  undoStack.push({idx:snap.idx,data:layers[snap.idx].canvas.toDataURL()});
+  restoreSnap(snap,syncUndoBtns);syncUndoBtns();
+}
+function syncUndoBtns(){
+  $("undoBtn").disabled=!undoStack.length;
+  $("redoBtn").disabled=!redoStack.length;
+}
+/* ---------- 描画 ---------- */
+var strokeCanvas=null,strokeCtx=null;
+var drawing=false,lastPt=null,smoothPt=null,strokeStart=null,shapeSnap=null;
+var pressTimer=null,pressPt=null;
+function ensureStrokeCanvas(){
+  if(!strokeCanvas){strokeCanvas=makeCanvas(W,H);strokeCtx=strokeCanvas.getContext("2d");strokeCanvas.style.pointerEvents="none";}
+  if(strokeCanvas.width!==W||strokeCanvas.height!==H){strokeCanvas.width=W;strokeCanvas.height=H;}
+}
+function toCanvasPt(clientX,clientY){
+  var r=$("stage").getBoundingClientRect();
+  return {x:(clientX-r.left-view.x)/view.scale,y:(clientY-r.top-view.y)/view.scale};
+}
+function stamp(ctx,x,y){
+  var r=brushSize/2,i,a,d,px,py;
+  ctx.save();
+  if(tool==="pen"){
+    ctx.globalAlpha=brushAlpha;ctx.fillStyle=colorCss(color);
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }else if(tool==="pencil"){
+    ctx.fillStyle=colorCss(color);
+    var n=Math.max(6,Math.round(brushSize*1.6));
+    for(i=0;i<n;i++){
+      a=Math.random()*Math.PI*2;d=Math.sqrt(Math.random())*r;
+      px=x+Math.cos(a)*d;py=y+Math.sin(a)*d;
+      ctx.globalAlpha=brushAlpha*(0.25+Math.random()*0.5);
+      ctx.fillRect(px,py,1.6,1.6);
+    }
+  }else if(tool==="water"){
+    ctx.globalAlpha=brushAlpha*0.16;ctx.fillStyle=colorCss(color);
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=brushAlpha*0.10;
+    ctx.beginPath();ctx.arc(x,y,r*0.65,0,Math.PI*2);ctx.fill();
+  }else if(tool==="air"){
+    ctx.fillStyle=colorCss(color);
+    var m=Math.max(10,Math.round(brushSize*2.2));
+    for(i=0;i<m;i++){
+      a=Math.random()*Math.PI*2;d=Math.sqrt(Math.random())*r*1.5;
+      px=x+Math.cos(a)*d;py=y+Math.sin(a)*d;
+      ctx.globalAlpha=brushAlpha*0.35*(1-d/(r*1.5+0.01));
+      ctx.beginPath();ctx.arc(px,py,1.3,0,Math.PI*2);ctx.fill();
+    }
+  }else if(tool==="eraser"){
+    ctx.globalCompositeOperation="destination-out";
+    ctx.globalAlpha=brushAlpha;ctx.fillStyle="#000";
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
+function stampBoth(ctx,x,y){
+  stamp(ctx,x,y);
+  if(symmetry)stamp(ctx,W-x,y);
+}
+function lineStamps(ctx,x0,y0,x1,y1){
+  var dist=Math.sqrt((x1-x0)*(x1-x0)+(y1-y0)*(y1-y0));
+  var step=Math.max(1,brushSize*(tool==="air"?0.35:0.18));
+  var n=Math.max(1,Math.ceil(dist/step)),i;
+  for(i=1;i<=n;i++)stampBoth(ctx,x0+(x1-x0)*i/n,y0+(y1-y0)*i/n);
+}
+function blurAt(x,y){
+  var L=layers[active],r=Math.max(4,brushSize);
+  var sx=Math.max(0,Math.round(x-r)),sy=Math.max(0,Math.round(y-r));
+  var sw=Math.min(W-sx,Math.round(r*2)),sh=Math.min(H-sy,Math.round(r*2));
+  if(sw<=0||sh<=0)return;
+  var tmp=makeCanvas(sw,sh);
+  tmp.getContext("2d").drawImage(L.canvas,sx,sy,sw,sh,0,0,sw,sh);
+  L.ctx.save();
+  L.ctx.globalAlpha=0.45*brushAlpha;
+  L.ctx.beginPath();L.ctx.arc(x,y,r,0,Math.PI*2);L.ctx.clip();
+  L.ctx.drawImage(tmp,sx+(lastPt? (x-lastPt.x)*0.7:0),sy+(lastPt?(y-lastPt.y)*0.7:0));
+  L.ctx.restore();
+  if(symmetry){
+    var mx=W-x;
+    var msx=Math.max(0,Math.round(mx-r));
+    var msw=Math.min(W-msx,Math.round(r*2));
+    if(msw>0){
+      var tmp2=makeCanvas(msw,sh);
+      tmp2.getContext("2d").drawImage(L.canvas,msx,sy,msw,sh,0,0,msw,sh);
+      L.ctx.save();L.ctx.globalAlpha=0.45*brushAlpha;
+      L.ctx.beginPath();L.ctx.arc(mx,y,r,0,Math.PI*2);L.ctx.clip();
+      L.ctx.drawImage(tmp2,msx-(lastPt?(x-lastPt.x)*0.7:0),sy+(lastPt?(y-lastPt.y)*0.7:0));
+      L.ctx.restore();
+    }
+  }
+}
+function useStrokeLayer(){return layers[active].clip&&active>0;}
+function drawTargetCtx(){
+  if(useStrokeLayer()){ensureStrokeCanvas();return strokeCtx;}
+  return layers[active].ctx;
+}
+function mergeStroke(){
+  if(!useStrokeLayer()||!strokeCanvas)return;
+  var L=layers[active],below=layers[active-1];
+  var tmp=makeCanvas(W,H),tc=tmp.getContext("2d");
+  tc.drawImage(strokeCanvas,0,0);
+  tc.globalCompositeOperation="destination-in";
+  tc.drawImage(below.canvas,0,0);
+  L.ctx.save();
+  L.ctx.globalCompositeOperation=(tool==="eraser")?"destination-out":"source-over";
+  L.ctx.drawImage(tmp,0,0);
+  L.ctx.restore();
+  strokeCtx.clearRect(0,0,W,H);
+}
+function drawShapePreview(pt){
+  var ctx=drawTargetCtx();
+  if(useStrokeLayer())strokeCtx.clearRect(0,0,W,H);
+  else if(shapeSnap){
+    /* プレビュー前に戻す（履歴には積まない） */
+    var img=shapeSnap;
+    layers[active].ctx.clearRect(0,0,W,H);
+    layers[active].ctx.drawImage(img,0,0);
+  }
+  ctx.save();
+  ctx.strokeStyle=colorCss(color,brushAlpha);
+  ctx.fillStyle=colorCss(color,brushAlpha);
+  ctx.lineWidth=brushSize;ctx.lineCap="round";ctx.lineJoin="round";
+  function one(x0,x1){
+    ctx.beginPath();
+    if(tool==="line"){ctx.moveTo(x0,strokeStart.y);ctx.lineTo(x1,pt.y);ctx.stroke();}
+    else if(tool==="rect"){ctx.strokeRect(Math.min(x0,x1),Math.min(strokeStart.y,pt.y),Math.abs(x1-x0),Math.abs(pt.y-strokeStart.y));}
+    else if(tool==="circle"){
+      var rx=Math.abs(x1-x0)/2,ry=Math.abs(pt.y-strokeStart.y)/2;
+      ctx.save();ctx.translate((x0+x1)/2,(strokeStart.y+pt.y)/2);ctx.scale(1,rx?ry/rx:1);
+      ctx.beginPath();ctx.arc(0,0,rx,0,Math.PI*2);ctx.stroke();ctx.restore();
+    }
+  }
+  one(strokeStart.x,pt.x);
+  if(symmetry)one(W-strokeStart.x,W-pt.x);
+  ctx.restore();
+}
+function compositeCanvas(){
+  var c=makeCanvas(W,H),ctx=c.getContext("2d"),i;
+  for(i=0;i<layers.length;i++){
+    var L=layers[i];if(!L.visible)continue;
+    ctx.save();ctx.globalAlpha=L.opacity;ctx.globalCompositeOperation=blendOp(L.blend);
+    ctx.drawImage(L.canvas,0,0);ctx.restore();
+  }
+  return c;
+}
+function floodFill(pt){
+  var sx=Math.floor(pt.x),sy=Math.floor(pt.y);
+  if(sx<0||sy<0||sx>=W||sy>=H)return;
+  pushHistory();
+  var comp=compositeCanvas().getContext("2d");
+  var img=comp.getImageData(0,0,W,H),d=img.data;
+  var si=(sy*W+sx)*4;
+  var tr=d[si],tg=d[si+1],tb=d[si+2],ta=d[si+3];
+  var out=makeCanvas(W,H),octx=out.getContext("2d");
+  var oimg=octx.createImageData(W,H),od=oimg.data;
+  var visited=new Uint8Array(W*H);
+  var stack=[sx,sy];
+  function match(x,y){
+    var i=(y*W+x)*4;
+    return Math.abs(d[i]-tr)<=fillTol&&Math.abs(d[i+1]-tg)<=fillTol&&Math.abs(d[i+2]-tb)<=fillTol&&Math.abs(d[i+3]-ta)<=fillTol;
+  }
+  while(stack.length){
+    var y=stack.pop(),x=stack.pop();
+    var x0=x;
+    while(x0>0&&!visited[y*W+x0-1]&&match(x0-1,y))x0--;
+    var spanUp=false,spanDown=false;
+    for(var cx=x0;cx<W;cx++){
+      var vi=y*W+cx;
+      if(visited[vi]||!match(cx,y))break;
+      visited[vi]=1;
+      var oi=vi*4;
+      od[oi]=color.r;od[oi+1]=color.g;od[oi+2]=color.b;od[oi+3]=Math.round(255*brushAlpha);
+      if(y>0){
+        var up=!visited[(y-1)*W+cx]&&match(cx,y-1);
+        if(up&&!spanUp){stack.push(cx,y-1);spanUp=true;}
+        else if(!up)spanUp=false;
+      }
+      if(y<H-1){
+        var dn=!visited[(y+1)*W+cx]&&match(cx,y+1);
+        if(dn&&!spanDown){stack.push(cx,y+1);spanDown=true;}
+        else if(!dn)spanDown=false;
+      }
+    }
+  }
+  octx.putImageData(oimg,0,0);
+  var L=layers[active];
+  if(L.clip&&active>0){
+    var tc=out.getContext("2d");
+    tc.globalCompositeOperation="destination-in";
+    tc.drawImage(layers[active-1].canvas,0,0);
+  }
+  L.ctx.drawImage(out,0,0);
+  addRecent(color);scheduleSave();
+}
+function eyedrop(pt){
+  var sx=Math.floor(pt.x),sy=Math.floor(pt.y);
+  if(sx<0||sy<0||sx>=W||sy>=H)return;
+  var d=compositeCanvas().getContext("2d").getImageData(sx,sy,1,1).data;
+  if(d[3]===0){msg("そこは透明だよ");return;}
+  setColor({r:d[0],g:d[1],b:d[2]});
+  msg("色を取ったよ "+colorHex(color));
+}
+function placeText(pt){
+  var t=prompt("入れたい文字を書いてね","");
+  if(!t)return;
+  pushHistory();
+  var ctx=drawTargetCtx();
+  ctx.save();
+  ctx.font="bold "+textSize+"px -apple-system,'Hiragino Maru Gothic ProN',sans-serif";
+  ctx.fillStyle=colorCss(color,brushAlpha);
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(t,pt.x,pt.y);
+  if(symmetry)ctx.fillText(t,W-pt.x,pt.y);
+  ctx.restore();
+  mergeStroke();addRecent(color);scheduleSave();
+}
+/* ---------- 入力 ---------- */
+var pinch=null,panStart=null;
+function beginDraw(pt){
+  if(tool==="fill"){floodFill(pt);return;}
+  if(tool==="eyedrop"){eyedrop(pt);return;}
+  if(tool==="text"){placeText(pt);return;}
+  if(tool==="move"){return;}
+  drawing=true;strokeStart=pt;lastPt=pt;smoothPt=pt;
+  pushHistory();
+  if(tool==="line"||tool==="rect"||tool==="circle"){
+    if(!useStrokeLayer()){
+      shapeSnap=makeCanvas(W,H);
+      shapeSnap.getContext("2d").drawImage(layers[active].canvas,0,0);
+    }
+    drawShapePreview(pt);
+  }else if(tool==="blur"){
+    blurAt(pt.x,pt.y);
+  }else{
+    ensureStrokeCanvas();
+    stampBoth(drawTargetCtx(),pt.x,pt.y);
+  }
+  addRecent(color);
+}
+function moveDraw(pt){
+  if(!drawing)return;
+  var k=1-smoothing;
+  var sp={x:smoothPt.x+(pt.x-smoothPt.x)*k,y:smoothPt.y+(pt.y-smoothPt.y)*k};
+  if(tool==="line"||tool==="rect"||tool==="circle"){drawShapePreview(pt);lastPt=pt;return;}
+  if(tool==="blur"){blurAt(sp.x,sp.y);lastPt=sp;smoothPt=sp;return;}
+  lineStamps(drawTargetCtx(),lastPt.x,lastPt.y,sp.x,sp.y);
+  lastPt=sp;smoothPt=sp;
+}
+function endDraw(){
+  if(!drawing)return;
+  drawing=false;shapeSnap=null;
+  mergeStroke();
+  scheduleSave();
+}
+function cancelPress(){if(pressTimer){clearTimeout(pressTimer);pressTimer=null;}}
+function stageTouchStart(e){
+  e.preventDefault();
+  var ts=e.touches;
+  cancelPress();
+  if(ts.length>=2){
+    endDraw();
+    var a=ts[0],b=ts[1];
+    pinch={d:Math.sqrt(Math.pow(b.clientX-a.clientX,2)+Math.pow(b.clientY-a.clientY,2)),
+      cx:(a.clientX+b.clientX)/2,cy:(a.clientY+b.clientY)/2,
+      scale:view.scale,x:view.x,y:view.y};
+    return;
+  }
+  var t=ts[0];
+  if(tool==="move"){
+    panStart={cx:t.clientX,cy:t.clientY,x:view.x,y:view.y};return;
+  }
+  var pt=toCanvasPt(t.clientX,t.clientY);
+  pressPt={cx:t.clientX,cy:t.clientY,pt:pt};
+  if(tool==="fill"||tool==="eyedrop"||tool==="text"){beginDraw(pt);return;}
+  pressTimer=setTimeout(function(){
+    pressTimer=null;
+    if(!drawing){eyedrop(pressPt.pt);}
+    else{ /* 描き始めていたら取り消してスポイト */
+      doUndo();drawing=false;eyedrop(pressPt.pt);
+    }
+    pressPt=null;
+  },550);
+  beginDraw(pt);
+}
+function stageTouchMove(e){
+  e.preventDefault();
+  var ts=e.touches;
+  if(pinch&&ts.length>=2){
+    var a=ts[0],b=ts[1];
+    var d=Math.sqrt(Math.pow(b.clientX-a.clientX,2)+Math.pow(b.clientY-a.clientY,2));
+    var cx=(a.clientX+b.clientX)/2,cy=(a.clientY+b.clientY)/2;
+    var r=$("stage").getBoundingClientRect();
+    var ns=Math.max(0.15,Math.min(8,pinch.scale*d/Math.max(1,pinch.d)));
+    var ratio=ns/pinch.scale;
+    view.x=(cx-r.left)-((pinch.cx-r.left)-pinch.x)*ratio;
+    view.y=(cy-r.top)-((pinch.cy-r.top)-pinch.y)*ratio;
+    view.scale=ns;applyView();
+    return;
+  }
+  if(panStart&&ts.length===1){
+    view.x=panStart.x+(ts[0].clientX-panStart.cx);
+    view.y=panStart.y+(ts[0].clientY-panStart.cy);
+    applyView();return;
+  }
+  if(pressPt&&ts.length===1){
+    var dx=ts[0].clientX-pressPt.cx,dy=ts[0].clientY-pressPt.cy;
+    if(dx*dx+dy*dy>36)cancelPress();
+  }
+  if(ts.length===1)moveDraw(toCanvasPt(ts[0].clientX,ts[0].clientY));
+}
+function stageTouchEnd(e){
+  e.preventDefault();
+  cancelPress();pressPt=null;
+  if(e.touches.length<2)pinch=null;
+  if(e.touches.length===0){panStart=null;endDraw();}
+}
+var mouseDown=false;
+function bindStage(){
+  var st=$("stage");
+  st.addEventListener("touchstart",stageTouchStart,false);
+  st.addEventListener("touchmove",stageTouchMove,false);
+  st.addEventListener("touchend",stageTouchEnd,false);
+  st.addEventListener("touchcancel",stageTouchEnd,false);
+  st.addEventListener("mousedown",function(e){
+    mouseDown=true;
+    if(tool==="move"){panStart={cx:e.clientX,cy:e.clientY,x:view.x,y:view.y};return;}
+    beginDraw(toCanvasPt(e.clientX,e.clientY));
+  },false);
+  st.addEventListener("mousemove",function(e){
+    if(!mouseDown)return;
+    if(panStart){view.x=panStart.x+(e.clientX-panStart.cx);view.y=panStart.y+(e.clientY-panStart.cy);applyView();return;}
+    moveDraw(toCanvasPt(e.clientX,e.clientY));
+  },false);
+  document.addEventListener("mouseup",function(){mouseDown=false;panStart=null;endDraw();},false);
+  st.addEventListener("wheel",function(e){
+    e.preventDefault();
+    var r=st.getBoundingClientRect();
+    var ns=Math.max(0.15,Math.min(8,view.scale*(e.deltaY<0?1.12:0.89)));
+    var ratio=ns/view.scale;
+    view.x=(e.clientX-r.left)-((e.clientX-r.left)-view.x)*ratio;
+    view.y=(e.clientY-r.top)-((e.clientY-r.top)-view.y)*ratio;
+    view.scale=ns;applyView();
+  },false);
+}
+/* ---------- 色 ---------- */
+function setColor(c){
+  color={r:c.r,g:c.g,b:c.b};
+  $("curColor").style.background=colorHex(color);
+  $("colorName").textContent=colorHex(color);
+}
+function addRecent(c){
+  var h=colorHex(c),i=recentColors.indexOf(h);
+  if(i>=0)recentColors.splice(i,1);
+  recentColors.unshift(h);
+  if(recentColors.length>14)recentColors.length=14;
+  renderRecent();
+}
+function swatchBtn(hex,parent){
+  var b=document.createElement("button");
+  b.className="sw";b.style.background=hex;b.title=hex;
+  b.onclick=function(){setColor(parseHex(hex));addRecent(color);};
+  parent.appendChild(b);
+}
+function renderRecent(){
+  var box=$("recent");box.innerHTML="";
+  for(var i=0;i<recentColors.length;i++)swatchBtn(recentColors[i],box);
+  if(!recentColors.length)box.innerHTML="<span class='small'>まだないよ</span>";
+}
+function hsvToRgb(h,s,v){
+  var i=Math.floor(h*6),f=h*6-i,p=v*(1-s),q=v*(1-f*s),t=v*(1-(1-f)*s),r,g,b;
+  switch(i%6){
+    case 0:r=v;g=t;b=p;break;case 1:r=q;g=v;b=p;break;case 2:r=p;g=v;b=t;break;
+    case 3:r=p;g=q;b=v;break;case 4:r=t;g=p;b=v;break;default:r=v;g=p;b=q;
+  }
+  return {r:Math.round(r*255),g:Math.round(g*255),b:Math.round(b*255)};
+}
+function rgbToHsv(c){
+  var r=c.r/255,g=c.g/255,b=c.b/255;
+  var mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,h=0;
+  if(d){
+    if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;
+    h/=6;if(h<0)h+=1;
+  }
+  return {h:h,s:mx?d/mx:0,v:mx};
+}
+var pick={h:0,s:1,v:1};
+function drawPicker(){
+  var sv=$("svCanvas"),ctx=sv.getContext("2d");
+  var base=hsvToRgb(pick.h,1,1);
+  var g1=ctx.createLinearGradient(0,0,sv.width,0);
+  g1.addColorStop(0,"#ffffff");g1.addColorStop(1,colorCss(base));
+  ctx.fillStyle=g1;ctx.fillRect(0,0,sv.width,sv.height);
+  var g2=ctx.createLinearGradient(0,0,0,sv.height);
+  g2.addColorStop(0,"rgba(0,0,0,0)");g2.addColorStop(1,"rgba(0,0,0,1)");
+  ctx.fillStyle=g2;ctx.fillRect(0,0,sv.width,sv.height);
+  var x=pick.s*sv.width,y=(1-pick.v)*sv.height;
+  ctx.strokeStyle="#fff";ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle="rgba(0,0,0,.5)";ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.stroke();
+  var hc=$("hueCanvas"),hctx=hc.getContext("2d");
+  var hg=hctx.createLinearGradient(0,0,hc.width,0),i;
+  for(i=0;i<=6;i++)hg.addColorStop(i/6,colorCss(hsvToRgb(i/6,1,1)));
+  hctx.fillStyle=hg;hctx.fillRect(0,0,hc.width,hc.height);
+  hctx.strokeStyle="#fff";hctx.lineWidth=3;
+  hctx.strokeRect(pick.h*hc.width-3,2,6,hc.height-4);
+  var c=hsvToRgb(pick.h,pick.s,pick.v);
+  $("pickPreview").style.background=colorHex(c);
+  $("pickHex").textContent=colorHex(c);
+}
+function pickerPos(e,canvas){
+  var r=canvas.getBoundingClientRect();
+  var cx=(e.touches?e.touches[0].clientX:e.clientX),cy=(e.touches?e.touches[0].clientY:e.clientY);
+  return {x:Math.max(0,Math.min(1,(cx-r.left)/r.width)),y:Math.max(0,Math.min(1,(cy-r.top)/r.height))};
+}
+function bindPicker(){
+  var sv=$("svCanvas"),hc=$("hueCanvas"),down=false;
+  function svMove(e){e.preventDefault();var p=pickerPos(e,sv);pick.s=p.x;pick.v=1-p.y;drawPicker();}
+  function hueMove(e){e.preventDefault();var p=pickerPos(e,hc);pick.h=p.x;drawPicker();}
+  sv.addEventListener("touchstart",function(e){down="sv";svMove(e);},false);
+  sv.addEventListener("touchmove",function(e){if(down==="sv")svMove(e);},false);
+  hc.addEventListener("touchstart",function(e){down="hue";hueMove(e);},false);
+  hc.addEventListener("touchmove",function(e){if(down==="hue")hueMove(e);},false);
+  document.addEventListener("touchend",function(){down=false;},false);
+  sv.addEventListener("mousedown",function(e){down="sv";svMove(e);},false);
+  hc.addEventListener("mousedown",function(e){down="hue";hueMove(e);},false);
+  document.addEventListener("mousemove",function(e){
+    if(down==="sv")svMove(e);else if(down==="hue")hueMove(e);
+  },false);
+  document.addEventListener("mouseup",function(){down=false;},false);
+  $("pickerBtn").onclick=function(){
+    var hsv=rgbToHsv(color);pick={h:hsv.h,s:hsv.s,v:hsv.v};
+    $("colorModal").style.display="block";drawPicker();
+  };
+  $("pickOk").onclick=function(){
+    setColor(hsvToRgb(pick.h,pick.s,pick.v));addRecent(color);
+    $("colorModal").style.display="none";
+  };
+  $("pickCancel").onclick=function(){$("colorModal").style.display="none";};
+}
+/* ---------- 保存・読み込み ---------- */
+var saveTimer=null,saveWarned=false;
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(autoSave,700);
+}
+function autoSave(){
+  try{
+    var data={w:W,h:H,active:active,recent:recentColors,layers:[]};
+    for(var i=0;i<layers.length;i++){
+      var L=layers[i];
+      data.layers.push({name:L.name,visible:L.visible,opacity:L.opacity,blend:L.blend,clip:L.clip,img:L.canvas.toDataURL("image/png")});
+    }
+    localStorage.setItem("naviPaintV1",JSON.stringify(data));
+    saveWarned=false;
+  }catch(e){
+    if(!saveWarned){saveWarned=true;msg("自動保存の容量がいっぱいみたい。「💾 保存」で残してね");}
+  }
+}
+function restoreSave(cb){
+  var raw=null;
+  try{raw=localStorage.getItem("naviPaintV1");}catch(e){}
+  if(!raw){cb(false);return;}
+  var data;
+  try{data=JSON.parse(raw);}catch(e){cb(false);return;}
+  if(!data||!data.layers||!data.layers.length){cb(false);return;}
+  W=data.w||768;H=data.h||768;
+  recentColors=data.recent||[];
+  layers=[];active=Math.min(data.active||0,data.layers.length-1);
+  var pending=data.layers.length;
+  data.layers.forEach(function(ld,i){
+    var L=newLayer(ld.name);
+    L.visible=ld.visible!==false;L.opacity=ld.opacity===undefined?1:ld.opacity;
+    L.blend=ld.blend||"normal";L.clip=!!ld.clip;
+    layers[i]=L;
+    var img=new Image();
+    img.onload=function(){L.ctx.drawImage(img,0,0);if(--pending===0)cb(true);};
+    img.onerror=function(){if(--pending===0)cb(true);};
+    img.src=ld.img;
+  });
+}
+function newArtwork(w,h,bg){
+  W=w;H=h;layers=[];undoStack=[];redoStack=[];
+  var base=newLayer("背景");
+  if(bg&&bg!=="transparent"){base.ctx.fillStyle=bg;base.ctx.fillRect(0,0,W,H);}
+  layers.push(base);
+  var draw=newLayer("レイヤー1");
+  layers.push(draw);active=1;
+  ensureStrokeCanvas();strokeCtx.clearRect(0,0,W,H);
+  rebuildBoard();renderLayerList();fitView();syncUndoBtns();scheduleSave();
+}
+function savePng(){
+  var url;
+  try{url=compositeCanvas().toDataURL("image/png");}
+  catch(e){msg("保存に失敗しちゃった");return;}
+  $("saveImg").src=url;
+  $("saveLink").href=url;
+  $("saveModal").style.display="block";
+}
+function loadPhoto(file){
+  if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var L=addLayer();
+      if(!L)return;
+      L.name="写真";
+      var s=Math.max(W/img.width,H/img.height);
+      var dw=img.width*s,dh=img.height*s;
+      L.ctx.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);
+      renderLayerList();scheduleSave();
+      msg("写真をレイヤーに入れたよ");
+    };
+    img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+/* ---------- UI初期化 ---------- */
+function selectTool(t){
+  tool=t;
+  var btns=$("tools").getElementsByTagName("button"),i;
+  for(i=0;i<btns.length;i++)btns[i].className="tool"+(btns[i].getAttribute("data-tool")===t?" on":"");
+  $("fillOpt").style.display=(t==="fill")?"block":"none";
+  $("textOpt").style.display=(t==="text")?"block":"none";
+}
+function init(){
+  var toolsBox=$("tools"),i;
+  TOOLS.forEach(function(td){
+    var b=document.createElement("button");
+    b.className="tool";b.setAttribute("data-tool",td[0]);
+    b.innerHTML="<span class='ic'>"+td[1]+"</span>"+td[2];
+    b.onclick=function(){selectTool(td[0]);};
+    toolsBox.appendChild(b);
+  });
+  var pal=$("palette");
+  for(i=0;i<PALETTE.length;i++)swatchBtn(PALETTE[i],pal);
+  setColor(color);renderRecent();selectTool("pen");
+  function bindRange(id,fn){$(id).addEventListener("input",function(){fn(parseInt(this.value,10));},false);}
+  bindRange("sizeRange",function(v){brushSize=v;$("sizeVal").textContent=v;});
+  bindRange("alphaRange",function(v){brushAlpha=v/100;$("alphaVal").textContent=v+"%";});
+  bindRange("smoothRange",function(v){smoothing=v/100;$("smoothVal").textContent=v+"%";});
+  bindRange("tolRange",function(v){fillTol=v;$("tolVal").textContent=v;});
+  bindRange("textSizeRange",function(v){textSize=v;$("textSizeVal").textContent=v;});
+  bindRange("layerAlphaRange",function(v){
+    layers[active].opacity=v/100;$("layerAlphaVal").textContent=v+"%";
+    rebuildBoard();scheduleSave();
+  });
+  $("sizeVal").textContent=brushSize;$("alphaVal").textContent="100%";
+  $("smoothVal").textContent="35%";$("tolVal").textContent=fillTol;$("textSizeVal").textContent=textSize;
+  $("blendSel").onchange=function(){
+    layers[active].blend=this.value;rebuildBoard();renderLayerList();scheduleSave();
+  };
+  $("addLayerBtn").onclick=function(){addLayer();};
+  $("undoBtn").onclick=doUndo;
+  $("redoBtn").onclick=doRedo;
+  $("fitBtn").onclick=fitView;
+  $("symBtn").onclick=function(){
+    symmetry=!symmetry;
+    this.className="tbtn"+(symmetry?" on":"");
+    msg(symmetry?"左右対称に描けるよ🦋":"対称をやめたよ");
+  };
+  $("saveBtn").onclick=savePng;
+  $("saveClose").onclick=function(){$("saveModal").style.display="none";};
+  $("photoBtn").onclick=function(){$("photoInput").click();};
+  $("photoInput").onchange=function(){loadPhoto(this.files&&this.files[0]);this.value="";};
+  var newW=768,newH=768,newBg="#ffffff";
+  function choiceBind(cls,fn){
+    var els=document.getElementsByClassName(cls),j;
+    for(j=0;j<els.length;j++)(function(el){
+      el.onclick=function(){
+        for(var k=0;k<els.length;k++)els[k].className="choice "+cls;
+        el.className="choice "+cls+" on";fn(el);
+      };
+    })(els[j]);
+  }
+  choiceBind("shapeChoice",function(el){newW=parseInt(el.getAttribute("data-w"),10);newH=parseInt(el.getAttribute("data-h"),10);});
+  choiceBind("bgChoice",function(el){
+    var v=el.getAttribute("data-bg");
+    newBg=(v==="current")?colorHex(color):v;
+  });
+  $("newBtn").onclick=function(){$("newModal").style.display="block";};
+  $("newCancel").onclick=function(){$("newModal").style.display="none";};
+  $("newOk").onclick=function(){
+    $("newModal").style.display="none";
+    newArtwork(newW,newH,newBg);
+    msg("あたらしい絵を始めたよ🎨");
+  };
+  bindStage();bindPicker();
+  window.addEventListener("resize",function(){applyView();},false);
+  document.addEventListener("gesturestart",function(e){e.preventDefault();},false);
+  restoreSave(function(ok){
+    if(ok){
+      ensureStrokeCanvas();
+      rebuildBoard();renderLayerList();fitView();syncUndoBtns();renderRecent();
+      msg("前の絵を読み込んだよ🎨");
+    }else{
+      newArtwork(768,768,"#ffffff");
+    }
+  });
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,false);
+else init();
+</script>
+</body>
+</html>
