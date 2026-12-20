@@ -51,6 +51,13 @@ select{width:100%;padding:7px;font-size:14px;font-family:inherit;border-radius:8
 #hueCanvas{width:100%;height:34px;border-radius:10px;display:block;margin-top:8px;touch-action:none;}
 #saveImg{width:100%;border:1px solid #ccc;border-radius:10px;}
 .small{font-size:12px;color:#777;}
+#cloudStatus{color:#cfd3ee;font-size:12px;white-space:nowrap;margin:0 2px;}
+.workRow{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;background:#f7f5ee;border:2px solid #e3ddcc;border-radius:12px;padding:6px;margin:0 0 7px;}
+.workRow.on{border-color:#ffb020;background:#fff8e6;}
+.workRow img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#fff;-webkit-flex:none;flex:none;}
+.workRow .info{-webkit-flex:1;flex:1;margin:0 8px;min-width:0;}
+.workRow .wn{font-weight:bold;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#passInput{width:100%;box-sizing:border-box;padding:11px;font-size:16px;border:2px solid #ccd;border-radius:10px;font-family:inherit;}
 #zoomLabel{color:#cfd3ee;font-size:13px;margin:0 4px;white-space:nowrap;}
 @media (max-width:760px){
   #tools{width:60px;}
@@ -75,6 +82,8 @@ select{width:100%;padding:7px;font-size:14px;font-family:inherit;border-radius:8
     <button class="tbtn" id="photoBtn">🖼️ 写真</button>
     <button class="tbtn" id="saveBtn">💾 保存</button>
     <button class="tbtn" id="newBtn">📄 新規</button>
+    <button class="tbtn" id="cloudBtn">☁️ 作品</button>
+    <span id="cloudStatus"></span>
   </div>
   <div id="main">
     <div id="tools"></div>
@@ -162,6 +171,24 @@ select{width:100%;padding:7px;font-size:14px;font-family:inherit;border-radius:8
   </div>
 </div></div>
 
+<div class="modal" id="cloudModal"><div class="box">
+  <h2>☁️ クラウドの作品</h2>
+  <div id="passArea">
+    <p class="small">家族だけの「あいことば」を入れてね。同じあいことばなら、ほかの端末でも絵を開けるよ。あいことば自体は保存されないよ。</p>
+    <input type="text" id="passInput" placeholder="あいことば（例：ひみつのことば）" autocomplete="off" autocapitalize="off">
+    <div class="row"><button class="wide" id="passOk">このあいことばで使う</button></div>
+  </div>
+  <div id="worksArea" style="display:none">
+    <div class="row">
+      <button class="wide" id="renameBtn">✏️ いまの絵の名前を変える</button>
+      <button class="wide" id="changePassBtn" style="background:#999">🔑 あいことばを変える</button>
+    </div>
+    <h3 style="margin:12px 0 6px">保存した作品</h3>
+    <div id="worksList"><p class="small">読み込み中…</p></div>
+  </div>
+  <div class="row"><button class="wide" id="cloudClose" style="background:#999">とじる</button></div>
+</div></div>
+
 <input type="file" id="photoInput" accept="image/*" style="display:none">
 <script>
 "use strict";
@@ -176,6 +203,8 @@ var symmetry=false;
 var view={scale:1,x:0,y:0};
 var undoStack=[], redoStack=[];
 var recentColors=[];
+var workId=null, workName="", workUpdated=0;
+var cloudPass="", cloudTimer=null, cloudSaving=false, cloudDirty=false;
 var TOOLS=[
  ["pen","🖊️","ペン"],["pencil","✏️","鉛筆"],["water","🖌️","水彩"],["air","💨","エア"],
  ["blur","👆","ぼかし"],["eraser","🧽","消しゴム"],["fill","🪣","ぬる"],["eyedrop","💧","スポイト"],
@@ -770,18 +799,45 @@ function scheduleSave(){
   clearTimeout(saveTimer);
   saveTimer=setTimeout(autoSave,700);
 }
+function collectData(){
+  var data={w:W,h:H,active:active,recent:recentColors,id:workId,name:workName,updated:workUpdated,layers:[]};
+  for(var i=0;i<layers.length;i++){
+    var L=layers[i];
+    data.layers.push({name:L.name,visible:L.visible,opacity:L.opacity,blend:L.blend,clip:L.clip,img:L.canvas.toDataURL("image/png")});
+  }
+  return data;
+}
+function applyData(data,cb){
+  W=data.w||768;H=data.h||768;
+  recentColors=data.recent||[];
+  workId=data.id||workId;workName=data.name||workName;workUpdated=data.updated||0;
+  layers=[];active=Math.min(data.active||0,data.layers.length-1);
+  undoStack=[];redoStack=[];
+  var pending=data.layers.length;
+  data.layers.forEach(function(ld,i){
+    var L=newLayer(ld.name);
+    L.visible=ld.visible!==false;L.opacity=ld.opacity===undefined?1:ld.opacity;
+    L.blend=ld.blend||"normal";L.clip=!!ld.clip;
+    layers[i]=L;
+    var img=new Image();
+    img.onload=function(){L.ctx.drawImage(img,0,0);if(--pending===0)cb();};
+    img.onerror=function(){if(--pending===0)cb();};
+    img.src=ld.img;
+  });
+  if(!data.layers.length)cb();
+}
 function autoSave(){
+  workUpdated=Date.now();
+  if(!workId)workId="w"+workUpdated.toString(36)+Math.floor(Math.random()*46656).toString(36);
+  if(!workName)workName=defaultWorkName();
   try{
-    var data={w:W,h:H,active:active,recent:recentColors,layers:[]};
-    for(var i=0;i<layers.length;i++){
-      var L=layers[i];
-      data.layers.push({name:L.name,visible:L.visible,opacity:L.opacity,blend:L.blend,clip:L.clip,img:L.canvas.toDataURL("image/png")});
-    }
-    localStorage.setItem("naviPaintV1",JSON.stringify(data));
+    localStorage.setItem("naviPaintV1",JSON.stringify(collectData()));
+    localStorage.setItem("naviPaintCurrentId",workId);
     saveWarned=false;
   }catch(e){
-    if(!saveWarned){saveWarned=true;msg("自動保存の容量がいっぱいみたい。「💾 保存」で残してね");}
+    if(!saveWarned){saveWarned=true;msg("この端末の自動保存がいっぱいみたい。☁️クラウド保存を確かめてね");}
   }
+  scheduleCloudSave();
 }
 function restoreSave(cb){
   var raw=null;
@@ -790,23 +846,222 @@ function restoreSave(cb){
   var data;
   try{data=JSON.parse(raw);}catch(e){cb(false);return;}
   if(!data||!data.layers||!data.layers.length){cb(false);return;}
-  W=data.w||768;H=data.h||768;
-  recentColors=data.recent||[];
-  layers=[];active=Math.min(data.active||0,data.layers.length-1);
-  var pending=data.layers.length;
-  data.layers.forEach(function(ld,i){
-    var L=newLayer(ld.name);
-    L.visible=ld.visible!==false;L.opacity=ld.opacity===undefined?1:ld.opacity;
-    L.blend=ld.blend||"normal";L.clip=!!ld.clip;
-    layers[i]=L;
-    var img=new Image();
-    img.onload=function(){L.ctx.drawImage(img,0,0);if(--pending===0)cb(true);};
-    img.onerror=function(){if(--pending===0)cb(true);};
-    img.src=ld.img;
+  applyData(data,function(){cb(true);});
+}
+function defaultWorkName(){
+  var d=new Date();
+  return (d.getMonth()+1)+"月"+d.getDate()+"日の絵";
+}
+/* ---------- Firebase保存（作品だけ・合言葉方式・REST） ---------- */
+var FB_URL="https://muse-game-f6982-default-rtdb.firebaseio.com";
+function passKey(pass){
+  /* 合言葉そのものは保存・送信せず、ハッシュ化したキーだけを使う */
+  var h1=5381,h2=52711,i,c;
+  var str="navi-paint:"+pass;
+  for(i=0;i<str.length;i++){
+    c=str.charCodeAt(i);
+    h1=((h1*33)^c)>>>0;
+    h2=((h2*31)+c)>>>0;
+  }
+  return "paint-"+h1.toString(36)+h2.toString(36);
+}
+function fbReq(method,path,data,cb){
+  var xhr=new XMLHttpRequest();
+  xhr.open(method,FB_URL+path+".json",true);
+  xhr.setRequestHeader("Content-Type","application/json");
+  xhr.timeout=30000;
+  xhr.onreadystatechange=function(){
+    if(xhr.readyState!==4)return;
+    if(xhr.status>=200&&xhr.status<300){
+      var out=null;
+      try{out=JSON.parse(xhr.responseText);}catch(e){}
+      cb(null,out);
+    }else cb(new Error("http "+xhr.status));
+  };
+  xhr.onerror=function(){cb(new Error("offline"));};
+  xhr.ontimeout=function(){cb(new Error("timeout"));};
+  xhr.send(data===null||data===undefined?null:JSON.stringify(data));
+}
+function cloudStatus(t){$("cloudStatus").textContent=t;}
+function makeThumb(){
+  try{
+    var comp=compositeCanvas();
+    var tw=160,th=Math.max(1,Math.round(160*H/W));
+    var c=makeCanvas(tw,th),ctx=c.getContext("2d");
+    ctx.fillStyle="#ffffff";ctx.fillRect(0,0,tw,th);
+    ctx.drawImage(comp,0,0,tw,th);
+    return c.toDataURL("image/jpeg",0.7);
+  }catch(e){return "";}
+}
+function scheduleCloudSave(){
+  if(!cloudPass)return;
+  cloudDirty=true;
+  clearTimeout(cloudTimer);
+  cloudTimer=setTimeout(cloudSave,2500);
+}
+function cloudSave(){
+  if(!cloudPass||cloudSaving||!workId)return;
+  cloudSaving=true;cloudDirty=false;
+  cloudStatus("☁ 保存中…");
+  var data=collectData();
+  var size=JSON.stringify(data).length;
+  if(size>8000000)msg("絵のデータが大きいよ。保存に時間がかかるかも");
+  var base="/rooms/"+passKey(cloudPass);
+  fbReq("PUT",base+"/works/"+workId,data,function(err){
+    if(err){cloudSaving=false;cloudStatus("☁ 保存できませんでした");return;}
+    var meta={name:workName,updated:workUpdated,w:W,h:H,thumb:makeThumb()};
+    fbReq("PUT",base+"/meta/"+workId,meta,function(err2){
+      fbReq("PUT",base+"/current",workId,function(){
+        cloudSaving=false;
+        if(err2){cloudStatus("☁ 保存できませんでした");return;}
+        cloudStatus("☁ 保存済み");
+        if(cloudDirty)scheduleCloudSave();
+      });
+    });
   });
+}
+function cloudLoadCurrent(){
+  if(!cloudPass)return;
+  var base="/rooms/"+passKey(cloudPass);
+  cloudStatus("☁ 確認中…");
+  fbReq("GET",base+"/current",null,function(err,curId){
+    if(err||!curId){cloudStatus(err?"☁ つながりません":"");if(!err&&workId)scheduleCloudSave();return;}
+    fbReq("GET",base+"/meta/"+curId,null,function(err2,meta){
+      if(err2||!meta){cloudStatus("");return;}
+      if(curId===workId&&meta.updated<=workUpdated){cloudStatus("☁ 保存済み");return;}
+      if(curId!==workId&&workUpdated>meta.updated){scheduleCloudSave();cloudStatus("☁ 保存中…");return;}
+      if(meta.updated>workUpdated||curId!==workId){
+        fbReq("GET",base+"/works/"+curId,null,function(err3,data){
+          if(err3||!data||!data.layers){cloudStatus("☁ 読み込めませんでした");return;}
+          applyData(data,function(){
+            ensureStrokeCanvas();rebuildBoard();renderLayerList();fitView();syncUndoBtns();renderRecent();
+            try{
+              localStorage.setItem("naviPaintV1",JSON.stringify(collectData()));
+              localStorage.setItem("naviPaintCurrentId",workId);
+            }catch(e){}
+            cloudStatus("☁ 保存済み");
+            msg("クラウドの絵を読み込んだよ☁️");
+          });
+        });
+      }else cloudStatus("☁ 保存済み");
+    });
+  });
+}
+function openCloudModal(){
+  $("cloudModal").style.display="block";
+  if(cloudPass){
+    $("passArea").style.display="none";
+    $("worksArea").style.display="block";
+    loadWorksList();
+  }else{
+    $("passArea").style.display="block";
+    $("worksArea").style.display="none";
+    $("passInput").value="";
+  }
+}
+function fmtDate(ts){
+  if(!ts)return "";
+  var d=new Date(ts);
+  return (d.getMonth()+1)+"/"+d.getDate()+" "+d.getHours()+":"+("0"+d.getMinutes()).slice(-2);
+}
+function loadWorksList(){
+  var box=$("worksList");
+  box.innerHTML="<p class='small'>読み込み中…</p>";
+  var base="/rooms/"+passKey(cloudPass);
+  fbReq("GET",base+"/meta",null,function(err,meta){
+    if(err){box.innerHTML="<p class='small'>読み込めなかったよ。ネットを確認してね。</p>";return;}
+    box.innerHTML="";
+    if(!meta){box.innerHTML="<p class='small'>まだ作品がないよ。描くと自動で保存されるよ。</p>";return;}
+    var ids=[],id;
+    for(id in meta)if(meta.hasOwnProperty(id))ids.push(id);
+    ids.sort(function(a,b){return (meta[b].updated||0)-(meta[a].updated||0);});
+    ids.forEach(function(wid){
+      var m=meta[wid];
+      var row=document.createElement("div");
+      row.className="workRow"+(wid===workId?" on":"");
+      var img=document.createElement("img");
+      if(m.thumb)img.src=m.thumb;
+      row.appendChild(img);
+      var info=document.createElement("div");info.className="info";
+      var wn=document.createElement("div");wn.className="wn";
+      wn.textContent=(wid===workId?"▶ ":"")+(m.name||"名前のない絵");
+      info.appendChild(wn);
+      var sub=document.createElement("div");sub.className="small";
+      sub.textContent=fmtDate(m.updated);
+      info.appendChild(sub);
+      row.appendChild(info);
+      var openBtn=document.createElement("button");
+      openBtn.className="lbtn";openBtn.textContent="開く";
+      openBtn.onclick=function(){openWork(wid);};
+      row.appendChild(openBtn);
+      var delBtn=document.createElement("button");
+      delBtn.className="lbtn";delBtn.textContent="🗑️";
+      delBtn.onclick=function(){deleteWork(wid,m.name);};
+      row.appendChild(delBtn);
+      box.appendChild(row);
+    });
+  });
+}
+function openWork(wid){
+  if(wid===workId){$("cloudModal").style.display="none";return;}
+  var base="/rooms/"+passKey(cloudPass);
+  cloudStatus("☁ 読み込み中…");
+  fbReq("GET",base+"/works/"+wid,null,function(err,data){
+    if(err||!data||!data.layers){cloudStatus("☁ 読み込めませんでした");msg("読み込めなかったよ");return;}
+    applyData(data,function(){
+      ensureStrokeCanvas();rebuildBoard();renderLayerList();fitView();syncUndoBtns();renderRecent();
+      $("cloudModal").style.display="none";
+      cloudStatus("☁ 保存済み");
+      msg("「"+workName+"」を開いたよ🎨");
+      autoSave();
+    });
+  });
+}
+function deleteWork(wid,name){
+  if(!confirm("「"+(name||"この絵")+"」をクラウドから消す？"))return;
+  var base="/rooms/"+passKey(cloudPass);
+  fbReq("DELETE",base+"/works/"+wid,null,function(){
+    fbReq("DELETE",base+"/meta/"+wid,null,function(){
+      if(wid===workId){workId=null;workName="";scheduleSave();}
+      loadWorksList();
+      msg("消したよ");
+    });
+  });
+}
+function bindCloud(){
+  try{cloudPass=localStorage.getItem("naviPaintPass")||"";}catch(e){cloudPass="";}
+  $("cloudBtn").onclick=openCloudModal;
+  $("cloudClose").onclick=function(){$("cloudModal").style.display="none";};
+  $("passOk").onclick=function(){
+    var v=$("passInput").value.replace(/^\s+|\s+$/g,"");
+    if(!v){msg("あいことばを入れてね");return;}
+    cloudPass=v;
+    try{localStorage.setItem("naviPaintPass",v);}catch(e){}
+    msg("あいことばを設定したよ☁️");
+    openCloudModal();
+    cloudLoadCurrent();
+    scheduleCloudSave();
+  };
+  $("changePassBtn").onclick=function(){
+    if(!confirm("あいことばを変えると、前のあいことばの作品は開けなくなるよ。いい？"))return;
+    cloudPass="";
+    try{localStorage.removeItem("naviPaintPass");}catch(e){}
+    cloudStatus("");
+    openCloudModal();
+  };
+  $("renameBtn").onclick=function(){
+    var v=prompt("絵の名前を入れてね",workName||defaultWorkName());
+    if(v===null)return;
+    workName=v.replace(/^\s+|\s+$/g,"")||defaultWorkName();
+    scheduleSave();
+    msg("名前を「"+workName+"」にしたよ");
+  };
+  window.addEventListener("online",function(){if(cloudDirty||cloudPass)scheduleCloudSave();},false);
 }
 function newArtwork(w,h,bg){
   W=w;H=h;layers=[];undoStack=[];redoStack=[];
+  workId="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
+  workName=defaultWorkName();workUpdated=Date.now();
   var base=newLayer("背景");
   if(bg&&bg!=="transparent"){base.ctx.fillStyle=bg;base.ctx.fillRect(0,0,W,H);}
   layers.push(base);
@@ -912,7 +1167,7 @@ function init(){
     newArtwork(newW,newH,newBg);
     msg("あたらしい絵を始めたよ🎨");
   };
-  bindStage();bindPicker();
+  bindStage();bindPicker();bindCloud();
   window.addEventListener("resize",function(){applyView();},false);
   document.addEventListener("gesturestart",function(e){e.preventDefault();},false);
   restoreSave(function(ok){
@@ -923,6 +1178,8 @@ function init(){
     }else{
       newArtwork(768,768,"#ffffff");
     }
+    if(cloudPass)cloudLoadCurrent();
+    else setTimeout(openCloudModal,600);
   });
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,false);
