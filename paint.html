@@ -345,13 +345,18 @@ function stamp(ctx,x,y){
     ctx.globalAlpha=brushAlpha;ctx.fillStyle=colorCss(color);
     ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
   }else if(tool==="pencil"){
+    /* 芯のある線：中心は濃く塗り、縁だけ軽くざらつかせる（エアブラシと区別） */
     ctx.fillStyle=colorCss(color);
-    var n=Math.max(6,Math.round(brushSize*1.6));
+    ctx.globalAlpha=brushAlpha*0.55;
+    ctx.beginPath();ctx.arc(x,y,Math.max(0.6,r*0.82),0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=brushAlpha*0.9;
+    ctx.beginPath();ctx.arc(x,y,Math.max(0.5,r*0.58),0,Math.PI*2);ctx.fill();
+    var n=Math.max(5,Math.round(brushSize*1.1));
     for(i=0;i<n;i++){
-      a=Math.random()*Math.PI*2;d=Math.sqrt(Math.random())*r;
+      a=Math.random()*Math.PI*2;d=r*(0.55+Math.random()*0.5);
       px=x+Math.cos(a)*d;py=y+Math.sin(a)*d;
-      ctx.globalAlpha=brushAlpha*(0.25+Math.random()*0.5);
-      ctx.fillRect(px,py,1.6,1.6);
+      ctx.globalAlpha=brushAlpha*(0.3+Math.random()*0.45);
+      ctx.fillRect(px,py,1.4,1.4);
     }
   }else if(tool==="water"){
     ctx.globalAlpha=brushAlpha*0.16;ctx.fillStyle=colorCss(color);
