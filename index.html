@@ -28817,6 +28817,17 @@ function hbFinish(html){
   $("hb-again").style.display = (hb.mode === "online" && hb.online && hb.online.seat !== 0) ? "none" : "block";
   hbRenderPlay();
 }
+/* 勝敗の定番演出：勝ちは紙吹雪＋ファンファーレ、引き分けは花吹雪で軽く、
+   負けは紙吹雪なしで控えめに（共通 gsCelebrate を使用、操作は邪魔しない） */
+function hbCelebrate(kind, sub){
+  if(kind === "win") gsCelebrate("🏆 あなたの勝ち！", sub, { big: true, sound: true });
+  else if(kind === "clear") gsCelebrate("🎉 やったー！", sub, { big: true, sound: true });
+  else if(kind === "draw") gsCelebrate("🤝 引き分け！", sub, { petals: true, sound: true });
+  else if(kind === "lose") gsSfx("pass");
+}
+function hbOwnGuesses(){
+  return hb.history.filter(function(h){ return h.side === "me"; }).length;
+}
 function hbGrade(n){
   var base = hb.digits === 3 ? [3, 5, 7] : hb.digits === 4 ? [4, 6, 8] : [5, 7, 10];
   if(n <= base[0]) return "🌟 すごい！ 名探偵だね";
@@ -28855,6 +28866,7 @@ function hbDecide(){
     if(hb.mode === "cpu"){
       hbMsg("🎉 当たり！");
       hbFinish("🎉 君の勝ち！<br>CPUの数字は <b>" + hb.cpuSecret + "</b>、君の数字は <b>" + hb.mySecret + "</b> だったよ");
+      hbCelebrate("win", hbOwnGuesses() + "回目の予想で当てたよ！ " + hbGrade(hbOwnGuesses()));
     }else{
       var n = hb.history.length;
       var bestNote = "";
@@ -28866,6 +28878,7 @@ function hbDecide(){
       }
       hbMsg("🎉 当たり！");
       hbFinish("🎉 " + n + "回で当てたよ！<br>" + hbGrade(n) + bestNote);
+      hbCelebrate("clear", n + "回で当てたよ！ " + hbGrade(n) + (bestNote ? " 🏆 ベスト記録更新！" : ""));
     }
     return;
   }
@@ -28887,6 +28900,7 @@ function hbCpuTurn(){
   if(r.hit === hb.digits){
     hbMsg("🤖 CPUに当てられちゃった！");
     hbFinish("🤖 CPUの勝ち…<br>君の数字は <b>" + hb.mySecret + "</b>、CPUの数字は <b>" + hb.cpuSecret + "</b> だったよ");
+    hbCelebrate("lose");
     return;
   }
   hb.turn = "me";
@@ -29039,6 +29053,9 @@ function hbOnlinePoll(){
         hbFinish(head + "<br>君の数字は <b>" + (me ? me.secret : "?") + "</b>、" +
           hbEsc(oppName) + " の数字は <b>" + (opp ? opp.secret : "?") + "</b> だったよ" +
           (o.seat === 0 ? "" : "<br>もう一度遊ぶときは、部屋を作った人に「もう一度」を押してもらってね"));
+        if(room.winner === -2) hbCelebrate("draw", "両方当てたよ！ いい勝負だったね");
+        else if(room.winner === o.seat) hbCelebrate("win", hbOwnGuesses() + "回目の予想で当てたよ！ " + hbGrade(hbOwnGuesses()));
+        else hbCelebrate("lose");
       }
     }else if(room.status === "playing"){
       if(hb.phase === "wait" || hb.phase === "secret"){
@@ -29238,7 +29255,7 @@ var GS_GAME_VERSION = {
   "go-baba": 16,     /* ババ抜き */
   "go-draw": 13,     /* お絵描き伝言ゲーム */
   "go-rhythm": 4,    /* リズムタップ */
-  "go-hitball": 2    /* ヒット＆ボール */
+  "go-hitball": 3    /* ヒット＆ボール */
 };
 /* 画面 id → ゲーム（カード id）。ホームとオンライン対戦ロビー（scr-mp）は
    対象外で、実際に対戦画面へ入ったときに判定する。 */
