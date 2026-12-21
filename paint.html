@@ -1247,7 +1247,7 @@ function renderWorksList(){
   var shown=0;
   ids.forEach(function(wid){
     var m=meta[wid];
-    if(filterMine&&myName&&!mergeMode&&(m.owner||"")!==myName)return;
+    if(filterMine&&myName&&!mergeMode&&wid!==workId&&m.owner&&(m.owner||"")!==myName)return;
     shown++;
     var selIdx=mergeSel.indexOf(wid);
     var row=document.createElement("div");
