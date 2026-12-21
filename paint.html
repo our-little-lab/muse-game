@@ -297,6 +297,7 @@ var deviceId="", presenceMap={}, lastPresenceSent=0;
 var myName="", workOwner="", filterMine=true;
 try{myName=localStorage.getItem("naviPaintName")||"";}catch(e){}
 function askMyName(){
+  var old=myName;
   var v=prompt("描く人の名前を入れてね（例：はつめ）\nこの端末で描いた絵は、この人の絵として保存されるよ。",myName||"");
   if(v===null)return false;
   v=v.replace(/^\s+|\s+$/g,"");
@@ -304,7 +305,40 @@ function askMyName(){
   myName=v;
   try{localStorage.setItem("naviPaintName",myName);}catch(e){}
   syncNameUI();
+  if(old&&old!==myName){
+    if(workOwner===old){workOwner=myName;scheduleSave();}
+    if(cloudPass&&confirm("「"+old+"」の絵も、全部「"+myName+"」の絵に変える？")){
+      renameOwnerWorks(old,myName);
+    }
+  }
   return true;
+}
+function renameOwnerWorks(oldName,newName){
+  var base="/rooms/"+passKey(cloudPass);
+  cloudStatus("☁ 名前を変え中…");
+  fbReq("GET",base+"/meta",null,function(err,meta){
+    if(err||!meta){cloudStatus("☁ 変えられませんでした");return;}
+    var ids=[],id;
+    for(id in meta)if(meta.hasOwnProperty(id)&&(meta[id].owner||"")===oldName)ids.push(id);
+    var done=0;
+    function next(){
+      if(done>=ids.length){
+        cloudStatus("☁ 保存済み");
+        msg(ids.length+"作品の名前を「"+newName+"」に変えたよ👤");
+        loadWorksList();
+        return;
+      }
+      var wid=ids[done++];
+      var m=meta[wid];m.owner=newName;
+      fbReq("PUT",base+"/meta/"+wid,m,function(){
+        fbReq("GET",base+"/works/"+wid,null,function(err2,data){
+          if(!err2&&data){data.owner=newName;fbReq("PUT",base+"/works/"+wid,data,function(){next();});}
+          else next();
+        });
+      });
+    }
+    next();
+  });
 }
 function syncNameUI(){
   var el=$("myNameLabel");if(el)el.textContent=myName||"（未設定）";
