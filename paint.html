@@ -63,6 +63,7 @@ select{width:100%;padding:7px;font-size:14px;font-family:inherit;border-radius:8
 .mergeBadge{display:inline-block;color:#fff;font-weight:bold;font-size:12px;border-radius:10px;padding:2px 9px;margin-top:3px;}
 .mergeBadge.b1{background:#007aff;}
 .mergeBadge.b2{background:#ff2d55;}
+.editBadge{display:inline-block;background:#ff9500;color:#fff;font-weight:bold;font-size:12px;border-radius:10px;padding:2px 9px;margin-top:3px;}
 .wide:disabled{opacity:.35;}
 #mergeBar{background:#fff3d6;border:2px solid #ffb020;border-radius:12px;padding:10px;margin:10px 0;}
 #mergeHint{margin:0 0 4px;font-size:14px;font-weight:bold;color:#5a3a00;}
@@ -270,6 +271,25 @@ var workId=null, workName="", workUpdated=0;
 var cloudPass="", cloudTimer=null, cloudSaving=false, cloudDirty=false;
 var mergeMode=false, mergeSel=[], mergeStyle="stack", lastMeta=null;
 var animMode=false, animFps=6, onion=true, playing=false, playIdx=0, playTimer=null;
+var deviceId="", presenceMap={}, lastPresenceSent=0;
+try{deviceId=localStorage.getItem("naviPaintDevice")||"";}catch(e){}
+if(!deviceId){deviceId="d"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);try{localStorage.setItem("naviPaintDevice",deviceId);}catch(e){}}
+function sendPresence(){
+  if(!cloudPass||!workId)return;
+  var now=Date.now();
+  if(now-lastPresenceSent<15000)return;
+  lastPresenceSent=now;
+  fbReq("PUT","/rooms/"+passKey(cloudPass)+"/presence/"+deviceId,{work:workId,at:now},function(){});
+}
+function editingByOther(wid){
+  var now=Date.now(),d;
+  for(d in presenceMap){
+    if(!presenceMap.hasOwnProperty(d)||d===deviceId)continue;
+    var pr=presenceMap[d];
+    if(pr&&pr.work===wid&&now-(pr.at||0)<70000)return true;
+  }
+  return false;
+}
 function maxLayers(){return animMode?40:MAX_LAYERS;}
 var TOOLS=[
  ["pen","🖊️","ペン"],["pencil","✏️","鉛筆"],["water","🖌️","水彩"],["air","💨","エア"],
@@ -904,6 +924,7 @@ function applyData(data,cb){
 }
 function autoSave(){
   workUpdated=Date.now();
+  sendPresence();
   if(!workId)workId="w"+workUpdated.toString(36)+Math.floor(Math.random()*46656).toString(36);
   if(!workName)workName=defaultWorkName();
   try{
@@ -1057,7 +1078,10 @@ function loadWorksList(){
   fbReq("GET",base+"/meta",null,function(err,meta){
     if(err){box.innerHTML="<p class='small'>読み込めなかったよ。ネットを確認してね。</p>";return;}
     lastMeta=meta;
-    renderWorksList();
+    fbReq("GET",base+"/presence",null,function(err2,pres){
+      presenceMap=(!err2&&pres)?pres:{};
+      renderWorksList();
+    });
   });
 }
 function renderWorksList(){
@@ -1082,6 +1106,11 @@ function renderWorksList(){
     var sub=document.createElement("div");sub.className="small";
     sub.textContent=fmtDate(m.updated);
     info.appendChild(sub);
+    if(editingByOther(wid)){
+      var eb=document.createElement("span");
+      eb.className="editBadge";eb.textContent="✏️ 他の端末で編集中";
+      info.appendChild(eb);
+    }
     if(mergeMode&&selIdx>=0){
       var badge=document.createElement("span");
       badge.className="mergeBadge "+(selIdx===0?"b1":"b2");
@@ -1309,6 +1338,7 @@ function finishMerge(bottom,top,bImgs,tImgs,plan){
 }
 function openWork(wid){
   if(wid===workId){$("cloudModal").style.display="none";return;}
+  if(editingByOther(wid)&&!confirm("この絵は他の端末で編集中だよ。\n同時に描くと、あとから保存した方で上書きされちゃう。開く？"))return;
   var base="/rooms/"+passKey(cloudPass);
   cloudStatus("☁ 読み込み中…");
   fbReq("GET",base+"/works/"+wid,null,function(err,data){
@@ -1335,6 +1365,8 @@ function deleteWork(wid,name){
 }
 function bindCloud(){
   try{cloudPass=localStorage.getItem("naviPaintPass")||"";}catch(e){cloudPass="";}
+  setInterval(function(){lastPresenceSent=0;sendPresence();},20000);
+  setTimeout(sendPresence,1500);
   $("cloudBtn").onclick=openCloudModal;
   $("cloudClose").onclick=function(){hidePassShow();$("cloudModal").style.display="none";};
   $("showPassBtn").onclick=function(){
