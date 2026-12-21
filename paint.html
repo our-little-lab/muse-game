@@ -234,6 +234,11 @@ body.animBarOn #animBar{display:-webkit-flex;display:flex;}
     <button class="wide" id="showPassBtn" style="background:#7a6fd0">👀 あいことばを見る</button>
     <p id="passShow" style="display:none;background:#f0edff;border:2px solid #b8b0e8;border-radius:12px;padding:10px;margin:6px 0;font-size:16px;font-weight:bold;text-align:center;word-break:break-all;white-space:pre-wrap"></p>
   </div>
+  <div id="roomListArea">
+    <h3 style="margin:12px 0 6px">この端末で入ったことのある部屋</h3>
+    <div id="roomList"></div>
+    <p class="small">この一覧はこの端末の中だけに記録されるよ。合言葉を忘れると部屋には入れなくなるので、大事な合言葉はパスワード管理アプリなどにもメモしておいてね。</p>
+  </div>
   <div id="passArea">
     <p class="small">家族だけの「あいことば」を入れてね。同じあいことばなら、ほかの端末でも絵を開けるよ。あいことば自体はクラウドには保存されないよ（この端末の中だけに覚えておくよ）。</p>
     <input type="text" id="passInput" placeholder="あいことば（例：ひみつのことば）" autocomplete="off" autocapitalize="off">
@@ -1785,11 +1790,55 @@ function syncRoomUI(){
   var lv=$("leaveRoomBtn");
   if(lv)lv.style.display=cloudPass?"":"none";
 }
+function loadRoomRegistry(){
+  try{return JSON.parse(localStorage.getItem("naviPaintRooms")||"[]");}catch(e){return [];}
+}
+function recordRoom(v){
+  var list=loadRoomRegistry(),found=false;
+  for(var i=0;i<list.length;i++)if(list[i].pass===v){list[i].last=Date.now();found=true;}
+  if(!found)list.push({pass:v,last:Date.now()});
+  list.sort(function(a,b){return b.last-a.last;});
+  try{localStorage.setItem("naviPaintRooms",JSON.stringify(list));}catch(e){}
+}
+function renderRoomList(){
+  var box=$("roomList");if(!box)return;
+  var list=loadRoomRegistry();
+  box.innerHTML="";
+  if(!list.length){box.innerHTML="<p class='small'>まだ記録がないよ。部屋に入るとここに残るよ。</p>";return;}
+  list.forEach(function(r){
+    var row=document.createElement("div");row.className="workRow"+(r.pass===cloudPass?" on":"");
+    var info=document.createElement("div");info.className="info";
+    var wn=document.createElement("div");wn.className="wn";
+    wn.textContent=(r.pass===cloudPass?"▶ ":"🏠 ")+"「"+r.pass+"」の部屋";
+    info.appendChild(wn);
+    var sub=document.createElement("div");sub.className="small";
+    sub.textContent="最後に入った日："+fmtDate(r.last);
+    info.appendChild(sub);
+    row.appendChild(info);
+    if(r.pass!==cloudPass){
+      var enterBtn=document.createElement("button");
+      enterBtn.className="lbtn";enterBtn.textContent="入る";
+      enterBtn.onclick=function(){enterRoom(r.pass);};
+      row.appendChild(enterBtn);
+    }
+    var delBtn=document.createElement("button");
+    delBtn.className="lbtn";delBtn.textContent="記録を消す";
+    delBtn.onclick=function(){
+      if(!confirm("「"+r.pass+"」の記録をこの端末から消す？\n（部屋と絵は消えないけど、合言葉を忘れると入れなくなるよ）"))return;
+      var l2=loadRoomRegistry().filter(function(x){return x.pass!==r.pass;});
+      try{localStorage.setItem("naviPaintRooms",JSON.stringify(l2));}catch(e){}
+      renderRoomList();
+    };
+    row.appendChild(delBtn);
+    box.appendChild(row);
+  });
+}
 function enterRoom(v){
+  recordRoom(v);
   cloudPass=v;
   try{localStorage.setItem("naviPaintPass",v);}catch(e){}
   if(!myName)askMyName();
-  syncNameUI();syncRoomUI();
+  syncNameUI();syncRoomUI();renderRoomList();
   msg("「"+v+"」の部屋に入ったよ🏠");
   openCloudModal();
   var base="/rooms/"+passKey(cloudPass);
@@ -1807,8 +1856,9 @@ function bindCloud(){
   try{cloudPass=localStorage.getItem("naviPaintPass")||"";}catch(e){cloudPass="";}
   setInterval(function(){lastPresenceSent=0;sendPresence();},20000);
   setTimeout(sendPresence,1500);
+  if(cloudPass)recordRoom(cloudPass);
   syncRoomUI();
-  $("cloudBtn").onclick=function(){syncNameUI();syncRoomUI();openCloudModal();};
+  $("cloudBtn").onclick=function(){syncNameUI();syncRoomUI();renderRoomList();openCloudModal();};
   $("changeNameBtn").onclick=function(){if(askMyName())renderWorksList();};
   $("filterMineBtn").onclick=function(){if(!myName&&!askMyName())return;filterMine=true;syncNameUI();renderWorksList();};
   $("filterAllBtn").onclick=function(){filterMine=false;syncNameUI();renderWorksList();};
