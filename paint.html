@@ -239,6 +239,14 @@ body.animBarOn #animBar{display:-webkit-flex;display:flex;}
     <div id="roomList"></div>
     <p class="small">この一覧はこの端末の中だけに記録されるよ。合言葉を忘れると部屋には入れなくなるので、大事な合言葉はパスワード管理アプリなどにもメモしておいてね。</p>
   </div>
+  <div id="adminArea" style="background:#fff8e6;border:2px solid #f0d48a;border-radius:12px;padding:10px;margin:6px 0">
+    <h3 style="margin:0 0 6px">🛡️ 管理用バックアップ</h3>
+    <p class="small" id="adminInfo" style="margin:0 0 8px"></p>
+    <div class="row">
+      <button class="wide" id="setAdminBtn" style="background:#d9a441">管理用の部屋を設定する</button>
+      <button class="wide" id="backupNowBtn" style="background:#7ab648">今すぐバックアップ</button>
+    </div>
+  </div>
   <div id="passArea">
     <p class="small">家族だけの「あいことば」を入れてね。同じあいことばなら、ほかの端末でも絵を開けるよ。あいことば自体はクラウドには保存されないよ（この端末の中だけに覚えておくよ）。</p>
     <input type="text" id="passInput" placeholder="あいことば（例：ひみつのことば）" autocomplete="off" autocapitalize="off">
@@ -1260,7 +1268,7 @@ function renderWorksList(){
     wn.textContent=(wid===workId?"▶ ":"")+(m.name||"名前のない絵");
     info.appendChild(wn);
     var sub=document.createElement("div");sub.className="small";
-    sub.textContent="作成 "+fmtDate(m.created||m.updated)+"／更新 "+fmtDate(m.updated)+(m.owner?"　👤"+m.owner:"");
+    sub.textContent="作成 "+fmtDate(m.created||m.updated)+"／更新 "+fmtDate(m.updated)+(m.owner?"　👤"+m.owner:"")+(m.backupFrom?"　🛡️「"+m.backupFrom+"」の部屋から":"");
     info.appendChild(sub);
     if(editingByOther(wid)){
       var eb=document.createElement("span");
@@ -1911,6 +1919,65 @@ function renderRoomList(){
     box.appendChild(row);
   });
 }
+var adminPass="";
+try{adminPass=localStorage.getItem("naviPaintAdminPass")||"";}catch(e){}
+function syncAdminUI(){
+  var el=$("adminInfo");if(!el)return;
+  var last=0;try{last=+localStorage.getItem("naviPaintLastBackup")||0;}catch(e){}
+  el.textContent=adminPass
+    ?"管理用の部屋：「"+adminPass+"」。この端末で入ったことのある全部の部屋の絵を、ここへ自動でコピーするよ（1日1回）。"+(last?"最後のバックアップ："+fmtDate(last):"まだバックアップしていないよ。")
+    :"管理用の部屋を設定すると、この端末で入ったことのある全部の部屋の絵を、そこへ自動でコピーするよ（1日1回）。管理用の合言葉だけ鍵管理アプリに登録しておけば安心。";
+  var b=$("backupNowBtn");if(b)b.style.display=adminPass?"":"none";
+}
+function runAdminBackup(manual){
+  if(!adminPass){if(manual)msg("先に管理用の部屋を設定してね");return;}
+  var rooms=loadRoomRegistry().filter(function(r){return r.pass!==adminPass;});
+  if(!rooms.length){if(manual)msg("バックアップする部屋の記録がないよ");return;}
+  var adminBase="/rooms/"+passKey(adminPass);
+  var total=0,doneRooms=0;
+  cloudStatus("☁ バックアップ中…");
+  function finishRoom(){
+    doneRooms++;
+    if(doneRooms>=rooms.length){
+      try{localStorage.setItem("naviPaintLastBackup",String(Date.now()));}catch(e){}
+      cloudStatus("☁ 保存済み");
+      syncAdminUI();
+      msg("バックアップできたよ🛡️（"+total+"作品）");
+    }
+  }
+  rooms.forEach(function(r){
+    var srcBase="/rooms/"+passKey(r.pass);
+    fbReq("GET",srcBase+"/meta",null,function(err,meta){
+      if(err||!meta){finishRoom();return;}
+      var ids=[],id;
+      for(id in meta)if(meta.hasOwnProperty(id))ids.push(id);
+      if(!ids.length){finishRoom();return;}
+      var pending=ids.length;
+      ids.forEach(function(wid){
+        fbReq("GET",srcBase+"/works/"+wid,null,function(err2,data){
+          function step(){if(--pending===0)finishRoom();}
+          if(err2||!data){step();return;}
+          var bid=passKey(r.pass)+"_"+wid;
+          data.backupFrom=r.pass;
+          fbReq("PUT",adminBase+"/works/"+bid,data,function(err3){
+            if(err3){step();return;}
+            var m=meta[wid];
+            var bmeta={name:m.name,updated:m.updated,created:m.created||m.updated,w:m.w,h:m.h,thumb:m.thumb||"",owner:m.owner||"",backupFrom:r.pass};
+            fbReq("PUT",adminBase+"/meta/"+bid,bmeta,function(err4){
+              if(!err4)total++;
+              step();
+            });
+          });
+        });
+      });
+    });
+  });
+}
+function maybeAutoBackup(){
+  if(!adminPass)return;
+  var last=0;try{last=+localStorage.getItem("naviPaintLastBackup")||0;}catch(e){}
+  if(Date.now()-last>24*60*60*1000)setTimeout(function(){runAdminBackup(false);},3000);
+}
 function enterRoom(v){
   recordRoom(v);
   cloudPass=v;
@@ -1936,7 +2003,22 @@ function bindCloud(){
   setTimeout(sendPresence,1500);
   if(cloudPass)recordRoom(cloudPass);
   syncRoomUI();
-  $("cloudBtn").onclick=function(){syncNameUI();syncRoomUI();renderRoomList();openCloudModal();};
+  $("cloudBtn").onclick=function(){syncNameUI();syncRoomUI();renderRoomList();syncAdminUI();openCloudModal();};
+  $("setAdminBtn").onclick=function(){
+    var v=prompt("管理用バックアップの部屋の「あいことば」を入れてね。\nこの合言葉だけは鍵管理アプリに登録しておいてね。",adminPass||"");
+    if(v===null)return;
+    v=v.replace(/^\s+|\s+$/g,"");
+    if(!v)return;
+    adminPass=v;
+    try{localStorage.setItem("naviPaintAdminPass",v);}catch(e){}
+    recordRoom(v);
+    syncAdminUI();renderRoomList();
+    msg("管理用の部屋を設定したよ🛡️");
+    runAdminBackup(true);
+  };
+  $("backupNowBtn").onclick=function(){runAdminBackup(true);};
+  syncAdminUI();
+  maybeAutoBackup();
   $("changeNameBtn").onclick=function(){if(askMyName())renderWorksList();};
   $("filterMineBtn").onclick=function(){if(!myName&&!askMyName())return;filterMine=true;syncNameUI();renderWorksList();};
   $("filterAllBtn").onclick=function(){filterMine=false;syncNameUI();renderWorksList();};
