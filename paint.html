@@ -1353,8 +1353,17 @@ function bindCloud(){
     try{localStorage.setItem("naviPaintPass",v);}catch(e){}
     msg("あいことばを設定したよ☁️");
     openCloudModal();
-    cloudLoadCurrent();
-    scheduleCloudSave();
+    /* 端末だけにあった絵をクラウドへ移せるよう、競合したら選んでもらう */
+    var base="/rooms/"+passKey(cloudPass);
+    fbReq("GET",base+"/current",null,function(err,curId){
+      if(err||!curId||curId===workId){scheduleCloudSave();return;}
+      if(confirm("クラウドには別の絵が保存されているよ。\n今この端末で描いている絵をクラウドに移す？\n（OK＝今の絵を移す／キャンセル＝クラウドの絵を開く）")){
+        scheduleCloudSave();
+        msg("今の絵をクラウドに移すよ☁️");
+      }else{
+        cloudLoadCurrent();
+      }
+    });
   };
   $("changePassBtn").onclick=function(){
     if(!confirm("あいことばを変えると、前のあいことばの作品は開けなくなるよ。いい？"))return;
