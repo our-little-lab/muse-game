@@ -1247,7 +1247,7 @@ function renderWorksList(){
   var shown=0;
   ids.forEach(function(wid){
     var m=meta[wid];
-    if(filterMine&&myName&&!mergeMode&&wid!==workId&&m.owner&&(m.owner||"")!==myName)return;
+    if(filterMine&&myName&&!mergeMode&&(m.owner||"")!==myName)return;
     shown++;
     var selIdx=mergeSel.indexOf(wid);
     var row=document.createElement("div");
@@ -1290,6 +1290,12 @@ function renderWorksList(){
       openBtn.className="lbtn";openBtn.textContent="開く";
       openBtn.onclick=function(){openWork(wid);};
       row.appendChild(openBtn);
+      if(myName&&(m.owner||"")!==myName){
+        var claimBtn=document.createElement("button");
+        claimBtn.className="lbtn";claimBtn.textContent="自分の絵にする";
+        claimBtn.onclick=function(){claimWork(wid,m);};
+        row.appendChild(claimBtn);
+      }
       var nameBtn=document.createElement("button");
       nameBtn.className="lbtn";nameBtn.textContent="名前";
       nameBtn.onclick=function(){renameWork(wid,m);};
@@ -1310,6 +1316,23 @@ function renderWorksList(){
     box.appendChild(row);
   });
   if(!shown)box.innerHTML="<p class='small'>"+(filterMine&&myName?"自分の絵はまだないよ。「みんなの絵」も見てみてね。":"まだ作品がないよ。描くと自動で保存されるよ。")+"</p>";
+}
+function claimWork(wid,m){
+  if(!confirm("この絵を「"+myName+"」の絵にする？"+(m&&m.owner?"\n（いまは「"+m.owner+"」の絵）":"")))return;
+  var base="/rooms/"+passKey(cloudPass);
+  fbReq("GET",base+"/works/"+wid,null,function(err,data){
+    if(err||!data){msg("変えられなかったよ");return;}
+    data.owner=myName;
+    fbReq("PUT",base+"/works/"+wid,data,function(err2){
+      if(err2){msg("変えられなかったよ");return;}
+      var meta=m||{};meta.owner=myName;
+      fbReq("PUT",base+"/meta/"+wid,meta,function(){
+        if(wid===workId)workOwner=myName;
+        msg("「"+myName+"」の絵にしたよ👤");
+        loadWorksList();
+      });
+    });
+  });
 }
 function renameWork(wid,m){
   var v=prompt("絵の名前を入れてね",(m&&m.name)||"");
@@ -1778,6 +1801,13 @@ function finishMerge(bottom,top,bImgs,tImgs,plan){
 }
 function openWork(wid){
   if(wid===workId){$("cloudModal").style.display="none";return;}
+  var om=lastMeta&&lastMeta[wid];
+  if(om&&om.owner&&myName&&om.owner!==myName){
+    if(confirm("これは「"+om.owner+"」の絵だよ。\n自分の絵として複写して開く？\n（OK＝複写して開く／キャンセル＝そのまま開く）")){
+      duplicateAndOpen(wid,om);
+      return;
+    }
+  }
   if(editingByOther(wid)&&!confirm("この絵は他の端末で編集中だよ。\n同時に描くと、あとから保存した方で上書きされちゃう。開く？"))return;
   var base="/rooms/"+passKey(cloudPass);
   cloudStatus("☁ 読み込み中…");
@@ -1789,6 +1819,29 @@ function openWork(wid){
       cloudStatus("☁ 保存済み");
       msg("「"+workName+"」を開いたよ🎨");
       autoSave();
+    });
+  });
+}
+function duplicateAndOpen(wid,m){
+  var base="/rooms/"+passKey(cloudPass);
+  cloudStatus("☁ 複写中…");
+  fbReq("GET",base+"/works/"+wid,null,function(err,data){
+    if(err||!data||!data.layers){cloudStatus("☁ 複写できませんでした");return;}
+    var nid="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
+    data.id=nid;data.name=((m&&m.name)||"名前のない絵")+" のコピー";
+    data.owner=myName;data.updated=Date.now();data.created=data.updated;
+    fbReq("PUT",base+"/works/"+nid,data,function(err2){
+      if(err2){cloudStatus("☁ 複写できませんでした");return;}
+      var meta={name:data.name,updated:data.updated,created:data.created,w:data.w,h:data.h,thumb:(m&&m.thumb)||"",owner:myName};
+      fbReq("PUT",base+"/meta/"+nid,meta,function(){
+        applyData(data,function(){
+          ensureStrokeCanvas();rebuildBoard();renderLayerList();fitView();syncUndoBtns();renderRecent();
+          $("cloudModal").style.display="none";
+          cloudStatus("☁ 保存済み");
+          msg("自分の絵として複写して開いたよ📄");
+          autoSave();
+        });
+      });
     });
   });
 }
