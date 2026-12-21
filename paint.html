@@ -321,7 +321,7 @@ var symmetry=false;
 var view={scale:1,x:0,y:0};
 var undoStack=[], redoStack=[];
 var recentColors=[];
-var workId=null, workName="", workUpdated=0;
+var workId=null, workName="", workUpdated=0, workCreated=0;
 var cloudPass="", cloudTimer=null, cloudSaving=false, cloudDirty=false;
 var mergeMode=false, mergeSel=[], mergeStyle="stack", lastMeta=null;
 var animMode=false, animFps=6, onion=true, playing=false, playIdx=0, playTimer=null;
@@ -1046,7 +1046,7 @@ function scheduleSave(){
   saveTimer=setTimeout(autoSave,700);
 }
 function collectData(){
-  var data={w:W,h:H,active:active,recent:recentColors,id:workId,name:workName,updated:workUpdated,anim:animMode,fps:animFps,owner:workOwner,layers:[]};
+  var data={w:W,h:H,active:active,recent:recentColors,id:workId,name:workName,updated:workUpdated,created:workCreated,anim:animMode,fps:animFps,owner:workOwner,layers:[]};
   for(var i=0;i<layers.length;i++){
     var L=layers[i];
     data.layers.push({name:L.name,visible:L.visible,opacity:L.opacity,blend:L.blend,clip:L.clip,img:L.canvas.toDataURL("image/png")});
@@ -1056,7 +1056,7 @@ function collectData(){
 function applyData(data,cb){
   W=data.w||768;H=data.h||768;
   recentColors=data.recent||[];
-  workId=data.id||workId;workName=data.name||workName;workUpdated=data.updated||0;
+  workId=data.id||workId;workName=data.name||workName;workUpdated=data.updated||0;workCreated=data.created||data.updated||0;
   animMode=!!data.anim;animFps=data.fps||6;workOwner=data.owner||"";stopPlay();syncAnimUI();
   layers=[];active=Math.min(data.active||0,data.layers.length-1);
   undoStack=[];redoStack=[];
@@ -1075,6 +1075,7 @@ function applyData(data,cb){
 }
 function autoSave(){
   workUpdated=Date.now();
+  if(!workCreated)workCreated=workUpdated;
   sendPresence();
   if(!workId)workId="w"+workUpdated.toString(36)+Math.floor(Math.random()*46656).toString(36);
   if(!workName)workName=defaultWorkName();
@@ -1158,7 +1159,7 @@ function cloudSave(){
   fbReq("PUT",base+"/works/"+workId,data,function(err){
     if(err){cloudSaving=false;cloudStatus("☁ 保存できませんでした");return;}
     if(!workOwner&&myName)workOwner=myName;
-    var meta={name:workName,updated:workUpdated,w:W,h:H,thumb:makeThumb(),owner:workOwner};
+    var meta={name:workName,updated:workUpdated,created:workCreated||workUpdated,w:W,h:H,thumb:makeThumb(),owner:workOwner};
     fbReq("PUT",base+"/meta/"+workId,meta,function(err2){
       fbReq("PUT",base+"/current",workId,function(){
         cloudSaving=false;
@@ -1221,7 +1222,7 @@ function openCloudModal(){
 function fmtDate(ts){
   if(!ts)return "";
   var d=new Date(ts);
-  return (d.getMonth()+1)+"/"+d.getDate()+" "+d.getHours()+":"+("0"+d.getMinutes()).slice(-2);
+  return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()+" "+d.getHours()+":"+("0"+d.getMinutes()).slice(-2);
 }
 function loadWorksList(){
   var box=$("worksList");
@@ -1259,7 +1260,7 @@ function renderWorksList(){
     wn.textContent=(wid===workId?"▶ ":"")+(m.name||"名前のない絵");
     info.appendChild(wn);
     var sub=document.createElement("div");sub.className="small";
-    sub.textContent=fmtDate(m.updated)+(m.owner?"　👤"+m.owner:"");
+    sub.textContent="作成 "+fmtDate(m.created||m.updated)+"／更新 "+fmtDate(m.updated)+(m.owner?"　👤"+m.owner:"");
     info.appendChild(sub);
     if(editingByOther(wid)){
       var eb=document.createElement("span");
@@ -1289,6 +1290,10 @@ function renderWorksList(){
       openBtn.className="lbtn";openBtn.textContent="開く";
       openBtn.onclick=function(){openWork(wid);};
       row.appendChild(openBtn);
+      var nameBtn=document.createElement("button");
+      nameBtn.className="lbtn";nameBtn.textContent="名前";
+      nameBtn.onclick=function(){renameWork(wid,m);};
+      row.appendChild(nameBtn);
       var dupBtn=document.createElement("button");
       dupBtn.className="lbtn";dupBtn.textContent="複写";
       dupBtn.onclick=function(){duplicateWork(wid,m);};
@@ -1306,6 +1311,26 @@ function renderWorksList(){
   });
   if(!shown)box.innerHTML="<p class='small'>"+(filterMine&&myName?"自分の絵はまだないよ。「みんなの絵」も見てみてね。":"まだ作品がないよ。描くと自動で保存されるよ。")+"</p>";
 }
+function renameWork(wid,m){
+  var v=prompt("絵の名前を入れてね",(m&&m.name)||"");
+  if(v===null)return;
+  v=v.replace(/^\s+|\s+$/g,"");
+  if(!v)return;
+  if(wid===workId){workName=v;scheduleSave();msg("名前を「"+v+"」にしたよ");setTimeout(loadWorksList,800);return;}
+  var base="/rooms/"+passKey(cloudPass);
+  fbReq("GET",base+"/works/"+wid,null,function(err,data){
+    if(err||!data){msg("名前を変えられなかったよ");return;}
+    data.name=v;
+    fbReq("PUT",base+"/works/"+wid,data,function(err2){
+      if(err2){msg("名前を変えられなかったよ");return;}
+      var meta=m||{};meta.name=v;
+      fbReq("PUT",base+"/meta/"+wid,meta,function(){
+        msg("名前を「"+v+"」にしたよ");
+        loadWorksList();
+      });
+    });
+  });
+}
 function duplicateWork(wid,m){
   var base="/rooms/"+passKey(cloudPass);
   cloudStatus("☁ 複写中…");
@@ -1313,10 +1338,10 @@ function duplicateWork(wid,m){
     if(err||!data||!data.layers){cloudStatus("☁ 複写できませんでした");msg("複写できなかったよ");return;}
     var nid="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
     data.id=nid;data.name=((m&&m.name)||"名前のない絵")+" のコピー";
-    data.owner=myName||data.owner||"";data.updated=Date.now();
+    data.owner=myName||data.owner||"";data.updated=Date.now();data.created=data.updated;
     fbReq("PUT",base+"/works/"+nid,data,function(err2){
       if(err2){cloudStatus("☁ 複写できませんでした");return;}
-      var meta={name:data.name,updated:data.updated,w:data.w,h:data.h,thumb:(m&&m.thumb)||"",owner:data.owner};
+      var meta={name:data.name,updated:data.updated,created:data.created||data.updated,w:data.w,h:data.h,thumb:(m&&m.thumb)||"",owner:data.owner};
       fbReq("PUT",base+"/meta/"+nid,meta,function(){
         cloudStatus("☁ 保存済み");
         msg("「"+data.name+"」を作ったよ📄");
@@ -1341,7 +1366,7 @@ function transferWork(wid,m){
     data.id=nid;data.updated=Date.now();
     fbReq("PUT",dstBase+"/works/"+nid,data,function(err2){
       if(err2){cloudStatus("☁ 移せませんでした");msg("移せなかったよ。あいことばを確認してね");return;}
-      var meta={name:data.name||((m&&m.name)||"名前のない絵"),updated:data.updated,w:data.w,h:data.h,thumb:(m&&m.thumb)||"",owner:data.owner||((m&&m.owner)||"")};
+      var meta={name:data.name||((m&&m.name)||"名前のない絵"),updated:data.updated,created:data.created||data.updated,w:data.w,h:data.h,thumb:(m&&m.thumb)||"",owner:data.owner||((m&&m.owner)||"")};
       fbReq("PUT",dstBase+"/meta/"+nid,meta,function(err3){
         if(err3){cloudStatus("☁ 移せませんでした");return;}
         function done(){
@@ -1569,7 +1594,7 @@ function finishCustomMerge(){
     undoStack=[];redoStack=[];
     workId="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
     workName=mergeName(mergeSel[0])+"＋"+mergeName(mergeSel[1])+"（合体）";
-    workOwner=myName;workUpdated=Date.now();
+    workOwner=myName;workUpdated=Date.now();workCreated=workUpdated;
     animMode=true;animFps=bottom.fps||top.fps||6;stopPlay();syncAnimUI();
     ensureStrokeCanvas();strokeCtx.clearRect(0,0,W,H);
     rebuildBoard();renderLayerList();fitView();syncUndoBtns();
@@ -1611,7 +1636,7 @@ function finishCustomMerge(){
   undoStack=[];redoStack=[];
   workId="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
   workName=mergeName(mergeSel[0])+"＋"+mergeName(mergeSel[1])+"（合体）";
-  workOwner=myName;workUpdated=Date.now();
+  workOwner=myName;workUpdated=Date.now();workCreated=workUpdated;
   animMode=false;syncAnimUI();
   ensureStrokeCanvas();strokeCtx.clearRect(0,0,W,H);
   rebuildBoard();renderLayerList();fitView();syncUndoBtns();
@@ -1701,7 +1726,7 @@ function finishAnimMerge(bottom,top,bImgs,tImgs){
   undoStack=[];redoStack=[];
   workId="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
   workName=mergeName(mergeSel[0])+"＋"+mergeName(mergeSel[1])+"（合体）";
-  workOwner=myName;workUpdated=Date.now();
+  workOwner=myName;workUpdated=Date.now();workCreated=workUpdated;
   animMode=true;animFps=bottom.fps||top.fps||6;stopPlay();syncAnimUI();
   ensureStrokeCanvas();strokeCtx.clearRect(0,0,W,H);
   rebuildBoard();renderLayerList();fitView();syncUndoBtns();
@@ -1743,7 +1768,7 @@ function finishMerge(bottom,top,bImgs,tImgs,plan){
   undoStack=[];redoStack=[];
   workId="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
   workName=mergeName(mergeSel[0])+"＋"+mergeName(mergeSel[1])+"（合体）";
-  workOwner=myName;workUpdated=Date.now();
+  workOwner=myName;workUpdated=Date.now();workCreated=workUpdated;
   ensureStrokeCanvas();strokeCtx.clearRect(0,0,W,H);
   rebuildBoard();renderLayerList();fitView();syncUndoBtns();
   setMergeMode(false);
@@ -2097,7 +2122,7 @@ function bindAnim(){
 function newArtwork(w,h,bg){
   W=w;H=h;layers=[];undoStack=[];redoStack=[];animMode=false;stopPlay();syncAnimUI();
   workId="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
-  workName=defaultWorkName();workUpdated=Date.now();workOwner=myName;
+  workName=defaultWorkName();workUpdated=Date.now();workCreated=workUpdated;workOwner=myName;
   var base=newLayer("背景");
   if(bg&&bg!=="transparent"){base.ctx.fillStyle=bg;base.ctx.fillRect(0,0,W,H);}
   layers.push(base);
