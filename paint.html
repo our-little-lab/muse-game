@@ -390,7 +390,7 @@ function maxLayers(){return animMode?40:MAX_LAYERS;}
 var TOOLS=[
  ["pen","🖊️","ペン"],["pencil","✏️","鉛筆"],["water","🖌️","水彩"],["air","💨","エア"],
  ["blur","👆","ぼかし"],["eraser","🧽","消しゴム"],["fill","🪣","ぬる"],["eyedrop","💧","スポイト"],
- ["line","📏","直線"],["rect","⬜","四角"],["circle","⭕","丸"],["text","🔤","文字"],["move","✋","移動"]
+ ["line","📏","直線"],["rect","⬜","四角"],["circle","⭕","丸"],["text","🔤","文字"],["move","✋","移動"],["transform","🔄","変形"]
 ];
 var PALETTE=["#000000","#404040","#808080","#c0c0c0","#ffffff","#ff3b30","#ff9500","#ffcc00","#34c759","#00c7be","#007aff","#5856d6","#af52de","#ff2d55","#ff9fb2","#ffd6a5","#fff3b0","#caffbf","#9bf6ff","#a0c4ff","#ffc6ff","#8b5a2b","#d9a066","#f2c9a0","#7a4a21","#2e7d32","#0b3d66","#5b2a86"];
 function msg(t){var m=$("msg");m.textContent=t;m.style.display="block";clearTimeout(msg._t);msg._t=setTimeout(function(){m.style.display="none";},2400);}
@@ -761,11 +761,27 @@ function placeText(pt){
 }
 /* ---------- 入力 ---------- */
 var pinch=null,panStart=null;
+var tf=null;
+function tfSnapshot(){
+  var src=makeCanvas(W,H);
+  src.getContext("2d").drawImage(layers[active].canvas,0,0);
+  return src;
+}
+function tfDraw(dx,dy,scale,rot){
+  var L=layers[active];
+  L.ctx.clearRect(0,0,W,H);
+  L.ctx.save();
+  L.ctx.translate(W/2+dx,H/2+dy);
+  L.ctx.rotate(rot);
+  L.ctx.scale(scale,scale);
+  L.ctx.drawImage(tf.src,-W/2,-H/2);
+  L.ctx.restore();
+}
 function beginDraw(pt){
   if(tool==="fill"){floodFill(pt);return;}
   if(tool==="eyedrop"){eyedrop(pt);return;}
   if(tool==="text"){placeText(pt);return;}
-  if(tool==="move"){return;}
+  if(tool==="move"||tool==="transform"){return;}
   drawing=true;strokeStart=pt;lastPt=pt;smoothPt=pt;
   pushHistory();
   if(tool==="line"||tool==="rect"||tool==="circle"){
@@ -805,12 +821,26 @@ function stageTouchStart(e){
   if(ts.length>=2){
     endDraw();
     var a=ts[0],b=ts[1];
+    if(tool==="transform"){
+      if(!tf){pushHistory();tf={src:tfSnapshot()};}
+      tf.d=Math.sqrt(Math.pow(b.clientX-a.clientX,2)+Math.pow(b.clientY-a.clientY,2));
+      tf.ang=Math.atan2(b.clientY-a.clientY,b.clientX-a.clientX);
+      tf.cx=(a.clientX+b.clientX)/2;tf.cy=(a.clientY+b.clientY)/2;
+      tf.dx=0;tf.dy=0;tf.scale=1;tf.rot=0;
+      tf.src=tfSnapshot();
+      return;
+    }
     pinch={d:Math.sqrt(Math.pow(b.clientX-a.clientX,2)+Math.pow(b.clientY-a.clientY,2)),
       cx:(a.clientX+b.clientX)/2,cy:(a.clientY+b.clientY)/2,
       scale:view.scale,x:view.x,y:view.y};
     return;
   }
   var t=ts[0];
+  if(tool==="transform"){
+    pushHistory();
+    tf={src:tfSnapshot(),cx:t.clientX,cy:t.clientY,dx:0,dy:0,scale:1,rot:0,single:true};
+    return;
+  }
   if(tool==="move"){
     panStart={cx:t.clientX,cy:t.clientY,x:view.x,y:view.y};return;
   }
@@ -830,6 +860,19 @@ function stageTouchStart(e){
 function stageTouchMove(e){
   e.preventDefault();
   var ts=e.touches;
+  if(tool==="transform"&&tf&&ts.length>=2){
+    var ta=ts[0],tb=ts[1];
+    var td=Math.sqrt(Math.pow(tb.clientX-ta.clientX,2)+Math.pow(tb.clientY-ta.clientY,2));
+    var tang=Math.atan2(tb.clientY-ta.clientY,tb.clientX-ta.clientX);
+    var tcx=(ta.clientX+tb.clientX)/2,tcy=(ta.clientY+tb.clientY)/2;
+    tfDraw((tcx-tf.cx)/view.scale,(tcy-tf.cy)/view.scale,
+      Math.max(0.1,Math.min(5,td/Math.max(1,tf.d))),tang-tf.ang);
+    return;
+  }
+  if(tool==="transform"&&tf&&tf.single&&ts.length===1){
+    tfDraw((ts[0].clientX-tf.cx)/view.scale,(ts[0].clientY-tf.cy)/view.scale,1,0);
+    return;
+  }
   if(pinch&&ts.length>=2){
     var a=ts[0],b=ts[1];
     var d=Math.sqrt(Math.pow(b.clientX-a.clientX,2)+Math.pow(b.clientY-a.clientY,2));
@@ -857,7 +900,7 @@ function stageTouchEnd(e){
   e.preventDefault();
   cancelPress();pressPt=null;
   if(e.touches.length<2)pinch=null;
-  if(e.touches.length===0){panStart=null;endDraw();}
+  if(e.touches.length===0){panStart=null;endDraw();if(tf){tf=null;scheduleSave();}}
 }
 var mouseDown=false;
 function bindStage(){
@@ -868,15 +911,17 @@ function bindStage(){
   st.addEventListener("touchcancel",stageTouchEnd,false);
   st.addEventListener("mousedown",function(e){
     mouseDown=true;
+    if(tool==="transform"){pushHistory();tf={src:tfSnapshot(),cx:e.clientX,cy:e.clientY,single:true};return;}
     if(tool==="move"){panStart={cx:e.clientX,cy:e.clientY,x:view.x,y:view.y};return;}
     beginDraw(toCanvasPt(e.clientX,e.clientY));
   },false);
   st.addEventListener("mousemove",function(e){
     if(!mouseDown)return;
+    if(tool==="transform"&&tf){tfDraw((e.clientX-tf.cx)/view.scale,(e.clientY-tf.cy)/view.scale,1,0);return;}
     if(panStart){view.x=panStart.x+(e.clientX-panStart.cx);view.y=panStart.y+(e.clientY-panStart.cy);applyView();return;}
     moveDraw(toCanvasPt(e.clientX,e.clientY));
   },false);
-  document.addEventListener("mouseup",function(){mouseDown=false;panStart=null;endDraw();},false);
+  document.addEventListener("mouseup",function(){mouseDown=false;panStart=null;endDraw();if(tf){tf=null;scheduleSave();}},false);
   st.addEventListener("wheel",function(e){
     e.preventDefault();
     var r=st.getBoundingClientRect();
