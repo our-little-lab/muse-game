@@ -1558,7 +1558,7 @@ function finishMerge(bottom,top,bImgs,tImgs,plan){
   undoStack=[];redoStack=[];
   workId="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
   workName=mergeName(mergeSel[0])+"＋"+mergeName(mergeSel[1])+"（合体）";
-  workUpdated=Date.now();
+  workOwner=myName;workUpdated=Date.now();
   ensureStrokeCanvas();strokeCtx.clearRect(0,0,W,H);
   rebuildBoard();renderLayerList();fitView();syncUndoBtns();
   setMergeMode(false);
