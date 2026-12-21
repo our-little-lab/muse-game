@@ -250,6 +250,7 @@ body.animBarOn #animBar{display:-webkit-flex;display:flex;}
         <button class="mergeStyleBtn on" id="mergeStyleStack"><span class="diagram">🟦<span style="margin-left:-16px;position:relative;top:6px">🟥</span></span>重ねる</button>
         <button class="mergeStyleBtn" id="mergeStyleSide"><span class="diagram">🟦🟥</span>左右に並べる</button>
         <button class="mergeStyleBtn" id="mergeStyleVert"><span class="diagram">🟦<br>🟥</span>上下に並べる</button>
+        <button class="mergeStyleBtn" id="mergeStyleCustom"><span class="diagram">🖐️</span>自由に置く</button>
       </div>
       <p class="small" id="mergeNote" style="margin:0 0 6px"></p>
       <button class="wide" id="mergeSwapBtn" style="display:none;background:#7a6fd0">🔀 順番を入れ替える</button>
@@ -259,6 +260,19 @@ body.animBarOn #animBar{display:-webkit-flex;display:flex;}
     <div id="worksList"><p class="small">読み込み中…</p></div>
   </div>
   <div class="row"><button class="wide" id="cloudClose" style="background:#999">とじる</button></div>
+</div></div>
+
+<div class="modal" id="customMergeModal"><div class="box">
+  <h2>🖐️ 自由に置く</h2>
+  <p class="small">上の絵をドラッグで動かせるよ。大きさ・回転・濃さも変えられるよ。</p>
+  <canvas id="cmCanvas" style="width:100%;border:2px solid #e3ddcc;border-radius:12px;background:#fff;touch-action:none"></canvas>
+  <div class="row"><label class="small">大きさ</label><input type="range" id="cmSize" min="10" max="250" value="100" style="width:100%"></div>
+  <div class="row"><label class="small">回転</label><input type="range" id="cmRot" min="-180" max="180" value="0" style="width:100%"></div>
+  <div class="row"><label class="small">濃さ</label><input type="range" id="cmOpacity" min="10" max="100" value="100" style="width:100%"></div>
+  <div class="row">
+    <button class="wide" id="cmOk" style="background:#ff8c42;font-weight:bold">✨ この置き方で合体！</button>
+    <button class="wide" id="cmCancel" style="background:#999">やめる</button>
+  </div>
 </div></div>
 
 <input type="file" id="photoInput" accept="image/*" style="display:none">
@@ -1250,6 +1264,7 @@ function mergeName(wid){
 function mergeLabels(){
   if(mergeStyle==="side")return ["左","右"];
   if(mergeStyle==="vert")return ["上","下"];
+  if(mergeStyle==="custom")return ["下","上"];
   return ["下","上"];
 }
 function updateMergeUI(){
@@ -1261,10 +1276,14 @@ function updateMergeUI(){
     ?"1つ目に選んだ絵が「左」、2つ目が「右」に並ぶよ。元の絵は消えないよ。横に長くなるので、大きすぎるときは少し小さくして合体するよ。"
     :mergeStyle==="vert"
     ?"1つ目に選んだ絵が「上」、2つ目が「下」に並ぶよ。元の絵は消えないよ。縦に長くなるので、大きすぎるときは少し小さくして合体するよ。"
+    :mergeStyle==="custom"
+    ?"1つ目が「下」の絵、2つ目が「上」に置く絵だよ。次の画面で、上の絵をドラッグして好きな場所・大きさ・角度に置けるよ。元の絵は消えないよ。"
     :"1つ目に選んだ絵が「下」、2つ目が「上」に重なるよ。元の絵は消えないよ。上の絵に背景の色があると、下の絵がかくれることがあるよ。";
   $("mergeStyleStack").className="mergeStyleBtn"+(mergeStyle==="stack"?" on":"");
   $("mergeStyleSide").className="mergeStyleBtn"+(mergeStyle==="side"?" on":"");
   $("mergeStyleVert").className="mergeStyleBtn"+(mergeStyle==="vert"?" on":"");
+  $("mergeStyleCustom").className="mergeStyleBtn"+(mergeStyle==="custom"?" on":"");
+  $("mergeGoBtn").textContent=mergeStyle==="custom"?"🖐️ 置き方を決める":"✨ 合体する！";
   $("mergeSwapBtn").style.display=mergeSel.length===2?"block":"none";
   $("mergeGoBtn").disabled=mergeSel.length!==2;
 }
@@ -1336,6 +1355,7 @@ function loadLayerImages(data,cb){
 }
 function doMerge(){
   if(mergeSel.length!==2)return;
+  if(mergeStyle==="custom"){startCustomMerge();return;}
   var bottomId=mergeSel[0],topId=mergeSel[1];
   var goBtn=$("mergeGoBtn");
   goBtn.disabled=true;goBtn.textContent="合体中…";
@@ -1364,6 +1384,116 @@ function doMerge(){
       });
     });
   });
+}
+var cm=null;
+function startCustomMerge(){
+  var goBtn=$("mergeGoBtn");
+  goBtn.disabled=true;goBtn.textContent="読み込み中…";
+  autoSave();
+  fetchWorkData(mergeSel[0],function(err1,bottom){
+    if(err1){mergeFail();return;}
+    fetchWorkData(mergeSel[1],function(err2,top){
+      if(err2){mergeFail();return;}
+      loadLayerImages(bottom,function(bImgs){
+        loadLayerImages(top,function(tImgs){
+          cm={bottom:bottom,top:top,bImgs:bImgs,tImgs:tImgs,
+            baseFlat:flattenWork(bottom,bottom.w,bottom.h,bImgs,0,0,1),
+            topFlat:flattenWork(top,top.w,top.h,tImgs,0,0,1),
+            x:bottom.w/2,y:bottom.h/2,scale:1,rot:0,opacity:1,drag:null};
+          $("cmSize").value=100;$("cmRot").value=0;$("cmOpacity").value=100;
+          var cv=$("cmCanvas");cv.width=bottom.w;cv.height=bottom.h;
+          $("customMergeModal").style.display="block";
+          drawCustomMerge();
+          goBtn.disabled=false;goBtn.textContent="🖐️ 置き方を決める";
+        });
+      });
+    });
+  });
+}
+function drawCustomMerge(){
+  if(!cm)return;
+  var cv=$("cmCanvas"),ctx=cv.getContext("2d");
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.drawImage(cm.baseFlat,0,0);
+  var tw=cm.top.w*cm.scale,th=cm.top.h*cm.scale;
+  ctx.save();
+  ctx.translate(cm.x,cm.y);
+  ctx.rotate(cm.rot*Math.PI/180);
+  ctx.globalAlpha=cm.opacity;
+  ctx.drawImage(cm.topFlat,-tw/2,-th/2,tw,th);
+  ctx.globalAlpha=1;
+  ctx.strokeStyle="#ff8c42";ctx.lineWidth=Math.max(2,cv.width/200);
+  if(ctx.setLineDash)ctx.setLineDash([10,8]);
+  ctx.strokeRect(-tw/2,-th/2,tw,th);
+  ctx.restore();
+}
+function cmPos(e){
+  var cv=$("cmCanvas"),r=cv.getBoundingClientRect();
+  var cx=(e.touches&&e.touches[0])?e.touches[0].clientX:e.clientX;
+  var cy=(e.touches&&e.touches[0])?e.touches[0].clientY:e.clientY;
+  return {x:(cx-r.left)*cv.width/r.width,y:(cy-r.top)*cv.height/r.height};
+}
+function finishCustomMerge(){
+  if(!cm)return;
+  var bottom=cm.bottom,top=cm.top;
+  W=bottom.w;H=bottom.h;
+  var newLayers=[];
+  if(bottom.layers.length+1<=MAX_LAYERS){
+    for(var i=0;i<bottom.layers.length;i++){
+      var ld=bottom.layers[i],L=newLayer(ld.name);
+      L.visible=ld.visible!==false;
+      L.opacity=ld.opacity===undefined?1:ld.opacity;
+      L.blend=ld.blend||"normal";
+      L.clip=i===0?false:!!ld.clip;
+      if(cm.bImgs[i])L.ctx.drawImage(cm.bImgs[i],0,0);
+      newLayers.push(L);
+    }
+  }else{
+    var Lb=newLayer(mergeName(mergeSel[0])+"（まとめた）");
+    Lb.ctx.drawImage(cm.baseFlat,0,0);
+    newLayers.push(Lb);
+  }
+  var Lt=newLayer(mergeName(mergeSel[1]));
+  var tw=top.w*cm.scale,th=top.h*cm.scale;
+  Lt.ctx.save();
+  Lt.ctx.translate(cm.x,cm.y);
+  Lt.ctx.rotate(cm.rot*Math.PI/180);
+  Lt.ctx.globalAlpha=cm.opacity;
+  Lt.ctx.drawImage(cm.topFlat,-tw/2,-th/2,tw,th);
+  Lt.ctx.restore();
+  newLayers.push(Lt);
+  layers=newLayers;active=layers.length-1;
+  undoStack=[];redoStack=[];
+  workId="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
+  workName=mergeName(mergeSel[0])+"＋"+mergeName(mergeSel[1])+"（合体）";
+  workOwner=myName;workUpdated=Date.now();
+  animMode=false;syncAnimUI();
+  ensureStrokeCanvas();strokeCtx.clearRect(0,0,W,H);
+  rebuildBoard();renderLayerList();fitView();syncUndoBtns();
+  $("customMergeModal").style.display="none";
+  setMergeMode(false);
+  $("cloudModal").style.display="none";
+  cm=null;
+  autoSave();
+  msg("合体できたよ！「"+workName+"」🎉");
+}
+function bindCustomMerge(){
+  var cv=$("cmCanvas");
+  function down(e){if(!cm)return;var p=cmPos(e);cm.drag={dx:cm.x-p.x,dy:cm.y-p.y};e.preventDefault();}
+  function move(e){if(!cm||!cm.drag)return;var p=cmPos(e);cm.x=p.x+cm.drag.dx;cm.y=p.y+cm.drag.dy;drawCustomMerge();e.preventDefault();}
+  function up(){if(cm)cm.drag=null;}
+  cv.addEventListener("touchstart",down,{passive:false});
+  cv.addEventListener("touchmove",move,{passive:false});
+  cv.addEventListener("touchend",up);
+  cv.addEventListener("mousedown",down);
+  document.addEventListener("mousemove",move);
+  document.addEventListener("mouseup",up);
+  $("cmSize").oninput=function(){if(cm){cm.scale=this.value/100;drawCustomMerge();}};
+  $("cmRot").oninput=function(){if(cm){cm.rot=+this.value;drawCustomMerge();}};
+  $("cmOpacity").oninput=function(){if(cm){cm.opacity=this.value/100;drawCustomMerge();}};
+  $("cmOk").onclick=finishCustomMerge;
+  $("cmCancel").onclick=function(){$("customMergeModal").style.display="none";cm=null;};
 }
 function mergeFail(){
   var goBtn=$("mergeGoBtn");
@@ -1528,6 +1658,8 @@ function bindCloud(){
   $("mergeStyleStack").onclick=function(){setMergeStyle("stack");};
   $("mergeStyleSide").onclick=function(){setMergeStyle("side");};
   $("mergeStyleVert").onclick=function(){setMergeStyle("vert");};
+  $("mergeStyleCustom").onclick=function(){setMergeStyle("custom");};
+  bindCustomMerge();
   $("mergeSwapBtn").onclick=function(){
     if(mergeSel.length===2){var t=mergeSel[0];mergeSel[0]=mergeSel[1];mergeSel[1]=t;}
     updateMergeUI();renderWorksList();
