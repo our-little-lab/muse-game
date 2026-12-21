@@ -166,6 +166,8 @@ body.animBarOn #animBar{display:-webkit-flex;display:flex;}
       <h3>レイヤー</h3>
       <div id="layerList"></div>
       <button class="wide" id="addLayerBtn">＋ レイヤーを追加</button>
+      <button class="wide" id="rotateLayerBtn">🔄 このレイヤーを回す</button>
+      <button class="wide" id="rotateCanvasBtn">↻ 絵全体を90°回す</button>
       <label class="sl">このレイヤーの濃さ <span id="layerAlphaVal"></span></label>
       <input type="range" id="layerAlphaRange" min="5" max="100" value="100">
       <label class="sl">重ね方</label>
@@ -275,6 +277,23 @@ body.animBarOn #animBar{display:-webkit-flex;display:flex;}
   <div class="row">
     <button class="wide" id="cmOk" style="background:#ff8c42;font-weight:bold">✨ この置き方で合体！</button>
     <button class="wide" id="cmCancel" style="background:#999">やめる</button>
+  </div>
+</div></div>
+
+<div class="modal" id="rotateModal"><div class="box">
+  <h2>🔄 レイヤーを回す</h2>
+  <p class="small">スライダーで角度を決めてね。真ん中を中心に回るよ。</p>
+  <canvas id="rotCanvas" style="width:100%;border:2px solid #e3ddcc;border-radius:12px;background:#fff"></canvas>
+  <div class="row"><label class="small">角度 <span id="rotVal">0°</span></label>
+  <input type="range" id="rotRange" min="-180" max="180" value="0" style="width:100%"></div>
+  <div class="row">
+    <button class="lbtn" id="rotM90" style="min-height:44px;padding:6px 14px">↺ 90°</button>
+    <button class="lbtn" id="rotP90" style="min-height:44px;padding:6px 14px">↻ 90°</button>
+    <button class="lbtn" id="rot180" style="min-height:44px;padding:6px 14px">180°</button>
+  </div>
+  <div class="row">
+    <button class="wide" id="rotOk" style="background:#ff8c42;font-weight:bold">この角度にする</button>
+    <button class="wide" id="rotCancel" style="background:#999">やめる</button>
   </div>
 </div></div>
 
@@ -1771,11 +1790,96 @@ function bindCloud(){
   $("mergeStyleVert").onclick=function(){setMergeStyle("vert");};
   $("mergeStyleCustom").onclick=function(){setMergeStyle("custom");};
   bindCustomMerge();
+  bindRotate();
   $("mergeSwapBtn").onclick=function(){
     if(mergeSel.length===2){var t=mergeSel[0];mergeSel[0]=mergeSel[1];mergeSel[1]=t;}
     updateMergeUI();renderWorksList();
   };
   window.addEventListener("online",function(){if(cloudDirty||cloudPass)scheduleCloudSave();},false);
+}
+/* ---------- 回転 ---------- */
+var rotState=null;
+function openRotate(){
+  var L=layers[active];if(!L)return;
+  /* 他のレイヤーを背景として合成（アニメ中はこのコマだけ） */
+  var bg=makeCanvas(W,H),bctx=bg.getContext("2d");
+  bctx.fillStyle="#ffffff";bctx.fillRect(0,0,W,H);
+  if(!animMode){
+    for(var i=0;i<layers.length;i++){
+      if(i===active||!layers[i].visible)continue;
+      bctx.save();bctx.globalAlpha=layers[i].opacity;
+      bctx.globalCompositeOperation=blendOp(layers[i].blend);
+      bctx.drawImage(layers[i].canvas,0,0);bctx.restore();
+    }
+  }
+  var src=makeCanvas(W,H);
+  src.getContext("2d").drawImage(L.canvas,0,0);
+  rotState={bg:bg,src:src,deg:0};
+  var cv=$("rotCanvas");cv.width=W;cv.height=H;
+  $("rotRange").value=0;$("rotVal").textContent="0°";
+  $("rotateModal").style.display="block";
+  drawRotate();
+}
+function drawRotate(){
+  if(!rotState)return;
+  var cv=$("rotCanvas"),ctx=cv.getContext("2d");
+  ctx.clearRect(0,0,W,H);
+  ctx.drawImage(rotState.bg,0,0);
+  ctx.save();
+  ctx.translate(W/2,H/2);
+  ctx.rotate(rotState.deg*Math.PI/180);
+  ctx.globalAlpha=layers[active].opacity;
+  ctx.drawImage(rotState.src,-W/2,-H/2);
+  ctx.restore();
+}
+function setRotDeg(d){
+  if(!rotState)return;
+  rotState.deg=d;
+  $("rotRange").value=d;
+  $("rotVal").textContent=d+"°";
+  drawRotate();
+}
+function applyRotate(){
+  if(!rotState)return;
+  var L=layers[active];
+  pushHistory();
+  L.ctx.clearRect(0,0,W,H);
+  L.ctx.save();
+  L.ctx.translate(W/2,H/2);
+  L.ctx.rotate(rotState.deg*Math.PI/180);
+  L.ctx.drawImage(rotState.src,-W/2,-H/2);
+  L.ctx.restore();
+  rotState=null;
+  $("rotateModal").style.display="none";
+  rebuildBoard();scheduleSave();
+  msg("回したよ🔄");
+}
+function rotateCanvas90(){
+  if(!confirm("絵全体を右に90°回す？（縦と横が入れ替わるよ）"))return;
+  var newW=H,newH=W;
+  for(var i=0;i<layers.length;i++){
+    var L=layers[i];
+    var c=makeCanvas(newW,newH),ctx=c.getContext("2d");
+    ctx.translate(newW/2,newH/2);
+    ctx.rotate(Math.PI/2);
+    ctx.drawImage(L.canvas,-W/2,-H/2);
+    L.canvas=c;L.ctx=ctx;
+  }
+  W=newW;H=newH;
+  undoStack=[];redoStack=[];syncUndoBtns();
+  ensureStrokeCanvas();strokeCtx.clearRect(0,0,W,H);
+  rebuildBoard();renderLayerList();fitView();scheduleSave();
+  msg("絵全体を回したよ↻");
+}
+function bindRotate(){
+  $("rotateLayerBtn").onclick=openRotate;
+  $("rotateCanvasBtn").onclick=rotateCanvas90;
+  $("rotRange").oninput=function(){setRotDeg(+this.value);};
+  $("rotM90").onclick=function(){setRotDeg(-90);};
+  $("rotP90").onclick=function(){setRotDeg(90);};
+  $("rot180").onclick=function(){setRotDeg(180);};
+  $("rotOk").onclick=applyRotate;
+  $("rotCancel").onclick=function(){rotState=null;$("rotateModal").style.display="none";};
 }
 /* ---------- パラパラアニメ（レイヤー＝コマ） ---------- */
 function syncAnimUI(){
