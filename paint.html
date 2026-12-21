@@ -1168,6 +1168,10 @@ function renderWorksList(){
       dupBtn.className="lbtn";dupBtn.textContent="複写";
       dupBtn.onclick=function(){duplicateWork(wid,m);};
       row.appendChild(dupBtn);
+      var moveBtn=document.createElement("button");
+      moveBtn.className="lbtn";moveBtn.textContent="移す";
+      moveBtn.onclick=function(){transferWork(wid,m);};
+      row.appendChild(moveBtn);
       var delBtn=document.createElement("button");
       delBtn.className="lbtn";delBtn.textContent="🗑️";
       delBtn.onclick=function(){deleteWork(wid,m.name);};
@@ -1192,6 +1196,48 @@ function duplicateWork(wid,m){
         cloudStatus("☁ 保存済み");
         msg("「"+data.name+"」を作ったよ📄");
         loadWorksList();
+      });
+    });
+  });
+}
+function transferWork(wid,m){
+  var dest=prompt("移し先の「あいことば」を入れてね。\nその合言葉の作品置き場に、この絵をコピーするよ。","");
+  if(dest===null)return;
+  dest=dest.replace(/^\s+|\s+$/g,"");
+  if(!dest){msg("あいことばを入れてね");return;}
+  if(dest===cloudPass){msg("今と同じあいことばだよ");return;}
+  var move=confirm("元の置き場からは消す？\n（OK＝移動する／キャンセル＝コピーだけして元にも残す）");
+  var srcBase="/rooms/"+passKey(cloudPass);
+  var dstBase="/rooms/"+passKey(dest);
+  cloudStatus("☁ 移し中…");
+  fbReq("GET",srcBase+"/works/"+wid,null,function(err,data){
+    if(err||!data||!data.layers){cloudStatus("☁ 移せませんでした");msg("移せなかったよ");return;}
+    var nid="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
+    data.id=nid;data.updated=Date.now();
+    fbReq("PUT",dstBase+"/works/"+nid,data,function(err2){
+      if(err2){cloudStatus("☁ 移せませんでした");msg("移せなかったよ。あいことばを確認してね");return;}
+      var meta={name:data.name||((m&&m.name)||"名前のない絵"),updated:data.updated,w:data.w,h:data.h,thumb:(m&&m.thumb)||"",owner:data.owner||((m&&m.owner)||"")};
+      fbReq("PUT",dstBase+"/meta/"+nid,meta,function(err3){
+        if(err3){cloudStatus("☁ 移せませんでした");return;}
+        function done(){
+          cloudStatus("☁ 保存済み");
+          msg(move?"「"+meta.name+"」を移したよ🚚":"「"+meta.name+"」をコピーしたよ📄");
+          loadWorksList();
+        }
+        if(!move){done();return;}
+        fbReq("DELETE",srcBase+"/works/"+wid,null,function(){
+          fbReq("DELETE",srcBase+"/meta/"+wid,null,function(){
+            if(wid===workId){
+              /* 今開いている絵を移したら、置き場ごと切り替える */
+              cloudPass=dest;
+              try{localStorage.setItem("naviPaintPass",dest);}catch(e){}
+              workId=nid;workOwner=data.owner||workOwner;
+              scheduleSave();
+              msg("あいことばも移し先に切り替えたよ🔑");
+            }
+            done();
+          });
+        });
       });
     });
   });
