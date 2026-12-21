@@ -72,13 +72,24 @@ select{width:100%;padding:7px;font-size:14px;font-family:inherit;border-radius:8
 .mergeStyleBtn .diagram{display:block;font-size:20px;line-height:1.25;letter-spacing:2px;}
 #passInput{width:100%;box-sizing:border-box;padding:11px;font-size:16px;border:2px solid #ccd;border-radius:10px;font-family:inherit;}
 #zoomLabel{color:#cfd3ee;font-size:13px;margin:0 4px;white-space:nowrap;}
+#sideBtn{display:none;}
+#sideColorDot{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid #fff;vertical-align:-3px;margin-right:3px;background:#28283c;}
+#sideScrim{display:none;}
 @media (max-width:760px){
-  #tools{width:60px;}
+  #tools{width:54px;}
   .tool{font-size:10px;}
   .tool .ic{font-size:18px;}
-  #side{width:150px;padding:6px;}
+  #topbar{overflow-x:auto;-webkit-overflow-scrolling:touch;}
   #topbar .title{display:none;}
-  .tbtn{padding:7px 6px;font-size:13px;}
+  .tbtn{padding:7px 7px;font-size:13px;white-space:nowrap;-webkit-flex:none;flex:none;}
+  #zoomLabel{-webkit-flex:none;flex:none;}
+  #cloudStatus{display:none;}
+  #sideBtn{display:inline-block;}
+  /* スマホでは右パネルを重なるドロワーにして、キャンバスを広く使う */
+  #side{position:fixed;top:0;right:0;bottom:0;width:216px;max-width:80%;z-index:60;padding:10px;box-shadow:-6px 0 24px rgba(0,0,0,.45);-webkit-transform:translateX(105%);transform:translateX(105%);-webkit-transition:-webkit-transform .25s ease;transition:transform .25s ease;}
+  body.sideOpen #side{-webkit-transform:translateX(0);transform:translateX(0);}
+  #sideScrim{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(10,10,25,.45);z-index:55;}
+  body.sideOpen #sideScrim{display:block;}
 }
 </style>
 </head>
@@ -92,12 +103,14 @@ select{width:100%;padding:7px;font-size:14px;font-family:inherit;border-radius:8
     <button class="tbtn" id="fitBtn">🔍 全体</button>
     <span id="zoomLabel">100%</span>
     <span style="-webkit-flex:1;flex:1"></span>
+    <button class="tbtn" id="sideBtn"><span id="sideColorDot"></span>いろ</button>
     <button class="tbtn" id="photoBtn">🖼️ 写真</button>
     <button class="tbtn" id="saveBtn">💾 保存</button>
     <button class="tbtn" id="newBtn">📄 新規</button>
     <button class="tbtn" id="cloudBtn">☁️ 作品</button>
     <span id="cloudStatus"></span>
   </div>
+  <div id="sideScrim"></div>
   <div id="main">
     <div id="tools"></div>
     <div id="stage">
@@ -733,6 +746,7 @@ function setColor(c){
   color={r:c.r,g:c.g,b:c.b};
   $("curColor").style.background=colorHex(color);
   $("colorName").textContent=colorHex(color);
+  var dot=$("sideColorDot");if(dot)dot.style.background=colorHex(color);
 }
 function addRecent(c){
   var h=colorHex(c),i=recentColors.indexOf(h);
@@ -744,7 +758,7 @@ function addRecent(c){
 function swatchBtn(hex,parent){
   var b=document.createElement("button");
   b.className="sw";b.style.background=hex;b.title=hex;
-  b.onclick=function(){setColor(parseHex(hex));addRecent(color);};
+  b.onclick=function(){setColor(parseHex(hex));addRecent(color);document.body.className=document.body.className.replace(/\bsideOpen\b/g,"");};
   parent.appendChild(b);
 }
 function renderRecent(){
@@ -1418,6 +1432,11 @@ function init(){
     layers[active].blend=this.value;rebuildBoard();renderLayerList();scheduleSave();
   };
   $("addLayerBtn").onclick=function(){addLayer();};
+  $("sideBtn").onclick=function(){
+    if(/\bsideOpen\b/.test(document.body.className))document.body.className=document.body.className.replace(/\bsideOpen\b/g,"");
+    else document.body.className+=" sideOpen";
+  };
+  $("sideScrim").onclick=function(){document.body.className=document.body.className.replace(/\bsideOpen\b/g,"");};
   $("undoBtn").onclick=doUndo;
   $("redoBtn").onclick=doRedo;
   $("fitBtn").onclick=fitView;
