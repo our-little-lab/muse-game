@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>ナビィペイント</title>
 <style>
-html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#2b2f4a;font-family:-apple-system,"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#2b2f4a;font-family:-apple-system,"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;}
+button,input,select{touch-action:manipulation;}
 #app{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;height:100%;}
 #topbar{background:#3a3f63;color:#fff;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:4px 6px;-webkit-flex:none;flex:none;}
 #topbar .title{font-weight:bold;font-size:16px;margin-right:8px;white-space:nowrap;}
@@ -1454,6 +1455,14 @@ function init(){
   bindStage();bindPicker();bindCloud();
   window.addEventListener("resize",function(){applyView();},false);
   document.addEventListener("gesturestart",function(e){e.preventDefault();},false);
+  /* ダブルタップ拡大を無効化（古いSafari向け。ボタン等の連打は妨げない） */
+  var lastTouchEnd=0;
+  document.addEventListener("touchend",function(e){
+    var now=Date.now(),t=e.target,tag=t&&t.tagName?t.tagName.toLowerCase():"";
+    if(now-lastTouchEnd<350&&tag!=="button"&&tag!=="input"&&tag!=="select"&&tag!=="textarea"&&tag!=="a")e.preventDefault();
+    lastTouchEnd=now;
+  },false);
+  document.addEventListener("dblclick",function(e){e.preventDefault();},false);
   restoreSave(function(ok){
     if(ok){
       ensureStrokeCanvas();
