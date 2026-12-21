@@ -1364,7 +1364,7 @@ function doMerge(){
     if(err1){mergeFail();return;}
     fetchWorkData(topId,function(err2,top){
       if(err2){mergeFail();return;}
-      var plan=mergePlan(bottom.layers.length,top.layers.length);
+      var plan=(bottom.anim||top.anim)?{flatBottom:false,flatTop:false}:mergePlan(bottom.layers.length,top.layers.length);
       var geo=mergeGeometry(bottom,top);
       var notes=[],lb=mergeLabels();
       if(plan.flatBottom){
@@ -1397,8 +1397,8 @@ function startCustomMerge(){
       loadLayerImages(bottom,function(bImgs){
         loadLayerImages(top,function(tImgs){
           cm={bottom:bottom,top:top,bImgs:bImgs,tImgs:tImgs,
-            baseFlat:flattenWork(bottom,bottom.w,bottom.h,bImgs,0,0,1),
-            topFlat:flattenWork(top,top.w,top.h,tImgs,0,0,1),
+            baseFlat:frameCanvas(bottom,bImgs,0),
+            topFlat:frameCanvas(top,tImgs,0),
             x:bottom.w/2,y:bottom.h/2,scale:1,rot:0,opacity:1,drag:null};
           $("cmSize").value=100;$("cmRot").value=0;$("cmOpacity").value=100;
           var cv=$("cmCanvas");cv.width=bottom.w;cv.height=bottom.h;
@@ -1437,6 +1437,39 @@ function cmPos(e){
 function finishCustomMerge(){
   if(!cm)return;
   var bottom=cm.bottom,top=cm.top;
+  if(bottom.anim||top.anim){
+    W=bottom.w;H=bottom.h;
+    var count=Math.min(40,Math.max(frameCount(bottom),frameCount(top)));
+    var frames=[];
+    for(var fi=0;fi<count;fi++){
+      var FL=newLayer("コマ"+(fi+1));
+      FL.ctx.drawImage(frameCanvas(bottom,cm.bImgs,fi),0,0);
+      var tf2=frameCanvas(top,cm.tImgs,fi);
+      var tw2=top.w*cm.scale,th2=top.h*cm.scale;
+      FL.ctx.save();
+      FL.ctx.translate(cm.x,cm.y);
+      FL.ctx.rotate(cm.rot*Math.PI/180);
+      FL.ctx.globalAlpha=cm.opacity;
+      FL.ctx.drawImage(tf2,-tw2/2,-th2/2,tw2,th2);
+      FL.ctx.restore();
+      frames.push(FL);
+    }
+    layers=frames;active=0;
+    undoStack=[];redoStack=[];
+    workId="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
+    workName=mergeName(mergeSel[0])+"＋"+mergeName(mergeSel[1])+"（合体）";
+    workOwner=myName;workUpdated=Date.now();
+    animMode=true;animFps=bottom.fps||top.fps||6;stopPlay();syncAnimUI();
+    ensureStrokeCanvas();strokeCtx.clearRect(0,0,W,H);
+    rebuildBoard();renderLayerList();fitView();syncUndoBtns();
+    $("customMergeModal").style.display="none";
+    setMergeMode(false);
+    $("cloudModal").style.display="none";
+    cm=null;
+    autoSave();
+    msg("アニメを合体できたよ！「"+workName+"」🎬");
+    return;
+  }
   W=bottom.w;H=bottom.h;
   var newLayers=[];
   if(bottom.layers.length+1<=MAX_LAYERS){
@@ -1526,7 +1559,48 @@ function mergeGeometry(a,b){
     ax:Math.round((nw2-aw)/2),ay:Math.round((nh2-ah)/2),
     bx:Math.round((nw2-bw)/2),by:Math.round((nh2-bh)/2)};
 }
+/* アニメ作品の1コマをcanvas化（静止画作品は全体を1枚に） */
+function frameCanvas(data,imgs,i){
+  if(!data.anim)return flattenWork(data,data.w,data.h,imgs,0,0,1);
+  var c=makeCanvas(data.w,data.h),ctx=c.getContext("2d");
+  var idx=Math.min(i,data.layers.length-1);
+  var ld=data.layers[idx];
+  if(ld&&ld.visible!==false&&imgs[idx]){
+    ctx.globalAlpha=ld.opacity===undefined?1:ld.opacity;
+    ctx.drawImage(imgs[idx],0,0);
+  }
+  return c;
+}
+function frameCount(data){return data.anim?data.layers.length:1;}
+function finishAnimMerge(bottom,top,bImgs,tImgs){
+  var geo=mergeGeometry(bottom,top);
+  var nw=geo.nw,nh=geo.nh;
+  var count=Math.max(frameCount(bottom),frameCount(top));
+  if(count>40)count=40;
+  W=nw;H=nh;
+  var newLayers=[];
+  for(var i=0;i<count;i++){
+    var L=newLayer("コマ"+(i+1));
+    var bf=frameCanvas(bottom,bImgs,i),tf=frameCanvas(top,tImgs,i);
+    L.ctx.drawImage(bf,geo.ax,geo.ay,Math.round(bottom.w*geo.scale),Math.round(bottom.h*geo.scale));
+    L.ctx.drawImage(tf,geo.bx,geo.by,Math.round(top.w*geo.scale),Math.round(top.h*geo.scale));
+    newLayers.push(L);
+  }
+  layers=newLayers;active=0;
+  undoStack=[];redoStack=[];
+  workId="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
+  workName=mergeName(mergeSel[0])+"＋"+mergeName(mergeSel[1])+"（合体）";
+  workOwner=myName;workUpdated=Date.now();
+  animMode=true;animFps=bottom.fps||top.fps||6;stopPlay();syncAnimUI();
+  ensureStrokeCanvas();strokeCtx.clearRect(0,0,W,H);
+  rebuildBoard();renderLayerList();fitView();syncUndoBtns();
+  setMergeMode(false);
+  $("cloudModal").style.display="none";
+  autoSave();
+  msg("アニメを合体できたよ！「"+workName+"」🎬");
+}
 function finishMerge(bottom,top,bImgs,tImgs,plan){
+  if(bottom.anim||top.anim){finishAnimMerge(bottom,top,bImgs,tImgs);return;}
   var geo=mergeGeometry(bottom,top);
   var nw=geo.nw,nh=geo.nh;
   W=nw;H=nh;
