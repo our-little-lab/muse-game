@@ -225,6 +225,11 @@ body.animBarOn #animBar{display:-webkit-flex;display:flex;}
 
 <div class="modal" id="cloudModal"><div class="box">
   <h2>☁️ クラウドの作品</h2>
+  <div id="roomInfo" style="background:#eef6ff;border:2px solid #bcd8f5;border-radius:12px;padding:10px;margin:6px 0;font-size:15px"></div>
+  <div class="row">
+    <button class="wide" id="switchRoomBtn" style="background:#4a90d9">🚪 違うあいことばの部屋に入る</button>
+    <button class="wide" id="leaveRoomBtn" style="background:#999">部屋から出る</button>
+  </div>
   <div class="row">
     <button class="wide" id="showPassBtn" style="background:#7a6fd0">👀 あいことばを見る</button>
     <p id="passShow" style="display:none;background:#f0edff;border:2px solid #b8b0e8;border-radius:12px;padding:10px;margin:6px 0;font-size:16px;font-weight:bold;text-align:center;word-break:break-all;white-space:pre-wrap"></p>
@@ -1768,11 +1773,42 @@ function deleteWork(wid,name){
     });
   });
 }
+function syncRoomUI(){
+  var el=$("roomInfo");
+  if(el){
+    el.innerHTML=cloudPass
+      ?"🏠 いま入っている部屋：<b>「"+cloudPass.replace(/&/g,"&amp;").replace(/</g,"&lt;")+"」</b>の部屋"
+      :"🏠 いまは<b>部屋に入っていない</b>よ（この端末だけに保存中）";
+  }
+  var btn=$("cloudBtn");
+  if(btn)btn.textContent=cloudPass?"☁️ 作品（入室中）":"☁️ 作品（未入室）";
+  var lv=$("leaveRoomBtn");
+  if(lv)lv.style.display=cloudPass?"":"none";
+}
+function enterRoom(v){
+  cloudPass=v;
+  try{localStorage.setItem("naviPaintPass",v);}catch(e){}
+  if(!myName)askMyName();
+  syncNameUI();syncRoomUI();
+  msg("「"+v+"」の部屋に入ったよ🏠");
+  openCloudModal();
+  var base="/rooms/"+passKey(cloudPass);
+  fbReq("GET",base+"/current",null,function(err,curId){
+    if(err||!curId||curId===workId){scheduleCloudSave();return;}
+    if(confirm("この部屋には別の絵が保存されているよ。\n今この端末で描いている絵をこの部屋に移す？\n（OK＝今の絵を移す／キャンセル＝部屋の絵を開く）")){
+      scheduleCloudSave();
+      msg("今の絵をこの部屋に移すよ☁️");
+    }else{
+      cloudLoadCurrent();
+    }
+  });
+}
 function bindCloud(){
   try{cloudPass=localStorage.getItem("naviPaintPass")||"";}catch(e){cloudPass="";}
   setInterval(function(){lastPresenceSent=0;sendPresence();},20000);
   setTimeout(sendPresence,1500);
-  $("cloudBtn").onclick=function(){syncNameUI();openCloudModal();};
+  syncRoomUI();
+  $("cloudBtn").onclick=function(){syncNameUI();syncRoomUI();openCloudModal();};
   $("changeNameBtn").onclick=function(){if(askMyName())renderWorksList();};
   $("filterMineBtn").onclick=function(){if(!myName&&!askMyName())return;filterMine=true;syncNameUI();renderWorksList();};
   $("filterAllBtn").onclick=function(){filterMine=false;syncNameUI();renderWorksList();};
@@ -1789,29 +1825,31 @@ function bindCloud(){
   $("passOk").onclick=function(){
     var v=$("passInput").value.replace(/^\s+|\s+$/g,"");
     if(!v){msg("あいことばを入れてね");return;}
-    cloudPass=v;
-    try{localStorage.setItem("naviPaintPass",v);}catch(e){}
-    if(!myName)askMyName();
-    syncNameUI();
-    msg("あいことばを設定したよ☁️");
+    enterRoom(v);
+  };
+  $("switchRoomBtn").onclick=function(){
+    var v=prompt("入る部屋の「あいことば」を入れてね。"+(cloudPass?"\n（いまは「"+cloudPass+"」の部屋）":""),"");
+    if(v===null)return;
+    v=v.replace(/^\s+|\s+$/g,"");
+    if(!v){msg("あいことばを入れてね");return;}
+    if(v===cloudPass){msg("もうその部屋に入っているよ");return;}
+    enterRoom(v);
+  };
+  $("leaveRoomBtn").onclick=function(){
+    if(!confirm("「"+cloudPass+"」の部屋から出る？\n絵は部屋に残るし、同じあいことばでまた入れるよ。"))return;
+    cloudPass="";
+    try{localStorage.removeItem("naviPaintPass");}catch(e){}
+    cloudStatus("");
+    syncRoomUI();
     openCloudModal();
-    /* 端末だけにあった絵をクラウドへ移せるよう、競合したら選んでもらう */
-    var base="/rooms/"+passKey(cloudPass);
-    fbReq("GET",base+"/current",null,function(err,curId){
-      if(err||!curId||curId===workId){scheduleCloudSave();return;}
-      if(confirm("クラウドには別の絵が保存されているよ。\n今この端末で描いている絵をクラウドに移す？\n（OK＝今の絵を移す／キャンセル＝クラウドの絵を開く）")){
-        scheduleCloudSave();
-        msg("今の絵をクラウドに移すよ☁️");
-      }else{
-        cloudLoadCurrent();
-      }
-    });
+    msg("部屋から出たよ🚪");
   };
   $("changePassBtn").onclick=function(){
     if(!confirm("あいことばを変えると、前のあいことばの作品は開けなくなるよ。いい？"))return;
     cloudPass="";
     try{localStorage.removeItem("naviPaintPass");}catch(e){}
     cloudStatus("");
+    syncRoomUI();
     openCloudModal();
   };
   $("renameBtn").onclick=function(){
