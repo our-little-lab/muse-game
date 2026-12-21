@@ -234,6 +234,14 @@ body.animBarOn #animBar{display:-webkit-flex;display:flex;}
       <button class="wide" id="renameBtn">✏️ いまの絵の名前を変える</button>
       <button class="wide" id="changePassBtn" style="background:#999">🔑 あいことばを変える</button>
     </div>
+    <div class="row" style="background:#f7f5ee;border:2px solid #e3ddcc;border-radius:12px;padding:8px">
+      <span style="font-size:14px">👤 描く人：<b id="myNameLabel">（未設定）</b></span>
+      <button class="lbtn" id="changeNameBtn" style="float:right">変える</button>
+      <div style="clear:both;margin-top:8px">
+        <button class="lbtn on" id="filterMineBtn" style="min-height:40px;font-size:14px;padding:6px 14px">自分の絵</button>
+        <button class="lbtn" id="filterAllBtn" style="min-height:40px;font-size:14px;padding:6px 14px">みんなの絵</button>
+      </div>
+    </div>
     <h3 style="margin:12px 0 6px">保存した作品</h3>
     <div class="row"><button class="wide" id="mergeModeBtn" style="background:#ff8c42;font-weight:bold">🧩 2つの絵を合体する</button></div>
     <div id="mergeBar" style="display:none">
@@ -272,6 +280,24 @@ var cloudPass="", cloudTimer=null, cloudSaving=false, cloudDirty=false;
 var mergeMode=false, mergeSel=[], mergeStyle="stack", lastMeta=null;
 var animMode=false, animFps=6, onion=true, playing=false, playIdx=0, playTimer=null;
 var deviceId="", presenceMap={}, lastPresenceSent=0;
+var myName="", workOwner="", filterMine=true;
+try{myName=localStorage.getItem("naviPaintName")||"";}catch(e){}
+function askMyName(){
+  var v=prompt("描く人の名前を入れてね（例：はつめ）\nこの端末で描いた絵は、この人の絵として保存されるよ。",myName||"");
+  if(v===null)return false;
+  v=v.replace(/^\s+|\s+$/g,"");
+  if(!v)return false;
+  myName=v;
+  try{localStorage.setItem("naviPaintName",myName);}catch(e){}
+  syncNameUI();
+  return true;
+}
+function syncNameUI(){
+  var el=$("myNameLabel");if(el)el.textContent=myName||"（未設定）";
+  var fm=$("filterMineBtn"),fa=$("filterAllBtn");
+  if(fm)fm.className="lbtn"+(filterMine?" on":"");
+  if(fa)fa.className="lbtn"+(filterMine?"":" on");
+}
 try{deviceId=localStorage.getItem("naviPaintDevice")||"";}catch(e){}
 if(!deviceId){deviceId="d"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);try{localStorage.setItem("naviPaintDevice",deviceId);}catch(e){}}
 function sendPresence(){
@@ -895,7 +921,7 @@ function scheduleSave(){
   saveTimer=setTimeout(autoSave,700);
 }
 function collectData(){
-  var data={w:W,h:H,active:active,recent:recentColors,id:workId,name:workName,updated:workUpdated,anim:animMode,fps:animFps,layers:[]};
+  var data={w:W,h:H,active:active,recent:recentColors,id:workId,name:workName,updated:workUpdated,anim:animMode,fps:animFps,owner:workOwner,layers:[]};
   for(var i=0;i<layers.length;i++){
     var L=layers[i];
     data.layers.push({name:L.name,visible:L.visible,opacity:L.opacity,blend:L.blend,clip:L.clip,img:L.canvas.toDataURL("image/png")});
@@ -906,7 +932,7 @@ function applyData(data,cb){
   W=data.w||768;H=data.h||768;
   recentColors=data.recent||[];
   workId=data.id||workId;workName=data.name||workName;workUpdated=data.updated||0;
-  animMode=!!data.anim;animFps=data.fps||6;stopPlay();syncAnimUI();
+  animMode=!!data.anim;animFps=data.fps||6;workOwner=data.owner||"";stopPlay();syncAnimUI();
   layers=[];active=Math.min(data.active||0,data.layers.length-1);
   undoStack=[];redoStack=[];
   var pending=data.layers.length;
@@ -1006,7 +1032,8 @@ function cloudSave(){
   var base="/rooms/"+passKey(cloudPass);
   fbReq("PUT",base+"/works/"+workId,data,function(err){
     if(err){cloudSaving=false;cloudStatus("☁ 保存できませんでした");return;}
-    var meta={name:workName,updated:workUpdated,w:W,h:H,thumb:makeThumb()};
+    if(!workOwner&&myName)workOwner=myName;
+    var meta={name:workName,updated:workUpdated,w:W,h:H,thumb:makeThumb(),owner:workOwner};
     fbReq("PUT",base+"/meta/"+workId,meta,function(err2){
       fbReq("PUT",base+"/current",workId,function(){
         cloudSaving=false;
@@ -1091,8 +1118,11 @@ function renderWorksList(){
   var ids=[],id;
   for(id in meta)if(meta.hasOwnProperty(id))ids.push(id);
   ids.sort(function(a,b){return (meta[b].updated||0)-(meta[a].updated||0);});
+  var shown=0;
   ids.forEach(function(wid){
     var m=meta[wid];
+    if(filterMine&&myName&&!mergeMode&&(m.owner||"")!==myName)return;
+    shown++;
     var selIdx=mergeSel.indexOf(wid);
     var row=document.createElement("div");
     row.className="workRow"+(wid===workId?" on":"")+(selIdx===0?" sel1":(selIdx===1?" sel2":""));
@@ -1104,7 +1134,7 @@ function renderWorksList(){
     wn.textContent=(wid===workId?"▶ ":"")+(m.name||"名前のない絵");
     info.appendChild(wn);
     var sub=document.createElement("div");sub.className="small";
-    sub.textContent=fmtDate(m.updated);
+    sub.textContent=fmtDate(m.updated)+(m.owner?"　👤"+m.owner:"");
     info.appendChild(sub);
     if(editingByOther(wid)){
       var eb=document.createElement("span");
@@ -1134,12 +1164,36 @@ function renderWorksList(){
       openBtn.className="lbtn";openBtn.textContent="開く";
       openBtn.onclick=function(){openWork(wid);};
       row.appendChild(openBtn);
+      var dupBtn=document.createElement("button");
+      dupBtn.className="lbtn";dupBtn.textContent="複写";
+      dupBtn.onclick=function(){duplicateWork(wid,m);};
+      row.appendChild(dupBtn);
       var delBtn=document.createElement("button");
       delBtn.className="lbtn";delBtn.textContent="🗑️";
       delBtn.onclick=function(){deleteWork(wid,m.name);};
       row.appendChild(delBtn);
     }
     box.appendChild(row);
+  });
+  if(!shown)box.innerHTML="<p class='small'>"+(filterMine&&myName?"自分の絵はまだないよ。「みんなの絵」も見てみてね。":"まだ作品がないよ。描くと自動で保存されるよ。")+"</p>";
+}
+function duplicateWork(wid,m){
+  var base="/rooms/"+passKey(cloudPass);
+  cloudStatus("☁ 複写中…");
+  fbReq("GET",base+"/works/"+wid,null,function(err,data){
+    if(err||!data||!data.layers){cloudStatus("☁ 複写できませんでした");msg("複写できなかったよ");return;}
+    var nid="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
+    data.id=nid;data.name=((m&&m.name)||"名前のない絵")+" のコピー";
+    data.owner=myName||data.owner||"";data.updated=Date.now();
+    fbReq("PUT",base+"/works/"+nid,data,function(err2){
+      if(err2){cloudStatus("☁ 複写できませんでした");return;}
+      var meta={name:data.name,updated:data.updated,w:data.w,h:data.h,thumb:(m&&m.thumb)||"",owner:data.owner};
+      fbReq("PUT",base+"/meta/"+nid,meta,function(){
+        cloudStatus("☁ 保存済み");
+        msg("「"+data.name+"」を作ったよ📄");
+        loadWorksList();
+      });
+    });
   });
 }
 /* ---------- 2つの絵を合体 ---------- */
@@ -1367,7 +1421,10 @@ function bindCloud(){
   try{cloudPass=localStorage.getItem("naviPaintPass")||"";}catch(e){cloudPass="";}
   setInterval(function(){lastPresenceSent=0;sendPresence();},20000);
   setTimeout(sendPresence,1500);
-  $("cloudBtn").onclick=openCloudModal;
+  $("cloudBtn").onclick=function(){syncNameUI();openCloudModal();};
+  $("changeNameBtn").onclick=function(){if(askMyName())renderWorksList();};
+  $("filterMineBtn").onclick=function(){if(!myName&&!askMyName())return;filterMine=true;syncNameUI();renderWorksList();};
+  $("filterAllBtn").onclick=function(){filterMine=false;syncNameUI();renderWorksList();};
   $("cloudClose").onclick=function(){hidePassShow();$("cloudModal").style.display="none";};
   $("showPassBtn").onclick=function(){
     var box=$("passShow");
@@ -1383,6 +1440,8 @@ function bindCloud(){
     if(!v){msg("あいことばを入れてね");return;}
     cloudPass=v;
     try{localStorage.setItem("naviPaintPass",v);}catch(e){}
+    if(!myName)askMyName();
+    syncNameUI();
     msg("あいことばを設定したよ☁️");
     openCloudModal();
     /* 端末だけにあった絵をクラウドへ移せるよう、競合したら選んでもらう */
@@ -1512,7 +1571,7 @@ function bindAnim(){
 function newArtwork(w,h,bg){
   W=w;H=h;layers=[];undoStack=[];redoStack=[];animMode=false;stopPlay();syncAnimUI();
   workId="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
-  workName=defaultWorkName();workUpdated=Date.now();
+  workName=defaultWorkName();workUpdated=Date.now();workOwner=myName;
   var base=newLayer("背景");
   if(bg&&bg!=="transparent"){base.ctx.fillStyle=bg;base.ctx.fillRect(0,0,W,H);}
   layers.push(base);
