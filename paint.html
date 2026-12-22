@@ -1167,7 +1167,7 @@ function cloudSave(){
   fbReq("PUT",base+"/works/"+workId,data,function(err){
     if(err){cloudSaving=false;cloudStatus("☁ 保存できませんでした");return;}
     if(!workOwner&&myName)workOwner=myName;
-    var meta={name:workName,updated:workUpdated,created:workCreated||workUpdated,w:W,h:H,thumb:makeThumb(),owner:workOwner};
+    var meta={name:workName,updated:workUpdated,created:workCreated||workUpdated,w:W,h:H,thumb:makeThumb(),owner:workOwner,size:size};
     fbReq("PUT",base+"/meta/"+workId,meta,function(err2){
       fbReq("PUT",base+"/current",workId,function(){
         cloudSaving=false;
@@ -1227,6 +1227,12 @@ function openCloudModal(){
     $("passInput").value="";
   }
 }
+function fmtSize(n){
+  if(!n)return "";
+  if(n<1024)return n+"B";
+  if(n<1024*1024)return Math.round(n/1024)+"KB";
+  return (n/1024/1024).toFixed(1)+"MB";
+}
 function fmtDate(ts){
   if(!ts)return "";
   var d=new Date(ts);
@@ -1252,6 +1258,12 @@ function renderWorksList(){
   var ids=[],id;
   for(id in meta)if(meta.hasOwnProperty(id))ids.push(id);
   ids.sort(function(a,b){return (meta[b].updated||0)-(meta[a].updated||0);});
+  var totalSize=0,unknown=0;
+  ids.forEach(function(wid){if(meta[wid].size)totalSize+=meta[wid].size;else unknown++;});
+  var sum=document.createElement("p");
+  sum.className="small";
+  sum.textContent="この部屋の作品："+ids.length+"点／合計 約"+fmtSize(totalSize)+(unknown?"（サイズ未記録 "+unknown+"点は除く）":"");
+  box.appendChild(sum);
   var shown=0;
   ids.forEach(function(wid){
     var m=meta[wid];
@@ -1268,7 +1280,7 @@ function renderWorksList(){
     wn.textContent=(wid===workId?"▶ ":"")+(m.name||"名前のない絵");
     info.appendChild(wn);
     var sub=document.createElement("div");sub.className="small";
-    sub.textContent="作成 "+fmtDate(m.created||m.updated)+"／更新 "+fmtDate(m.updated)+(m.owner?"　👤"+m.owner:"")+(m.backupFrom?"　🛡️「"+m.backupFrom+"」の部屋から":"");
+    sub.textContent="作成 "+fmtDate(m.created||m.updated)+"／更新 "+fmtDate(m.updated)+(m.owner?"　👤"+m.owner:"")+(m.backupFrom?"　🛡️「"+m.backupFrom+"」の部屋から":"")+(m.size?"　"+fmtSize(m.size):"");
     info.appendChild(sub);
     if(editingByOther(wid)){
       var eb=document.createElement("span");
@@ -1967,7 +1979,7 @@ function runAdminBackup(manual){
           fbReq("PUT",adminBase+"/works/"+bid,data,function(err3){
             if(err3){step();return;}
             var m=meta[wid];
-            var bmeta={name:m.name,updated:m.updated,created:m.created||m.updated,w:m.w,h:m.h,thumb:m.thumb||"",owner:m.owner||"",backupFrom:r.pass};
+            var bmeta={name:m.name,updated:m.updated,created:m.created||m.updated,w:m.w,h:m.h,thumb:m.thumb||"",owner:m.owner||"",backupFrom:r.pass,size:JSON.stringify(data).length};
             fbReq("PUT",adminBase+"/meta/"+bid,bmeta,function(err4){
               if(!err4)total++;
               step();
