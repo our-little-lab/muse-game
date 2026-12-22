@@ -1945,12 +1945,17 @@ function runAdminBackup(manual){
       msg("バックアップできたよ🛡️（"+total+"作品）");
     }
   }
+  fbReq("GET",adminBase+"/meta",null,function(aerr,adminMeta){
   rooms.forEach(function(r){
     var srcBase="/rooms/"+passKey(r.pass);
     fbReq("GET",srcBase+"/meta",null,function(err,meta){
       if(err||!meta){finishRoom();return;}
       var ids=[],id;
-      for(id in meta)if(meta.hasOwnProperty(id))ids.push(id);
+      for(id in meta)if(meta.hasOwnProperty(id)){
+        var bid0=passKey(r.pass)+"_"+id;
+        if(adminMeta&&adminMeta[bid0]&&adminMeta[bid0].updated===meta[id].updated)continue;
+        ids.push(id);
+      }
       if(!ids.length){finishRoom();return;}
       var pending=ids.length;
       ids.forEach(function(wid){
@@ -1971,6 +1976,7 @@ function runAdminBackup(manual){
         });
       });
     });
+  });
   });
 }
 function maybeAutoBackup(){
