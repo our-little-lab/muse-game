@@ -338,7 +338,7 @@ var cloudPass="", cloudTimer=null, cloudSaving=false, cloudDirty=false;
 var mergeMode=false, mergeSel=[], mergeStyle="stack", lastMeta=null;
 var animMode=false, animFps=6, onion=true, playing=false, playIdx=0, playTimer=null;
 var deviceId="", presenceMap={}, lastPresenceSent=0;
-var myName="", workOwner="", filterMine=true;
+var myName="", workOwner="", filterMine=true, editingOthers=false;
 try{myName=localStorage.getItem("naviPaintName")||"";}catch(e){}
 function askMyName(){
   var old=myName;
@@ -1126,6 +1126,18 @@ function passKey(pass){
   }
   return "paint-"+h1.toString(36)+h2.toString(36);
 }
+function ownerKey(name){
+  /* 作者名の比較用正規化：前後・途中の空白、半角全角の揺れを吸収 */
+  var v=String(name||"");
+  try{v=v.normalize("NFKC");}catch(e){}
+  return v.replace(/\s+/g,"").toLowerCase();
+}
+function sameOwner(a,b){return !!a&&!!b&&ownerKey(a)===ownerKey(b);}
+function myCurrentPath(base){
+  /* 「最後に開いていた絵」はユーザーごとに分ける（部屋共通だと他人の絵が開く） */
+  if(!myName)return null;
+  return base+"/currentByUser/"+passKey("user:"+ownerKey(myName));
+}
 function fbReq(method,path,data,cb){
   var xhr=new XMLHttpRequest();
   xhr.open(method,FB_URL+path+".json",true);
@@ -1162,6 +1174,13 @@ function scheduleCloudSave(){
 }
 function cloudSave(){
   if(!cloudPass||cloudSaving||!workId)return;
+  if(workOwner&&myName&&!sameOwner(workOwner,myName)&&!editingOthers){
+    /* 他人の絵が開いたままになっている場合は上書きせず、自分の絵として分岐させる */
+    workId="w"+Date.now().toString(36)+Math.floor(Math.random()*46656).toString(36);
+    workOwner=myName;workCreated=workUpdated||Date.now();
+    msg("「"+myName+"」の絵として保存するよ👤");
+  }
+  if(!workOwner&&myName)workOwner=myName;
   cloudSaving=true;cloudDirty=false;
   cloudStatus("☁ 保存中…");
   var data=collectData();
@@ -1170,10 +1189,11 @@ function cloudSave(){
   var base="/rooms/"+passKey(cloudPass);
   fbReq("PUT",base+"/works/"+workId,data,function(err){
     if(err){cloudSaving=false;cloudStatus("☁ 保存できませんでした");return;}
-    if(!workOwner&&myName)workOwner=myName;
     var meta={name:workName,updated:workUpdated,created:workCreated||workUpdated,w:W,h:H,thumb:makeThumb(),owner:workOwner,size:size};
+    if(lastMeta)lastMeta[workId]=meta;
     fbReq("PUT",base+"/meta/"+workId,meta,function(err2){
-      fbReq("PUT",base+"/current",workId,function(){
+      var curPath=(myName&&sameOwner(workOwner,myName))?myCurrentPath(base):null;
+      fbReq("PUT",curPath||(base+"/currentByUser/none"),curPath?workId:null,function(){
         cloudSaving=false;
         if(err2){cloudStatus("☁ 保存できませんでした");return;}
         cloudStatus("☁ 保存済み");
@@ -1186,16 +1206,21 @@ function cloudLoadCurrent(){
   if(!cloudPass)return;
   var base="/rooms/"+passKey(cloudPass);
   cloudStatus("☁ 確認中…");
-  fbReq("GET",base+"/current",null,function(err,curId){
-    if(err||!curId){cloudStatus(err?"☁ つながりません":"");if(!err&&workId)scheduleCloudSave();return;}
+  function tryLoad(curId,legacy){
+    if(!curId){cloudStatus("");if(workId)scheduleCloudSave();return;}
     fbReq("GET",base+"/meta/"+curId,null,function(err2,meta){
       if(err2||!meta){cloudStatus("");return;}
+      if(legacy&&meta.owner&&myName&&!sameOwner(meta.owner,myName)){
+        /* 旧方式の部屋共通currentが他人の絵なら開かない */
+        cloudStatus("");if(workId)scheduleCloudSave();return;
+      }
       if(curId===workId&&meta.updated<=workUpdated){cloudStatus("☁ 保存済み");return;}
       if(curId!==workId&&workUpdated>meta.updated){scheduleCloudSave();cloudStatus("☁ 保存中…");return;}
       if(meta.updated>workUpdated||curId!==workId){
         fbReq("GET",base+"/works/"+curId,null,function(err3,data){
           if(err3||!data||!data.layers){cloudStatus("☁ 読み込めませんでした");return;}
           applyData(data,function(){
+            editingOthers=!!(workOwner&&myName&&!sameOwner(workOwner,myName));
             ensureStrokeCanvas();rebuildBoard();renderLayerList();fitView();syncUndoBtns();renderRecent();
             try{
               localStorage.setItem("naviPaintV1",JSON.stringify(collectData()));
@@ -1207,7 +1232,24 @@ function cloudLoadCurrent(){
         });
       }else cloudStatus("☁ 保存済み");
     });
-  });
+  }
+  var curPath=myCurrentPath(base);
+  if(curPath){
+    fbReq("GET",curPath,null,function(err,curId){
+      if(err){cloudStatus("☁ つながりません");return;}
+      if(curId){tryLoad(curId,false);return;}
+      /* 旧データ互換：自分の絵の場合だけ旧currentを引き継ぐ */
+      fbReq("GET",base+"/current",null,function(err2,legacyId){
+        if(err2){cloudStatus("");if(workId)scheduleCloudSave();return;}
+        tryLoad(legacyId,true);
+      });
+    });
+  }else{
+    fbReq("GET",base+"/current",null,function(err,curId){
+      if(err){cloudStatus("☁ つながりません");return;}
+      tryLoad(curId,true);
+    });
+  }
 }
 function hidePassShow(){
   var box=$("passShow");
@@ -1288,7 +1330,7 @@ function renderWorksList(){
   var shown=0;
   ids.forEach(function(wid){
     var m=meta[wid];
-    if(filterMine&&myName&&!mergeMode&&(m.owner||"")!==myName)return;
+    if(filterMine&&!mergeMode&&!sameOwner(m.owner,myName))return;
     shown++;
     var selIdx=mergeSel.indexOf(wid);
     var row=document.createElement("div");
@@ -1346,7 +1388,7 @@ function renderWorksList(){
       openBtn.className="lbtn";openBtn.textContent="開く";
       openBtn.onclick=function(){openWork(wid);};
       btns.appendChild(openBtn);
-      if(myName&&(m.owner||"")!==myName){
+      if(myName&&!sameOwner(m.owner,myName)){
         var claimBtn=document.createElement("button");
         claimBtn.className="lbtn";claimBtn.textContent="自分の絵にする";
         claimBtn.onclick=function(){claimWork(wid,m);};
@@ -1372,7 +1414,7 @@ function renderWorksList(){
     row.appendChild(btns);
     box.appendChild(row);
   });
-  if(!shown)box.innerHTML="<p class='small'>"+(filterMine&&myName?"自分の絵はまだないよ。「みんなの絵」も見てみてね。":"まだ作品がないよ。描くと自動で保存されるよ。")+"</p>";
+  if(!shown)box.innerHTML="<p class='small'>"+(filterMine&&!myName?"描く人の名前を設定すると、自分の絵だけ表示できるよ。":filterMine?"自分の絵はまだないよ。「みんなの絵」も見てみてね。":"まだ作品がないよ。描くと自動で保存されるよ。")+"</p>";
 }
 function claimWork(wid,m){
   if(!confirm("この絵を「"+myName+"」の絵にする？"+(m&&m.owner?"\n（いまは「"+m.owner+"」の絵）":"")))return;
@@ -1859,7 +1901,7 @@ function finishMerge(bottom,top,bImgs,tImgs,plan){
 function openWork(wid){
   if(wid===workId){$("cloudModal").style.display="none";return;}
   var om=lastMeta&&lastMeta[wid];
-  if(om&&om.owner&&myName&&om.owner!==myName){
+  if(om&&om.owner&&myName&&!sameOwner(om.owner,myName)){
     if(confirm("これは「"+om.owner+"」の絵だよ。\n自分の絵として複写して開く？\n（OK＝複写して開く／キャンセル＝そのまま開く）")){
       duplicateAndOpen(wid,om);
       return;
@@ -1871,6 +1913,7 @@ function openWork(wid){
   fbReq("GET",base+"/works/"+wid,null,function(err,data){
     if(err||!data||!data.layers){cloudStatus("☁ 読み込めませんでした");msg("読み込めなかったよ");return;}
     applyData(data,function(){
+      editingOthers=!!(workOwner&&myName&&!sameOwner(workOwner,myName));
       ensureStrokeCanvas();rebuildBoard();renderLayerList();fitView();syncUndoBtns();renderRecent();
       $("cloudModal").style.display="none";
       cloudStatus("☁ 保存済み");
@@ -2042,7 +2085,8 @@ function enterRoom(v){
   msg("「"+v+"」の部屋に入ったよ🏠");
   openCloudModal();
   var base="/rooms/"+passKey(cloudPass);
-  fbReq("GET",base+"/current",null,function(err,curId){
+  var curPath=myCurrentPath(base)||(base+"/current");
+  fbReq("GET",curPath,null,function(err,curId){
     if(err||!curId||curId===workId){scheduleCloudSave();return;}
     if(confirm("この部屋には別の絵が保存されているよ。\n今この端末で描いている絵をこの部屋に移す？\n（OK＝今の絵を移す／キャンセル＝部屋の絵を開く）")){
       scheduleCloudSave();
@@ -2075,8 +2119,8 @@ function bindCloud(){
   syncAdminUI();
   maybeAutoBackup();
   $("changeNameBtn").onclick=function(){if(askMyName())renderWorksList();};
-  $("filterMineBtn").onclick=function(){if(!myName&&!askMyName())return;filterMine=true;syncNameUI();renderWorksList();};
-  $("filterAllBtn").onclick=function(){filterMine=false;syncNameUI();renderWorksList();};
+  $("filterMineBtn").onclick=function(){if(!myName&&!askMyName())return;filterMine=true;syncNameUI();if(cloudPass)loadWorksList();else renderWorksList();};
+  $("filterAllBtn").onclick=function(){filterMine=false;syncNameUI();if(cloudPass)loadWorksList();else renderWorksList();};
   $("cloudClose").onclick=function(){hidePassShow();$("cloudModal").style.display="none";};
   $("showPassBtn").onclick=function(){
     var box=$("passShow");
