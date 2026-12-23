@@ -53,7 +53,7 @@ select{width:100%;padding:7px;font-size:14px;font-family:inherit;border-radius:8
 .choice.on{border-color:#ffb020;background:#fff3d6;font-weight:bold;}
 #svCanvas{width:100%;height:190px;border-radius:12px;display:block;touch-action:none;}
 #hueCanvas{width:100%;height:34px;border-radius:10px;display:block;margin-top:8px;touch-action:none;}
-#saveImg{width:100%;border:1px solid #ccc;border-radius:10px;}
+#saveImg{width:100%;border:1px solid #ccc;border-radius:10px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;pointer-events:auto;-webkit-user-drag:auto;}
 .small{font-size:12px;color:#777;}
 #cloudStatus{color:#cfd3ee;font-size:12px;white-space:nowrap;margin:0 2px;}
 .workRow{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-align-items:center;align-items:center;background:#f7f5ee;border:2px solid #e3ddcc;border-radius:12px;padding:8px;margin:0 0 7px;}
@@ -220,8 +220,9 @@ body.animBarOn #animBar{display:-webkit-flex;display:flex;}
 <div class="modal" id="saveModal"><div class="box">
   <h2>💾 絵を保存</h2>
   <img id="saveImg" alt="作品">
-  <p class="small">画像を長押しして「写真に追加」／「イメージを保存」を選ぶと、写真アプリに保存できるよ。</p>
+  <p class="small" id="saveHint">画像を長押しして「写真に追加」／「イメージを保存」を選ぶと、写真アプリに保存できるよ。</p>
   <div class="row">
+    <button class="wide" id="saveShare" style="display:none;background:#4a90d9">📷 写真に保存</button>
     <a id="saveLink" class="wide" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box" download="navi-paint.png">⬇️ ダウンロード</a>
     <button class="wide" id="saveClose" style="background:#999">とじる</button>
   </div>
@@ -2365,16 +2366,44 @@ function newArtwork(w,h,bg){
   ensureStrokeCanvas();strokeCtx.clearRect(0,0,W,H);
   rebuildBoard();renderLayerList();fitView();syncUndoBtns();scheduleSave();
 }
+var saveFile=null;
 function savePng(){
-  var url;
+  var cv;
   try{
-    if(animMode){var fc=makeCanvas(W,H);fc.getContext("2d").drawImage(layers[active].canvas,0,0);url=fc.toDataURL("image/png");}
-    else url=compositeCanvas().toDataURL("image/png");
+    if(animMode){cv=makeCanvas(W,H);cv.getContext("2d").drawImage(layers[active].canvas,0,0);}
+    else cv=compositeCanvas();
   }
   catch(e){msg("保存に失敗しちゃった");return;}
+  var url=cv.toDataURL("image/png");
   $("saveImg").src=url;
   $("saveLink").href=url;
+  saveFile=null;
+  var shareBtn=$("saveShare");shareBtn.style.display="none";
+  $("saveHint").textContent="画像を長押しして「写真に追加」／「イメージを保存」を選ぶと、写真アプリに保存できるよ。";
+  function setFile(blob){
+    if(!blob)return;
+    try{saveFile=new File([blob],"navi-paint.png",{type:"image/png"});}catch(e){saveFile=null;return;}
+    if(navigator.canShare&&navigator.canShare({files:[saveFile]})){
+      shareBtn.style.display="block";
+      $("saveHint").textContent="「📷 写真に保存」を押して、共有シートで「画像を保存」を選ぶと写真アプリに入るよ。画像の長押しでも保存できるよ。";
+    }
+  }
+  if(cv.toBlob)cv.toBlob(setFile,"image/png");
+  else{ /* toBlob非対応ブラウザ向けフォールバック */
+    try{
+      var bin=atob(url.split(",")[1]),arr=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+      setFile(new Blob([arr],{type:"image/png"}));
+    }catch(e){}
+  }
   $("saveModal").style.display="block";
+}
+function shareSavePng(){
+  if(!saveFile||!navigator.share)return;
+  navigator.share({files:[saveFile]}).catch(function(e){
+    if(e&&e.name==="AbortError")return; /* ユーザーが閉じただけ */
+    msg("共有シートを開けなかったよ。画像を長押ししてみてね");
+  });
 }
 function loadPhoto(file){
   if(!file)return;
@@ -2446,6 +2475,7 @@ function init(){
   };
   $("saveBtn").onclick=savePng;
   $("saveClose").onclick=function(){$("saveModal").style.display="none";};
+  $("saveShare").onclick=shareSavePng;
   $("photoBtn").onclick=function(){$("photoInput").click();};
   $("photoInput").onchange=function(){loadPhoto(this.files&&this.files[0]);this.value="";};
   var newW=768,newH=768,newBg="#ffffff";
