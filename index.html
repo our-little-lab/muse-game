@@ -1470,6 +1470,17 @@
   .sg-hpiece.img.gote{clip-path:none; padding:2px 5px;}
   .sg-hpiece.img img{height:46px; width:auto; display:block; filter:drop-shadow(0 1.5px 1.5px rgba(74,44,4,.65));}
   .sg-hpiece.img.sel{background:rgba(255,213,79,.55); border-radius:10px;}
+  /* 着手演出：移動する駒のクローン／取る・王手のフラッシュ */
+  .sg-fly{position:fixed; z-index:90; pointer-events:none; display:flex; align-items:center; justify-content:center; perspective:400px;}
+  .sg-fly .sg-fly-inner{width:100%; height:100%; display:flex; align-items:center; justify-content:center; transform-style:preserve-3d;}
+  .sg-fly .sg-p{display:flex; align-items:center; justify-content:center; width:100%; height:100%; box-sizing:border-box; padding-top:16%; background:linear-gradient(180deg,#fff8e1 0%,#fbeec3 55%,#f3d98f 100%); clip-path:polygon(50% 0%, 100% 25%, 89% 100%, 11% 100%, 0% 25%); line-height:1; font-weight:800; color:#3a2c14; filter:drop-shadow(0 2px 2px rgba(74,44,4,.65));}
+  .sg-fly .sg-p.gote{transform:rotate(180deg); color:#14406e;}
+  .sg-fly .sg-p.small{font-size:12px;}
+  .sg-fly .sg-p.pr{color:#b3271e;}
+  .sg-fly .sg-p.img{background:none; clip-path:none; padding:0; filter:none;}
+  .sg-fly .sg-p.img img{height:100%; width:auto; max-width:98%; display:block; filter:drop-shadow(0 2px 2px rgba(74,44,4,.65));}
+  @keyframes sgFlash{0%{background:rgba(255,246,200,.98); box-shadow:inset 0 0 0 4px #ffb300, 0 0 18px 6px rgba(255,193,7,.85);}100%{background:rgba(255,246,200,0); box-shadow:inset 0 0 0 0 rgba(255,179,0,0), 0 0 0 0 rgba(255,193,7,0);}}
+  .sg-cell.sg-flash{animation:sgFlash .5s ease-out both;}
   .sg-status{text-align:center; font-size:17px; font-weight:800; min-height:26px; margin:4px 0 8px;}
   .sg-status .sg-check{color:var(--red);}
   .sg-btns{display:flex; gap:8px; margin-top:10px;}
@@ -4181,6 +4192,35 @@ function gsKomaSound(){
     o.start(t); o.stop(t + 0.09);
   }catch(e){}
 }
+/* 将棋で相手の駒を取る／王手の「バシッ」：パチッより太く低く、余韻を長くした木の打撃音 */
+function gsKomaBashiSound(){
+  var ac = gsAC; if(!ac) return;
+  try{
+    if(!ac.createBufferSource || !ac.createBiquadFilter) return;
+    gsTryResume();
+    var buf = gsGetNoiseBuf(); if(!buf) return;
+    var t = ac.currentTime;
+    var src = ac.createBufferSource(); src.buffer = buf; src.playbackRate.value = 0.85;
+    var bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.setValueAtTime(1500, t); bp.Q.value = 0.7;
+    var g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.95, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    src.connect(bp); bp.connect(g); g.connect(ac.destination);
+    src.start(t); src.stop(t + 0.26);
+    /* 盤に響く低い「ドン」という余韻 */
+    var o = ac.createOscillator(), og = ac.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(340, t);
+    o.frequency.exponentialRampToValueAtTime(95, t + 0.16);
+    og.gain.setValueAtTime(0.0001, t);
+    og.gain.exponentialRampToValueAtTime(0.55, t + 0.005);
+    og.gain.exponentialRampToValueAtTime(0.0001, t + 0.30);
+    o.connect(og); og.connect(ac.destination);
+    o.start(t); o.stop(t + 0.34);
+    gsNoiseBurst(0, 0.16, 0.35);
+  }catch(e){}
+}
 var gsMuteDepth = 0; /* 結果までスキップ等の高速シミュレーション中は効果音を鳴らさない */
 function gsSfx(name){
   if(gsMuteDepth > 0) return;
@@ -4194,6 +4234,8 @@ function gsSfx(name){
       gsTone(620, 0, 0.10, "sine", 0.26, 430); break;
     case "koma":   /* 将棋駒を打つ：パチッという木の音 */
       gsKomaSound(); break;
+    case "komabashi": /* 将棋で取る・王手：バシッと強めの木の音 */
+      gsKomaBashiSound(); break;
     case "pass":   /* パス：下がる2音 */
       gsTone(392, 0, 0.11, "sine", 0.18); gsTone(311, 0.10, 0.15, "sine", 0.18); break;
     case "win":    /* あがり/勝利：ファンファーレ */
@@ -12404,14 +12446,18 @@ function mpSgApplyMove(st, mv){
   mpSgEnsureLocal(st);
   var snap = sgClone(st); snap.lastMove = st.lastMove; /* 待った用に着手前を保存 */
   st.history.push(snap);
+  var capPc = mv.drop ? null : st.board[mv.to];
+  var mvSide = st.turn, mvType = mv.drop ? mv.piece : st.board[mv.from].t;
   sgDoMove(st, mv);
   st.moveCount++;
-  st.lastMove = { from: mv.from, to: mv.to };
+  var gaveCheck = sgInCheck(st, st.turn);
+  st.lastMove = { from: mv.from, to: mv.to, drop: !!mv.drop, piece: mvType, side: mvSide,
+                  promote: !!mv.promote, capture: !!(capPc && capPc.o !== mvSide), check: gaveCheck };
   var key = sgPosKey(st);
   st.posCounts[key] = (st.posCounts[key] || 0) + 1;
   st.posKeys.push(key);
-  st.moveChecks.push(sgInCheck(st, st.turn)); /* turn は受け側：その手が王手だったか */
-  gsSfx("koma"); /* ホスト端末の駒音（ゲスト端末は描画側の手数変化で鳴らす） */
+  st.moveChecks.push(gaveCheck); /* turn は受け側：その手が王手だったか */
+  /* 駒音・移動演出は各端末の描画側（sgFxMaybe）が着地のタイミングで出す */
   sgRefresh(st);
   if(st.over && !st.draw) gsSfx("win");
 }
@@ -12534,7 +12580,7 @@ function mpSgRenderHand(el, st, side){
     if(!n) return;
     any = true;
     var b = document.createElement("button");
-    b.className = "sg-hpiece";
+    b.className = "sg-hpiece"; b.setAttribute("data-type", t);
     if(side !== mp.seat) b.classList.add("gote"); /* 相手の持ち駒は尖りが下向き */
     if(mpSgSel && mpSgSel.kind === "hand" && mpSgSel.type === t && side === mp.seat) b.classList.add("sel");
     var svgH = sgHandImg(t, side);
@@ -12587,7 +12633,7 @@ function mpRenderSgGame(){
     (function(disp){
       var idx = seat === 1 ? 80 - disp : disp; /* 後手の画面では盤を180°回した視点にする */
       var cell = document.createElement("button");
-      cell.className = "sg-cell";
+      cell.className = "sg-cell"; cell.setAttribute("data-idx", idx);
       var p = st.board[idx];
       if(p){
         var sp = document.createElement("span");
@@ -12654,9 +12700,8 @@ function mpRenderSgGame(){
     mpSgUndoResultSeenId = st.undoResult.id;
     mpShowActionError("↩️ 待ったは 断られたよ");
   }
-  /* 駒音：手数が増えたら鳴らす（ゲスト側。ホストは適用時に鳴らしている） */
-  if(mp.role === "guest" && mpSgLastMoveCount >= 0 && st.moveCount > mpSgLastMoveCount) gsSfx("koma");
   if(st.moveCount !== mpSgLastMoveCount) mpSgLastMoveCount = st.moveCount;
+  sgFxMaybe("mp", st); /* 着手演出（移動・成り・駒音・フラッシュ） */
   var undoBtn = $("mp-sg-undo");
   if(undoBtn) undoBtn.disabled = !(!st.over && !st.undoReq && st.moveCount >= (st.turn === seat ? 2 : 1));
   mpUpdateSendStatus();
@@ -29245,7 +29290,7 @@ var GS_GAME_VERSION = {
   "go-sevens": 2,    /* 七並べ */
   "go-usagi": 1,     /* うさぎジャンプ */
   "go-mogura": 1,    /* もぐらたたき */
-  "go-shogi": 4,     /* 将棋 */
+  "go-shogi": 5,     /* 将棋 */
   "go-jigsaw": 1,    /* ジグソーパズル */
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
@@ -29854,17 +29899,21 @@ function sgUiApply(mv){
   if(!st.history) st.history = [];
   var snap = sgClone(st); snap.lastMove = st.lastMove; /* 待った用に着手前を保存 */
   st.history.push(snap);
+  var capPc = mv.drop ? null : st.board[mv.to];
+  var mvSide = st.turn, mvType = mv.drop ? mv.piece : st.board[mv.from].t;
   sgDoMove(st, mv);
   st.moveCount++;
-  st.lastMove = { from: mv.from, to: mv.to };
+  var gaveCheck = sgInCheck(st, st.turn);
+  st.lastMove = { from: mv.from, to: mv.to, drop: !!mv.drop, piece: mvType, side: mvSide,
+                  promote: !!mv.promote, capture: !!(capPc && capPc.o !== mvSide), check: gaveCheck };
   var key = sgPosKey(st);
   st.posCounts[key] = (st.posCounts[key] || 0) + 1;
   if(!st.posKeys) st.posKeys = [];
   st.posKeys.push(key);
   if(!st.moveChecks) st.moveChecks = [];
-  st.moveChecks.push(sgInCheck(st, st.turn)); /* turn は受け側に替わっている：その手が王手だったか */
+  st.moveChecks.push(gaveCheck); /* turn は受け側に替わっている：その手が王手だったか */
   sgSel = null; sgPromoPending = null;
-  gsSfx("koma"); /* 駒を打つ音：パチッ */
+  /* 駒音・移動演出は描画側（sgFxMaybe）が着地のタイミングで出す */
   sgRefresh(st);
   if(st.over && !st.draw) gsSfx("win");
   renderShogi();
@@ -29938,7 +29987,7 @@ function sgRenderHand(el, st, side){
     if(!n) return;
     any = true;
     var b = document.createElement("button");
-    b.className = "sg-hpiece";
+    b.className = "sg-hpiece"; b.setAttribute("data-type", t);
     if(side === 1) b.classList.add("gote"); /* 後手の持ち駒は尖りが下向き */
     if(sgSel && sgSel.kind === "hand" && sgSel.side === side && sgSel.type === t) b.classList.add("sel");
     var svgH = sgHandImg(t, side);
@@ -29979,7 +30028,7 @@ function renderShogi(){
   for(var i = 0; i < 81; i++){
     (function(idx){
       var cell = document.createElement("button");
-      cell.className = "sg-cell";
+      cell.className = "sg-cell"; cell.setAttribute("data-idx", idx);
       var p = st.board[idx];
       if(p){
         var sp = document.createElement("span");
@@ -30027,6 +30076,109 @@ function renderShogi(){
   }
   var undoBtn = $("sg-undo");
   if(undoBtn) undoBtn.disabled = !sgCanUndo(); /* 待った可否（終了後・手数不足は無効） */
+  sgFxMaybe("solo", st); /* 着手演出（移動・成り・駒音・フラッシュ） */
+}
+
+/* ---- 着手演出：駒が元いた場所（持ち駒打ちは持ち駒欄）から移動先へ動き、
+   成る手は着地後にくるりんと2回転して成り駒に変わる。
+   通常の手は着地で「パチッ」、取る手・王手は「バシッ」＋移動先の升がピカッと光る。
+   1人用・オンライン共通で、描画のたびに手数の増加を検出して1回だけ再生する。
+   初回描画（入室・再接続・画面を開いた直後）と手数が減ったとき（待った・新規対局）は再生しない。 */
+var sgFxSeen = { solo: -1, mp: -1 };
+function sgFxPieceHtml(pc, viewerSide){
+  var img = sgPieceImg(pc);
+  var gote = pc.o !== viewerSide ? " gote" : "";
+  if(img) return '<span class="sg-p img' + gote + '">' + img + "</span>";
+  var nm = sgPieceName(pc);
+  return '<span class="sg-p' + gote + (pc.pr ? " pr" : "") + (nm.length >= 2 && pc.t !== "OU" ? " small" : "") + '">' + nm + "</span>";
+}
+function sgFxMaybe(kind, st){
+  if(!st) return;
+  var seen = sgFxSeen[kind];
+  if(seen < 0 || st.moveCount <= seen){ sgFxSeen[kind] = st.moveCount; return; }
+  sgFxSeen[kind] = st.moveCount;
+  var lm = st.lastMove;
+  if(!lm || typeof lm.to !== "number") return;
+  var strong = !!(lm.capture || lm.check);
+  var sound = function(){ gsSfx(strong ? "komabashi" : "koma"); };
+  var boardId = kind === "mp" ? "mp-sg-board" : "sg-board";
+  var bd = $(boardId);
+  var viewerSide = kind === "mp" ? mp.seat : 0;
+  var side = typeof lm.side === "number" ? lm.side : 1 - st.turn;
+  var destCell = bd ? bd.querySelector('[data-idx="' + lm.to + '"]') : null;
+  var destPiece = destCell ? destCell.querySelector(".sg-p") : null;
+  if(!bd || !destCell || !destPiece || !destCell.getBoundingClientRect){ sound(); return; }
+  var destRect = destPiece.getBoundingClientRect();
+  if(!destRect.width || !destRect.height){ sound(); return; } /* 画面外・非表示なら音だけ */
+  /* 出発点：盤上の手は元の升、持ち駒打ちは持ち駒欄のその駒（無ければ欄の中央） */
+  var srcRect = null;
+  if(lm.drop){
+    var handId = kind === "mp" ? (side === mp.seat ? "mp-sg-hand-bottom" : "mp-sg-hand-top")
+                               : (side === 0 ? "sg-hand-sente" : "sg-hand-gote");
+    var handEl = $(handId);
+    var hp = handEl ? handEl.querySelector('[data-type="' + lm.piece + '"]') : null;
+    srcRect = (hp || handEl) ? (hp || handEl).getBoundingClientRect() : null;
+  } else if(typeof lm.from === "number"){
+    var fromCell = bd.querySelector('[data-idx="' + lm.from + '"]');
+    srcRect = fromCell ? fromCell.getBoundingClientRect() : null;
+  }
+  if(!srcRect || !srcRect.width){ sound(); return; }
+  var type = lm.piece || (st.board[lm.to] && st.board[lm.to].t);
+  if(!type){ sound(); return; }
+  var prePc = { t: type, o: side, pr: false };
+  var postPc = { t: type, o: side, pr: !!lm.promote };
+  var fly = document.createElement("div");
+  fly.className = "sg-fly";
+  fly.style.left = destRect.left + "px";
+  fly.style.top = destRect.top + "px";
+  fly.style.width = destRect.width + "px";
+  fly.style.height = destRect.height + "px";
+  fly.style.fontSize = destCell.style.fontSize || "";
+  var inner = document.createElement("div");
+  inner.className = "sg-fly-inner";
+  inner.innerHTML = sgFxPieceHtml(prePc, viewerSide);
+  fly.appendChild(inner);
+  document.body.appendChild(fly);
+  destPiece.style.visibility = "hidden";
+  var dx = (srcRect.left + srcRect.width / 2) - (destRect.left + destRect.width / 2);
+  var dy = (srcRect.top + srcRect.height / 2) - (destRect.top + destRect.height / 2);
+  var sc = Math.max(0.55, Math.min(1, srcRect.height / destRect.height));
+  var landed = false;
+  var finish = function(){
+    if(landed) return; landed = true;
+    sound();
+    if(strong){
+      destCell.classList.remove("sg-flash");
+      void destCell.offsetWidth; /* アニメーション再始動のため */
+      destCell.classList.add("sg-flash");
+      setTimeout(function(){ destCell.classList.remove("sg-flash"); }, 550);
+    }
+    var reveal = function(){
+      if(fly.parentNode) fly.parentNode.removeChild(fly);
+      destPiece.style.visibility = "";
+    };
+    if(lm.promote && inner.animate){
+      /* くるりん：縦軸で2回転（720°）。横向きになった瞬間に成り駒へ差し替える */
+      var spin = inner.animate([
+        { transform: "rotateY(0deg) scale(1)" },
+        { transform: "rotateY(360deg) scale(1.12)", offset: 0.5 },
+        { transform: "rotateY(720deg) scale(1)" }
+      ], { duration: 520, easing: "ease-in-out" });
+      setTimeout(function(){ inner.innerHTML = sgFxPieceHtml(postPc, viewerSide); }, 130);
+      if(spin && spin.finished && spin.finished.then) spin.finished.then(reveal, reveal);
+      else setTimeout(reveal, 540);
+    } else reveal();
+  };
+  if(fly.animate){
+    var anim = fly.animate([
+      { transform: "translate(" + dx + "px," + dy + "px) scale(" + sc + ")", opacity: 0.92 },
+      { transform: "translate(" + (dx * 0.45) + "px," + (dy * 0.45 - 14) + "px) scale(1.08)", opacity: 1, offset: 0.55 },
+      { transform: "translate(0px,0px) scale(1)", opacity: 1 }
+    ], { duration: 380, easing: "cubic-bezier(.25,.8,.35,1)" });
+    if(anim && anim.finished && anim.finished.then) anim.finished.then(finish, finish);
+    else setTimeout(finish, 400);
+    setTimeout(finish, 700); /* 念のための保険（landed で二重実行を防ぐ） */
+  } else finish();
 }
 function sgCellTap(i){
   var st = sgGame;
