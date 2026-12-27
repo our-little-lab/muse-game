@@ -35,7 +35,7 @@ function loadPins(cb){fetch(FB).then(function(r){return r.json()}).then(function
   localStorage.setItem('kodomoCalib',JSON.stringify(pts));}
  if(cb)cb();}).catch(function(){if(cb)cb();});}
 
-loadPins(function(){draw();});
+loadPins(function(){savePins();draw();});
 function imgW(){return img.naturalWidth} function imgH(){return img.naturalHeight}
 function fit(){scale=Math.min(innerWidth/imgW(),(innerHeight-90)/imgH());tx=(innerWidth-imgW()*scale)/2;ty=90;apply()}
 function apply(){img.style.width=imgW()+'px';img.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')';draw()}
