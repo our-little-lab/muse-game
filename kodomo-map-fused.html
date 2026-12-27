@@ -1,0 +1,113 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>こどもの国 合体マップ</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{margin:0;font-family:sans-serif}
+#bar{position:fixed;top:0;left:0;right:0;z-index:1000;background:rgba(255,255,255,.95);padding:8px;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+#bar button{font-size:14px;padding:6px 10px;margin:2px;border-radius:8px;border:1px solid #888;background:#fff}
+#bar button.on{background:#2e7d32;color:#fff}
+#map{position:fixed;inset:0}
+input[type=range]{width:130px;vertical-align:middle}
+</style></head><body>
+<div id="bar"><button id="follow" class="on">現在地を追う</button>
+イラスト<input type="range" id="op" min="0" max="100" value="85">
+<a href="kodomo-map.html">イラスト版</a> <a href="kodomo-map-osm.html">正確版</a>
+<div id="msg">GPS取得中…</div></div>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="kodomo-map-img.js"></script>
+<script>
+var INIT={latTop:26.3308,latBot:26.3248,lonL:127.7998,lonR:127.8072};
+var pts=JSON.parse(localStorage.getItem('kodomoCalib')||'[]');
+var map=L.map('map').setView([26.3267,127.8045],17);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+ {maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+var img=new Image(),imgReady=false,opacity=.85;
+img.onload=function(){imgReady=true;draw();};
+img.src=window.KODOMO_IMG;
+var canvas=document.createElement('canvas');
+canvas.style.position='absolute';canvas.style.left=0;canvas.style.top=0;
+canvas.style.pointerEvents='none';canvas.style.zIndex=450;
+map.getPanes().overlayPane.appendChild(canvas);
+// マップ画像座標 -> 緯度経度（ピンの逆向きTPS、ピンが少なければ初期値）
+function xyToLatLon(x,y){
+ if(pts.length>=3){
+  var n=pts.length,N=n+3;
+  function U(r2){return r2<1e-9?0:r2*Math.log(r2);}
+  var M=[],blat=[],blon=[];
+  for(var i=0;i<N;i++)M.push(new Array(N).fill(0));
+  pts.forEach(function(p,i){
+   pts.forEach(function(q,j){var dx=(p.x-q.x)/100,dy=(p.y-q.y)/100;
+    M[i][j]=U(dx*dx+dy*dy)+(i===j?0.001:0);});
+   M[i][n]=1;M[i][n+1]=p.x/100;M[i][n+2]=p.y/100;
+   M[n][i]=1;M[n+1][i]=p.x/100;M[n+2][i]=p.y/100;
+   blat.push(p.lat);blon.push(p.lon);});
+  blat.push(0,0,0);blon.push(0,0,0);
+  function solve(b){var A=M.map(function(r,i){return r.concat([b[i]])});
+   for(var i=0;i<N;i++){var piv=i;
+    for(var r=i;r<N;r++)if(Math.abs(A[r][i])>Math.abs(A[piv][i]))piv=r;
+    var t=A[i];A[i]=A[piv];A[piv]=t;var d=A[i][i]||1e-12;
+    for(var j=i;j<=N;j++)A[i][j]/=d;
+    for(var k=0;k<N;k++)if(k!==i){var f=A[k][i];for(var j=i;j<=N;j++)A[k][j]-=f*A[i][j];}}
+   return A.map(function(r){return r[N]});}
+  var wlat=solve(blat),wlon=solve(blon);
+  var lat=wlat[n]+wlat[n+1]*x/100+wlat[n+2]*y/100;
+  var lon=wlon[n]+wlon[n+1]*x/100+wlon[n+2]*y/100;
+  pts.forEach(function(p,i){var dx=(x-p.x)/100,dy=(y-p.y)/100,u=U(dx*dx+dy*dy);
+   lat+=wlat[i]*u;lon+=wlon[i]*u;});
+  return[lat,lon];
+ }
+ return[INIT.latTop-(y/img.naturalHeight)*(INIT.latTop-INIT.latBot),
+        INIT.lonL+(x/img.naturalWidth)*(INIT.lonR-INIT.lonL)];
+}
+function tri(ctx,sx,sy,d){
+ // s: 画像上の3点 [[x,y]x3], d: 画面上の3点
+ ctx.save();ctx.beginPath();
+ ctx.moveTo(d[0][0],d[0][1]);ctx.lineTo(d[1][0],d[1][1]);ctx.lineTo(d[2][0],d[2][1]);
+ ctx.closePath();ctx.clip();
+ var x0=sx[0],y0=sy[0],x1=sx[1],y1=sy[1],x2=sx[2],y2=sy[2];
+ var den=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0);if(!den){ctx.restore();return;}
+ var a=((d[1][0]-d[0][0])*(y2-y0)-(d[2][0]-d[0][0])*(y1-y0))/den;
+ var b=((d[1][1]-d[0][1])*(y2-y0)-(d[2][1]-d[0][1])*(y1-y0))/den;
+ var c=((d[2][0]-d[0][0])*(x1-x0)-(d[1][0]-d[0][0])*(x2-x0))/den;
+ var e=((d[2][1]-d[0][1])*(x1-x0)-(d[1][1]-d[0][1])*(x2-x0))/den;
+ ctx.transform(a,b,c,e,d[0][0]-a*x0-c*y0,d[0][1]-b*x0-e*y0);
+ ctx.drawImage(img,0,0);ctx.restore();
+}
+function draw(){
+ if(!imgReady)return;
+ var size=map.getSize();
+ canvas.width=size.x;canvas.height=size.y;
+ var tl=map.containerPointToLayerPoint([0,0]);
+ L.DomUtil.setPosition(canvas,tl);
+ var ctx=canvas.getContext('2d');ctx.globalAlpha=opacity;
+ var NX=20,NY=18,W=img.naturalWidth,H=img.naturalHeight,grid=[];
+ for(var j=0;j<=NY;j++){grid.push([]);
+  for(var i=0;i<=NX;i++){var x=W*i/NX,y=H*j/NY;
+   var ll=xyToLatLon(x,y);
+   var p=map.latLngToContainerPoint(ll);
+   grid[j].push([p.x,p.y]);}}
+ for(var j=0;j<NY;j++)for(var i=0;i<NX;i++){
+  var sx=[W*i/NX,W*(i+1)/NX,W*i/NX],sy=[H*j/NY,H*j/NY,H*(j+1)/NY];
+  tri(ctx,sx,sy,[grid[j][i],grid[j][i+1],grid[j+1][i]]);
+  var sx2=[W*(i+1)/NX,W*(i+1)/NX,W*i/NX],sy2=[H*j/NY,H*(j+1)/NY,H*(j+1)/NY];
+  tri(ctx,sx2,sy2,[grid[j][i+1],grid[j+1][i+1],grid[j+1][i]]);
+ }
+}
+map.on('move zoom resize',draw);
+document.getElementById('op').oninput=function(){opacity=this.value/100;draw();};
+var marker=null,circle=null,follow=true,msg=document.getElementById('msg');
+map.on('dragstart',function(){follow=false;document.getElementById('follow').className='';});
+document.getElementById('follow').onclick=function(){follow=!follow;this.className=follow?'on':'';
+ if(follow&&marker)map.panTo(marker.getLatLng());};
+navigator.geolocation.watchPosition(function(pos){
+ var ll=[pos.coords.latitude,pos.coords.longitude];
+ if(!marker){marker=L.circleMarker(ll,{radius:10,color:'#fff',weight:3,fillColor:'#1976d2',fillOpacity:1}).addTo(map);
+  circle=L.circle(ll,{radius:pos.coords.accuracy,color:'#1976d2',weight:1,fillOpacity:.15}).addTo(map);}
+ else{marker.setLatLng(ll);circle.setLatLng(ll);circle.setRadius(pos.coords.accuracy);}
+ msg.textContent='GPS精度 ±'+Math.round(pos.coords.accuracy)+'m ／ 合わせた点 '+pts.length+'か所でイラストを重ねてるよ';
+ if(follow)map.panTo(ll);
+},function(e){msg.textContent='GPSが取れないよ: '+e.message;},
+{enableHighAccuracy:true,maximumAge:2000,timeout:15000});
+</script></body></html>
