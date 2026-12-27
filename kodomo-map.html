@@ -32,7 +32,7 @@ function fit(){scale=Math.min(innerWidth/imgW(),(innerHeight-90)/imgH());tx=(inn
 function apply(){img.style.width=imgW()+'px';img.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')';draw()}
 function toXY(lat,lon){
  var x,y;
- if(pts.length>=3){var m=affine();x=m[0]*lon+m[1]*lat+m[2];y=m[3]*lon+m[4]*lat+m[5];}
+ if(pts.length>=3){var q=tps(lon,lat);x=q.x;y=q.y;}
  else if(pts.length>=1){
    x=(lon-INIT.lonL)/(INIT.lonR-INIT.lonL)*imgW();
    y=(INIT.latTop-lat)/(INIT.latTop-INIT.latBot)*imgH();
@@ -56,6 +56,34 @@ function affine(){ // 最小二乗で lon,lat -> x,y
   return[M[0][3],M[1][3],M[2][3]];}
  return solve(bx).concat(solve(by));
 }
+
+function tps(lon,lat){ // 薄板スプライン：合わせた点を正確に通る補正
+ var n=pts.length,N=n+3;
+ function U(r2){return r2<1e-12?0:r2*Math.log(r2);}
+ var M=[],bx=[],by=[];
+ for(var i=0;i<N;i++){M.push(new Array(N).fill(0));}
+ pts.forEach(function(p,i){
+  pts.forEach(function(q,j){var dx=(p.lon-q.lon)*1000,dy=(p.lat-q.lat)*1000;
+   M[i][j]=U(dx*dx+dy*dy)+(i===j?0.001:0);});
+  M[i][n]=1;M[i][n+1]=p.lon*1000;M[i][n+2]=p.lat*1000;
+  M[n][i]=1;M[n+1][i]=p.lon*1000;M[n+2][i]=p.lat*1000;
+  bx.push(p.x);by.push(p.y);});
+ bx.push(0,0,0);by.push(0,0,0);
+ function solve(b){var A=M.map(function(r,i){return r.concat([b[i]])});
+  for(var i=0;i<N;i++){var piv=i;
+   for(var r=i;r<N;r++)if(Math.abs(A[r][i])>Math.abs(A[piv][i]))piv=r;
+   var tmp=A[i];A[i]=A[piv];A[piv]=tmp;
+   var d=A[i][i]||1e-12;
+   for(var j=i;j<=N;j++)A[i][j]/=d;
+   for(var k=0;k<N;k++){if(k!==i){var f=A[k][i];for(var j=i;j<=N;j++)A[k][j]-=f*A[i][j];}}}
+  return A.map(function(r){return r[N]});}
+ var wx=solve(bx),wy=solve(by),x=wx[n]+wx[n+1]*lon*1000+wx[n+2]*lat*1000,
+     y=wy[n]+wy[n+1]*lon*1000+wy[n+2]*lat*1000;
+ pts.forEach(function(p,i){var dx=(lon-p.lon)*1000,dy=(lat-p.lat)*1000,u=U(dx*dx+dy*dy);
+  x+=wx[i]*u;y+=wy[i]*u;});
+ return{x:x,y:y};
+}
+
 function draw(){
  document.querySelectorAll('.pin').forEach(function(e){e.remove()});
  pts.forEach(function(p){var d=document.createElement('div');d.className='pin';
