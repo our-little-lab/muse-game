@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>こどもの国 GPSマップ（正確な地図版）</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{margin:0;font-family:sans-serif}
+#bar{position:fixed;top:0;left:0;right:0;z-index:1000;background:rgba(255,255,255,.95);padding:8px;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+#bar button{font-size:14px;padding:6px 10px;margin:2px;border-radius:8px;border:1px solid #888;background:#fff}
+#bar button.on{background:#2e7d32;color:#fff}
+#map{position:fixed;inset:0;top:0}
+</style></head><body>
+<div id="bar"><button id="follow" class="on">現在地を追う</button>
+<a href="kodomo-map.html">イラスト版へ</a>
+<div id="msg">GPS取得中…</div></div>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+var map=L.map('map',{zoomControl:true}).setView([26.3267,127.8045],17);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+ maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+// 園の範囲
+L.rectangle([[26.3245568,127.8017863],[26.3288545,127.8072927]],
+ {color:'#2e7d32',weight:2,fill:false}).addTo(map);
+var marker=null,circle=null,follow=true,msg=document.getElementById('msg');
+map.on('dragstart',function(){follow=false;document.getElementById('follow').className='';});
+document.getElementById('follow').onclick=function(){follow=!follow;this.className=follow?'on':'';
+ if(follow&&marker)map.panTo(marker.getLatLng());};
+navigator.geolocation.watchPosition(function(pos){
+ var ll=[pos.coords.latitude,pos.coords.longitude];
+ if(!marker){marker=L.circleMarker(ll,{radius:10,color:'#fff',weight:3,fillColor:'#1976d2',fillOpacity:1}).addTo(map);
+  circle=L.circle(ll,{radius:pos.coords.accuracy,color:'#1976d2',weight:1,fillOpacity:.15}).addTo(map);}
+ else{marker.setLatLng(ll);circle.setLatLng(ll);circle.setRadius(pos.coords.accuracy);}
+ msg.textContent='GPS精度 ±'+Math.round(pos.coords.accuracy)+'m';
+ if(follow)map.panTo(ll);
+},function(e){msg.textContent='GPSが取れないよ: '+e.message;},
+{enableHighAccuracy:true,maximumAge:2000,timeout:15000});
+</script></body></html>
