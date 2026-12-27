@@ -1,0 +1,184 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GPSマップ（場所ごとに自動切替）</title>
+<style>
+body{margin:0;font-family:sans-serif;overflow:hidden;background:#eef6ee}
+#bar{position:fixed;top:0;left:0;right:0;z-index:10;background:rgba(255,255,255,.95);padding:8px;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+#bar button,#bar select{font-size:14px;padding:6px 10px;margin:2px;border-radius:8px;border:1px solid #888;background:#fff}
+#bar button.on{background:#2e7d32;color:#fff}
+#wrap{position:fixed;inset:0;touch-action:none}
+#map{position:absolute;transform-origin:0 0}
+#dot{position:absolute;width:22px;height:22px;margin:-11px;border-radius:50%;background:#1976d2;border:3px solid #fff;box-shadow:0 0 8px rgba(0,0,0,.5);z-index:5;display:none}
+.pin{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;background:#e53935;border:2px solid #fff;z-index:6}
+#msg{font-size:13px}
+</style></head><body>
+<div id="bar">
+<select id="sel"></select>
+<button id="follow" class="on">現在地を追う</button>
+<button id="calib">📍ここにいる（合わせる）</button>
+<button id="delpin">ピンを選んで消す</button>
+<button id="newmap">＋新しいマップ</button>
+<input type="file" id="file" accept="image/*" style="display:none">
+<div id="msg">GPSとマップ一覧を取得中…</div>
+</div>
+<div id="wrap"><img id="map"><div id="dot"></div></div>
+<script src="kodomo-map-img.js"></script>
+<script>
+var FB='https://muse-game-f6982-default-rtdb.firebaseio.com/rooms/';
+var img=document.getElementById('map'),wrap=document.getElementById('wrap'),
+dot=document.getElementById('dot'),msg=document.getElementById('msg'),sel=document.getElementById('sel');
+var scale=1,tx=0,ty=0,follow=true,calibMode=false,delMode=false,lastPos=null;
+var maps=[],cur=null,pts=[],INIT=null;
+function dist(a,b,c,d){var R=6371000,p=Math.PI/180;
+ var h=Math.sin((c-a)*p/2)**2+Math.cos(a*p)*Math.cos(c*p)*Math.sin((d-b)*p/2)**2;
+ return 2*R*Math.asin(Math.sqrt(h));}
+function pinsKey(){return cur.id==='kodomo'?'kodomo-map-pins':'gps-map-'+cur.id+'-pins';}
+function savePins(){fetch(FB+pinsKey()+'.json',{method:'PUT',body:JSON.stringify(pts)}).catch(function(){});}
+function loadPins(){pts=JSON.parse(localStorage.getItem('gpsPins-'+cur.id)||'[]');
+ fetch(FB+pinsKey()+'.json').then(function(r){return r.json()}).then(function(d){
+  if(Array.isArray(d)){var seen={};pts.forEach(function(p){seen[p.lat.toFixed(6)+','+p.lon.toFixed(6)]=1});
+   d.forEach(function(p){if(p&&!seen[p.lat.toFixed(6)+','+p.lon.toFixed(6)])pts.push(p);});}
+  localStorage.setItem('gpsPins-'+cur.id,JSON.stringify(pts));savePins();draw();}).catch(function(){draw();});}
+function setMap(m){
+ cur=m;sel.value=m.id;
+ INIT={latTop:m.lat+0.0022,latBot:m.lat-0.0022,lonL:m.lon-0.0028,lonR:m.lon+0.0028};
+ if(m.id==='kodomo'){img.src=window.KODOMO_IMG;loadPins();}
+ else fetch(FB+'gps-map-'+m.id+'-img.json').then(function(r){return r.json()})
+  .then(function(d){img.src=d;loadPins();});
+ msg.textContent=m.name+' を表示中';
+}
+function imgW(){return img.naturalWidth||1400}function imgH(){return img.naturalHeight||1200}
+function fit(){scale=Math.min(innerWidth/imgW(),(innerHeight-110)/imgH());
+ tx=(innerWidth-imgW()*scale)/2;ty=110;apply();}
+function apply(){img.style.width=imgW()+'px';
+ img.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')';draw();}
+function toXY(lat,lon){
+ if(pts.length>=3){var n=pts.length,N=n+3;
+  function U(r2){return r2<1e-12?0:r2*Math.log(r2);}
+  var M=[],bx=[],by=[];
+  for(var i=0;i<N;i++)M.push(new Array(N).fill(0));
+  pts.forEach(function(p,i){
+   pts.forEach(function(q,j){var dx=(p.lon-q.lon)*1000,dy=(p.lat-q.lat)*1000;
+    M[i][j]=U(dx*dx+dy*dy)+(i===j?0.001:0);});
+   M[i][n]=1;M[i][n+1]=p.lon*1000;M[i][n+2]=p.lat*1000;
+   M[n][i]=1;M[n+1][i]=p.lon*1000;M[n+2][i]=p.lat*1000;
+   bx.push(p.x);by.push(p.y);});
+  bx.push(0,0,0);by.push(0,0,0);
+  function solve(b){var A=M.map(function(r,i){return r.concat([b[i]])});
+   for(var i=0;i<N;i++){var piv=i;
+    for(var r=i;r<N;r++)if(Math.abs(A[r][i])>Math.abs(A[piv][i]))piv=r;
+    var t=A[i];A[i]=A[piv];A[piv]=t;var d=A[i][i]||1e-12;
+    for(var j=i;j<=N;j++)A[i][j]/=d;
+    for(var k=0;k<N;k++)if(k!==i){var f=A[k][i];for(var j=i;j<=N;j++)A[k][j]-=f*A[i][j];}}
+   return A.map(function(r){return r[N]});}
+  var wx=solve(bx),wy=solve(by);
+  var x=wx[n]+wx[n+1]*lon*1000+wx[n+2]*lat*1000;
+  var y=wy[n]+wy[n+1]*lon*1000+wy[n+2]*lat*1000;
+  pts.forEach(function(p,i){var dx=(lon-p.lon)*1000,dy=(lat-p.lat)*1000,u=U(dx*dx+dy*dy);
+   x+=wx[i]*u;y+=wy[i]*u;});
+  return{x:x,y:y};}
+ var x=(lon-INIT.lonL)/(INIT.lonR-INIT.lonL)*imgW();
+ var y=(INIT.latTop-lat)/(INIT.latTop-INIT.latBot)*imgH();
+ if(pts.length){var dx=0,dy=0;pts.forEach(function(p){
+   dx+=p.x-(p.lon-INIT.lonL)/(INIT.lonR-INIT.lonL)*imgW();
+   dy+=p.y-(INIT.latTop-p.lat)/(INIT.latTop-INIT.latBot)*imgH();});
+  x+=dx/pts.length;y+=dy/pts.length;}
+ return{x:x,y:y};}
+function draw(){
+ document.querySelectorAll('.pin').forEach(function(e){e.remove()});
+ pts.forEach(function(p){var d=document.createElement('div');d.className='pin';
+  d.style.left=(tx+p.x*scale)+'px';d.style.top=(ty+p.y*scale)+'px';wrap.appendChild(d);});
+ if(lastPos&&cur){var p=toXY(lastPos.lat,lastPos.lon);
+  dot.style.display='block';dot.style.left=(tx+p.x*scale)+'px';dot.style.top=(ty+p.y*scale)+'px';}}
+function centerOnPos(){if(!lastPos)return;var p=toXY(lastPos.lat,lastPos.lon);
+ tx=innerWidth/2-p.x*scale;ty=innerHeight/2-p.y*scale;apply();}
+img.onload=fit;
+fetch(FB+'gps-maps-index.json').then(function(r){return r.json()}).then(function(d){
+ maps=Array.isArray(d)?d:[];
+ if(!maps.some(function(m){return m.id==='kodomo'}))
+  maps.unshift({id:'kodomo',name:'沖縄こどもの国',lat:26.3267,lon:127.8045,radius:900});
+ sel.innerHTML=maps.map(function(m){return '<option value="'+m.id+'">'+m.name+'</option>'}).join('');
+ setMap(maps[0]);autoSwitch();
+}).catch(function(){maps=[{id:'kodomo',name:'沖縄こどもの国',lat:26.3267,lon:127.8045,radius:900}];
+ sel.innerHTML='<option value="kodomo">沖縄こどもの国</option>';setMap(maps[0]);});
+var manual=false;
+sel.onchange=function(){manual=true;setMap(maps.find(function(m){return m.id===sel.value}));};
+function autoSwitch(){
+ if(manual||!lastPos||!maps.length)return;
+ var best=null,bd=1e18;
+ maps.forEach(function(m){var d=dist(lastPos.lat,lastPos.lon,m.lat,m.lon);
+  if(d<bd){bd=d;best=m;}});
+ if(best&&bd<(best.radius||800)&&(!cur||best.id!==cur.id))setMap(best);
+}
+navigator.geolocation.watchPosition(function(pos){
+ lastPos={lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy};
+ autoSwitch();
+ if(cur)msg.textContent=cur.name+' ／ GPS精度 ±'+Math.round(lastPos.acc)+'m ／ ピン '+pts.length+'か所';
+ if(follow)centerOnPos();else draw();
+},function(e){msg.textContent='GPSが取れないよ: '+e.message;},
+{enableHighAccuracy:true,maximumAge:2000,timeout:15000});
+document.getElementById('follow').onclick=function(){follow=!follow;this.className=follow?'on':'';if(follow)centerOnPos();};
+var calibBtn=document.getElementById('calib'),delBtn=document.getElementById('delpin');
+calibBtn.onclick=function(){if(!lastPos)return;calibMode=!calibMode;delMode=false;delBtn.className='';
+ calibBtn.className=calibMode?'on':'';
+ msg.textContent=calibMode?'いまいる場所をマップ上でタップしてね':'合わせるのをやめたよ';};
+delBtn.onclick=function(){delMode=!delMode;calibMode=false;calibBtn.className='';
+ delBtn.className=delMode?'on':'';
+ msg.textContent=delMode?'消したい赤いピンをタップしてね':'ピンを消すのをやめたよ';};
+document.getElementById('newmap').onclick=function(){
+ if(!lastPos){msg.textContent='GPSが取れてから押してね';return;}
+ document.getElementById('file').click();};
+document.getElementById('file').onchange=function(){
+ var f=this.files[0];if(!f)return;
+ var name=prompt('この場所の名前は？','');if(!name)return;
+ var im=new Image();im.onload=function(){
+  var c=document.createElement('canvas'),s=Math.min(1,1400/im.naturalWidth);
+  c.width=im.naturalWidth*s;c.height=im.naturalHeight*s;
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  var data=c.toDataURL('image/jpeg',0.78);
+  var id='m'+Date.now().toString(36);
+  var m={id:id,name:name,lat:lastPos.lat,lon:lastPos.lon,radius:800};
+  fetch(FB+'gps-map-'+id+'-img.json',{method:'PUT',body:JSON.stringify(data)})
+   .then(function(){maps.push(m);
+    sel.innerHTML=maps.map(function(x){return '<option value="'+x.id+'">'+x.name+'</option>'}).join('');
+    return fetch(FB+'gps-maps-index.json',{method:'PUT',body:JSON.stringify(maps)});})
+   .then(function(){manual=false;setMap(m);
+    msg.textContent=name+' のマップを作ったよ。ピンを3か所合わせると正確になるよ';});
+ };
+ im.src=URL.createObjectURL(f);};
+var touches={},moved=0,lastDist=0;
+wrap.addEventListener('touchstart',function(e){moved=0;
+ for(var i=0;i<e.changedTouches.length;i++){var t=e.changedTouches[i];
+  touches[t.identifier]={x:t.clientX,y:t.clientY};}
+ if(Object.keys(touches).length===2){var a=Object.values(touches);
+  lastDist=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);}},{passive:false});
+wrap.addEventListener('touchmove',function(e){e.preventDefault();
+ if(e.touches.length===1){var t=e.touches[0],o=touches[t.identifier];
+  tx+=t.clientX-o.x;ty+=t.clientY-o.y;
+  moved+=Math.abs(t.clientX-o.x)+Math.abs(t.clientY-o.y);
+  touches[t.identifier]={x:t.clientX,y:t.clientY};
+  follow=false;document.getElementById('follow').className='';apply();}
+ else if(e.touches.length===2){var a=e.touches[0],b=e.touches[1];
+  var d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+  var cx=(a.clientX+b.clientX)/2,cy=(a.clientY+b.clientY)/2;
+  var ns=Math.max(.1,Math.min(4,scale*d/lastDist));
+  tx=cx-(cx-tx)*ns/scale;ty=cy-(cy-ty)*ns/scale;scale=ns;lastDist=d;moved+=10;apply();}
+},{passive:false});
+wrap.addEventListener('touchend',function(e){
+ for(var i=0;i<e.changedTouches.length;i++)delete touches[e.changedTouches[i].identifier];
+ if(moved>=10||e.changedTouches.length!==1)return;
+ var t=e.changedTouches[0];
+ if(delMode){var best=-1,bd=1e9;
+  pts.forEach(function(p,i){var d=Math.hypot(tx+p.x*scale-t.clientX,ty+p.y*scale-t.clientY);
+   if(d<bd){bd=d;best=i;}});
+  if(best>=0&&bd<60){pts.splice(best,1);
+   localStorage.setItem('gpsPins-'+cur.id,JSON.stringify(pts));savePins();
+   msg.textContent='ピンを消したよ（残り'+pts.length+'か所）';draw();}
+  delMode=false;delBtn.className='';}
+ else if(calibMode){
+  pts.push({x:(t.clientX-tx)/scale,y:(t.clientY-ty)/scale,lat:lastPos.lat,lon:lastPos.lon});
+  localStorage.setItem('gpsPins-'+cur.id,JSON.stringify(pts));savePins();
+  calibMode=false;calibBtn.className='';
+  msg.textContent='合わせたよ（'+pts.length+'か所目）';draw();}
+});
+</script></body></html>
