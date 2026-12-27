@@ -20,6 +20,15 @@ input[type=range]{width:130px;vertical-align:middle}
 <script>
 var INIT={latTop:26.3289,latBot:26.3246,lonL:127.8018,lonR:127.8073};
 var pts=JSON.parse(localStorage.getItem('kodomoCalib')||'[]');
+var FB='https://muse-game-f6982-default-rtdb.firebaseio.com/rooms/kodomo-map-pins.json';
+function savePins(){fetch(FB,{method:'PUT',body:JSON.stringify(pts)}).catch(function(){});}
+function loadPins(cb){fetch(FB).then(function(r){return r.json()}).then(function(d){
+ if(Array.isArray(d)){var seen={};pts.forEach(function(p){seen[p.lat.toFixed(6)+','+p.lon.toFixed(6)]=1});
+  d.forEach(function(p){if(p&&!seen[p.lat.toFixed(6)+','+p.lon.toFixed(6)])pts.push(p);});
+  localStorage.setItem('kodomoCalib',JSON.stringify(pts));}
+ if(cb)cb();}).catch(function(){if(cb)cb();});}
+
+loadPins(function(){draw();});
 var map=L.map('map').setView([26.3267,127.8045],17);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
  {maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
