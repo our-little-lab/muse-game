@@ -30,9 +30,7 @@ var pts=JSON.parse(localStorage.getItem('kodomoCalib')||'[]');
 var FB='https://muse-game-f6982-default-rtdb.firebaseio.com/rooms/kodomo-map-pins.json';
 function savePins(){fetch(FB,{method:'PUT',body:JSON.stringify(pts)}).catch(function(){});}
 function loadPins(cb){fetch(FB).then(function(r){return r.json()}).then(function(d){
- if(Array.isArray(d)){var seen={};pts.forEach(function(p){seen[p.lat.toFixed(6)+','+p.lon.toFixed(6)]=1});
-  d.forEach(function(p){if(p&&!seen[p.lat.toFixed(6)+','+p.lon.toFixed(6)])pts.push(p);});
-  localStorage.setItem('kodomoCalib',JSON.stringify(pts));}
+ if(Array.isArray(d)&&d.length){pts=d;localStorage.setItem('kodomoCalib',JSON.stringify(pts));}
  if(cb)cb();}).catch(function(){if(cb)cb();});}
 
 loadPins(function(){savePins();draw();});
@@ -42,6 +40,16 @@ function apply(){img.style.width=imgW()+'px';img.style.transform='translate('+tx
 function toXY(lat,lon){
  var x,y;
  if(pts.length>=3){var q=tps(lon,lat);x=q.x;y=q.y;}
+ else if(pts.length===2){
+ if(pts.length===2){ // 2点とも正確に通る相似変換（回転・拡大縮小・平行移動）
+  var c=Math.cos(lat*Math.PI/180);
+  var ax=pts[0].lon*c,ay=pts[0].lat,bx=pts[1].lon*c,by=pts[1].lat;
+  var dx=bx-ax,dy=by-ay,den=dx*dx+dy*dy||1e-18;
+  var ex=pts[1].x-pts[0].x,ey=pts[1].y-pts[0].y;
+  var a=(ex*dx+ey*dy)/den,b=(ey*dx-ex*dy)/den;
+  var px=lon*c-ax,py=lat-ay;
+  return{x:pts[0].x+a*px-b*py,y:pts[0].y+b*px+a*py};}
+}
  else if(pts.length>=1){
    x=(lon-INIT.lonL)/(INIT.lonR-INIT.lonL)*imgW();
    y=(INIT.latTop-lat)/(INIT.latTop-INIT.latBot)*imgH();

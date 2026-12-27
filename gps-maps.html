@@ -36,8 +36,7 @@ function pinsKey(){return cur.id==='kodomo'?'kodomo-map-pins':'gps-map-'+cur.id+
 function savePins(){fetch(FB+pinsKey()+'.json',{method:'PUT',body:JSON.stringify(pts)}).catch(function(){});}
 function loadPins(){pts=JSON.parse(localStorage.getItem('gpsPins-'+cur.id)||'[]');
  fetch(FB+pinsKey()+'.json').then(function(r){return r.json()}).then(function(d){
-  if(Array.isArray(d)){var seen={};pts.forEach(function(p){seen[p.lat.toFixed(6)+','+p.lon.toFixed(6)]=1});
-   d.forEach(function(p){if(p&&!seen[p.lat.toFixed(6)+','+p.lon.toFixed(6)])pts.push(p);});}
+  if(Array.isArray(d)&&d.length)pts=d;
   localStorage.setItem('gpsPins-'+cur.id,JSON.stringify(pts));savePins();draw();}).catch(function(){draw();});}
 function setMap(m){
  cur=m;sel.value=m.id;
@@ -77,6 +76,15 @@ function toXY(lat,lon){
   pts.forEach(function(p,i){var dx=(lon-p.lon)*1000,dy=(lat-p.lat)*1000,u=U(dx*dx+dy*dy);
    x+=wx[i]*u;y+=wy[i]*u;});
   return{x:x,y:y};}
+
+ if(pts.length===2){ // 2点とも正確に通る相似変換（回転・拡大縮小・平行移動）
+  var c=Math.cos(lat*Math.PI/180);
+  var ax=pts[0].lon*c,ay=pts[0].lat,bx=pts[1].lon*c,by=pts[1].lat;
+  var dx=bx-ax,dy=by-ay,den=dx*dx+dy*dy||1e-18;
+  var ex=pts[1].x-pts[0].x,ey=pts[1].y-pts[0].y;
+  var a=(ex*dx+ey*dy)/den,b=(ey*dx-ex*dy)/den;
+  var px=lon*c-ax,py=lat-ay;
+  return{x:pts[0].x+a*px-b*py,y:pts[0].y+b*px+a*py};}
  var x=(lon-INIT.lonL)/(INIT.lonR-INIT.lonL)*imgW();
  var y=(INIT.latTop-lat)/(INIT.latTop-INIT.latBot)*imgH();
  if(pts.length){var dx=0,dy=0;pts.forEach(function(p){
