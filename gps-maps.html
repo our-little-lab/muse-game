@@ -28,16 +28,21 @@ var FB='https://muse-game-f6982-default-rtdb.firebaseio.com/rooms/';
 var img=document.getElementById('map'),wrap=document.getElementById('wrap'),
 dot=document.getElementById('dot'),msg=document.getElementById('msg'),sel=document.getElementById('sel');
 var scale=1,tx=0,ty=0,follow=true,calibMode=false,delMode=false,lastPos=null;
-var maps=[],cur=null,pts=[],INIT=null;
+var maps=[],cur=null,pts=[],INIT=null,pinsReady=false,pinsGen=0;
 function dist(a,b,c,d){var R=6371000,p=Math.PI/180;
  var h=Math.sin((c-a)*p/2)**2+Math.cos(a*p)*Math.cos(c*p)*Math.sin((d-b)*p/2)**2;
  return 2*R*Math.asin(Math.sqrt(h));}
 function pinsKey(){return cur.id==='kodomo'?'kodomo-map-pins':'gps-map-'+cur.id+'-pins';}
 function savePins(){fetch(FB+pinsKey()+'.json',{method:'PUT',body:JSON.stringify(pts)}).catch(function(){});}
-function loadPins(){pts=JSON.parse(localStorage.getItem('gpsPins-'+cur.id)||'[]');
- fetch(FB+pinsKey()+'.json').then(function(r){return r.json()}).then(function(d){
-  if(Array.isArray(d)&&d.length)pts=d;
-  localStorage.setItem('gpsPins-'+cur.id,JSON.stringify(pts));savePins();draw();}).catch(function(){draw();});}
+function loadPins(){var gen=++pinsGen,mapId=cur.id,key=pinsKey();
+ pinsReady=false;pts=JSON.parse(localStorage.getItem('gpsPins-'+mapId)||'[]');draw();
+ fetch(FB+key+'.json').then(function(r){return r.json()}).then(function(d){
+  if(gen!==pinsGen||!cur||cur.id!==mapId)return; // 地図を切り替えた後の古い応答は捨てる
+  if(Array.isArray(d))pts=d; // 空配列も「全部消した」として正とする（消したピンが復活しない）
+  pinsReady=true;
+  localStorage.setItem('gpsPins-'+mapId,JSON.stringify(pts));
+  if(!Array.isArray(d)&&pts.length)savePins(); // Firebaseが空のときだけ手元のピンを移行する
+  draw();}).catch(function(){if(gen===pinsGen){pinsReady=true;draw();}});}
 function setMap(m){
  cur=m;sel.value=m.id;
  INIT={latTop:m.lat+0.0022,latBot:m.lat-0.0022,lonL:m.lon-0.0028,lonR:m.lon+0.0028};
@@ -127,10 +132,12 @@ navigator.geolocation.watchPosition(function(pos){
 {enableHighAccuracy:true,maximumAge:2000,timeout:15000});
 document.getElementById('follow').onclick=function(){follow=!follow;this.className=follow?'on':'';if(follow)centerOnPos();};
 var calibBtn=document.getElementById('calib'),delBtn=document.getElementById('delpin');
-calibBtn.onclick=function(){if(!lastPos)return;calibMode=!calibMode;delMode=false;delBtn.className='';
+calibBtn.onclick=function(){if(!pinsReady){msg.textContent='ピンを読み込み中だよ。少し待ってから合わせてね';return;}
+ if(!lastPos)return;calibMode=!calibMode;delMode=false;delBtn.className='';
  calibBtn.className=calibMode?'on':'';
  msg.textContent=calibMode?'いまいる場所をマップ上でタップしてね':'合わせるのをやめたよ';};
-delBtn.onclick=function(){delMode=!delMode;calibMode=false;calibBtn.className='';
+delBtn.onclick=function(){if(!pinsReady){msg.textContent='ピンを読み込み中だよ。少し待ってから消してね';return;}
+ delMode=!delMode;calibMode=false;calibBtn.className='';
  delBtn.className=delMode?'on':'';
  msg.textContent=delMode?'消したい赤いピンをタップしてね':'ピンを消すのをやめたよ';};
 document.getElementById('newmap').onclick=function(){
