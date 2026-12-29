@@ -9692,6 +9692,7 @@ function mpGuestPoll(){
     mpConnOk();
     mp.room = room;
     mpSocialSync(room);
+    if(room.drawSettings) mp.drawSettings = room.drawSettings;
     if(room.status === "lobby"){ mpShowPanel("lobby"); mpRenderLobby(room); return; }
     if(room.state){
       var inc = mpNormalizeState(room.state);
@@ -10889,18 +10890,32 @@ function drSanitizeStrokes(strokes){
 function mpDrawSig(st){
   if(!st) return "";
   return JSON.stringify([st.phase, st.over, st.submitted, st.deadline, st.lastAction,
-    st.chains.map(function(ch){ return ch.steps.length; })]);
+    st.promptMode, st.names, st.seatOrder,
+    st.chains.map(function(ch){ return ch.prompt + ":" + ch.steps.length; })]);
 }
 /* ---------- ローカル描画状態 ---------- */
 var mpDrawLocal = null;
 function mpDrawLocalReset(){
-  mpDrawLocal = { phase: -1, submitted: false, editing: false, savedPrompt: "", savedGuess: "", strokes: [], color: DR_COLORS[0], width: DR_WIDTHS[1], eraser: false, drawing: null, renderedKey: "", autoSavedAlbumId: "" };
+  mpDrawLocal = { phase: -1, gameKey: "", submitted: false, editing: false, savedPrompt: "", savedGuess: "", strokes: [], color: DR_COLORS[0], customColor: "#ff6ec7", width: DR_WIDTHS[1], eraser: false, drawing: null, renderedKey: "", autoSavedAlbumId: "", view: { s: 1, vx: 0, vy: 0 } };
 }
 mpDrawLocalReset();
+function drView(){ if(!mpDrawLocal.view) mpDrawLocal.view = { s: 1, vx: 0, vy: 0 }; return mpDrawLocal.view; }
+function drClampView(){
+  var v = drView();
+  v.s = Math.max(1, Math.min(4, v.s));
+  var span = 1000 / v.s;
+  v.vx = Math.max(0, Math.min(1000 - span, v.vx));
+  v.vy = Math.max(0, Math.min(1000 - span, v.vy));
+  if(v.s <= 1){ v.vx = 0; v.vy = 0; }
+  return v;
+}
 function drCanvasPos(cv, ev){
   var r = cv.getBoundingClientRect();
-  var x = (ev.clientX - r.left) / r.width * 1000;
-  var y = (ev.clientY - r.top) / r.height * 1000;
+  var ux = (ev.clientX - r.left) / r.width * 1000;
+  var uy = (ev.clientY - r.top) / r.height * 1000;
+  var v = drClampView();
+  var x = v.vx + ux / v.s;
+  var y = v.vy + uy / v.s;
   return [Math.max(0, Math.min(1000, Math.round(x))), Math.max(0, Math.min(1000, Math.round(y)))];
 }
 function drPaintStrokes(cv, strokes){
@@ -10909,6 +10924,12 @@ function drPaintStrokes(cv, strokes){
   var W = cv.width, H = cv.height;
   ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
   ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if(cv.id === "mp-draw-canvas"){
+    var v = drClampView();
+    ctx.save();
+    ctx.translate(-v.vx / 1000 * W * v.s, -v.vy / 1000 * H * v.s);
+    ctx.scale(v.s, v.s);
+  }
   (strokes || []).forEach(function(sk){
     if(!sk || !sk.p || sk.p.length < 2) return;
     ctx.strokeStyle = sk.c || "#222222";
@@ -10919,6 +10940,7 @@ function drPaintStrokes(cv, strokes){
     for(var i = 2; i + 1 < sk.p.length; i += 2) ctx.lineTo(sk.p[i] / 1000 * W, sk.p[i + 1] / 1000 * H);
     ctx.stroke();
   });
+  if(cv.id === "mp-draw-canvas") ctx.restore();
 }
 /* 提出後の描き直し可否：制限時間内かつ全員提出済みでない間だけ */
 function drCanEdit(st){
@@ -11004,8 +11026,10 @@ function mpRenderDrawGame(){
   if(!box) return;
   if(!st){ $("mp-draw-status").textContent = "準備中…"; return; }
   var my = drMyIndex(st);
-  if(mpDrawLocal.phase !== st.phase){
+  var gameKey = st.phase + "|" + (st.deadline || 0) + "|" + st.promptMode;
+  if(mpDrawLocal.phase !== st.phase || (st.phase === 0 && mpDrawLocal.gameKey && mpDrawLocal.gameKey !== gameKey)){
     mpDrawLocal.phase = st.phase;
+    mpDrawLocal.view = { s: 1, vx: 0, vy: 0 };
     mpDrawLocal.submitted = false;
     mpDrawLocal.editing = false;
     mpDrawLocal.savedPrompt = "";
@@ -11014,8 +11038,9 @@ function mpRenderDrawGame(){
     mpDrawLocal.drawing = null;
     mpDrawLocal.renderedKey = "";
   }
+  mpDrawLocal.gameKey = gameKey;
   if(my >= 0 && st.submitted[my] && !mpDrawLocal.editing) mpDrawLocal.submitted = true;
-  var key = st.over ? "album" : ("phase" + st.phase + (mpDrawLocal.submitted ? "-done" : (mpDrawLocal.editing ? "-edit" : "")));
+  var key = st.over ? ("album|" + (st.deadline || 0)) : ("phase" + st.phase + "|" + st.promptMode + "|" + (st.deadline || 0) + (mpDrawLocal.submitted ? "-done" : (mpDrawLocal.editing ? "-edit" : "")));
   $("mp-draw-status").textContent = st.lastAction || "";
   var againBtn = $("mp-draw-again");
   if(againBtn) againBtn.style.display = (st.over && mp.role === "host") ? "block" : "none";
@@ -11178,11 +11203,15 @@ function drSetupCanvas(){
       var border = (mpDrawLocal.color === c && !mpDrawLocal.eraser) ? "#222" : (isWhite ? "#999" : "#ddd");
       html += '<button type="button" data-dr-color="' + c + '"' + (isWhite ? ' title="白" aria-label="白"' : '') + ' style="width:36px; height:36px; min-height:36px; border-radius:50%; background:' + c + '; border:3px solid ' + border + '; padding:0;"></button>';
     });
+    var customSel = (!mpDrawLocal.eraser && DR_COLORS.indexOf(mpDrawLocal.color) < 0);
+    html += '<label title="じぶんの色" aria-label="じぶんの色" style="display:inline-flex; align-items:center; gap:4px; min-height:36px; padding:0 10px 0 4px; border-radius:18px; border:3px solid ' + (customSel ? "#222" : "#ddd") + '; background:#fff; font-size:13px; cursor:pointer;"><input type="color" id="mp-draw-colorpick" value="' + (customSel ? mpDrawLocal.color : mpDrawLocal.customColor) + '" style="width:30px; height:30px; border:none; padding:0; background:none; cursor:pointer;">🎨 じぶんの色</label>';
     html += '<button type="button" id="mp-draw-eraser" style="min-height:36px; padding:0 12px; border-radius:18px; border:3px solid ' + (mpDrawLocal.eraser ? "#222" : "#ddd") + '; background:#fff;">🧽 消しゴム</button>';
     DR_WIDTHS.forEach(function(w, idx){
       html += '<button type="button" data-dr-width="' + w + '" style="min-height:36px; padding:0 12px; border-radius:18px; border:3px solid ' + (mpDrawLocal.width === w ? "#222" : "#ddd") + '; background:#fff;">' + ["ほそい","ふつう","ふとい"][idx] + "</button>";
     });
+    html += '<button type="button" id="mp-draw-zoomreset" style="min-height:36px; padding:0 12px; border-radius:18px; border:3px solid #ddd; background:#fff;">🔍 等倍に戻す</button>';
     html += "</div>";
+    html += '<div style="font-size:12px; color:var(--sub); margin-top:4px;">2本指でつまむと拡大・移動できるよ（1本指で描く）</div>';
     tools.innerHTML = html;
     tools.querySelectorAll("[data-dr-color]").forEach(function(b){
       b.addEventListener("click", function(){ mpDrawLocal.color = b.getAttribute("data-dr-color"); mpDrawLocal.eraser = false; drSetupCanvas(); });
@@ -11192,6 +11221,13 @@ function drSetupCanvas(){
     });
     var eb = $("mp-draw-eraser");
     if(eb) eb.addEventListener("click", function(){ mpDrawLocal.eraser = true; drSetupCanvas(); });
+    var cp = $("mp-draw-colorpick");
+    if(cp){
+      cp.addEventListener("input", function(){ mpDrawLocal.customColor = cp.value; mpDrawLocal.color = cp.value; mpDrawLocal.eraser = false; });
+      cp.addEventListener("change", function(){ mpDrawLocal.customColor = cp.value; mpDrawLocal.color = cp.value; mpDrawLocal.eraser = false; drSetupCanvas(); });
+    }
+    var zb = $("mp-draw-zoomreset");
+    if(zb) zb.addEventListener("click", function(){ mpDrawLocal.view = { s: 1, vx: 0, vy: 0 }; drPaintStrokes(cv, mpDrawLocal.strokes); });
   }
   if(cv.dataset.drBound) return;
   cv.dataset.drBound = "1";
@@ -11200,15 +11236,55 @@ function drSetupCanvas(){
     cv.addEventListener(type, function(ev){ ev.preventDefault(); }, { passive: false });
   });
   cv.addEventListener("touchmove", function(ev){ ev.preventDefault(); }, { passive: false });
+  var pointers = {};
+  var pinch = null;
+  function pointerList(){ return Object.keys(pointers).map(function(k){ return pointers[k]; }); }
   cv.addEventListener("pointerdown", function(ev){
     ev.preventDefault();
     try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
+    pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+    var list = pointerList();
+    if(list.length === 2){
+      /* 2本指になったら描きかけの線を取り消してピンチへ */
+      if(mpDrawLocal.drawing){
+        var idx = mpDrawLocal.strokes.indexOf(mpDrawLocal.drawing);
+        if(idx >= 0) mpDrawLocal.strokes.splice(idx, 1);
+        mpDrawLocal.drawing = null;
+      }
+      var r = cv.getBoundingClientRect();
+      var mx = (list[0].x + list[1].x) / 2, my = (list[0].y + list[1].y) / 2;
+      var v = drClampView();
+      pinch = {
+        dist: Math.max(10, Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y)),
+        s: v.s,
+        wx: v.vx + ((mx - r.left) / r.width * 1000) / v.s,
+        wy: v.vy + ((my - r.top) / r.height * 1000) / v.s
+      };
+      drPaintStrokes(cv, mpDrawLocal.strokes);
+      return;
+    }
+    if(list.length > 2) return;
     var p = drCanvasPos(cv, ev);
     mpDrawLocal.drawing = { c: mpDrawLocal.eraser ? "#ffffff" : mpDrawLocal.color, w: mpDrawLocal.eraser ? Math.max(mpDrawLocal.width * 2, 18) : mpDrawLocal.width, p: [p[0], p[1]] };
     mpDrawLocal.strokes.push(mpDrawLocal.drawing);
     drPaintStrokes(cv, mpDrawLocal.strokes);
   });
   cv.addEventListener("pointermove", function(ev){
+    if(pointers[ev.pointerId]) pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
+    var list = pointerList();
+    if(pinch && list.length >= 2){
+      ev.preventDefault();
+      var r = cv.getBoundingClientRect();
+      var mx = (list[0].x + list[1].x) / 2, my = (list[0].y + list[1].y) / 2;
+      var dist = Math.max(10, Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y));
+      var v = drView();
+      v.s = Math.max(1, Math.min(4, pinch.s * dist / pinch.dist));
+      v.vx = pinch.wx - ((mx - r.left) / r.width * 1000) / v.s;
+      v.vy = pinch.wy - ((my - r.top) / r.height * 1000) / v.s;
+      drClampView();
+      drPaintStrokes(cv, mpDrawLocal.strokes);
+      return;
+    }
     if(!mpDrawLocal.drawing) return;
     ev.preventDefault();
     var p = drCanvasPos(cv, ev);
@@ -11219,7 +11295,11 @@ function drSetupCanvas(){
     arr.push(p[0], p[1]);
     drPaintStrokes(cv, mpDrawLocal.strokes);
   });
-  function endDraw(ev){ if(mpDrawLocal.drawing){ ev.preventDefault(); mpDrawLocal.drawing = null; } }
+  function endDraw(ev){
+    delete pointers[ev.pointerId];
+    if(pointerList().length < 2) pinch = null;
+    if(mpDrawLocal.drawing){ ev.preventDefault(); mpDrawLocal.drawing = null; }
+  }
   cv.addEventListener("pointerup", endDraw);
   cv.addEventListener("pointercancel", endDraw);
 }
@@ -29246,7 +29326,7 @@ var GS_GAME_UPDATED = {
   "go-vision": "2026/12/13",    /* 動体視力タッチ */
   "go-doubt": "2026/12/13",     /* ダウト */
   "go-baba": "2026/12/16",      /* ババ抜き */
-  "go-draw": "2026/12/16",    /* お絵描き伝言ゲーム */
+  "go-draw": "2026/12/29",    /* お絵描き伝言ゲーム */
   "go-rhythm": "2026/12/20",  /* リズムタップ */
   "go-hitball": "2026/12/20", /* ヒット＆ボール */
   "go-cube": "2026/12/15"       /* ルービックキューブ（cube.html） */
@@ -29293,7 +29373,7 @@ var GS_GAME_VERSION = {
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
   "go-baba": 16,     /* ババ抜き */
-  "go-draw": 13,     /* お絵描き伝言ゲーム */
+  "go-draw": 14,     /* お絵描き伝言ゲーム */
   "go-rhythm": 4,    /* リズムタップ */
   "go-hitball": 3    /* ヒット＆ボール */
 };
