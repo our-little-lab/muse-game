@@ -1224,6 +1224,15 @@
   .toggle-row{display:flex; gap:8px; margin-bottom:4px;}
   .toggle-btn{flex:1; background:#efe7d6; border:2px solid transparent; font-size:15px; font-weight:700; padding:10px 4px;}
   .toggle-btn.on{background:#d9f2e2; border-color:var(--accent); color:#14632f;}
+  /* お絵描き伝言ロビー設定：項目ごとにラベル＋2択を横並び */
+  .dr-opts{display:flex; flex-direction:column; gap:8px; margin-bottom:4px;}
+  .dr-opt-row{display:flex; align-items:center; gap:10px; background:#fbf6ea; border:2px solid #e8dcc0; border-radius:12px; padding:8px 10px;}
+  .dr-opt-label{flex:0 0 118px; font-size:15px; font-weight:800; line-height:1.3; white-space:normal;}
+  .dr-opt-label small{display:block; font-size:11px; font-weight:600; color:#8a7a5a;}
+  .dr-seg{flex:1; display:flex; gap:6px; min-width:0;}
+  .dr-seg .toggle-btn{flex:1; min-width:0; white-space:nowrap; font-size:15px; padding:12px 4px; border-radius:10px;}
+  .dr-seg .toggle-btn:disabled{opacity:.75;}
+  @media (max-width:380px){ .dr-opt-label{flex-basis:96px; font-size:14px;} .dr-seg .toggle-btn{font-size:14px; padding:12px 2px;} }
   .result-panel{font-size:17px; line-height:1.7;}
   .again-btn{display:none; width:100%; background:#d9f2e2; color:#14632f; font-size:17px; font-weight:800; padding:12px; margin-top:10px;}
   .pcard.gifted{border-color:var(--gold); box-shadow:0 0 0 3px #ffe082,0 0 14px var(--gold); animation:giftPulse .8s ease-in-out infinite alternate;}
@@ -2942,11 +2951,19 @@
         <button class="toggle-btn" id="mp-bb-opt-jiji">👴 ジジ抜き</button>
         <button class="toggle-btn on" id="mp-bb-opt-shuffle">🌀 シャッフルタイム：オン</button>
       </div>
-      <div class="toggle-row" id="mp-draw-opts" style="display:none;">
-        <button class="toggle-btn on" id="mp-draw-opt-level">🎨 お題：かんたん</button>
-        <button class="toggle-btn" id="mp-draw-opt-time">⏰ 制限時間：ふつう</button>
-        <button class="toggle-btn" id="mp-draw-opt-prompt">✏️ お題の決め方：配られる</button>
-        <button class="toggle-btn on" id="mp-draw-opt-autosave">👨‍👩‍👧 ギャラリー自動保存（みんなで見れる）：オン</button>
+      <div class="dr-opts" id="mp-draw-opts" style="display:none;">
+        <div class="dr-opt-row"><span class="dr-opt-label">🎨 お題の難易度</span><span class="dr-seg">
+          <button class="toggle-btn on" data-draw-set="level" data-draw-val="easy">かんたん</button>
+          <button class="toggle-btn" data-draw-set="level" data-draw-val="normal">ふつう</button></span></div>
+        <div class="dr-opt-row"><span class="dr-opt-label">⏰ 制限時間<small>描く／答える</small></span><span class="dr-seg">
+          <button class="toggle-btn on" data-draw-set="time" data-draw-val="normal">ふつう 90/60秒</button>
+          <button class="toggle-btn" data-draw-set="time" data-draw-val="long">ながめ 180/120秒</button></span></div>
+        <div class="dr-opt-row"><span class="dr-opt-label">✏️ お題の決め方</span><span class="dr-seg">
+          <button class="toggle-btn on" data-draw-set="promptMode" data-draw-val="dealt">配られる</button>
+          <button class="toggle-btn" data-draw-set="promptMode" data-draw-val="own">自分で決める</button></span></div>
+        <div class="dr-opt-row"><span class="dr-opt-label">👨‍👩‍👧 ギャラリー自動保存<small>みんなで見れる</small></span><span class="dr-seg">
+          <button class="toggle-btn on" data-draw-set="autoSaveShared" data-draw-val="on">オン</button>
+          <button class="toggle-btn" data-draw-set="autoSaveShared" data-draw-val="off">オフ</button></span></div>
       </div>
       <div id="mp-lobby-msg" style="font-size:14px; margin-top:8px;"></div>
       <button class="btn-play" id="mp-start" style="width:100%; margin-top:10px;">▶️ ゲーム開始</button>
@@ -11874,58 +11891,33 @@ setInterval(function(){
 
 function mpSyncDrawToggles(){
   if(!mp) return;
-  var el = $("mp-draw-opt-level");
-  if(!el) return;
-  var lv = (mp.drawSettings && mp.drawSettings.level) || "easy";
-  el.classList.toggle("on", lv === "easy");
-  el.textContent = "🎨 お題：" + (lv === "easy" ? "かんたん" : "ふつう");
-  el.disabled = mp.role !== "host";
-  var te = $("mp-draw-opt-time");
-  if(te){
-    var tm = (mp.drawSettings && mp.drawSettings.time) || "normal";
-    te.classList.toggle("on", tm === "long");
-    te.textContent = "⏰ 制限時間：" + (tm === "long" ? "ながめ（描く180秒／答える120秒）" : "ふつう（描く90秒／答える60秒）");
-    te.disabled = mp.role !== "host";
-  }
-  var pe = $("mp-draw-opt-prompt");
-  if(pe){
-    var pm = (mp.drawSettings && mp.drawSettings.promptMode) || "dealt";
-    pe.classList.toggle("on", pm === "own");
-    pe.textContent = "✏️ お題の決め方：" + (pm === "own" ? "自分で決める" : "配られる");
-    pe.disabled = mp.role !== "host";
-  }
-  var ae = $("mp-draw-opt-autosave");
-  if(ae){
-    var autoOn = !mp.drawSettings || mp.drawSettings.autoSaveShared !== false;
-    ae.classList.toggle("on", autoOn);
-    ae.textContent = "👨‍👩‍👧 ギャラリー自動保存（みんなで見れる）：" + (autoOn ? "オン" : "オフ");
-    ae.disabled = mp.role !== "host";
+  var ds = mp.drawSettings || {};
+  var cur = {
+    level: ds.level || "easy",
+    time: ds.time || "normal",
+    promptMode: ds.promptMode || "dealt",
+    autoSaveShared: ds.autoSaveShared === false ? "off" : "on"
+  };
+  var btns = document.querySelectorAll("#mp-draw-opts [data-draw-set]");
+  for(var i = 0; i < btns.length; i++){
+    var b = btns[i];
+    b.classList.toggle("on", cur[b.getAttribute("data-draw-set")] === b.getAttribute("data-draw-val"));
+    b.disabled = mp.role !== "host";
   }
 }
-$("mp-draw-opt-level").addEventListener("click", function(){
-  if(!mp || mp.role !== "host" || !mp.room || mp.room.status !== "lobby") return;
-  if(!mp.drawSettings) mp.drawSettings = mpDefaultDrawSettings();
-  mp.drawSettings.level = mp.drawSettings.level === "easy" ? "normal" : "easy";
-  fbPatch(mpRoomPath(), { drawSettings: mp.drawSettings }).then(function(){ mpSyncDrawToggles(); }).catch(function(e){ mpCommError(e); });
-});
-$("mp-draw-opt-time").addEventListener("click", function(){
-  if(!mp || mp.role !== "host" || !mp.room || mp.room.status !== "lobby") return;
-  if(!mp.drawSettings) mp.drawSettings = mpDefaultDrawSettings();
-  mp.drawSettings.time = mp.drawSettings.time === "long" ? "normal" : "long";
-  fbPatch(mpRoomPath(), { drawSettings: mp.drawSettings }).then(function(){ mpSyncDrawToggles(); }).catch(function(e){ mpCommError(e); });
-});
-$("mp-draw-opt-prompt").addEventListener("click", function(){
-  if(!mp || mp.role !== "host" || !mp.room || mp.room.status !== "lobby") return;
-  if(!mp.drawSettings) mp.drawSettings = mpDefaultDrawSettings();
-  mp.drawSettings.promptMode = mp.drawSettings.promptMode === "own" ? "dealt" : "own";
-  fbPatch(mpRoomPath(), { drawSettings: mp.drawSettings }).then(function(){ mpSyncDrawToggles(); }).catch(function(e){ mpCommError(e); });
-});
-$("mp-draw-opt-autosave").addEventListener("click", function(){
-  if(!mp || mp.role !== "host" || !mp.room || mp.room.status !== "lobby") return;
-  if(!mp.drawSettings) mp.drawSettings = mpDefaultDrawSettings();
-  mp.drawSettings.autoSaveShared = mp.drawSettings.autoSaveShared === false ? true : false;
-  fbPatch(mpRoomPath(), { drawSettings: mp.drawSettings }).then(function(){ mpSyncDrawToggles(); }).catch(function(e){ mpCommError(e); });
-});
+(function(){
+  var btns = document.querySelectorAll("#mp-draw-opts [data-draw-set]");
+  for(var i = 0; i < btns.length; i++){
+    btns[i].addEventListener("click", function(){
+      if(!mp || mp.role !== "host" || !mp.room || mp.room.status !== "lobby") return;
+      if(!mp.drawSettings) mp.drawSettings = mpDefaultDrawSettings();
+      var key = this.getAttribute("data-draw-set"), val = this.getAttribute("data-draw-val");
+      mp.drawSettings[key] = (key === "autoSaveShared") ? (val === "on") : val;
+      mpSyncDrawToggles();
+      fbPatch(mpRoomPath(), { drawSettings: mp.drawSettings }).then(function(){ mpSyncDrawToggles(); }).catch(function(e){ mpCommError(e); });
+    });
+  }
+})();
 $("mp-draw-again").addEventListener("click", function(){ if(mp && mp.role === "host") mpHostStart(true); });
 $("mp-draw-leave2").addEventListener("click", function(){ mpAskLeave(false); });
 $("go-draw").addEventListener("click", function(){ mpPendingGame = "draw"; mpEnterScreen(); });
@@ -29326,7 +29318,7 @@ var GS_GAME_UPDATED = {
   "go-vision": "2026/12/13",    /* 動体視力タッチ */
   "go-doubt": "2026/12/13",     /* ダウト */
   "go-baba": "2026/12/16",      /* ババ抜き */
-  "go-draw": "2026/12/29",    /* お絵描き伝言ゲーム */
+  "go-draw": "2026/12/30",    /* お絵描き伝言ゲーム */
   "go-rhythm": "2026/12/20",  /* リズムタップ */
   "go-hitball": "2026/12/20", /* ヒット＆ボール */
   "go-cube": "2026/12/15"       /* ルービックキューブ（cube.html） */
@@ -29373,7 +29365,7 @@ var GS_GAME_VERSION = {
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
   "go-baba": 16,     /* ババ抜き */
-  "go-draw": 14,     /* お絵描き伝言ゲーム */
+  "go-draw": 15,     /* お絵描き伝言ゲーム */
   "go-rhythm": 4,    /* リズムタップ */
   "go-hitball": 3    /* ヒット＆ボール */
 };
