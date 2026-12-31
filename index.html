@@ -1649,6 +1649,18 @@
   .mt-diff-btn small{ display:block; font-size:10px; font-weight:700; opacity:.9; margin-top:2px; }
   @media (prefers-reduced-motion: reduce){ .mt-hole .mt-mole, .mt-big-btn, .mt-pop-score{ transition:none; animation:none; } }
   .dr-swatch{min-width:36px;}
+  /* お絵描き伝言：カラーホイール式の色えらびパネル */
+  .dr-colorpanel{margin-top:8px; background:#fffdf8; border:2px solid var(--line); border-radius:14px; padding:10px;}
+  .dr-cp-row{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-start;}
+  .dr-cp-wheel{width:168px; height:168px; flex:0 0 auto; touch-action:none; cursor:pointer;}
+  .dr-cp-palette{display:grid; grid-template-columns:repeat(6,30px); gap:4px;}
+  .dr-cp-palette button{width:30px; height:30px; min-height:30px; padding:0; border-radius:7px; border:2px solid #ddd;}
+  .dr-cp-sliders{margin-top:10px; display:flex; flex-direction:column; gap:6px; font-size:13px;}
+  .dr-cp-sliders label{display:flex; align-items:center; gap:8px;}
+  .dr-cp-sliders input[type=range]{flex:1; min-width:0;}
+  .dr-cp-preview{display:flex; align-items:center; gap:8px; margin-top:8px; font-size:13px;}
+  .dr-cp-chip{width:34px; height:34px; border-radius:9px; border:2px solid #999; flex:0 0 auto;}
+  .mp-kick-btn{margin-left:6px; min-height:34px; padding:0 10px; border-radius:17px; border:2px solid #e0a3a3; background:#fff5f5; color:#b3271e; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap;}
   /* ---- お絵描き伝言ギャラリー ---- */
   .dr-gallery-card{border:2px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; background:#fffdf8;}
   .dr-gallery-card.dr-gallery-open{background:#fff3c4; border:3px solid var(--gold); border-radius:12px 12px 0 0; margin-bottom:0; box-shadow:0 0 0 3px #ffe082, 0 4px 14px rgba(244,185,66,.35);}
@@ -9172,6 +9184,8 @@ function mpStopLoops(){
 }
 function mpHeartbeat(){
   if(!mp || mp.left) return Promise.resolve();
+  /* 削除された後に {hb} だけの席を復活させない（部屋の最新状態で自分の席が無ければ送らない） */
+  if(mp.room && mp.room.players && !mp.room.players[mp.playerId]) return Promise.resolve();
   return fbPatch(mpRoomPath() + "/players/" + mp.playerId, { hb: Date.now() }).catch(function(){});
 }
 
@@ -9596,7 +9610,16 @@ function mpHostTick(){
     mpConnOk();
     mp.room = room;
     mpSocialSync(room);
-    if(room.status === "lobby"){ mpRenderLobby(room); return; }
+    if(room.status === "lobby"){
+      if(room.players) Object.keys(room.players).forEach(function(pid){
+        var pl = room.players[pid];
+        if(pid !== mp.playerId && (!pl || typeof pl.name !== "string" || typeof pl.seat !== "number" || (room.kicked && room.kicked[pid]))){
+          delete room.players[pid];
+          fbDel(mpRoomPath() + "/players/" + pid).catch(function(){});
+        }
+      });
+      mpRenderLobby(room); return;
+    }
     var st = mp.state;
     if(!st){ if(room.state){ mp.state = mpNormalizeState(room.state); if(mp.game === "shogi") mpSgEnsureLocal(mp.state); try{ mpRenderCurrent(); }catch(e){} } return; }
     var isSv = mp.game === "sevens";
@@ -9706,6 +9729,11 @@ function mpGuestPoll(){
     self.tickBusy = false;
     if(!mp || mp !== self || self.left) return;
     if(!room){ mpRoomClosed(); return; }
+    if(!room.players || !room.players[mp.playerId]){
+      var kicked = room.kicked && room.kicked[mp.playerId];
+      mpRoomClosed(kicked ? "ホストに部屋から削除されました。もう一度入る場合は、番号を入れて入り直してね。" : "部屋から退出した状態になりました。もう一度入る場合は、番号を入れて入り直してね。");
+      return;
+    }
     mpConnOk();
     mp.room = room;
     mpSocialSync(room);
@@ -9786,7 +9814,26 @@ function mpResendAction(){
   return fbPut(mpRoomPath() + "/action", pa.act).then(function(){ return true; })
     .catch(function(e){ mpCommError(e); return false; });
 }
-function mpRoomClosed(){
+/* ホストがロビーのメンバーを削除する（間違えて入った人・退出済みで残った人の掃除用）。
+   先に kicked/<pid> を書いてから players を消すので、削除された側の画面にも理由が出る。
+   再戦前の通信不良者除外でも使うため、status が over のときも許可する。 */
+function mpKickPlayer(pid, skipConfirm){
+  if(!mp || mp.role !== "host" || !pid || pid === mp.playerId) return Promise.resolve(false);
+  var room = mp.room;
+  if(!room || (room.status !== "lobby" && room.status !== "over")) return Promise.resolve(false);
+  var pl = room.players && room.players[pid];
+  if(!pl) return Promise.resolve(false);
+  if(!skipConfirm && typeof confirm === "function" &&
+     !confirm("「" + (pl.name || "この人") + "」を部屋から削除する？\n（間違えて入った人や、退出して残っている人を消すための機能だよ）")) return Promise.resolve(false);
+  return fbPatch(mpRoomPath() + "/kicked/" + pid, { name: pl.name || "", ts: Date.now() }).catch(function(){}).then(function(){
+    return fbDel(mpRoomPath() + "/players/" + pid);
+  }).then(function(){
+    if(mp && mp.room && mp.room.players) delete mp.room.players[pid];
+    if(mp && mp.room && mp.room.status === "lobby") mpRenderLobby(mp.room);
+    return true;
+  }).catch(function(e){ mpCommError(e); return false; });
+}
+function mpRoomClosed(msg){
   mpStopLoops(); mpSocialReset();
   var name = mp ? mp.name : "";
   mp = null;
@@ -9797,7 +9844,7 @@ function mpRoomClosed(){
   if(save.cards.mp){ save.cards.mp.roomCode = ""; save.cards.mp.playerId = ""; persist(); }
   mpShowPanel("home");
   if(name) $("mp-name").value = name;
-  mpError("部屋が閉じられました。ホストが部屋を出たみたいだよ。");
+  mpError(msg || "部屋が閉じられました。ホストが部屋を出たみたいだよ。");
 }
 function mpLeave(){
   if(!mp){ mpShowPanel("home"); return Promise.resolve(); }
@@ -10112,11 +10159,16 @@ function mpRenderLobby(room){
   arr.forEach(function(pl){
     var conn = (Date.now() - (pl.hb || 0)) <= 15000 ? "🟢 接続中" : "⚪ 切断？";
     var side = isSgLobby ? (pl.seat === 0 ? "（先手）" : "（後手）") : "";
-    html += '<div class="mp-prow"><span>' + (pl.host ? "👑 " : "👤 ") + pl.name + side + (pl.pid === mp.playerId ? "（あなた）" : "") + '</span><span class="mp-conn">' + conn + '</span></div>';
+    html += '<div class="mp-prow"><span>' + (pl.host ? "👑 " : "👤 ") + drEsc(pl.name) + side + (pl.pid === mp.playerId ? "（あなた）" : "") + '</span><span class="mp-conn">' + conn + '</span>' +
+      ((mp.role === "host" && !pl.host) ? '<button type="button" class="mp-kick-btn" data-mp-kick="' + drEsc(pl.pid) + '">✕ 削除</button>' : "") + '</div>';
   });
   var maxRows = isSgLobby ? 2 : (mp.game === "draw" ? 8 : 4);
   for(var i = arr.length; i < maxRows; i++) html += '<div class="mp-prow"><span>' + (isSgLobby ? "👤 相手を 待っているよ" : (mp.game === "draw" ? "👤 あき（3〜8人で遊べるよ）" : "🤖 CPU（空き席）")) + '</span></div>';
   $("mp-lobby-players").innerHTML = html;
+  var kickBtns = $("mp-lobby-players").querySelectorAll("[data-mp-kick]");
+  for(var ki = 0; ki < kickBtns.length; ki++){
+    kickBtns[ki].addEventListener("click", function(){ mpKickPlayer(this.getAttribute("data-mp-kick")); });
+  }
   mpSyncToggles();
   mpSyncSvToggles();
   mpSyncBbToggles();
@@ -10801,6 +10853,30 @@ function mpHostStartDraw(again){
   if(!room) return Promise.resolve(false);
   var players = mpPlayersArr(room);
   if(players.length < 3){ mpError("お絵描き伝言ゲームは 3人以上で遊べるよ"); return Promise.resolve(false); }
+  /* 開始時に通信不良（ハートビート15秒以上切れ）の人がいたら、除外するか尋ねる */
+  var stale = players.filter(function(pl){ return !pl.host && (Date.now() - (pl.hb || 0)) > 15000; });
+  if(stale.length){
+    var staleNames = stale.map(function(pl){ return pl.name; }).join("、");
+    if(players.length - stale.length < 3){
+      mpError("通信不良の人（" + staleNames + "）を除くと3人未満になって始められないよ。接続が戻るのを待つか、ロビーの「✕ 削除」で消してから始めてね。");
+      return Promise.resolve(false);
+    }
+    if(typeof confirm === "function" &&
+       !confirm("通信不良の人がいるよ：" + staleNames + "\nこの人たちを除外して開始する？\n（OK＝除外して開始／キャンセル＝そのまま待つ）")){
+      return Promise.resolve(false);
+    }
+    return Promise.all(stale.map(function(pl){ return mpKickPlayer(pl.pid, true); })).then(function(){
+      return mpHostStartDrawNow(again);
+    });
+  }
+  return mpHostStartDrawNow(again);
+}
+function mpHostStartDrawNow(again){
+  if(!mp || mp.role !== "host") return Promise.resolve(false);
+  var room = mp.room;
+  if(!room) return Promise.resolve(false);
+  var players = mpPlayersArr(room);
+  if(players.length < 3){ mpError("お絵描き伝言ゲームは 3人以上で遊べるよ"); return Promise.resolve(false); }
   if(players.length > 8) players = players.slice(0, 8);
   if(again && players.length > 1){
     /* 続けて遊ぶときはメンバーの順番を入れ替える（前回と同じ並びになったら
@@ -10900,7 +10976,9 @@ function drSanitizeStrokes(strokes){
     if(!sk || typeof sk !== "object") return;
     var p = mpAsArr(sk.p).slice(0, 1200).map(function(v){ return Math.max(0, Math.min(1000, Math.round(Number(v) || 0))); });
     if(p.length < 2) return;
-    out.push({ c: typeof sk.c === "string" ? sk.c.slice(0, 9) : "#222222", w: Math.max(1, Math.min(40, Number(sk.w) || 6)), p: p });
+    var item = { c: typeof sk.c === "string" ? sk.c.slice(0, 9) : "#222222", w: Math.max(1, Math.min(40, Number(sk.w) || 6)), p: p };
+    if(sk.f) item.f = 1; /* 塗りつぶし操作（p はタップ位置1点） */
+    out.push(item);
   });
   return out;
 }
@@ -10913,7 +10991,7 @@ function mpDrawSig(st){
 /* ---------- ローカル描画状態 ---------- */
 var mpDrawLocal = null;
 function mpDrawLocalReset(){
-  mpDrawLocal = { phase: -1, gameKey: "", submitted: false, editing: false, savedPrompt: "", savedGuess: "", strokes: [], color: DR_COLORS[0], customColor: "#ff6ec7", width: DR_WIDTHS[1], eraser: false, drawing: null, renderedKey: "", autoSavedAlbumId: "", view: { s: 1, vx: 0, vy: 0 } };
+  mpDrawLocal = { phase: -1, gameKey: "", submitted: false, editing: false, savedPrompt: "", savedGuess: "", strokes: [], color: DR_COLORS[0], customColor: "#ff6ec7", width: DR_WIDTHS[1], eraser: false, fill: false, colorOpen: false, hsv: null, lastFill: null, drawing: null, renderedKey: "", autoSavedAlbumId: "", view: { s: 1, vx: 0, vy: 0 } };
 }
 mpDrawLocalReset();
 function drView(){ if(!mpDrawLocal.view) mpDrawLocal.view = { s: 1, vx: 0, vy: 0 }; return mpDrawLocal.view; }
@@ -10935,20 +11013,104 @@ function drCanvasPos(cv, ev){
   var y = v.vy + uy / v.s;
   return [Math.max(0, Math.min(1000, Math.round(x))), Math.max(0, Math.min(1000, Math.round(y)))];
 }
-function drPaintStrokes(cv, strokes){
-  if(!cv || !cv.getContext) return;
+function drHexRgb(c){
+  var m = /^#?([0-9a-f]{6})$/i.exec(String(c || ""));
+  if(!m) return [34, 34, 34];
+  var n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+/* 塗りつぶし（バケツ）：タップ位置と同系色の範囲を現在の色で塗る。
+   線の隙間から漏れにくいよう、(1) 色の許容差を持たせ、(2) 線（障壁）を1px膨らませて
+   小さな隙間をふさいでから範囲を決め、(3) 縁のアンチエイリアス部分も一緒に塗る。 */
+function drFloodFill(ctx, W, H, sx, sy, hex){
+  var img;
+  try{ img = ctx.getImageData(0, 0, W, H); }catch(e){ return; }
+  var d = img.data;
+  sx = Math.max(0, Math.min(W - 1, Math.round(sx)));
+  sy = Math.max(0, Math.min(H - 1, Math.round(sy)));
+  var si = (sy * W + sx) * 4;
+  var tr = d[si], tg = d[si + 1], tb = d[si + 2];
+  var fc = drHexRgb(hex);
+  if(Math.abs(tr - fc[0]) <= 2 && Math.abs(tg - fc[1]) <= 2 && Math.abs(tb - fc[2]) <= 2) return;
+  var TOL = 48;
+  var barrier = new Uint8Array(W * H);
+  for(var i = 0, px = 0; px < W * H; px++, i += 4){
+    if(Math.abs(d[i] - tr) > TOL || Math.abs(d[i + 1] - tg) > TOL || Math.abs(d[i + 2] - tb) > TOL) barrier[px] = 1;
+  }
+  /* 障壁を1px膨張させて小さな隙間をふさぐ（開始点の周りは開けておく） */
+  var blocked = new Uint8Array(barrier);
+  for(var y = 0; y < H; y++) for(var x = 0; x < W; x++){
+    if(!barrier[y * W + x]) continue;
+    if(x > 0) blocked[y * W + x - 1] = 1;
+    if(x < W - 1) blocked[y * W + x + 1] = 1;
+    if(y > 0) blocked[(y - 1) * W + x] = 1;
+    if(y < H - 1) blocked[(y + 1) * W + x] = 1;
+  }
+  for(var dy = -2; dy <= 2; dy++) for(var dx = -2; dx <= 2; dx++){
+    var nx = sx + dx, ny = sy + dy;
+    if(nx >= 0 && nx < W && ny >= 0 && ny < H && !barrier[ny * W + nx]) blocked[ny * W + nx] = 0;
+  }
+  if(blocked[sy * W + sx]) return;
+  var region = new Uint8Array(W * H);
+  var stack = [sy * W + sx];
+  region[sy * W + sx] = 1;
+  while(stack.length){
+    var cur = stack.pop();
+    var cx = cur % W, cy = (cur - cx) / W;
+    /* 横方向に伸ばす（スキャンライン方式） */
+    var lx = cx; while(lx > 0 && !blocked[cy * W + lx - 1] && !region[cy * W + lx - 1]) lx--;
+    var rx = cx; while(rx < W - 1 && !blocked[cy * W + rx + 1] && !region[cy * W + rx + 1]) rx++;
+    for(var fx = lx; fx <= rx; fx++) region[cy * W + fx] = 1;
+    for(var dir = -1; dir <= 1; dir += 2){
+      var yy = cy + dir;
+      if(yy < 0 || yy >= H) continue;
+      var inRun = false;
+      for(var fx2 = lx; fx2 <= rx; fx2++){
+        var idx = yy * W + fx2;
+        if(!blocked[idx] && !region[idx]){
+          if(!inRun){ stack.push(idx); inRun = true; }
+        } else inRun = false;
+      }
+    }
+  }
+  /* 範囲を塗り、縁のアンチエイリアス（中間色）も一緒に塗って白い縁を残さない */
+  for(var py = 0; py < H; py++) for(var px2 = 0; px2 < W; px2++){
+    var pIdx = py * W + px2;
+    var paint = !!region[pIdx];
+    if(!paint && barrier[pIdx]){
+      var near = (px2 > 0 && region[pIdx - 1]) || (px2 < W - 1 && region[pIdx + 1]) ||
+                 (py > 0 && region[pIdx - W]) || (py < H - 1 && region[pIdx + W]);
+      if(near){
+        var bi = pIdx * 4;
+        if(Math.abs(d[bi] - tr) <= 110 && Math.abs(d[bi + 1] - tg) <= 110 && Math.abs(d[bi + 2] - tb) <= 110) paint = true;
+      }
+    }
+    if(paint){
+      var oi = pIdx * 4;
+      d[oi] = fc[0]; d[oi + 1] = fc[1]; d[oi + 2] = fc[2]; d[oi + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+function drPaintStrokesRaw(cv, strokes, view){
   var ctx = cv.getContext("2d");
   var W = cv.width, H = cv.height;
   ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  if(cv.id === "mp-draw-canvas"){
-    var v = drClampView();
-    ctx.save();
-    ctx.translate(-v.vx / 1000 * W * v.s, -v.vy / 1000 * H * v.s);
-    ctx.scale(v.s, v.s);
-  }
+  var v = view || { s: 1, vx: 0, vy: 0 };
+  ctx.save();
+  ctx.translate(-v.vx / 1000 * W * v.s, -v.vy / 1000 * H * v.s);
+  ctx.scale(v.s, v.s);
   (strokes || []).forEach(function(sk){
     if(!sk || !sk.p || sk.p.length < 2) return;
+    if(sk.f){
+      /* 塗りつぶし操作の再生（デバイスピクセル座標で実行） */
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      drFloodFill(ctx, W, H, W * v.s * (sk.p[0] - v.vx) / 1000, H * v.s * (sk.p[1] - v.vy) / 1000, sk.c);
+      ctx.restore();
+      return;
+    }
     ctx.strokeStyle = sk.c || "#222222";
     ctx.lineWidth = Math.max(1, (sk.w || 6) / 1000 * W);
     ctx.beginPath();
@@ -10957,7 +11119,47 @@ function drPaintStrokes(cv, strokes){
     for(var i = 2; i + 1 < sk.p.length; i += 2) ctx.lineTo(sk.p[i] / 1000 * W, sk.p[i + 1] / 1000 * H);
     ctx.stroke();
   });
-  if(cv.id === "mp-draw-canvas") ctx.restore();
+  ctx.restore();
+}
+/* 塗りつぶしを含む絵は再描画のたびに全面を計算し直すと重いので、
+   描きかけの線を除いた部分をオフスクリーンにキャッシュする。 */
+var drPaintCache = { key: "", cv: null };
+function drPaintStrokes(cv, strokes){
+  if(!cv || !cv.getContext) return;
+  var isMain = cv.id === "mp-draw-canvas";
+  var v = isMain ? drClampView() : { s: 1, vx: 0, vy: 0 };
+  var list = strokes || [];
+  var active = (isMain && mpDrawLocal && mpDrawLocal.drawing && list.length && list[list.length - 1] === mpDrawLocal.drawing) ? list[list.length - 1] : null;
+  var base = active ? list.slice(0, -1) : list;
+  var hasFill = base.some(function(sk){ return !!(sk && sk.f); });
+  if(hasFill && typeof document !== "undefined" && document.createElement){
+    var key = [cv.width, cv.height, v.s, v.vx, v.vy, JSON.stringify(base)].join("|");
+    if(drPaintCache.key !== key || !drPaintCache.cv){
+      var off = document.createElement("canvas");
+      off.width = cv.width; off.height = cv.height;
+      drPaintStrokesRaw(off, base, v);
+      drPaintCache = { key: key, cv: off };
+    }
+    var ctx = cv.getContext("2d");
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(drPaintCache.cv, 0, 0);
+    if(active){
+      ctx.save();
+      ctx.translate(-v.vx / 1000 * cv.width * v.s, -v.vy / 1000 * cv.height * v.s);
+      ctx.scale(v.s, v.s);
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.strokeStyle = active.c || "#222222";
+      ctx.lineWidth = Math.max(1, (active.w || 6) / 1000 * cv.width);
+      ctx.beginPath();
+      ctx.moveTo(active.p[0] / 1000 * cv.width, active.p[1] / 1000 * cv.height);
+      if(active.p.length === 2) ctx.lineTo(active.p[0] / 1000 * cv.width + 0.1, active.p[1] / 1000 * cv.height + 0.1);
+      for(var i = 2; i + 1 < active.p.length; i += 2) ctx.lineTo(active.p[i] / 1000 * cv.width, active.p[i + 1] / 1000 * cv.height);
+      ctx.stroke();
+      ctx.restore();
+    }
+    return;
+  }
+  drPaintStrokesRaw(cv, list, v);
 }
 /* 提出後の描き直し可否：制限時間内かつ全員提出済みでない間だけ */
 function drCanEdit(st){
@@ -11207,6 +11409,184 @@ function drSetupClearModal(){
   });
   m.addEventListener("click", function(e){ if(e.target === m) m.classList.remove("show"); });
 }
+/* ---------- 色えらび（カラーホイール＋パレット＋スライダー） ---------- */
+function drRgbToHsv(r, g, b){
+  r /= 255; g /= 255; b /= 255;
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  var h = 0;
+  if(d > 0){
+    if(mx === r) h = ((g - b) / d) % 6;
+    else if(mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60; if(h < 0) h += 360;
+  }
+  return { h: h, s: mx === 0 ? 0 : d / mx, v: mx };
+}
+function drHsvToRgb(h, sv, v){
+  h = ((h % 360) + 360) % 360;
+  var c = v * sv, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
+  var r = 0, g = 0, b = 0;
+  if(h < 60){ r = c; g = x; } else if(h < 120){ r = x; g = c; }
+  else if(h < 180){ g = c; b = x; } else if(h < 240){ g = x; b = c; }
+  else if(h < 300){ r = x; b = c; } else { r = c; b = x; }
+  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+}
+function drRgbHex(rgb){
+  return "#" + rgb.map(function(v){ var t = Math.max(0, Math.min(255, v)).toString(16); return t.length < 2 ? "0" + t : t; }).join("");
+}
+function drHsvHex(hsv){ return drRgbHex(drHsvToRgb(hsv.h, hsv.s, hsv.v)); }
+function drCurrentHsv(){
+  if(!mpDrawLocal.hsv){
+    var rgb = drHexRgb(mpDrawLocal.color);
+    mpDrawLocal.hsv = drRgbToHsv(rgb[0], rgb[1], rgb[2]);
+  }
+  return mpDrawLocal.hsv;
+}
+function drSetColor(hex){
+  mpDrawLocal.color = hex;
+  mpDrawLocal.customColor = hex;
+  mpDrawLocal.eraser = false;
+  var rgb = drHexRgb(hex);
+  var hsv = drRgbToHsv(rgb[0], rgb[1], rgb[2]);
+  /* 無彩色を選んだときは色相を保つ（ホイールが急に赤へ戻らないように） */
+  if(hsv.s < 0.02 && mpDrawLocal.hsv) hsv.h = mpDrawLocal.hsv.h;
+  mpDrawLocal.hsv = hsv;
+}
+/* パレット格子：色相8列 × 明るさ・鮮やかさの段階 */
+function drPaletteColors(){
+  var cols = [];
+  var hues = [0, 30, 55, 95, 150, 200, 250, 320];
+  var rows = [[0.25, 1], [0.5, 1], [0.85, 0.95], [1, 0.75], [1, 0.5], [0.7, 0.45], [0.45, 0.35], [0.9, 0.2]];
+  rows.forEach(function(sv){ hues.forEach(function(h){ cols.push(drRgbHex(drHsvToRgb(h, sv[0], sv[1]))); }); });
+  /* 最終行は無彩色（白→黒） */
+  [1, 0.85, 0.7, 0.55, 0.4, 0.25].forEach(function(v){ cols.push(drRgbHex(drHsvToRgb(0, 0, v))); });
+  cols.push("#8d6e63"); cols.push("#5d4037");
+  return cols;
+}
+function drDrawColorWheel(cv){
+  if(!cv || !cv.getContext) return;
+  var ctx = cv.getContext("2d");
+  var W = cv.width, cx = W / 2, cy = W / 2;
+  var rOut = W / 2 - 3, rIn = rOut - 26;
+  ctx.clearRect(0, 0, W, W);
+  /* 色相リング */
+  for(var a = 0; a < 360; a += 2){
+    ctx.beginPath();
+    ctx.strokeStyle = drRgbHex(drHsvToRgb(a, 1, 1));
+    ctx.lineWidth = rOut - rIn;
+    ctx.arc(cx, cy, (rOut + rIn) / 2, (a - 91) * Math.PI / 180, (a - 88) * Math.PI / 180);
+    ctx.stroke();
+  }
+  /* 中央の彩度×明度スクエア */
+  var hsv = drCurrentHsv();
+  var sq = Math.floor(rIn * 1.32), x0 = cx - sq / 2, y0 = cy - sq / 2;
+  try{
+    var img = ctx.createImageData(sq, sq);
+    for(var y = 0; y < sq; y++) for(var x = 0; x < sq; x++){
+      var rgb = drHsvToRgb(hsv.h, x / (sq - 1), 1 - y / (sq - 1));
+      var i = (y * sq + x) * 4;
+      img.data[i] = rgb[0]; img.data[i + 1] = rgb[1]; img.data[i + 2] = rgb[2]; img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, x0, y0);
+  }catch(e){}
+  ctx.strokeStyle = "#999"; ctx.lineWidth = 1;
+  ctx.strokeRect(x0, y0, sq, sq);
+  /* 現在位置マーカー */
+  var ha = (hsv.h - 90) * Math.PI / 180;
+  var hx = cx + Math.cos(ha) * (rOut + rIn) / 2, hy = cy + Math.sin(ha) * (rOut + rIn) / 2;
+  ctx.beginPath(); ctx.arc(hx, hy, 9, 0, Math.PI * 2);
+  ctx.fillStyle = drRgbHex(drHsvToRgb(hsv.h, 1, 1)); ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
+  ctx.lineWidth = 1; ctx.strokeStyle = "#666"; ctx.stroke();
+  var mx = x0 + hsv.s * sq, my = y0 + (1 - hsv.v) * sq;
+  ctx.beginPath(); ctx.arc(mx, my, 8, 0, Math.PI * 2);
+  ctx.fillStyle = mpDrawLocal.color; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
+  ctx.lineWidth = 1; ctx.strokeStyle = "#666"; ctx.stroke();
+}
+function drColorPanelHtml(){
+  var hsv = drCurrentHsv();
+  var html = '<div class="dr-colorpanel" id="mp-draw-colorpanel">';
+  html += '<div class="dr-cp-row">';
+  html += '<canvas id="mp-draw-wheel" class="dr-cp-wheel" width="168" height="168"></canvas>';
+  html += '<div class="dr-cp-palette">';
+  drPaletteColors().forEach(function(c){
+    html += '<button type="button" data-dr-palette="' + c + '" style="background:' + c + '; border-color:' + (mpDrawLocal.color === c ? "#222" : "#ddd") + ';" aria-label="色 ' + c + '"></button>';
+  });
+  html += "</div></div>";
+  html += '<div class="dr-cp-sliders">';
+  html += '<label>色あい <input type="range" id="mp-draw-h" min="0" max="360" step="1" value="' + Math.round(hsv.h) + '"><span id="mp-draw-h-val">' + Math.round(hsv.h) + '°</span></label>';
+  html += '<label>鮮やかさ <input type="range" id="mp-draw-s" min="0" max="100" step="1" value="' + Math.round(hsv.s * 100) + '"><span id="mp-draw-s-val">' + Math.round(hsv.s * 100) + '%</span></label>';
+  html += '<label>明るさ <input type="range" id="mp-draw-v" min="0" max="100" step="1" value="' + Math.round(hsv.v * 100) + '"><span id="mp-draw-v-val">' + Math.round(hsv.v * 100) + '%</span></label>';
+  html += "</div>";
+  html += '<div class="dr-cp-preview"><span class="dr-cp-chip" id="mp-draw-chip" style="background:' + mpDrawLocal.color + ';"></span><span>いまの色 <b id="mp-draw-hex">' + mpDrawLocal.color + '</b></span>';
+  html += '<button type="button" id="mp-draw-colorclose" style="margin-left:auto; min-height:36px; padding:0 14px; border-radius:18px; border:3px solid #ddd; background:#fff;">とじる</button></div>';
+  html += "</div>";
+  return html;
+}
+/* パネル内の表示だけ更新（ドラッグ中にDOMを作り直さない） */
+function drColorPanelSync(){
+  var hsv = drCurrentHsv();
+  drDrawColorWheel($("mp-draw-wheel"));
+  var chip = $("mp-draw-chip"); if(chip) chip.style.background = mpDrawLocal.color;
+  var hex = $("mp-draw-hex"); if(hex) hex.textContent = mpDrawLocal.color;
+  [["mp-draw-h", Math.round(hsv.h), "°"], ["mp-draw-s", Math.round(hsv.s * 100), "%"], ["mp-draw-v", Math.round(hsv.v * 100), "%"]].forEach(function(t){
+    var el = $(t[0]); if(el) el.value = t[1];
+    var lab = $(t[0] + "-val"); if(lab) lab.textContent = t[1] + t[2];
+  });
+}
+function drApplyHsv(){
+  var hsv = drCurrentHsv();
+  mpDrawLocal.color = drHsvHex(hsv);
+  mpDrawLocal.customColor = mpDrawLocal.color;
+  mpDrawLocal.eraser = false;
+  drColorPanelSync();
+}
+function drSetupColorPanel(tools){
+  if(!mpDrawLocal.colorOpen) return;
+  drDrawColorWheel($("mp-draw-wheel"));
+  tools.querySelectorAll("[data-dr-palette]").forEach(function(b){
+    b.addEventListener("click", function(){ drSetColor(b.getAttribute("data-dr-palette")); drSetupCanvas(); });
+  });
+  var close = $("mp-draw-colorclose");
+  if(close) close.addEventListener("click", function(){ mpDrawLocal.colorOpen = false; drSetupCanvas(); });
+  [["mp-draw-h", "h", 1], ["mp-draw-s", "s", 100], ["mp-draw-v", "v", 100]].forEach(function(t){
+    var el = $(t[0]);
+    if(!el) return;
+    el.addEventListener("input", function(){ drCurrentHsv()[t[1]] = Number(el.value) / t[2]; drApplyHsv(); });
+    el.addEventListener("change", function(){ drSetupCanvas(); });
+  });
+  var wheel = $("mp-draw-wheel");
+  if(!wheel) return;
+  var dragging = false;
+  function pick(ev){
+    var r = wheel.getBoundingClientRect();
+    var x = (ev.clientX - r.left) / r.width * wheel.width;
+    var y = (ev.clientY - r.top) / r.height * wheel.height;
+    var cx = wheel.width / 2, cy = wheel.height / 2;
+    var rOut = wheel.width / 2 - 3, rIn = rOut - 26;
+    var dist = Math.hypot(x - cx, y - cy);
+    var hsv = drCurrentHsv();
+    if(dist >= rIn - 6){
+      var ang = Math.atan2(y - cy, x - cx) * 180 / Math.PI + 90;
+      hsv.h = ((ang % 360) + 360) % 360;
+    } else {
+      var sq = Math.floor(rIn * 1.32), x0 = cx - sq / 2, y0 = cy - sq / 2;
+      hsv.s = Math.max(0, Math.min(1, (x - x0) / sq));
+      hsv.v = Math.max(0, Math.min(1, 1 - (y - y0) / sq));
+    }
+    drApplyHsv();
+  }
+  wheel.addEventListener("pointerdown", function(ev){
+    ev.preventDefault(); dragging = true;
+    try{ wheel.setPointerCapture(ev.pointerId); }catch(e){}
+    pick(ev);
+  });
+  wheel.addEventListener("pointermove", function(ev){ if(dragging){ ev.preventDefault(); pick(ev); } });
+  function endPick(){ if(dragging){ dragging = false; drSetupCanvas(); } }
+  wheel.addEventListener("pointerup", endPick);
+  wheel.addEventListener("pointercancel", endPick);
+}
 function drSetupCanvas(){
   drSetupClearModal();
   var cv = $("mp-draw-canvas");
@@ -11220,29 +11600,34 @@ function drSetupCanvas(){
       var border = (mpDrawLocal.color === c && !mpDrawLocal.eraser) ? "#222" : (isWhite ? "#999" : "#ddd");
       html += '<button type="button" data-dr-color="' + c + '"' + (isWhite ? ' title="白" aria-label="白"' : '') + ' style="width:36px; height:36px; min-height:36px; border-radius:50%; background:' + c + '; border:3px solid ' + border + '; padding:0;"></button>';
     });
-    var customSel = (!mpDrawLocal.eraser && DR_COLORS.indexOf(mpDrawLocal.color) < 0);
-    html += '<label title="じぶんの色" aria-label="じぶんの色" style="display:inline-flex; align-items:center; gap:4px; min-height:36px; padding:0 10px 0 4px; border-radius:18px; border:3px solid ' + (customSel ? "#222" : "#ddd") + '; background:#fff; font-size:13px; cursor:pointer;"><input type="color" id="mp-draw-colorpick" value="' + (customSel ? mpDrawLocal.color : mpDrawLocal.customColor) + '" style="width:30px; height:30px; border:none; padding:0; background:none; cursor:pointer;">🎨 じぶんの色</label>';
+    html += '<button type="button" id="mp-draw-colorbtn" style="display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 12px 0 6px; border-radius:18px; border:3px solid ' + (mpDrawLocal.colorOpen ? "#222" : "#ddd") + '; background:#fff; font-size:13px;"><span style="width:24px; height:24px; border-radius:50%; border:2px solid #999; background:' + mpDrawLocal.color + '; display:inline-block;"></span>🎨 いろえらび</button>';
+    html += '<button type="button" id="mp-draw-fill" style="min-height:36px; padding:0 12px; border-radius:18px; border:3px solid ' + (mpDrawLocal.fill ? "#222" : "#ddd") + '; background:' + (mpDrawLocal.fill ? "#ffe082" : "#fff") + ';">🪣 ぬりつぶし</button>';
     html += '<button type="button" id="mp-draw-eraser" style="min-height:36px; padding:0 12px; border-radius:18px; border:3px solid ' + (mpDrawLocal.eraser ? "#222" : "#ddd") + '; background:#fff;">🧽 消しゴム</button>';
     DR_WIDTHS.forEach(function(w, idx){
       html += '<button type="button" data-dr-width="' + w + '" style="min-height:36px; padding:0 12px; border-radius:18px; border:3px solid ' + (mpDrawLocal.width === w ? "#222" : "#ddd") + '; background:#fff;">' + ["ほそい","ふつう","ふとい"][idx] + "</button>";
     });
     html += '<button type="button" id="mp-draw-zoomreset" style="min-height:36px; padding:0 12px; border-radius:18px; border:3px solid #ddd; background:#fff;">🔍 等倍に戻す</button>';
     html += "</div>";
-    html += '<div style="font-size:12px; color:var(--sub); margin-top:4px;">2本指でつまむと拡大・移動できるよ（1本指で描く）</div>';
+    if(mpDrawLocal.colorOpen) html += drColorPanelHtml();
+    html += '<div style="font-size:12px; color:var(--sub); margin-top:4px;">2本指でつまむと拡大・移動できるよ（1本指で描く）' + (mpDrawLocal.fill ? "・🪣 ぬりつぶし中：囲まれたところをタップしてね" : "") + '</div>';
     tools.innerHTML = html;
     tools.querySelectorAll("[data-dr-color]").forEach(function(b){
-      b.addEventListener("click", function(){ mpDrawLocal.color = b.getAttribute("data-dr-color"); mpDrawLocal.eraser = false; drSetupCanvas(); });
+      b.addEventListener("click", function(){ drSetColor(b.getAttribute("data-dr-color")); drSetupCanvas(); });
     });
+    var colorBtn = $("mp-draw-colorbtn");
+    if(colorBtn) colorBtn.addEventListener("click", function(){ mpDrawLocal.colorOpen = !mpDrawLocal.colorOpen; drSetupCanvas(); });
+    var fillBtn = $("mp-draw-fill");
+    if(fillBtn) fillBtn.addEventListener("click", function(){
+      mpDrawLocal.fill = !mpDrawLocal.fill;
+      if(mpDrawLocal.fill) mpDrawLocal.eraser = false;
+      drSetupCanvas();
+    });
+    drSetupColorPanel(tools);
     tools.querySelectorAll("[data-dr-width]").forEach(function(b){
       b.addEventListener("click", function(){ mpDrawLocal.width = Number(b.getAttribute("data-dr-width")); drSetupCanvas(); });
     });
     var eb = $("mp-draw-eraser");
-    if(eb) eb.addEventListener("click", function(){ mpDrawLocal.eraser = true; drSetupCanvas(); });
-    var cp = $("mp-draw-colorpick");
-    if(cp){
-      cp.addEventListener("input", function(){ mpDrawLocal.customColor = cp.value; mpDrawLocal.color = cp.value; mpDrawLocal.eraser = false; });
-      cp.addEventListener("change", function(){ mpDrawLocal.customColor = cp.value; mpDrawLocal.color = cp.value; mpDrawLocal.eraser = false; drSetupCanvas(); });
-    }
+    if(eb) eb.addEventListener("click", function(){ mpDrawLocal.eraser = true; mpDrawLocal.fill = false; drSetupCanvas(); });
     var zb = $("mp-draw-zoomreset");
     if(zb) zb.addEventListener("click", function(){ mpDrawLocal.view = { s: 1, vx: 0, vy: 0 }; drPaintStrokes(cv, mpDrawLocal.strokes); });
   }
@@ -11262,7 +11647,12 @@ function drSetupCanvas(){
     pointers[ev.pointerId] = { x: ev.clientX, y: ev.clientY };
     var list = pointerList();
     if(list.length === 2){
-      /* 2本指になったら描きかけの線を取り消してピンチへ */
+      /* 2本指になったら描きかけの線・直前の塗りつぶしを取り消してピンチへ */
+      if(mpDrawLocal.lastFill && Date.now() - mpDrawLocal.lastFill.ts < 400){
+        var fIdx = mpDrawLocal.strokes.indexOf(mpDrawLocal.lastFill.stroke);
+        if(fIdx >= 0) mpDrawLocal.strokes.splice(fIdx, 1);
+        mpDrawLocal.lastFill = null;
+      }
       if(mpDrawLocal.drawing){
         var idx = mpDrawLocal.strokes.indexOf(mpDrawLocal.drawing);
         if(idx >= 0) mpDrawLocal.strokes.splice(idx, 1);
@@ -11282,6 +11672,13 @@ function drSetupCanvas(){
     }
     if(list.length > 2) return;
     var p = drCanvasPos(cv, ev);
+    if(mpDrawLocal.fill && !mpDrawLocal.eraser){
+      var fillStroke = { c: mpDrawLocal.color, w: mpDrawLocal.width, p: [p[0], p[1]], f: 1 };
+      mpDrawLocal.strokes.push(fillStroke);
+      mpDrawLocal.lastFill = { stroke: fillStroke, ts: Date.now() };
+      drPaintStrokes(cv, mpDrawLocal.strokes);
+      return;
+    }
     mpDrawLocal.drawing = { c: mpDrawLocal.eraser ? "#ffffff" : mpDrawLocal.color, w: mpDrawLocal.eraser ? Math.max(mpDrawLocal.width * 2, 18) : mpDrawLocal.width, p: [p[0], p[1]] };
     mpDrawLocal.strokes.push(mpDrawLocal.drawing);
     drPaintStrokes(cv, mpDrawLocal.strokes);
@@ -11557,7 +11954,7 @@ function drAlbumRecord(st){
       prompt: typeof ch.prompt === "string" ? ch.prompt : "",
       steps: (ch.steps || []).map(function(step){
         if(step.kind === "draw"){
-          return { kind: "draw", by: step.by, strokes: drSanitizeStrokes(step.strokes).map(function(sk){ return [sk.c, sk.w, drPackPoints(sk.p)]; }) };
+          return { kind: "draw", by: step.by, strokes: drSanitizeStrokes(step.strokes).map(function(sk){ return sk.f ? [sk.c, sk.w, drPackPoints(sk.p), 1] : [sk.c, sk.w, drPackPoints(sk.p)]; }) };
         }
         return { kind: "guess", by: step.by, text: typeof step.text === "string" ? step.text : "？" };
       })
@@ -11580,7 +11977,10 @@ function drAlbumToState(rec){
         steps: (ch.steps || []).map(function(step){
           if(step.kind === "draw"){
             return { kind: "draw", by: step.by, strokes: (step.strokes || []).map(function(sk){
-              return Array.isArray(sk) ? { c: sk[0], w: sk[1], p: typeof sk[2] === "string" ? drUnpackPoints(sk[2]) : sk[2] } : sk;
+              if(!Array.isArray(sk)) return sk;
+              var item = { c: sk[0], w: sk[1], p: typeof sk[2] === "string" ? drUnpackPoints(sk[2]) : sk[2] };
+              if(sk[3]) item.f = 1;
+              return item;
             }) };
           }
           return { kind: "guess", by: step.by, text: step.text };
@@ -29318,7 +29718,7 @@ var GS_GAME_UPDATED = {
   "go-vision": "2026/12/13",    /* 動体視力タッチ */
   "go-doubt": "2026/12/13",     /* ダウト */
   "go-baba": "2026/12/16",      /* ババ抜き */
-  "go-draw": "2026/12/30",    /* お絵描き伝言ゲーム */
+  "go-draw": "2026/12/31",    /* お絵描き伝言ゲーム */
   "go-rhythm": "2026/12/20",  /* リズムタップ */
   "go-hitball": "2026/12/20", /* ヒット＆ボール */
   "go-cube": "2026/12/15"       /* ルービックキューブ（cube.html） */
@@ -29365,7 +29765,7 @@ var GS_GAME_VERSION = {
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
   "go-baba": 16,     /* ババ抜き */
-  "go-draw": 15,     /* お絵描き伝言ゲーム */
+  "go-draw": 16,     /* お絵描き伝言ゲーム */
   "go-rhythm": 4,    /* リズムタップ */
   "go-hitball": 3    /* ヒット＆ボール */
 };
