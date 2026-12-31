@@ -68,6 +68,12 @@
   .game-card .gc-desc{font-size:15px; color:var(--sub); display:block; margin-top:4px;}
   .game-card .gc-status{font-size:14px; color:var(--accent); font-weight:700; display:block; margin-top:6px;}
   .game-card .gc-updated{font-size:12px; color:var(--sub); display:block; margin-top:6px; text-align:right;}
+  .game-card .gc-newbadge{display:inline-block; font-size:13px; font-weight:900; color:#fff; background:#e8590c; border-radius:999px; padding:2px 10px; margin-top:6px;}
+  #gs-update-banner{display:none; background:linear-gradient(180deg,#fff3bf,#ffe08a); border:2px solid #e8590c; border-radius:16px; padding:12px 14px; margin:10px 0 4px; text-align:left;}
+  #gs-update-banner .gs-ub-title{font-weight:900; font-size:17px; color:#7a3c00;}
+  #gs-update-banner .gs-ub-names{font-size:14px; color:#7a3c00; margin:4px 0 8px;}
+  #gs-update-banner .row{display:flex; gap:8px;}
+  #gs-update-banner button{flex:1; min-height:44px; border-radius:12px; font-weight:800; font-size:15px;}
   /* 別ページ（cube.html）へのリンクカードもボタンカードと同じ見た目にする */
   a.game-card{text-decoration:none; color:var(--ink); cursor:pointer; -webkit-touch-callout:none;}
   a.game-card:active{transform:scale(.96);}
@@ -1227,12 +1233,12 @@
   /* お絵描き伝言ロビー設定：項目ごとにラベル＋2択を横並び */
   .dr-opts{display:flex; flex-direction:column; gap:8px; margin-bottom:4px;}
   .dr-opt-row{display:flex; align-items:center; gap:10px; background:#fbf6ea; border:2px solid #e8dcc0; border-radius:12px; padding:8px 10px;}
-  .dr-opt-label{flex:0 0 118px; font-size:15px; font-weight:800; line-height:1.3; white-space:normal;}
+  .dr-opt-label{flex:0 0 104px; font-size:14px; font-weight:800; line-height:1.3; white-space:normal;}
   .dr-opt-label small{display:block; font-size:11px; font-weight:600; color:#8a7a5a;}
   .dr-seg{flex:1; display:flex; gap:6px; min-width:0;}
-  .dr-seg .toggle-btn{flex:1; min-width:0; white-space:nowrap; font-size:15px; padding:12px 4px; border-radius:10px;}
+  .dr-seg .toggle-btn{flex:1; min-width:0; white-space:nowrap; font-size:14px; padding:12px 2px; overflow:hidden;} border-radius:10px;}
   .dr-seg .toggle-btn:disabled{opacity:.75;}
-  @media (max-width:380px){ .dr-opt-label{flex-basis:96px; font-size:14px;} .dr-seg .toggle-btn{font-size:14px; padding:12px 2px;} }
+  @media (max-width:380px){ .dr-opt-label{flex-basis:88px; font-size:13px;} .dr-seg .toggle-btn{font-size:13px; padding:12px 1px;} .dr-opt-row{gap:6px; padding:8px 6px;} }
   .result-panel{font-size:17px; line-height:1.7;}
   .again-btn{display:none; width:100%; background:#d9f2e2; color:#14632f; font-size:17px; font-weight:800; padding:12px; margin-top:10px;}
   .pcard.gifted{border-color:var(--gold); box-shadow:0 0 0 3px #ffe082,0 0 14px var(--gold); animation:giftPulse .8s ease-in-out infinite alternate;}
@@ -1677,6 +1683,7 @@
   <section id="scr-home" class="screen on">
     <h1>🎮 ゲームスペース</h1>
     <p class="lead">カテゴリを タップして、あそびたい ゲームを えらんでね</p>
+    <div id="gs-update-banner" role="status"></div>
 
     <div class="cat-acc" data-cat="trump">
     <button class="cat-head" type="button" aria-expanded="false"><span>🃏 トランプ</span><span class="cat-meta"><span class="cat-count">5こ</span><span class="cat-arrow">▽ ひらく</span></span></button>
@@ -2967,13 +2974,13 @@
         <div class="dr-opt-row"><span class="dr-opt-label">🎨 お題の難易度</span><span class="dr-seg">
           <button class="toggle-btn on" data-draw-set="level" data-draw-val="easy">かんたん</button>
           <button class="toggle-btn" data-draw-set="level" data-draw-val="normal">ふつう</button></span></div>
-        <div class="dr-opt-row"><span class="dr-opt-label">⏰ 制限時間<small>描く／答える</small></span><span class="dr-seg">
-          <button class="toggle-btn on" data-draw-set="time" data-draw-val="normal">ふつう 90/60秒</button>
-          <button class="toggle-btn" data-draw-set="time" data-draw-val="long">ながめ 180/120秒</button></span></div>
+        <div class="dr-opt-row"><span class="dr-opt-label">⏰ 制限時間<small>描く／答える<br>ふつう90/60・ながめ180/120秒</small></span><span class="dr-seg">
+          <button class="toggle-btn on" data-draw-set="time" data-draw-val="normal">ふつう</button>
+          <button class="toggle-btn" data-draw-set="time" data-draw-val="long">ながめ</button></span></div>
         <div class="dr-opt-row"><span class="dr-opt-label">✏️ お題の決め方</span><span class="dr-seg">
           <button class="toggle-btn on" data-draw-set="promptMode" data-draw-val="dealt">配られる</button>
           <button class="toggle-btn" data-draw-set="promptMode" data-draw-val="own">自分で決める</button></span></div>
-        <div class="dr-opt-row"><span class="dr-opt-label">👨‍👩‍👧 ギャラリー自動保存<small>みんなで見れる</small></span><span class="dr-seg">
+        <div class="dr-opt-row"><span class="dr-opt-label">👨‍👩‍👧 ギャラリー保存<small>自動・みんなで見れる</small></span><span class="dr-seg">
           <button class="toggle-btn on" data-draw-set="autoSaveShared" data-draw-val="on">オン</button>
           <button class="toggle-btn" data-draw-set="autoSaveShared" data-draw-val="off">オフ</button></span></div>
       </div>
@@ -3114,6 +3121,7 @@
           <ul>
             <li>全員に 別々のお題が 配られるよ。お題の絵を 描いて 次の人に 渡そう（90秒、「ながめ」設定では180秒）。「自分で決める」設定では、最初に お題を 書いてから その絵を 描くよ（空っぽのまま 提出すると ランダムなお題になるよ）。</li>
             <li>絵を 受け取ったら 何の絵か 答えて（60秒、「ながめ」設定では120秒）、その答えの絵を 描いて 次の人へ。提出したあとでも、制限時間内で みんなが 提出し終わる前なら「描き直す」「答えを直す」で 直して 再提出できるよ。</li>
+            <li>描く番で「🤖 ナビィに手伝ってもらう」を押すと、事前にチャットでお願いしてあるナビィが下絵を描いてくれるよ（制限時間は止まらないので「ながめ」がおすすめ）。</li>
             <li>全員分 回ったら アルバム発表。最初のお題が どう化けたか 見てみよう。</li>
             <li>発表画面で「ギャラリー（この端末）に保存する」を 押すと この端末のギャラリーに（最大20件）、「ギャラリー（みんなで見れる）に保存する」を 押すと 家族みんなで見返せる ギャラリーに（最大50件）保存できるよ。超えると 古いものから 消えるよ。オンライン画面の 入口の下の「ギャラリー」で 見返せるよ。みんなで見れるギャラリーは自動保存がオン（最初はオン）だと、発表画面でホストの端末から自動で保存されるよ。</li>
           </ul>
@@ -10736,6 +10744,10 @@ function mpSyncGamePick(){
   var bbBtn = $("mp-game-bb"); if(bbBtn) bbBtn.classList.toggle("on", mpPendingGame === "baba");
   var sgBtn = $("mp-game-sg"); if(sgBtn) sgBtn.classList.toggle("on", mpPendingGame === "shogi");
   var drBtn = $("mp-game-draw"); if(drBtn) drBtn.classList.toggle("on", mpPendingGame === "draw");
+  /* ロビーでゲームを選び替えたときも更新お知らせを判定する */
+  if(typeof gsMaybeShowUpdateNotice === "function" &&
+     typeof gsCurrentScreen !== "undefined" && gsCurrentScreen === "scr-mp")
+    gsMaybeShowUpdateNotice("scr-mp");
 }
 $("mp-game-df").addEventListener("click", function(){ mpPendingGame = "daifugo"; mpSyncGamePick(); });
 $("mp-game-sv").addEventListener("click", function(){ mpPendingGame = "sevens"; mpSyncGamePick(); });
@@ -10984,14 +10996,14 @@ function drSanitizeStrokes(strokes){
 }
 function mpDrawSig(st){
   if(!st) return "";
-  return JSON.stringify([st.phase, st.over, st.submitted, st.deadline, st.lastAction,
+  return JSON.stringify([st.phase, st.over, st.submitted, st.deadline, st.lastAction, (mp && mp.drawSettings) || null,
     st.promptMode, st.names, st.seatOrder,
     st.chains.map(function(ch){ return ch.prompt + ":" + ch.steps.length; })]);
 }
 /* ---------- ローカル描画状態 ---------- */
 var mpDrawLocal = null;
 function mpDrawLocalReset(){
-  mpDrawLocal = { phase: -1, gameKey: "", submitted: false, editing: false, savedPrompt: "", savedGuess: "", strokes: [], color: DR_COLORS[0], customColor: "#ff6ec7", width: DR_WIDTHS[1], eraser: false, fill: false, colorOpen: false, hsv: null, lastFill: null, drawing: null, renderedKey: "", autoSavedAlbumId: "", view: { s: 1, vx: 0, vy: 0 } };
+  mpDrawLocal = { phase: -1, gameKey: "", submitted: false, editing: false, savedPrompt: "", savedGuess: "", strokes: [], color: DR_COLORS[0], customColor: "#ff6ec7", width: DR_WIDTHS[1], eraser: false, fill: false, colorOpen: false, hsv: null, lastFill: null, drawing: null, renderedKey: "", autoSavedAlbumId: "", helpPrompt: "", help: null, view: { s: 1, vx: 0, vy: 0 } };
 }
 mpDrawLocalReset();
 function drView(){ if(!mpDrawLocal.view) mpDrawLocal.view = { s: 1, vx: 0, vy: 0 }; return mpDrawLocal.view; }
@@ -11203,6 +11215,73 @@ function drStartEdit(){
     });
   }).catch(function(e){ mpCommError(e); return false; });
 }
+/* ---------- ナビィのお絵描きサポート ----------
+   事前にチャットで呼ばれて見張っているナビィへ、自分の番・自分の言葉だけを渡して
+   下絵のストロークをもらう。提出は本人がする（描き足し・undo・全部消すも自由）。
+   依頼: rooms/<code>/help/<pid>、結果: rooms/<code>/helpResult/<pid> */
+function drHelpNote(text){
+  var el = $("mp-draw-help-note");
+  if(el) el.textContent = text;
+  var btn = $("mp-draw-help");
+  if(btn){
+    var waiting = !!(mpDrawLocal.help && mpDrawLocal.help.status === "waiting");
+    btn.textContent = waiting ? "⏳ ナビィにお願い中…（タップでやめる）" : "🤖 ナビィに手伝ってもらう";
+  }
+}
+function drHelpCancel(silent){
+  if(mpDrawLocal.help && mpDrawLocal.help.timer) clearInterval(mpDrawLocal.help.timer);
+  mpDrawLocal.help = null;
+  if(!silent) drHelpNote("ナビィへのお願いをやめたよ。自分で描いてね。");
+}
+function drRequestHelp(){
+  var st = mp && mp.state;
+  if(!st || st.over || mpDrawLocal.submitted) return;
+  if(mpDrawLocal.help && mpDrawLocal.help.status === "waiting"){ drHelpCancel(false); return; }
+  var my = drMyIndex(st);
+  if(my < 0) return;
+  var prompt = mpDrawLocal.helpPrompt || "";
+  if(st.phase === 0 && st.promptMode === "own"){
+    var pinp = $("mp-draw-prompt");
+    prompt = pinp ? String(pinp.value || "").trim().slice(0, 30) : "";
+    if(!prompt){ drHelpNote("先にお題を書いてから、ナビィに手伝ってもらってね。"); return; }
+  }
+  if(!prompt){ drHelpNote("お題が分からないのでお願いできないよ。"); return; }
+  var reqId = "h" + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+  var help = { status: "waiting", reqId: reqId, phase: st.phase, startedAt: Date.now(), timer: null };
+  mpDrawLocal.help = help;
+  drHelpNote("🤖 ナビィにお願いしたよ。少し待ってね…（制限時間は止まらないよ）");
+  var payload = { reqId: reqId, phase: st.phase, seatIndex: my, name: (mp && mp.name) || st.names[my] || "", prompt: prompt, deadline: st.deadline || 0, timeMode: st.timeMode || "normal", ts: Date.now() };
+  fbDel(mpRoomPath() + "/helpResult/" + mp.playerId).catch(function(){}).then(function(){
+    return fbPut(mpRoomPath() + "/help/" + mp.playerId, payload);
+  }).catch(function(e){
+    if(mpDrawLocal.help === help){ mpDrawLocal.help = null; drHelpNote("通信できなくてお願いできなかったよ。電波のいいところで試してね。"); }
+  });
+  help.timer = setInterval(function(){
+    if(mpDrawLocal.help !== help){ clearInterval(help.timer); return; }
+    var cur = mp && mp.state;
+    if(!cur || cur.over || cur.phase !== help.phase || mpDrawLocal.submitted){ drHelpCancel(true); return; }
+    var waited = Date.now() - help.startedAt;
+    var remain = (cur.deadline || 0) - Date.now();
+    if(waited > 60000 || remain < 8000){
+      clearInterval(help.timer);
+      mpDrawLocal.help = null;
+      drHelpNote("🤖 ナビィが来ていないみたい…。事前にチャットでお願いしてから使ってね。自分で描いて提出してね（次は「ながめ」設定だと待ちやすいよ）。");
+      return;
+    }
+    fbGet(mpRoomPath() + "/helpResult/" + mp.playerId).then(function(res){
+      if(mpDrawLocal.help !== help || !res || res.reqId !== reqId) return;
+      clearInterval(help.timer);
+      mpDrawLocal.help = null;
+      var strokes = drSanitizeStrokes(res.strokes);
+      if(!strokes.length){ drHelpNote("ナビィの下絵を受け取れなかったよ。自分で描いてね。"); return; }
+      mpDrawLocal.strokes = mpDrawLocal.strokes.concat(strokes);
+      drPaintStrokes($("mp-draw-canvas"), mpDrawLocal.strokes);
+      drHelpNote("🤖 ナビィの下絵が届いたよ！描き足したり、1手戻したりして、自分の絵にして提出してね。");
+      fbDel(mpRoomPath() + "/help/" + mp.playerId).catch(function(){});
+      fbDel(mpRoomPath() + "/helpResult/" + mp.playerId).catch(function(){});
+    }).catch(function(){});
+  }, 2000);
+}
 function drSubmit(manual){
   var st = mp && mp.state;
   if(!st || st.over || mpDrawLocal.submitted || mpDrawLocal.phase !== st.phase) return Promise.resolve(false);
@@ -11255,6 +11334,7 @@ function mpRenderDrawGame(){
     mpDrawLocal.savedGuess = "";
     mpDrawLocal.strokes = [];
     mpDrawLocal.drawing = null;
+    drHelpCancel(true);
     mpDrawLocal.renderedKey = "";
   }
   mpDrawLocal.gameKey = gameKey;
@@ -11263,12 +11343,15 @@ function mpRenderDrawGame(){
   $("mp-draw-status").textContent = st.lastAction || "";
   var againBtn = $("mp-draw-again");
   if(againBtn) againBtn.style.display = (st.over && mp.role === "host") ? "block" : "none";
-  if(mpDrawLocal.renderedKey === key){ drUpdateDynamic(st, my); return; }
+  if(mpDrawLocal.renderedKey === key){ if(st.over) mpSyncDrawToggles(); drUpdateDynamic(st, my); return; }
   mpDrawLocal.renderedKey = key;
   var main = $("mp-draw-main");
   if(st.over){
     $("mp-draw-timer").textContent = "";
-    main.innerHTML = drAlbumHtml(st, { save: true });
+    main.innerHTML = drAlbumHtml(st, { save: true }) +
+      '<div class="panel" style="margin-top:12px;"><div style="font-weight:800; margin-bottom:8px;">🔁 次のゲームの設定' + (mp.role === "host" ? "（ホストが選び直せるよ）" : "（ホストが選び直せるよ）") + '</div>' + drSettingsHtml() +
+      '<div style="font-size:13px; color:var(--sub);">設定を変えてから「もう1回」を押してね。メンバーはそのままで、順番は入れ替わるよ。</div></div>';
+    mpSyncDrawToggles();
     drPaintAlbumCanvases(main, st);
     var saveBtn = $("mp-draw-save-album");
     if(saveBtn) saveBtn.addEventListener("click", function(){
@@ -11346,8 +11429,11 @@ function mpRenderDrawGame(){
       html += '<div style="font-size:13px; color:var(--sub); margin-bottom:8px;">決めたお題の絵を描いてね。空っぽのまま提出すると、ランダムなお題になるよ。</div>';
     } else {
       var prompt = st.phase === 0 ? chain.prompt : (chain.steps[st.phase - 1] ? chain.steps[st.phase - 1].text : "？");
+      mpDrawLocal.helpPrompt = prompt;
       html += '<div style="font-size:18px; font-weight:800; margin-bottom:8px;">✏️ お題：<span style="color:var(--accent);">' + drEsc(prompt) + "</span> の絵を描いてね</div>";
     }
+    html += '<div style="margin-bottom:8px;"><button class="btn-pass" id="mp-draw-help" style="width:100%;">🤖 ナビィに手伝ってもらう</button>' +
+      '<div id="mp-draw-help-note" style="font-size:13px; color:var(--sub); margin-top:4px;">事前にナビィにお願いしてあるときだけ使えるよ。ナビィが下絵を描いてくれるので、あとは自分で描き足して提出してね（制限時間は止まらないよ。「ながめ」設定がおすすめ）。</div></div>';
     html += '<canvas id="mp-draw-canvas" class="dr-canvas" draggable="false" width="640" height="480" style="width:100%; aspect-ratio:4/3; background:#fff; border:2px solid var(--line); border-radius:12px; display:block;"></canvas>';
     html += '<div id="mp-draw-tools" style="margin-top:8px;"></div>';
     html += '<div class="card-btns" style="margin-top:8px;"><button class="btn-pass" id="mp-draw-undo">↩️ 1手戻す</button><button class="btn-pass" id="mp-draw-clear">🗑️ 全部消す</button></div>';
@@ -11369,6 +11455,7 @@ function mpRenderDrawGame(){
   if(kind === "draw" && !mpDrawLocal.submitted){
     drSetupCanvas();
     var sb2 = $("mp-draw-submit"); if(sb2) sb2.addEventListener("click", function(){ drSubmit(true); });
+    var hb = $("mp-draw-help"); if(hb) hb.addEventListener("click", function(){ drRequestHelp(); });
     var ub = $("mp-draw-undo"); if(ub) ub.addEventListener("click", function(){ mpDrawLocal.strokes.pop(); drPaintStrokes($("mp-draw-canvas"), mpDrawLocal.strokes); });
     var cb = $("mp-draw-clear"); if(cb) cb.addEventListener("click", function(){
       if(!mpDrawLocal.strokes.length) return;
@@ -12289,6 +12376,21 @@ setInterval(function(){
   }
 }, 500);
 
+function drSettingsHtml(){
+  return '<div class="dr-opts">' +
+    '<div class="dr-opt-row"><span class="dr-opt-label">🎨 お題の難易度</span><span class="dr-seg">' +
+      '<button class="toggle-btn" data-draw-set="level" data-draw-val="easy">かんたん</button>' +
+      '<button class="toggle-btn" data-draw-set="level" data-draw-val="normal">ふつう</button></span></div>' +
+    '<div class="dr-opt-row"><span class="dr-opt-label">⏰ 制限時間<small>描く／答える<br>ふつう90/60・ながめ180/120秒</small></span><span class="dr-seg">' +
+      '<button class="toggle-btn" data-draw-set="time" data-draw-val="normal">ふつう</button>' +
+      '<button class="toggle-btn" data-draw-set="time" data-draw-val="long">ながめ</button></span></div>' +
+    '<div class="dr-opt-row"><span class="dr-opt-label">✏️ お題の決め方</span><span class="dr-seg">' +
+      '<button class="toggle-btn" data-draw-set="promptMode" data-draw-val="dealt">配られる</button>' +
+      '<button class="toggle-btn" data-draw-set="promptMode" data-draw-val="own">自分で決める</button></span></div>' +
+    '<div class="dr-opt-row"><span class="dr-opt-label">👨‍👩‍👧 ギャラリー保存<small>自動・みんなで見れる</small></span><span class="dr-seg">' +
+      '<button class="toggle-btn" data-draw-set="autoSaveShared" data-draw-val="on">オン</button>' +
+      '<button class="toggle-btn" data-draw-set="autoSaveShared" data-draw-val="off">オフ</button></span></div></div>';
+}
 function mpSyncDrawToggles(){
   if(!mp) return;
   var ds = mp.drawSettings || {};
@@ -12298,7 +12400,7 @@ function mpSyncDrawToggles(){
     promptMode: ds.promptMode || "dealt",
     autoSaveShared: ds.autoSaveShared === false ? "off" : "on"
   };
-  var btns = document.querySelectorAll("#mp-draw-opts [data-draw-set]");
+  var btns = document.querySelectorAll("[data-draw-set]");
   for(var i = 0; i < btns.length; i++){
     var b = btns[i];
     b.classList.toggle("on", cur[b.getAttribute("data-draw-set")] === b.getAttribute("data-draw-val"));
@@ -12306,17 +12408,21 @@ function mpSyncDrawToggles(){
   }
 }
 (function(){
-  var btns = document.querySelectorAll("#mp-draw-opts [data-draw-set]");
-  for(var i = 0; i < btns.length; i++){
-    btns[i].addEventListener("click", function(){
-      if(!mp || mp.role !== "host" || !mp.room || mp.room.status !== "lobby") return;
+  document.addEventListener("click", function(ev){
+    var btn = ev.target && ev.target.closest ? ev.target.closest("[data-draw-set]") : null;
+    if(!btn) return;
+    (function(){
+      if(!mp || mp.role !== "host" || !mp.room) return;
+      var inLobby = mp.room.status === "lobby";
+      var atAlbum = mp.game === "draw" && mp.state && mp.state.over;
+      if(!inLobby && !atAlbum) return;
       if(!mp.drawSettings) mp.drawSettings = mpDefaultDrawSettings();
       var key = this.getAttribute("data-draw-set"), val = this.getAttribute("data-draw-val");
       mp.drawSettings[key] = (key === "autoSaveShared") ? (val === "on") : val;
       mpSyncDrawToggles();
       fbPatch(mpRoomPath(), { drawSettings: mp.drawSettings }).then(function(){ mpSyncDrawToggles(); }).catch(function(e){ mpCommError(e); });
-    });
-  }
+    }).call(btn);
+  });
 })();
 $("mp-draw-again").addEventListener("click", function(){ if(mp && mp.role === "host") mpHostStart(true); });
 $("mp-draw-leave2").addEventListener("click", function(){ mpAskLeave(false); });
@@ -29718,7 +29824,7 @@ var GS_GAME_UPDATED = {
   "go-vision": "2026/12/13",    /* 動体視力タッチ */
   "go-doubt": "2026/12/13",     /* ダウト */
   "go-baba": "2026/12/16",      /* ババ抜き */
-  "go-draw": "2026/12/31",    /* お絵描き伝言ゲーム */
+  "go-draw": "2027/1/1",    /* お絵描き伝言ゲーム */
   "go-rhythm": "2026/12/20",  /* リズムタップ */
   "go-hitball": "2026/12/20", /* ヒット＆ボール */
   "go-cube": "2026/12/15"       /* ルービックキューブ（cube.html） */
@@ -29765,7 +29871,7 @@ var GS_GAME_VERSION = {
   "go-vision": 3,    /* 動体視力タッチ */
   "go-doubt": 2,     /* ダウト */
   "go-baba": 16,     /* ババ抜き */
-  "go-draw": 16,     /* お絵描き伝言ゲーム */
+  "go-draw": 17,     /* お絵描き伝言ゲーム */
   "go-rhythm": 4,    /* リズムタップ */
   "go-hitball": 3    /* ヒット＆ボール */
 };
@@ -29790,6 +29896,85 @@ var gsCurrentScreen = "scr-home";
 var gsScreenEnteredAt = 0;
 var gsLastVersionFetchAt = 0;
 var gsVersionFetchInFlight = false;
+var gsUpdateBannerDismissed = false; /* ホームの更新バナーを「あとで」で閉じた（このセッションのみ） */
+/* オンライン対戦（scr-mp）の中のゲーム → カード id。お絵描き伝言は
+   専用画面がなく scr-mp の中にあるため、ここで対応付けないと
+   更新お知らせが一生出なかった */
+var GS_MP_GAME = {
+  "daifugo": "go-daifugo", "sevens": "go-sevens", "baba": "go-baba",
+  "shogi": "go-shogi", "draw": "go-draw"
+};
+function gsMpCurrentGameId(){
+  var g = null;
+  try{ g = (typeof mp !== "undefined" && mp && mp.game) ? mp.game
+        : (typeof mpPendingGame !== "undefined" ? mpPendingGame : null); }catch(e){}
+  return g ? (GS_MP_GAME[g] || null) : null;
+}
+function gsStaleGameIds(){
+  if(!gsLatestVersions) return [];
+  return Object.keys(GS_GAME_VERSION).filter(function(id){ return gsGameIsStale(id); });
+}
+function gsGameName(gameId){
+  var card = document.getElementById(gameId);
+  if(card && card.querySelector){
+    var t = card.querySelector(".gc-title");
+    if(t && t.textContent) return t.textContent.replace(/\s+/g, " ").trim();
+  }
+  return gameId;
+}
+/* キャッシュを避けて最新版を読み直す（ホーム画面起動でも古いHTMLを掴まないよう
+   クエリ付きで遷移する） */
+function gsReloadFresh(){
+  try{ location.href = location.pathname + "?gsreload=" + Date.now(); }
+  catch(e){ location.reload(); }
+}
+/* ホームの更新バナー＋カードのバッジ。対局中には出さない（ホームのみ） */
+function gsRenderUpdateBanner(){
+  var stale = gsStaleGameIds();
+  Object.keys(GS_GAME_VERSION).forEach(function(id){
+    var card = document.getElementById(id);
+    if(!card || !card.querySelector) return;
+    var badge = card.querySelector(".gc-newbadge");
+    if(stale.indexOf(id) >= 0){
+      if(!badge){
+        badge = document.createElement("span");
+        badge.className = "gc-newbadge";
+        badge.textContent = "✨ 新しいバージョンがあるよ";
+        card.appendChild(badge);
+      }
+    }else if(badge && badge.parentNode) badge.parentNode.removeChild(badge);
+  });
+  var banner = document.getElementById("gs-update-banner");
+  if(!banner) return;
+  if(!stale.length || gsUpdateBannerDismissed){ banner.style.display = "none"; return; }
+  banner.innerHTML = "";
+  var title = document.createElement("div");
+  title.className = "gs-ub-title";
+  title.textContent = "✨ 新しいバージョンがあるよ！";
+  var names = document.createElement("div");
+  names.className = "gs-ub-names";
+  names.textContent = stale.map(gsGameName).join("、") + " が更新されたよ。再読み込みすると最新になるよ（遊んでいる途中の進行は消えることがあるよ）。";
+  var row = document.createElement("div");
+  row.className = "row";
+  var btnReload = document.createElement("button");
+  btnReload.textContent = "🔄 再読み込みする";
+  btnReload.style.background = "var(--accent)";
+  btnReload.style.color = "#fff";
+  btnReload.addEventListener("click", gsReloadFresh);
+  var btnLater = document.createElement("button");
+  btnLater.className = "btn-cancel";
+  btnLater.textContent = "あとで";
+  btnLater.addEventListener("click", function(){
+    gsUpdateBannerDismissed = true;
+    banner.style.display = "none";
+  });
+  row.appendChild(btnReload);
+  row.appendChild(btnLater);
+  banner.appendChild(title);
+  banner.appendChild(names);
+  banner.appendChild(row);
+  banner.style.display = "block";
+}
 /* 取得した index.html の中からバージョン対応表だけを読み取る */
 function gsParseGameVersions(html){
   if(!html) return null;
@@ -29821,9 +30006,11 @@ function gsFetchLatestVersions(){
         var parsed = gsParseGameVersions(html);
         if(parsed) gsLatestVersions = parsed;
         gsVersionFetchInFlight = false;
+        gsRenderUpdateBanner();
         /* 取得が終わった時点で入りたてのゲーム画面にいる場合だけ判定する
-           （プレイの途中には割り込まない） */
-        if(Date.now() - gsScreenEnteredAt < 20000) gsMaybeShowUpdateNotice(gsCurrentScreen);
+           （プレイの途中には割り込まない）。ホームではバナーで知らせる */
+        if(gsCurrentScreen !== "scr-home" && Date.now() - gsScreenEnteredAt < 20000)
+          gsMaybeShowUpdateNotice(gsCurrentScreen);
       })
       .catch(function(){ gsVersionFetchInFlight = false; });
   }catch(e){ gsVersionFetchInFlight = false; }
@@ -29833,14 +30020,18 @@ function gsOnScreenShown(screenId){
   gsCurrentScreen = screenId;
   gsScreenEnteredAt = Date.now();
   if(screenId === "scr-home"){
+    gsRenderUpdateBanner();
     /* ホームに戻ったとき、しばらく取得していなければ最新版を確認し直す */
-    if(Date.now() - gsLastVersionFetchAt > 60000) gsFetchLatestVersions();
+    if(Date.now() - gsLastVersionFetchAt > 30000) gsFetchLatestVersions();
     return;
   }
+  /* ゲーム画面へ入るたび、古い取得結果のまま判定しないよう
+     60秒以上経っていたら取り直す（判定は取得完了時にも行う） */
+  if(Date.now() - gsLastVersionFetchAt > 60000) gsFetchLatestVersions();
   gsMaybeShowUpdateNotice(screenId);
 }
 function gsMaybeShowUpdateNotice(screenId){
-  var gameId = GS_SCREEN_GAME[screenId];
+  var gameId = screenId === "scr-mp" ? gsMpCurrentGameId() : GS_SCREEN_GAME[screenId];
   if(!gameId || gsUpdateShown[gameId]) return;
   if(!gsGameIsStale(gameId)) return;
   gsUpdateShown[gameId] = true;
@@ -29872,7 +30063,7 @@ function gsShowUpdateNotice(gameId){
   btnReload.textContent = "🔄 再読み込みする";
   btnReload.style.background = "var(--accent)";
   btnReload.style.color = "#fff";
-  btnReload.addEventListener("click", function(){ location.reload(); });
+  btnReload.addEventListener("click", gsReloadFresh);
   var btnLater = document.createElement("button");
   btnLater.className = "btn-cancel";
   btnLater.textContent = "あとで";
@@ -29889,6 +30080,11 @@ function gsShowUpdateNotice(gameId){
   document.body.appendChild(bg);
 }
 gsFetchLatestVersions();
+/* アプリを前面に戻したときも最新版を確認する（開きっぱなし対策） */
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState === "visible" &&
+     Date.now() - gsLastVersionFetchAt > 30000) gsFetchLatestVersions();
+});
 function refreshHome(){
   gsApplyUpdatedDates();
   var clearedCount = Object.keys(save.sort.cleared).length;
